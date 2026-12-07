@@ -5,6 +5,16 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **How much detail a model keeps, chosen by looking** ([#64](https://github.com/headtr1ck/homeslice/issues/64)):
+  uploading a model or downloading one from Sketchfab shows it as it came beside it as it
+  would be kept, turned together, with triangles and size, and *Show the triangles*. Pick
+  all of it, 50,000, 20,000, 10,000 or 5,000 triangles; *Cancel* keeps nothing.
+- Simplified models look better: small parts keep relatively more triangles (a pot's foot
+  no longer goes jagged under a plant's leaves), and models storing colours or texture
+  coordinates as small integers are simplified too (they used to be kept whole).
+- **Needs your attention:** new models keep about 10,000 triangles unless you choose more
+  (before: 50,000). Models you already have stay as they are.
+
 ## [0.3.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.3.0) – 2026-12-07
 
 **The house book: what to know about every piece, room and door, on the plan and on paper; Home Assistant's to-do lists and calendars where things are; summaries in Home Assistant's style; and Homeslice's AI tools on Home Assistant's new LLM system.** Houses saved by 0.2.0 open as they were: this release only adds to the format (`info` on pieces, rooms and doors/windows), and its own houses are kept in `tests/frozen/0.3.0` from now on.

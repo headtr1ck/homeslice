@@ -196,11 +196,17 @@ Downloads clean up after themselves: Poly Haven models and textures and Sketchfa
 that no house has used for a week are removed (Poly Haven ones come back by themselves if
 used again). Your own uploads stay until you delete them in the library.
 
-Sketchfab models and uploads are kept light: the pictures inside them are scaled down to
-1024 px (a 4K texture on a chair is never seen on a floor plan), and a model with more than
-50,000 triangles is simplified to about that many (nearby points merged, texture seams kept),
-so a wall tablet can draw a whole furnished house. That keeps Home Assistant's backups and
-the tablets' downloads light too. Models kept before this are made light once, by themselves.
+Sketchfab models and uploads are kept light, so a wall tablet can draw a whole furnished
+house and Home Assistant's backups stay small. The pictures inside them are scaled down to
+1024 px (a 4K texture on a chair is never seen on a floor plan). Before a model is kept,
+the editor asks **how much detail** it keeps: the model as it came beside it as it would be
+kept, turned together by dragging, with the triangles and size of each and *Show the
+triangles* to see the mesh. Pick all of it, 50,000, 20,000, 10,000 (suggested: on the plan
+a piece is a few dozen pixels wide, where that looks like the original) or 5,000 triangles.
+A heavy model is simplified by merging nearby points (texture seams kept); small parts keep
+relatively more, so a pot's foot doesn't go jagged under a plant's leaves. *Cancel* keeps
+nothing. To change a model's detail later, add it again. Models kept before this were made
+light once (to about 50,000 triangles) and stay as they are.
 
 ## Backup, YAML and restore
 

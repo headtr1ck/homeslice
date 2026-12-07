@@ -3,7 +3,7 @@ import { test } from "@playwright/test";
 import { parse } from "yaml";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { assert, base, browser, lamp, loadFixture, open, out, root, setBrowser, librarySource, shot, state, triangles } from "./helpers.mjs";
+import { assert, base, browser, lamp, loadFixture, open, out, root, setBrowser, librarySource, keepImport, shot, state, triangles } from "./helpers.mjs";
 
 test.describe.serial("editor", () => {
   let page, errors, model, room;
@@ -1628,6 +1628,8 @@ test.describe.serial("editor", () => {
     await source("custom");
     assert((await page.locator("homeslice-panel .inspector p", { hasText: "No models uploaded yet" }).count()) === 1, "no empty note");
     await page.locator("homeslice-panel .inspector label.upload-model input").setInputFiles({ name: "Our chair.glb", mimeType: "model/gltf-binary", buffer: readFileSync(join(root, "dev/fixtures/chair.glb")) });
+    // kept with the detail suggested (editor-model-detail.spec.mjs chooses others)
+    await keepImport(page);
     await page.locator('homeslice-panel .inspector .library button[data-key="custom:m1"]').waitFor();
     await dropKey("custom:m1", ...spot);
     await page.waitForFunction((n) => window.panel._model.levels[0].rooms.find((r) => r.id === "living").furniture?.length === n, start + 2);
@@ -1663,6 +1665,7 @@ test.describe.serial("editor", () => {
     const room = await page.evaluate(() => window.panel._model.levels.find((l) => l.id === window.panel._level).rooms[0].id);
     await page.evaluate((room) => (window.panel._room = room), room);
     await page.locator('homeslice-panel button[data-sketchfab="bought1"]').click();
+    await keepImport(page);
     await page.waitForFunction(() => window.panel._model.levels.some((l) => l.rooms.some((r) => (r.furniture ?? []).some((f) => f.model === "custom:" + window.panel._customModels.find((m) => m.uid === "bought1")?.id))), null, { timeout: 10000 });
     // dragged from the results onto a room: downloaded, then placed where it was dropped
     // (the placed piece is selected: back to the library first)
@@ -1688,6 +1691,7 @@ test.describe.serial("editor", () => {
     // on its way: a placeholder where it was dropped, with the download size, until it is placed
     const arriving = await page.locator("homeslice-panel g[data-arriving] text").textContent({ timeout: 2000 });
     assert(arriving.includes("2.5 MB"), `placeholder: ${arriving}`);
+    await keepImport(page);
     await page.waitForFunction(() => {
       const id = window.panel._customModels?.find((m) => m.uid === "free1")?.id;
       return id && window.panel._model.levels.some((l) => l.rooms.some((r) => (r.furniture ?? []).some((f) => f.model === "custom:" + id)));

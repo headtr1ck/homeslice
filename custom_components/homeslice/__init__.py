@@ -69,8 +69,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await hass.http.async_register_static_paths(
             [
                 StaticPathConfig(FRONTEND_URL, str(FRONTEND_DIR), cache_headers=False),
-                # Poly Haven's and uploaded models, the house book's photos (file names never change: cached)
-                *(StaticPathConfig(f"{ASSETS_URL}/{kind}", str(assets.folder(kind)), cache_headers=True) for kind in ("polyhaven", "textures", "custom", "photos")),
+                # Poly Haven's and uploaded models, the house book's photos, models waiting for their detail (file names never change: cached)
+                *(StaticPathConfig(f"{ASSETS_URL}/{kind}", str(assets.folder(kind)), cache_headers=True) for kind in ("polyhaven", "textures", "custom", "photos", "drafts")),
             ]
         )
         add_extra_js_url(hass, f"{FRONTEND_URL}/{FRONTEND_FILE}?v={version}")

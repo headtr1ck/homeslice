@@ -59,3 +59,15 @@ export function formatNumber(locale: NumberLocale | undefined, value: number, di
     return value.toFixed(digits);
   }
 }
+
+/** A count for reading (triangles: "176,226"), grouped as the user's numbers are. */
+export function formatCount(locale: NumberLocale | undefined, value: number): string {
+  const format = locale?.number_format ?? "language";
+  if (format === "none" || !Number.isFinite(value)) return Math.round(value).toString();
+  const tag = format === "language" ? locale?.language : NUMBER_FORMATS[format];
+  try {
+    return new Intl.NumberFormat(tag, { maximumFractionDigits: 0 }).format(value);
+  } catch {
+    return Math.round(value).toString();
+  }
+}

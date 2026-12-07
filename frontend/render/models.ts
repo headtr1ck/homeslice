@@ -57,6 +57,16 @@ function loadingManager(): THREE.LoadingManager {
   return manager;
 }
 
+/** A .glb at an address of this server, loaded each time (a model not kept yet); null if it can't be. */
+export async function loadModelUrl(url: string): Promise<THREE.Object3D | null> {
+  if (!allowedModelUrl(url)) return null;
+  const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
+  return new GLTFLoader(loadingManager())
+    .loadAsync(new URL(url, location.origin).href)
+    .then((gltf) => gltf.scene)
+    .catch(() => null);
+}
+
 const cache = new Map<string, Promise<THREE.Object3D | null>>();
 
 /** A model, loaded once per page; null if it can't be loaded. */

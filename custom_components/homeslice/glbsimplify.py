@@ -24,12 +24,16 @@ JSON_CHUNK = 0x4E4F534A
 BIN_CHUNK = 0x004E4942
 TRIANGLES = 4
 COMPONENTS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
-# glTF component types numpy reads: float, and the index types
-DTYPES = {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}
+# glTF component types numpy reads: float, the index types, and the small integers colours and
+# texture coordinates may be stored in (normalized: 0…1, or -1…1 when signed)
+DTYPES = {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1", 5122: "<i2", 5120: "i1"}
+NORMALIZED = {5121: 255, 5123: 65535, 5120: 127, 5122: 32767}
 # what clustering may average: floats only
 ATTRIBUTES = ("POSITION", "NORMAL", "TEXCOORD_0", "TEXCOORD_1", "TANGENT", "COLOR_0")
-# how far apart texture coordinates may be and still merge (a seam is further)
-UV_CELL = 1 / 32
+# how far apart texture coordinates may be and still merge (a seam is further): 1/32 of the
+# picture, or as coarse as the grid in space when that is coarser (so a very light model can be
+# asked for)
+UV_CELLS = 32
 
 
 def _read(blob: bytes) -> tuple[dict[str, Any], bytes] | None:
@@ -76,7 +80,7 @@ def _write(gltf: dict[str, Any], datas: list[bytes]) -> bytes:
 def _array(np: Any, gltf: dict[str, Any], binary: bytes, index: int) -> Any:
     """An accessor's values (count × components), read through its view's stride."""
     acc = gltf["accessors"][index]
-    if "sparse" in acc or "bufferView" not in acc or acc.get("normalized"):
+    if "sparse" in acc or "bufferView" not in acc or (acc.get("normalized") and acc["componentType"] not in NORMALIZED):
         raise ValueError("unusual accessor")
     dtype = np.dtype(DTYPES[acc["componentType"]])
     comps = COMPONENTS[acc["type"]]
@@ -89,6 +93,9 @@ def _array(np: Any, gltf: dict[str, Any], binary: bytes, index: int) -> Any:
     if count and start + stride * (count - 1) + dtype.itemsize * comps > len(binary):
         raise ValueError("accessor past its data")
     values = np.ndarray(shape=(count, comps), dtype=dtype, buffer=binary, offset=start, strides=(stride, dtype.itemsize))
+    if acc.get("normalized"):
+        # as the numbers they stand for (written back as floats, which glTF allows too)
+        return np.maximum(values.astype(np.float64) / NORMALIZED[acc["componentType"]], -1.0)
     return np.array(values)
 
 
@@ -103,6 +110,15 @@ def _triangles(gltf: dict[str, Any]) -> int:
     return n
 
 
+def triangle_count(blob: bytes) -> int:
+    """How many triangles a .glb draws (its meshes once each); 0 when it can't be read."""
+    try:
+        parts = _read(blob)
+        return _triangles(parts[0]) if parts else 0
+    except (KeyError, IndexError, TypeError, ValueError):
+        return 0
+
+
 def _cluster(np: Any, attrs: dict[str, Any], tris: Any, cells: int) -> tuple[dict[str, Any], Any]:
     """The mesh with its vertices clustered on a grid of `cells` along its longest side."""
     pos = attrs["POSITION"]
@@ -110,7 +126,7 @@ def _cluster(np: Any, attrs: dict[str, Any], tris: Any, cells: int) -> tuple[dic
     size = float((pos.max(axis=0) - lo).max()) or 1.0
     key = np.floor((pos - lo) / (size / cells)).astype(np.int64)
     if "TEXCOORD_0" in attrs:
-        key = np.hstack([key, np.floor(attrs["TEXCOORD_0"] / UV_CELL).astype(np.int64)])
+        key = np.hstack([key, np.floor(attrs["TEXCOORD_0"] * min(UV_CELLS, cells)).astype(np.int64)])
     _, cluster, counts = np.unique(key, axis=0, return_inverse=True, return_counts=True)
     cluster = cluster.reshape(-1)
     merged = {}
@@ -138,7 +154,8 @@ def _simplify_primitive(np: Any, gltf: dict[str, Any], binary: bytes, prim: dict
     attrs = {}
     for name in names:
         acc = gltf["accessors"][prim["attributes"][name]]
-        if acc["componentType"] != 5126:
+        # floats, or small integers standing for 0…1 (colours, texture coordinates)
+        if acc["componentType"] != 5126 and not (acc.get("normalized") and name in ("TEXCOORD_0", "TEXCOORD_1", "COLOR_0")):
             return None
         attrs[name] = _array(np, gltf, binary, prim["attributes"][name]).astype(np.float64)
     count = len(attrs["POSITION"])
@@ -156,11 +173,42 @@ def _simplify_primitive(np: Any, gltf: dict[str, Any], binary: bytes, prim: dict
             lo_cells = cells + 1
         else:
             hi_cells = cells - 1
-    if best is None or not len(best[1]):
+    if best is None:
+        # a small part asked for very few triangles: as few as the coarsest grid gives, which is
+        # still fewer than all of them
+        best = _cluster(np, attrs, tris, 2)
+        if len(best[1]) >= len(tris):
+            return None
+    if not len(best[1]):
         return None
     # only the vertices the triangles still use
     used, remap = np.unique(best[1], return_inverse=True)
     return {name: values[used] for name, values in best[0].items()}, remap.reshape(-1, 3)
+
+
+def accessors_of(gltf: dict[str, Any]) -> list[dict[str, Any]]:
+    return gltf.get("accessors") or []
+
+
+def _shares(counts: list[int], budget: int) -> list[int]:
+    """How many triangles each part keeps of a budget: by the square root of how many it has,
+    not in proportion. A small part (a pot's foot) is as visible as a big one (the leaves above
+    it) and goes jagged first; what a part can't use (it has fewer) goes to the others."""
+    shares = [0] * len(counts)
+    open_ = [i for i, n in enumerate(counts) if n > 0]
+    left = budget
+    while open_ and left > 0:
+        weight = sum(counts[i] ** 0.5 for i in open_)
+        full = [i for i in open_ if left * counts[i] ** 0.5 / weight >= counts[i]]
+        if not full:
+            for i in open_:
+                shares[i] = int(left * counts[i] ** 0.5 / weight)
+            break
+        for i in full:
+            shares[i] = counts[i]
+            left -= counts[i]
+        open_ = [i for i in open_ if i not in full]
+    return shares
 
 
 def simplify_glb(blob: bytes, max_triangles: int = MAX_TRIANGLES) -> bytes:
@@ -182,7 +230,12 @@ def simplify_glb(blob: bytes, max_triangles: int = MAX_TRIANGLES) -> bytes:
     total = _triangles(gltf)
     if total <= max_triangles:
         return blob
-    ratio = max_triangles / total
+    prims = [prim for mesh in gltf.get("meshes") or [] for prim in mesh.get("primitives") or []]
+    try:
+        counts = [(accessors_of(gltf)[prim["indices"]]["count"] if "indices" in prim else accessors_of(gltf)[prim["attributes"]["POSITION"]]["count"]) // 3 for prim in prims]
+    except (KeyError, TypeError, IndexError):
+        return blob
+    shares = dict(zip(map(id, prims), _shares(counts, max_triangles), strict=True))
     views: list[dict[str, Any]] = gltf.get("bufferViews") or []
     datas = [binary[v.get("byteOffset", 0) : v.get("byteOffset", 0) + v["byteLength"]] for v in views]
     accessors: list[dict[str, Any]] = gltf["accessors"]
@@ -190,8 +243,7 @@ def simplify_glb(blob: bytes, max_triangles: int = MAX_TRIANGLES) -> bytes:
     for mesh in gltf.get("meshes") or []:
         for prim in mesh.get("primitives") or []:
             try:
-                n = (accessors[prim["indices"]]["count"] if "indices" in prim else accessors[prim["attributes"]["POSITION"]]["count"]) // 3
-                done = _simplify_primitive(np, gltf, binary, prim, max(12, int(n * ratio)))
+                done = _simplify_primitive(np, gltf, binary, prim, max(12, shares[id(prim)]))
             except (KeyError, ValueError, TypeError, IndexError) as err:
                 _LOGGER.debug("Mesh kept as it is: %s", err)
                 continue

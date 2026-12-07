@@ -11,7 +11,7 @@ import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { parse as parseYaml, stringify as toYaml } from "yaml";
 import { areaEntities, entityName, type Hass } from "../ha/hass";
 import { linkDomain } from "../ha/devices";
-import { formatNumber, loadLanguage, localize, texts, type StringKey } from "../i18n/localize";
+import { formatCount, formatNumber, loadLanguage, localize, texts, type StringKey } from "../i18n/localize";
 import en from "../i18n/en.json";
 import de from "../i18n/de.json";
 import { DEFAULTS, LIGHT_TYPES, expandHouse } from "../model/expand";
@@ -26,6 +26,7 @@ import { stairHoleOn, stairPath, stairTreads } from "../model/stairs";
 import { misalignedWalls } from "../model/checks";
 import { FURNITURE, FURNITURE_TYPES, mountOf } from "../model/furniture";
 import { loadModel } from "../render/models";
+import { ModelCompare } from "./modelview";
 import { FINISHES, MODERN, defaultKind, resolveKind } from "../model/modern";
 import { FINISHES_BY_ID, FINISH_GROUPS, FINISH_LIST, type Surface } from "../model/finishes";
 import { finishPreview } from "../render/finishes";
@@ -40,6 +41,9 @@ import {
   credit,
   type SketchfabHit,
   type CustomAsset,
+  type ModelImport,
+  type ImportPreview,
+  detailsFor,
   type LibraryGroup,
   type LibraryItem,
   type LibrarySource,
@@ -546,6 +550,7 @@ export class HomeslicePanel extends LitElement {
     _textureBusy: { state: true },
     _entityFilter: { state: true },
     _customModels: { state: true },
+    _import: { state: true },
     _sketchfab: { state: true },
     _sfResults: { state: true },
     _sfBusy: { state: true },
@@ -704,6 +709,10 @@ export class HomeslicePanel extends LitElement {
   private _textureBusy: string | null = null;
   private _entityFilter = "";
   private _customModels: CustomAsset[] | null = null;
+  /** A model on its way in, compared at the detail chosen (and those looked at already). */
+  private _import: { model: ModelImport; detail: number; previews: Record<number, ImportPreview>; busy: number | null; edges: boolean; error: string } | null = null;
+  private importDone: ((kept: CustomAsset | null) => void) | null = null;
+  private compare: ModelCompare | null = null;
   /** Sketchfab: whether a token is set (whose), the last search, a download going on, a problem. */
   private _sketchfab: { configured: boolean; username: string | null } | null = null;
   private _sfResults: { query: string; results: SketchfabHit[]; next: string | null } | null = null;
@@ -819,6 +828,7 @@ export class HomeslicePanel extends LitElement {
 
   override disconnectedCallback() {
     super.disconnectedCallback();
+    if (this._import) void this.cancelImport();
     // leaving the editor: the start is kept as it is right now
     if (this.startSaveTimer !== undefined) this.saveStart();
     clearTimeout(this.startPollTimer);
@@ -1976,6 +1986,14 @@ export class HomeslicePanel extends LitElement {
       e.preventDefault();
       e.stopPropagation();
     };
+    // a model's detail being chosen: the dialog has the keys (Escape cancels), not the plan behind it
+    if (this._import) {
+      if (e.key === "Escape") {
+        own();
+        void this.cancelImport();
+      }
+      return;
+    }
     // fields keep their keys; checkboxes and buttons don't need them (Ctrl+Z still undoes)
     const typing = target && (["SELECT", "TEXTAREA"].includes(target.tagName) || (target.tagName === "INPUT" && !["checkbox", "radio", "button"].includes((target as HTMLInputElement).type)));
     if (typing) return;
@@ -3143,6 +3161,7 @@ export class HomeslicePanel extends LitElement {
   // ----- 3D preview -----
 
   protected override updated(changed: PropertyValues) {
+    if (changed.has("_import")) this.syncCompare();
     // a room let go of (something else picked): kept a moment, for a double-click that follows
     const was = changed.get("_room") as string | null | undefined;
     if (changed.has("_room") && was && was !== OUTLINE && !this._room) this.roomBefore = { id: was, time: Date.now() };
@@ -3725,6 +3744,7 @@ export class HomeslicePanel extends LitElement {
       </header>
       ${this._error ? html`<div class="error">${this._error}</div>` : nothing}
       ${this._shortcuts ? this.renderShortcuts() : nothing}
+      ${this._import ? this.renderImport(this._import) : nothing}
       ${this._palette ? this.renderPalette(this._palette) : nothing}
       ${this._draft
         ? html`<div class="draft">
@@ -7074,8 +7094,10 @@ export class HomeslicePanel extends LitElement {
     this._sfBusy = uid;
     this._sfError = "";
     try {
-      const stored = await this._hass!.callWS<CustomAsset>({ type: "homeslice/sketchfab/fetch", uid });
-      this._customModels = [...(this._customModels ?? []), stored];
+      const draft = await this._hass!.callWS<ModelImport>({ type: "homeslice/sketchfab/fetch", uid, draft: true });
+      this._sfBusy = null;
+      const stored = await this.chooseDetail(draft);
+      if (stored) this._customModels = [...(this._customModels ?? []), stored];
       return stored;
     } catch (err) {
       this._sfError = String((err as { message?: string }).message ?? err);
@@ -7221,11 +7243,123 @@ export class HomeslicePanel extends LitElement {
       reader.readAsDataURL(file);
     });
     try {
-      const added = await this._hass.callWS<CustomAsset>({ type: "homeslice/assets/custom/upload", name: file.name.replace(/\.glb$/i, ""), data });
-      this._customModels = [...(this._customModels ?? []), added].sort((a, b) => a.name.localeCompare(b.name));
+      const draft = await this._hass.callWS<ModelImport>({ type: "homeslice/assets/custom/upload", name: file.name.replace(/\.glb$/i, ""), data, draft: true });
+      const added = await this.chooseDetail(draft);
+      if (added) this._customModels = [...(this._customModels ?? []), added].sort((a, b) => a.name.localeCompare(b.name));
     } catch (err) {
       this._libraryError = (err as { message?: string })?.message ?? String(err);
     }
+  }
+
+  /**
+   * Asks how much detail a model on its way in keeps: it as it came beside it as it would be
+   * kept, at the detail picked. The model kept, or null when it was cancelled.
+   */
+  private chooseDetail(model: ModelImport): Promise<CustomAsset | null> {
+    // (one at a time: one still open is given up)
+    this.importDone?.(null);
+    return new Promise((resolve) => {
+      this.importDone = resolve;
+      this._import = { model, detail: model.suggested, previews: {}, busy: null, edges: false, error: "" };
+      void this.previewDetail(model.suggested);
+    });
+  }
+
+  /** Shows the import at a detail, made by Home Assistant the first time it is picked. */
+  private async previewDetail(detail: number) {
+    if (!this._import || !this._hass) return;
+    const draft = this._import.model.draft;
+    this._import = { ...this._import, detail, error: "" };
+    let preview: ImportPreview | undefined = this._import.previews[detail];
+    if (!preview) {
+      this._import = { ...this._import, busy: detail };
+      try {
+        preview = await this._hass.callWS<ImportPreview>({ type: "homeslice/assets/draft/preview", draft, detail });
+      } catch (err) {
+        if (this._import?.model.draft === draft) this._import = { ...this._import, busy: null, error: (err as { message?: string })?.message ?? String(err) };
+        return;
+      }
+      if (this._import?.model.draft !== draft) return;
+      this._import = { ...this._import, busy: this._import.busy === detail ? null : this._import.busy, previews: { ...this._import.previews, [detail]: preview } };
+    }
+    if (this._import.detail === detail) await this.compare?.show(1, preview.url);
+  }
+
+  /** The comparison follows the dialog: made when it opens, given up when it closes. */
+  private syncCompare() {
+    const canvas = this.renderRoot.querySelector<HTMLCanvasElement>("canvas[data-compare]");
+    if (!this._import || !canvas) {
+      this.compare?.dispose();
+      this.compare = null;
+      return;
+    }
+    if (!this.compare) {
+      try {
+        this.compare = new ModelCompare(canvas);
+      } catch {
+        // no WebGL here: the numbers still tell
+        return;
+      }
+    }
+    void this.compare.show(0, this._import.model.url);
+    const preview = this._import.previews[this._import.detail];
+    if (preview) void this.compare.show(1, preview.url);
+    this.compare.setEdges(this._import.edges);
+  }
+
+  private async keepImport() {
+    const imp = this._import;
+    if (!imp || !this._hass) return;
+    this._import = { ...imp, busy: imp.detail, error: "" };
+    try {
+      const kept = await this._hass.callWS<CustomAsset>({ type: "homeslice/assets/draft/keep", draft: imp.model.draft, detail: imp.detail });
+      this.closeImport(kept);
+    } catch (err) {
+      if (this._import) this._import = { ...this._import, busy: null, error: (err as { message?: string })?.message ?? String(err) };
+    }
+  }
+
+  private async cancelImport() {
+    const imp = this._import;
+    this.closeImport(null);
+    if (imp) await this._hass?.callWS({ type: "homeslice/assets/draft/discard", draft: imp.model.draft }).catch(() => undefined);
+  }
+
+  private closeImport(kept: CustomAsset | null) {
+    this._import = null;
+    const done = this.importDone;
+    this.importDone = null;
+    done?.(kept);
+  }
+
+  private renderImport(imp: NonNullable<typeof this._import>) {
+    const size = (triangles: number, bytes: number) => this.t("editor.model_import_size", { triangles: formatCount(this._hass?.locale, triangles), mb: this.n(bytes / 1e6, bytes < 1e5 ? 2 : 1) });
+    const preview = imp.previews[imp.detail];
+    return html`<div class="model-import" role="dialog" aria-modal="true" aria-label=${this.t("editor.model_import_title", { name: imp.model.name })}>
+      <div>
+        <h2>${this.t("editor.model_import_title", { name: imp.model.name })}</h2>
+        <p class="muted">${this.t("editor.model_import_hint")}</p>
+        <div class="compare">
+          <canvas data-compare></canvas>
+          <span class="import-side">${this.t("editor.model_import_original")}<small>${size(imp.model.triangles, imp.model.bytes)}</small></span>
+          <span class="import-side">${this.t("editor.model_import_kept")}<small data-import-kept>${preview ? size(preview.triangles, preview.bytes) : this.t("editor.model_import_making")}</small></span>
+        </div>
+        <div class="details" role="radiogroup" aria-label=${this.t("editor.model_import_detail")}>
+          <span>${this.t("editor.model_import_detail")}</span>
+          ${detailsFor(imp.model.triangles).map(
+            (n) => html`<button role="radio" aria-checked=${imp.detail === n ? "true" : "false"} class=${imp.detail === n ? "on" : ""} data-detail=${n} @click=${() => void this.previewDetail(n)}>
+              ${n ? formatCount(this._hass?.locale, n) : this.t("editor.model_import_all")}${n === imp.model.suggested ? html` <small>${this.t("editor.model_import_suggested")}</small>` : nothing}
+            </button>`,
+          )}
+        </div>
+        <label class="check"><input type="checkbox" data-import-edges .checked=${imp.edges} @change=${(e: Event) => (this._import = { ...imp, edges: (e.target as HTMLInputElement).checked })} />${this.t("editor.model_import_edges")}</label>
+        ${imp.error ? html`<p class="error">${imp.error}</p>` : nothing}
+        <div class="actions">
+          <button @click=${() => void this.cancelImport()}>${this.t("editor.cancel")}</button>
+          <button class="primary" data-import-keep ?disabled=${imp.busy !== null} @click=${() => void this.keepImport()}>${this.t("editor.model_import_keep")}</button>
+        </div>
+      </div>
+    </div>`;
   }
 
   private async deleteModel(id: string, name: string) {
@@ -9559,6 +9693,74 @@ export class HomeslicePanel extends LitElement {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    .model-import {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(0, 0, 0, 0.5);
+      display: grid;
+      place-items: center;
+    }
+    .model-import > div {
+      background: var(--card-background-color, #1c1c1c);
+      border-radius: 12px;
+      padding: 16px 20px;
+      width: min(760px, calc(100vw - 32px));
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+      box-sizing: border-box;
+    }
+    .model-import h2 {
+      margin: 0 0 4px;
+      font-size: 18px;
+    }
+    /* the canvas across the top (both versions, side by side), each one's name and size under it */
+    .model-import .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 12px;
+      margin: 8px 0;
+    }
+    .model-import canvas {
+      grid-column: 1 / -1;
+      display: block;
+      width: 100%;
+      height: min(360px, 50vh);
+      border-radius: 8px;
+      touch-action: none;
+      cursor: grab;
+      background: #eef0f3;
+    }
+    .model-import .import-side {
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      text-align: center;
+    }
+    .model-import .import-side small {
+      font-weight: normal;
+      color: var(--secondary-text-color);
+    }
+    .model-import .details {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin: 8px 0;
+    }
+    .model-import .details button.on {
+      background: var(--primary-color);
+      color: var(--text-primary-color, #fff);
+    }
+    .model-import .details small {
+      opacity: 0.8;
+    }
+    .model-import .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
     }
     .shortcuts {
       position: fixed;

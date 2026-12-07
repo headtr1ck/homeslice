@@ -82,6 +82,15 @@ export async function act(page, action) {
 export const lamp = (page, label) => page.locator(`homeslice-card button.lamp[aria-label$="lights in ${label}"]`);
 
 /** Picks where the editor's furniture comes from: in the furniture tool's flyout (opened if it isn't). */
+/** A model on its way in (upload, Sketchfab): its detail dialog, kept as it suggests. */
+export async function keepImport(page) {
+  const keep = page.locator("homeslice-panel .model-import button[data-import-keep]");
+  await keep.waitFor({ timeout: 10000 });
+  await page.waitForFunction(() => !window.panel.shadowRoot.querySelector(".model-import button[data-import-keep]")?.disabled);
+  await keep.click();
+  await page.locator("homeslice-panel .model-import").waitFor({ state: "detached" });
+}
+
 export async function librarySource(page, source) {
   if (!(await page.locator("homeslice-panel .flyout").count())) await page.locator('homeslice-panel aside.tools button[data-tool="furniture"]').click();
   await page.locator(`homeslice-panel .flyout button[data-source="${source}"]`).click();

@@ -17,6 +17,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 
 from .assets import USER_AGENT, AssetError, Assets, check_links, glb_json
+from .glbsimplify import MAX_TRIANGLES
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -145,9 +146,10 @@ class Sketchfab:
         nxt = data.get("cursors", {}).get("next")
         return {"results": items, "next": nxt}
 
-    async def async_fetch(self, uid: str, asset_id: str | None = None) -> dict[str, Any]:
+    async def async_fetch(self, uid: str, asset_id: str | None = None, draft: bool = False) -> dict[str, Any]:
         """Downloads a model's .glb into the house's own models, with its author and licence
-        (under its own id again, when given: a model downloaded again)."""
+        (under its own id again, when given: a model downloaded again); or holds it as a draft
+        first, to choose its detail."""
         if not isinstance(uid, str) or not uid.isalnum() or len(uid) > 64:
             raise AssetError("Not a Sketchfab model id")
         token = await self._token()
@@ -187,6 +189,11 @@ class Sketchfab:
             # bought ones are for this home only; CC ones may be passed on as their licence says
             "shareable": lic["slug"] in SHAREABLE,
         }
-        stored = await self.assets.async_custom_store(model.get("name") or "Sketchfab model", blob, meta, asset_id)
+        if draft:
+            return await self.assets.async_draft(model.get("name") or "Sketchfab model", blob, meta, asset_id)
+        # a model downloaded again keeps the detail chosen for it (one kept before choosing was
+        # possible: the detail it was made light with)
+        detail = (await self.hass.async_add_executor_job(self.assets.custom_meta, asset_id)).get("detail", MAX_TRIANGLES) if asset_id else None
+        stored = await self.assets.async_custom_store(model.get("name") or "Sketchfab model", blob, meta, asset_id, detail)
         _LOGGER.info("Downloaded Sketchfab model %s", uid)
         return stored

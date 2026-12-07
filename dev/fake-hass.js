@@ -90,6 +90,8 @@ export function makeHass(fixture, onChange) {
     },
     saved: [],
     fetched: [],
+    /** Test helper: models on their way in: the details asked for, how many were thrown away. */
+    imports: { previews: [], discarded: 0, made: 0 },
     areaUpdates: [],
     async callWS(msg) {
       // several houses: the fixture's model is the first; `houses` holds the rest
@@ -153,6 +155,12 @@ export function makeHass(fixture, onChange) {
         return { url: `/homeslice_assets/polyhaven/${msg.asset}/${msg.asset}_1k.gltf` };
       }
       const uploads = (fixture.uploads ??= []);
+      const draft = (name, bytes, meta) => {
+        fixture.drafts ??= {};
+        const id = `d${++hass.imports.made}`;
+        fixture.drafts[id] = { name, bytes, meta };
+        return { draft: id, name, url: `/homeslice_assets/drafts/${id}.glb`, bytes, triangles: 30000, suggested: 10000 };
+      };
       // Sketchfab with a pretend account: "good-token" works; one free model, one bought
       if (msg.type === "homeslice/sketchfab") return { configured: !!fixture.sketchfabUser, username: fixture.sketchfabUser ?? null };
       if (msg.type === "homeslice/sketchfab/token") {
@@ -168,7 +176,9 @@ export function makeHass(fixture, onChange) {
         // a download takes a moment (the editor shows a placeholder meanwhile)
         await new Promise((resolve) => setTimeout(resolve, 600));
         const free = msg.uid === "free1";
-        const added = { id: `m${uploads.length + 1}`, name: free ? "Free sofa" : "Bought sofa", url: `/homeslice_assets/custom/m${uploads.length + 1}.glb`, bytes: 1000, source: "sketchfab", uid: msg.uid, author: "Ann", licence: free ? { slug: "by-nc", label: "CC Attribution-NonCommercial", url: null } : { slug: "store", label: "Bought on Sketchfab", url: null }, shareable: free };
+        const meta = { source: "sketchfab", uid: msg.uid, author: "Ann", licence: free ? { slug: "by-nc", label: "CC Attribution-NonCommercial", url: null } : { slug: "store", label: "Bought on Sketchfab", url: null }, shareable: free };
+        if (msg.draft) return draft(free ? "Free sofa" : "Bought sofa", 2_500_000, meta);
+        const added = { id: `m${uploads.length + 1}`, name: free ? "Free sofa" : "Bought sofa", url: `/homeslice_assets/custom/m${uploads.length + 1}.glb`, bytes: 1000, ...meta };
         uploads.push(added);
         return structuredClone(added);
       }
@@ -202,6 +212,7 @@ export function makeHass(fixture, onChange) {
       if (msg.type === "homeslice/assets/custom") return structuredClone(uploads);
       if (msg.type === "homeslice/assets/custom/upload") {
         if (!msg.data.startsWith("data:")) throw new Error("Upload a .glb file (binary glTF)");
+        if (msg.draft) return draft(msg.name, msg.data.length, {});
         const added = { id: `m${uploads.length + 1}`, name: msg.name, url: `/homeslice_assets/custom/m${uploads.length + 1}.glb`, bytes: msg.data.length };
         uploads.push(added);
         return structuredClone(added);
@@ -213,6 +224,26 @@ export function makeHass(fixture, onChange) {
         fixture.photos = (fixture.photos ?? 0) + 1;
         const file = `${readable}-${String(fixture.photos).padStart(16, "0")}.jpg`;
         return { file, url: `/homeslice_assets/photos/${file}`, bytes: msg.data.length };
+      }
+      // a model on its way in: 30,000 triangles; each detail asked for as Home Assistant makes it
+      // (fewer triangles, smaller), after a moment
+      if (msg.type === "homeslice/assets/draft/preview" || msg.type === "homeslice/assets/draft/keep") {
+        const d = fixture.drafts?.[msg.draft];
+        if (!d) throw new Error("This model is no longer waiting: add it again");
+        if (msg.type === "homeslice/assets/draft/preview") hass.imports.previews.push(msg.detail);
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        const triangles = msg.detail ? Math.min(msg.detail, 30000) - 50 : 30000;
+        const bytes = Math.round(d.bytes * (0.2 + (0.8 * triangles) / 30000));
+        if (msg.type === "homeslice/assets/draft/preview") return { url: `/homeslice_assets/drafts/${msg.draft}-${msg.detail}.glb`, bytes, triangles, detail: msg.detail };
+        delete fixture.drafts[msg.draft];
+        const added = { id: `m${uploads.length + 1}`, name: d.name, url: `/homeslice_assets/custom/m${uploads.length + 1}.glb`, bytes, ...d.meta, detail: msg.detail, triangles, original_triangles: 30000, original_bytes: d.bytes };
+        uploads.push(added);
+        return structuredClone(added);
+      }
+      if (msg.type === "homeslice/assets/draft/discard") {
+        delete fixture.drafts?.[msg.draft];
+        hass.imports.discarded++;
+        return null;
       }
       if (msg.type === "homeslice/assets/custom/delete") {
         fixture.uploads = uploads.filter((u) => u.id !== msg.asset);

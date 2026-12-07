@@ -10,7 +10,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import Event, HomeAssistant, callback
 
-from .assets import AssetError, Assets
+from .assets import MAX_DETAIL, AssetError, Assets
 from .sketchfab import Sketchfab
 from .start import Start, StartError
 from .backup import BackupError, async_backup, async_restore
@@ -42,7 +42,7 @@ def _start(hass: HomeAssistant) -> Start:
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
     """Register the websocket commands."""
-    for command in (ws_list, ws_get_model, ws_subscribe, ws_save, ws_delete, ws_import_files, ws_underlay_get, ws_underlay_set, ws_underlay_delete, ws_polyhaven_catalog, ws_polyhaven_fetch, ws_texture_catalog, ws_texture_fetch, ws_custom_list, ws_custom_upload, ws_photo_upload, ws_custom_delete, ws_sketchfab_status, ws_sketchfab_token, ws_sketchfab_search, ws_sketchfab_fetch, ws_start_get, ws_start_set, ws_start_clear, ws_start_watch, ws_start_stop, ws_start_capture, ws_guide, ws_validate, ws_restore, ws_show_subscribe, ws_backup, ws_backup_restore):
+    for command in (ws_list, ws_get_model, ws_subscribe, ws_save, ws_delete, ws_import_files, ws_underlay_get, ws_underlay_set, ws_underlay_delete, ws_polyhaven_catalog, ws_polyhaven_fetch, ws_texture_catalog, ws_texture_fetch, ws_custom_list, ws_custom_upload, ws_draft_preview, ws_draft_keep, ws_draft_discard, ws_photo_upload, ws_custom_delete, ws_sketchfab_status, ws_sketchfab_token, ws_sketchfab_search, ws_sketchfab_fetch, ws_start_get, ws_start_set, ws_start_clear, ws_start_watch, ws_start_stop, ws_start_capture, ws_guide, ws_validate, ws_restore, ws_show_subscribe, ws_backup, ws_backup_restore):
         websocket_api.async_register_command(hass, command)
 
 
@@ -288,16 +288,51 @@ async def ws_custom_list(hass: HomeAssistant, connection: websocket_api.ActiveCo
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): "homeslice/assets/custom/upload", vol.Required("name"): str, vol.Required("data"): str}
+    {vol.Required("type"): "homeslice/assets/custom/upload", vol.Required("name"): str, vol.Required("data"): str, vol.Optional("draft", default=False): bool}
 )
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_custom_upload(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Stores an uploaded .glb (admins only)."""
+    """Stores an uploaded .glb, or holds it as a draft to choose its detail first (admins only)."""
     try:
-        connection.send_result(msg["id"], await _assets(hass).async_custom_upload(msg["name"], msg["data"]))
+        connection.send_result(msg["id"], await _assets(hass).async_custom_upload(msg["name"], msg["data"], msg["draft"]))
     except AssetError as err:
         connection.send_error(msg["id"], "invalid_model", str(err))
+
+
+# how many triangles a model keeps (0: all of them)
+DETAIL = vol.All(int, vol.Range(min=0, max=MAX_DETAIL))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "homeslice/assets/draft/preview", vol.Required("draft"): str, vol.Required("detail"): DETAIL})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_draft_preview(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """A draft model as it would be kept with so much detail: to compare (admins only)."""
+    try:
+        connection.send_result(msg["id"], await _assets(hass).async_draft_preview(msg["draft"], msg["detail"]))
+    except AssetError as err:
+        connection.send_error(msg["id"], "invalid_model", str(err))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "homeslice/assets/draft/keep", vol.Required("draft"): str, vol.Required("detail"): DETAIL})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_draft_keep(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Keeps a draft model with the detail chosen (admins only)."""
+    try:
+        connection.send_result(msg["id"], await _assets(hass).async_draft_keep(msg["draft"], msg["detail"]))
+    except AssetError as err:
+        connection.send_error(msg["id"], "invalid_model", str(err))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "homeslice/assets/draft/discard", vol.Required("draft"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_draft_discard(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Forgets a draft model (admins only)."""
+    await _assets(hass).async_draft_discard(msg["draft"])
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command(
@@ -424,13 +459,13 @@ async def ws_sketchfab_search(hass: HomeAssistant, connection: websocket_api.Act
         connection.send_error(msg["id"], "unavailable", str(err))
 
 
-@websocket_api.websocket_command({vol.Required("type"): "homeslice/sketchfab/fetch", vol.Required("uid"): str})
+@websocket_api.websocket_command({vol.Required("type"): "homeslice/sketchfab/fetch", vol.Required("uid"): str, vol.Optional("draft", default=False): bool})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_sketchfab_fetch(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Downloads a model into the house's own models."""
+    """Downloads a model into the house's own models (or as a draft, to choose its detail first)."""
     try:
-        connection.send_result(msg["id"], await _sketchfab(hass).async_fetch(msg["uid"]))
+        connection.send_result(msg["id"], await _sketchfab(hass).async_fetch(msg["uid"], draft=msg["draft"]))
     except AssetError as err:
         connection.send_error(msg["id"], "unavailable", str(err))
 

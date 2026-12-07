@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { formatNumber, loadLanguage, localize } from "./localize";
+import { formatCount, formatNumber, loadLanguage, localize } from "./localize";
 
 const load = (f: string) => JSON.parse(readFileSync(`frontend/i18n/${f}`, "utf8")) as Record<string, string>;
 const en = load("en.json");
@@ -48,6 +48,10 @@ describe("translations", () => {
   it("writes numbers like the user's settings", () => {
     expect(formatNumber({ language: "de" }, 1234.5, 2)).toBe("1234,50");
     expect(formatNumber({ language: "en" }, 3.14159, 2)).toBe("3.14");
+    // counts are grouped (a measurement isn't)
+    expect(formatCount({ language: "en" }, 176226)).toBe("176,226");
+    expect(formatCount({ language: "de" }, 176226)).toBe("176.226");
+    expect(formatCount({ language: "en", number_format: "none" }, 176226)).toBe("176226");
     expect(formatNumber({ language: "de", number_format: "comma_decimal" }, 2.5, 1)).toBe("2.5");
     expect(formatNumber({ language: "en", number_format: "decimal_comma" }, 2.5, 1)).toBe("2,5");
     expect(formatNumber({ language: "de", number_format: "none" }, 2.5, 1)).toBe("2.5");

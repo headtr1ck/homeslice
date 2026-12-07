@@ -28,10 +28,14 @@ from homeassistant.helpers.storage import Store
 
 from .const import MODEL_DIR
 from .glbshrink import MAX_PX, shrink_glb
-from .glbsimplify import MAX_TRIANGLES, simplify_glb
+from .glbsimplify import MAX_TRIANGLES, simplify_glb, triangle_count
 
 # what a stored model was made light for: pictures at most MAX_PX, meshes at most MAX_TRIANGLES
+# (models kept before choosing was possible; they keep the detail they have)
 LIGHT = f"{MAX_PX}px/{MAX_TRIANGLES}tri"
+# how many triangles a new model keeps unless another detail is chosen: a piece is drawn a few
+# dozen pixels wide, where 10,000 look like the original, and a house has dozens of them
+DEFAULT_DETAIL = 10_000
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,6 +44,12 @@ ASSETS_DIR = "assets"
 # what Poly Haven gives again any time, kept in CACHE_DIR
 CACHE_DIR = ".cache"
 DOWNLOADED = ("polyhaven", "textures")
+# models on their way in (uploaded or downloaded, not kept yet), compared at several levels of
+# detail before one is chosen: in the cache, gone after an hour or a restart
+DRAFTS = "drafts"
+DRAFT_KEEP = 3600
+# the most triangles a model may be asked to keep (0: all of them)
+MAX_DETAIL = 1_000_000
 
 POLYHAVEN_API = "https://api.polyhaven.com"
 POLYHAVEN_FILES = "https://dl.polyhaven.org/"
@@ -188,6 +198,8 @@ class Assets:
         self._catalog: tuple[float, list[dict[str, Any]]] | None = None
         self._textures: tuple[float, list[dict[str, Any]]] | None = None
         self._fetching: dict[str, asyncio.Task[None]] = {}
+        # drafts: their name, where they came from, the id they replace, when they came
+        self._drafts: dict[str, dict[str, Any]] = {}
         self._unused_store: Store[dict[str, float]] = Store(hass, 1, "homeslice.unused_assets")
 
     def ensure_dirs(self) -> None:
@@ -203,6 +215,9 @@ class Assets:
                 shutil.rmtree(old, ignore_errors=True)
         (self.root / "custom").mkdir(parents=True, exist_ok=True)
         (self.root / "photos").mkdir(parents=True, exist_ok=True)
+        # drafts don't outlive a restart (their names were only in memory)
+        shutil.rmtree(self.folder(DRAFTS), ignore_errors=True)
+        self.folder(DRAFTS).mkdir(parents=True, exist_ok=True)
         # the index used to live in the served folder, where anyone could read it
         old = self.root / "custom" / "index.json"
         if old.exists() and not self._index_path.exists():
@@ -210,8 +225,8 @@ class Assets:
         old.unlink(missing_ok=True)
 
     def folder(self, kind: str) -> Path:
-        """Where a kind of asset is kept: "polyhaven", "textures", "custom" or "photos"."""
-        return (self.cache if kind in DOWNLOADED else self.root) / kind
+        """Where a kind of asset is kept: "polyhaven", "textures", "custom", "photos" or "drafts"."""
+        return (self.cache if kind in (*DOWNLOADED, DRAFTS) else self.root) / kind
 
     @property
     def _index_path(self) -> Path:
@@ -410,41 +425,132 @@ class Assets:
         index = self._index_path
         return json.loads(index.read_text()) if index.exists() else {}
 
+    def custom_meta(self, asset_id: str) -> dict[str, Any]:
+        """What is known of a stored model; empty if none (blocking)."""
+        return self._custom_index().get(asset_id) or {}
+
     async def async_custom_list(self) -> list[dict[str, Any]]:
         """The uploaded models: id, name, url, size."""
         index = await self.hass.async_add_executor_job(self._custom_index)
         return [{"id": i, "url": f"{ASSETS_URL}/custom/{i}.glb", **meta} for i, meta in sorted(index.items(), key=lambda kv: kv[1]["name"].lower())]
 
-    async def async_custom_upload(self, name: str, data: str) -> dict[str, Any]:
-        """Stores an uploaded .glb under a new, unguessable id."""
+    async def async_custom_upload(self, name: str, data: str, draft: bool = False) -> dict[str, Any]:
+        """Stores an uploaded .glb under a new, unguessable id (or keeps it as a draft first)."""
         if not isinstance(data, str) or not data.startswith(GLB_PREFIXES):
             raise AssetError("Upload a .glb file (binary glTF)")
         if len(data) > MAX_UPLOAD_CHARS:
             raise AssetError("The model is too large (12 MB at most)")
         blob = base64.b64decode(data.split(",", 1)[1])
         check_links(glb_json(blob))
+        if draft:
+            return await self.async_draft(name, blob)
         return await self.async_custom_store(name, blob)
 
-    async def async_custom_store(self, name: str, blob: bytes, meta: dict[str, Any] | None = None, asset_id: str | None = None) -> dict[str, Any]:
+    async def async_custom_store(
+        self, name: str, blob: bytes, meta: dict[str, Any] | None = None, asset_id: str | None = None, detail: int | None = None, small: bytes | None = None
+    ) -> dict[str, Any]:
         """Keeps a checked .glb under a new, unguessable id (with where it came from, if anywhere);
-        or again under its own id (a model downloaded again)."""
+        or again under its own id (a model downloaded again). `detail`: the most triangles it
+        keeps (0: all), DEFAULT_DETAIL unless chosen; `small`: the model made light already."""
         asset_id = asset_id or secrets.token_hex(12)
         name = (name or "Model").strip()[:80] or "Model"
+        detail = DEFAULT_DETAIL if detail is None else detail
 
         def write() -> dict[str, Any]:
-            # its pictures scaled down first (a 4K texture on a chair is never seen)
-            small = _shrunk(blob)
-            (self.root / "custom" / f"{asset_id}.glb").write_bytes(small)
+            # fewer triangles and its pictures scaled down (a 4K texture on a chair is never seen)
+            light = small if small is not None else _shrunk(blob, detail)
+            (self.root / "custom" / f"{asset_id}.glb").write_bytes(light)
             index = self._custom_index()
-            index[asset_id] = {"name": name, "bytes": len(small), **(meta or {}), "shrunk": LIGHT}
+            index[asset_id] = {
+                "name": name,
+                "bytes": len(light),
+                **(meta or {}),
+                "shrunk": LIGHT,
+                "detail": detail,
+                "triangles": triangle_count(light),
+                "original_triangles": triangle_count(blob),
+            }
             index[asset_id].pop("original_bytes", None)
-            if len(small) < len(blob):
+            if len(light) < len(blob):
                 index[asset_id]["original_bytes"] = len(blob)
             self._index_path.write_text(json.dumps(index, indent=1))
             return index[asset_id]
 
         stored = await self.hass.async_add_executor_job(write)
         return {"id": asset_id, "url": f"{ASSETS_URL}/custom/{asset_id}.glb", **stored}
+
+    # ----- drafts: a model compared at several levels of detail before it is kept -----
+
+    async def async_draft(self, name: str, blob: bytes, meta: dict[str, Any] | None = None, asset_id: str | None = None) -> dict[str, Any]:
+        """Holds a checked .glb as a draft: its id, name, address, size and triangles, and the
+        detail suggested for it (DEFAULT_DETAIL, or 0 when it has fewer)."""
+        draft = secrets.token_hex(12)
+        folder = self.folder(DRAFTS)
+        now = time.time()
+        for old in [d for d, v in self._drafts.items() if now - v["at"] > DRAFT_KEEP]:
+            await self.async_draft_discard(old)
+
+        def write() -> int:
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / f"{draft}.glb").write_bytes(blob)
+            return triangle_count(blob)
+
+        triangles = await self.hass.async_add_executor_job(write)
+        name = (name or "Model").strip()[:80] or "Model"
+        self._drafts[draft] = {"name": name, "meta": meta or {}, "asset_id": asset_id, "at": now}
+        return {
+            "draft": draft,
+            "name": name,
+            "url": f"{ASSETS_URL}/{DRAFTS}/{draft}.glb",
+            "bytes": len(blob),
+            "triangles": triangles,
+            "suggested": DEFAULT_DETAIL if triangles > DEFAULT_DETAIL else 0,
+            **({"thumbnail": meta["thumbnail"]} if meta and meta.get("thumbnail") else {}),
+        }
+
+    def _draft_path(self, draft: str, detail: int | None = None) -> Path:
+        if draft not in self._drafts:
+            raise AssetError("This model is no longer waiting: add it again")
+        if detail is not None and not 0 <= detail <= MAX_DETAIL:
+            raise AssetError(f"Detail is a number of triangles, at most {MAX_DETAIL}")
+        return self.folder(DRAFTS) / (f"{draft}.glb" if detail is None else f"{draft}-{detail}.glb")
+
+    async def async_draft_preview(self, draft: str, detail: int) -> dict[str, Any]:
+        """The draft as it would be kept with at most `detail` triangles (0: all): its address,
+        size and triangles. Made once per detail."""
+        original, path = self._draft_path(draft), self._draft_path(draft, detail)
+
+        def make() -> bytes:
+            if not path.exists():
+                path.write_bytes(_shrunk(original.read_bytes(), detail))
+            return path.read_bytes()
+
+        light = await self.hass.async_add_executor_job(make)
+        return {"url": f"{ASSETS_URL}/{DRAFTS}/{path.name}", "bytes": len(light), "triangles": triangle_count(light), "detail": detail}
+
+    async def async_draft_keep(self, draft: str, detail: int) -> dict[str, Any]:
+        """Keeps the draft with at most `detail` triangles (0: all), as a model of the house."""
+        original, path = self._draft_path(draft), self._draft_path(draft, detail)
+        info = self._drafts[draft]
+
+        def read() -> tuple[bytes, bytes | None]:
+            return original.read_bytes(), path.read_bytes() if path.exists() else None
+
+        blob, small = await self.hass.async_add_executor_job(read)
+        stored = await self.async_custom_store(info["name"], blob, info["meta"], info["asset_id"], detail, small)
+        await self.async_draft_discard(draft)
+        return stored
+
+    async def async_draft_discard(self, draft: str) -> None:
+        """Forgets a draft and its previews."""
+        if self._drafts.pop(draft, None) is None:
+            return
+
+        def remove() -> None:
+            for f in self.folder(DRAFTS).glob(f"{draft}*.glb"):
+                f.unlink(missing_ok=True)
+
+        await self.hass.async_add_executor_job(remove)
 
     # ----- the house book's photos -----
 
@@ -493,11 +599,14 @@ class Assets:
                 path = self.root / "custom" / f"{asset_id}.glb"
                 if path.exists():
                     blob = path.read_bytes()
-                    small = _shrunk(blob)
+                    # as much detail as was chosen for it, if anything was
+                    small = _shrunk(blob, meta.get("detail", MAX_TRIANGLES))
                     if len(small) < len(blob):
                         path.write_bytes(small)
                         meta.update(bytes=len(small), original_bytes=meta.get("original_bytes", len(blob)))
                         saved += len(blob) - len(small)
+                    meta.setdefault("original_triangles", triangle_count(blob))
+                    meta["triangles"] = triangle_count(small)
                 meta["shrunk"] = LIGHT
                 # (written after each, so a restart halfway keeps what is done)
                 self._index_path.write_text(json.dumps(index, indent=1))
@@ -604,10 +713,11 @@ def texture_refs(model: dict[str, Any]) -> set[str]:
     return asset_refs(model)["textures"]
 
 
-def _shrunk(blob: bytes) -> bytes:
-    """The .glb with fewer triangles and its pictures scaled down, still a valid model; else as it was."""
+def _shrunk(blob: bytes, detail: int = MAX_TRIANGLES) -> bytes:
+    """The .glb with at most about `detail` triangles (0: all) and its pictures scaled down,
+    still a valid model; else as it was."""
     try:
-        small = shrink_glb(simplify_glb(blob, MAX_TRIANGLES), MAX_PX)
+        small = shrink_glb(simplify_glb(blob, detail) if detail else blob, MAX_PX)
         check_links(glb_json(small))
     except Exception as err:  # noqa: BLE001 - a model that can't be shrunk is kept as it is
         _LOGGER.debug("Model kept as it is: %s", err)

@@ -103,7 +103,37 @@ export interface CustomAsset {
   thumbnail?: string | null;
   /** Its Sketchfab id. */
   uid?: string;
+  /** How many triangles it keeps of how many it came with, and the most it was asked to keep (0: all). */
+  triangles?: number;
+  original_triangles?: number;
+  detail?: number;
+  /** How large it came, when it was made smaller. */
+  original_bytes?: number;
 }
+
+/** A model on its way in (uploaded or downloaded), not kept yet: its detail is chosen first. */
+export interface ModelImport {
+  draft: string;
+  name: string;
+  /** Where Home Assistant serves it as it came. */
+  url: string;
+  bytes: number;
+  triangles: number;
+  /** The detail to start from (0: all of it, for a light model). */
+  suggested: number;
+}
+
+/** The import at one detail: how it would be kept. */
+export interface ImportPreview {
+  url: string;
+  bytes: number;
+  triangles: number;
+  detail: number;
+}
+
+/** The details offered (most triangles kept); fewer than a model has, and all of it (0). */
+export const DETAILS = [50000, 20000, 10000, 5000];
+export const detailsFor = (triangles: number): number[] => [0, ...DETAILS.filter((n) => n < triangles)];
 
 /** A model's credit line: "Ann · CC Attribution", or nothing for the user's own uploads. */
 export const credit = (m: CustomAsset | undefined) => (m?.source ? [m.author, m.licence?.label].filter(Boolean).join(" · ") : "");

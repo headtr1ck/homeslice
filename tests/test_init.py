@@ -244,6 +244,69 @@ async def test_uploads_are_kept_with_their_pictures_scaled_down(hass: HomeAssist
     assert await hass.data["homeslice"]["assets"].async_shrink_all() == 0
 
 
+async def test_a_model_is_compared_at_several_details_before_it_is_kept(hass: HomeAssistant, setup, hass_ws_client, hass_client, tmp_path: Path) -> None:
+    """An upload as a draft: previews at the details asked for (served, to compare), then kept
+    with the one chosen, which later passes leave as it is; drafts aren't in backups."""
+    from .test_glbsimplify import _glb as mesh_glb, _grid
+
+    blob = mesh_glb(*_grid(120))  # 28 800 triangles
+    client = await hass_ws_client(hass)
+    data = "data:model/gltf-binary;base64," + base64.b64encode(blob).decode()
+    await client.send_json_auto_id({"type": "homeslice/assets/custom/upload", "name": "Chair", "data": data, "draft": True})
+    draft = (await client.receive_json())["result"]
+    assert draft["triangles"] == 28_800 and draft["bytes"] == len(blob) and draft["suggested"] == 10_000
+    assert draft["url"] == f"/homeslice_assets/drafts/{draft['draft']}.glb"
+    # not kept yet, and out of backups
+    assert not list((tmp_path / "homeslice" / "assets" / "custom").iterdir())
+    assert (tmp_path / ".cache" / "homeslice" / "drafts" / f"{draft['draft']}.glb").exists()
+    sizes = {}
+    for detail in (0, 5000, 1000):
+        await client.send_json_auto_id({"type": "homeslice/assets/draft/preview", "draft": draft["draft"], "detail": detail})
+        sizes[detail] = (await client.receive_json())["result"]
+    assert sizes[0]["triangles"] == 28_800
+    assert 500 < sizes[5000]["triangles"] <= 5000 and sizes[1000]["triangles"] <= 1000
+    assert sizes[1000]["bytes"] < sizes[5000]["bytes"] < sizes[0]["bytes"]
+    http = await hass_client()
+    resp = await http.get(sizes[1000]["url"])
+    assert resp.status == 200 and (await resp.read())[:4] == b"glTF"
+    # too much detail asked for, or a draft that isn't one
+    await client.send_json_auto_id({"type": "homeslice/assets/draft/preview", "draft": draft["draft"], "detail": 10_000_000})
+    assert not (await client.receive_json())["success"]
+    await client.send_json_auto_id({"type": "homeslice/assets/draft/preview", "draft": "../custom_models", "detail": 0})
+    assert "no longer waiting" in (await client.receive_json())["error"]["message"]
+
+    await client.send_json_auto_id({"type": "homeslice/assets/draft/keep", "draft": draft["draft"], "detail": 5000})
+    kept = (await client.receive_json())["result"]
+    assert kept["name"] == "Chair" and kept["detail"] == 5000
+    assert kept["triangles"] == sizes[5000]["triangles"] and kept["original_triangles"] == 28_800 and kept["original_bytes"] == len(blob)
+    assert not list((tmp_path / ".cache" / "homeslice" / "drafts").iterdir())
+    await client.send_json_auto_id({"type": "homeslice/assets/draft/keep", "draft": draft["draft"], "detail": 5000})
+    assert not (await client.receive_json())["success"]
+    # all detail kept, when asked for: nothing simplifies it afterwards
+    await client.send_json_auto_id({"type": "homeslice/assets/custom/upload", "name": "Fine", "data": data, "draft": True})
+    fine = (await client.receive_json())["result"]
+    await client.send_json_auto_id({"type": "homeslice/assets/draft/keep", "draft": fine["draft"], "detail": 0})
+    assert (await client.receive_json())["result"]["triangles"] == 28_800
+    assets = hass.data["homeslice"]["assets"]
+    index = json.loads((tmp_path / "homeslice" / "custom_models.json").read_text())
+    for meta in index.values():
+        meta["shrunk"] = "an older way"
+    (tmp_path / "homeslice" / "custom_models.json").write_text(json.dumps(index))
+    await assets.async_shrink_all()
+    await client.send_json_auto_id({"type": "homeslice/assets/custom"})
+    assert sorted(m["triangles"] for m in (await client.receive_json())["result"]) == [sizes[5000]["triangles"], 28_800]
+    # a draft left alone goes: thrown away, or at the next start
+    await client.send_json_auto_id({"type": "homeslice/assets/custom/upload", "name": "Maybe", "data": data, "draft": True})
+    maybe = (await client.receive_json())["result"]
+    await client.send_json_auto_id({"type": "homeslice/assets/draft/discard", "draft": maybe["draft"]})
+    assert (await client.receive_json())["success"]
+    assert not list((tmp_path / ".cache" / "homeslice" / "drafts").iterdir())
+    await client.send_json_auto_id({"type": "homeslice/assets/custom/upload", "name": "Later", "data": data, "draft": True})
+    await client.receive_json()
+    await hass.async_add_executor_job(assets.ensure_dirs)
+    assert not list((tmp_path / ".cache" / "homeslice" / "drafts").iterdir())
+
+
 async def test_custom_models_upload_list_delete(hass: HomeAssistant, setup, hass_ws_client, tmp_path: Path) -> None:
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": "homeslice/assets/custom/upload", "name": "Our sofa", "data": GLB})
@@ -384,6 +447,14 @@ async def test_sketchfab_token_search_and_fetch(hass: HomeAssistant, setup, hass
     assert await hass.data["homeslice"]["sketchfab"].async_repair() == 1
     assert path.read_bytes() == whole
     assert await hass.data["homeslice"]["sketchfab"].async_repair() == 0
+
+    # as a draft first (to choose its detail): kept with its author and licence
+    await client.send_json_auto_id({"type": "homeslice/sketchfab/fetch", "uid": "abc123", "draft": True})
+    draft = (await client.receive_json())["result"]
+    assert draft["name"] == "Sofa" and draft["url"].startswith("/homeslice_assets/drafts/")
+    await client.send_json_auto_id({"type": "homeslice/assets/draft/keep", "draft": draft["draft"], "detail": 0})
+    kept = (await client.receive_json())["result"]
+    assert kept["source"] == "sketchfab" and kept["author"] == "Ann" and kept["uid"] == "abc123" and kept["detail"] == 0
 
 
 async def test_polyhaven_models_are_downloaded_once(hass: HomeAssistant, setup, hass_ws_client, aioclient_mock, tmp_path: Path) -> None:
