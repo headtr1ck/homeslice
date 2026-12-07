@@ -16,6 +16,7 @@ import { pollPosition, polledPositions, readRobot, robotAlerts, robotStatus, typ
 import { deviceLook } from "../ha/devices";
 import { activation, whereIs } from "../ha/follow";
 import { ruleMatches, ruleText, type StateRule } from "../ha/rules";
+import { summaryBadges, summaryOver, summaryShown, type SummaryBadge, type SummaryConfig, type SummaryTexts } from "../ha/summaries";
 import { clockText, isNight } from "../ha/kiosk";
 import { sunPath, sunPosition } from "../ha/sunpath";
 import { HISTORY_DOMAINS, loadHistory, statesAt, type History } from "../ha/history";
@@ -52,6 +53,13 @@ export interface HomesliceCardConfig {
    * The house still shows their state (lit rooms, open windows) and room panels list them.
    */
   hide?: string[];
+  /**
+   * Entities gathered into badges in Home Assistant's style, e.g. a light per room under the
+   * house: `{ type: light }`. Each entry: `type` or `entities`, `show` (`rooms`, `entities`,
+   * `count`), `style` (`badges`, `icons`), `direction`, `levels`, and where: `top`/`left`/
+   * `right`/`bottom` over the house, or without them in a strip below it.
+   */
+  summaries?: SummaryConfig[];
   /**
    * Looks by state for any entity, without code: a pulsing `ring`, the piece's `color`, an
    * `icon` and a `text` (`{state:1} {unit}`) where it is, while `state` / `above` / `below` match.
@@ -308,6 +316,9 @@ const ROBOT_COLORS: Record<RobotStatus, string> = {
   unknown: "#9e9e9e",
 };
 
+/** Entity types whose count badge has a name of its own ("Lights"). */
+const SUMMARY_TYPES = ["light", "switch", "fan", "cover", "lock", "binary_sensor", "media_player", "climate"];
+
 /** Whether the card's `hide` leaves out this entity's icons: by its domain, the part before the dot. */
 export function hiddenEntity(hide: readonly string[] | undefined, entity: string): boolean {
   return !!hide?.length && hide.includes(entity.slice(0, entity.indexOf(".")));
@@ -413,6 +424,7 @@ export class HomesliceCard extends LitElement {
     _walking: { state: true },
     _layersOpen: { state: true },
     _people: { state: true },
+    _summaries: { state: true },
     _level: { state: true },
     _section: { state: true },
     _side: { state: true },
@@ -475,6 +487,9 @@ export class HomesliceCard extends LitElement {
   private view: Partial<ViewOptions> = {};
   /** Focused level: the levels above it are lifted away. */
   private _level: string | null = null;
+  /** The summaries on show and their badges (only redrawn when a badge changes). */
+  private _summaries: { index: number; cfg: SummaryConfig; badges: SummaryBadge[] }[] = [];
+  private summarySignature = "";
   /** The section shown (all floors, cut along its line), if any. */
   private _section: string | null = null;
   /** The side view (every room at once, from the side) and the way it looks, if shown. */
@@ -553,7 +568,7 @@ export class HomesliceCard extends LitElement {
     } else this.applySavedViews();
     this.loadedFor = undefined;
     // a changed look or what the rooms show applies at once (a new house is drawn by load())
-    const visual = ["look", "accent", "heatmap", "values", "thresholds", "lux", "presence", "heating", "badges", "climate_hints", "heatmap_style", "rules", "hide"] as const;
+    const visual = ["look", "accent", "heatmap", "values", "thresholds", "lux", "presence", "heating", "badges", "climate_hints", "heatmap_style", "rules", "hide", "summaries"] as const;
     if (this.renderer && this.house && this.hass && visual.some((k) => JSON.stringify(previous?.[k]) !== JSON.stringify(config[k]))) {
       this.stateSignature = "";
       this.syncStates();
@@ -739,11 +754,14 @@ export class HomesliceCard extends LitElement {
       void this.load();
     } else {
       this.syncStates();
+      this.updateSummaries();
     }
   }
 
   protected override updated(changed: PropertyValues) {
     if (changed.has("_popup")) void this.fillPopup();
+    // a strip of summaries below the house came, went or changed its height: the house makes room
+    if (changed.has("_summaries")) this.scheduleDraw();
     if (this.config.overlays?.length) void this.fillOverlays();
   }
 
@@ -1291,6 +1309,114 @@ export class HomesliceCard extends LitElement {
 
   private shortcutHold = 0;
   private shortcutHeld = false;
+
+  // ----- summaries: entities as badges in Home Assistant's style -----
+
+  private updateSummaries() {
+    const list = this.config?.summaries;
+    if (!list?.length || !this.hass || !this.house) {
+      if (this._summaries.length) this._summaries = [];
+      this.summarySignature = "";
+      return;
+    }
+    // the rooms on show: the focused floor's, or the whole house's
+    const rooms = this.rooms.filter((r) => !this._level || r.levelId === this._level).map((r) => ({ key: r.key, name: this.roomName(r), areaId: r.room.areaId, lights: this.roomLights(r.key) }));
+    const texts = this.summaryTexts();
+    const next = list.map((cfg, index) => ({ index, cfg, badges: summaryShown(cfg, this._level) ? summaryBadges(this.hass!, cfg, rooms, texts) : [] })).filter((x) => x.badges.length);
+    const signature = JSON.stringify(next.map((x) => [x.index, x.badges]));
+    if (signature === this.summarySignature) return;
+    this.summarySignature = signature;
+    this._summaries = next;
+  }
+
+  private summaryTexts(): SummaryTexts {
+    const format = (this.hass as unknown as { formatEntityState?: (s: unknown) => string }).formatEntityState;
+    return {
+      on: this.t("card.summary_on"),
+      off: this.t("card.summary_off"),
+      count: (word, count) => this.t(`card.summary_count_${word}`, { count }),
+      none: (word) => this.t(`card.summary_none_${word}`),
+      typeName: (domain) => (SUMMARY_TYPES.includes(domain) ? this.t(`card.summary_type_${domain}` as StringKey) : undefined),
+      formatState: (s) => format?.(s) ?? `${s.state}${s.attributes.unit_of_measurement ? ` ${s.attributes.unit_of_measurement}` : ""}`,
+    };
+  }
+
+  /** Over the house (`over`), or the strip below it. */
+  private renderSummaries(over: boolean) {
+    const groups = this._summaries.filter((x) => summaryOver(x.cfg) === over);
+    if (!groups.length) return nothing;
+    const list = groups.map(({ index, cfg, badges }) => {
+      const style = over ? (["top", "left", "right", "bottom"] as const).filter((k) => cfg[k] !== undefined).map((k) => `${k}:${cfg[k]}`).join(";") : "";
+      return html`<div class="summary ${cfg.style === "icons" ? "icons" : ""} ${cfg.direction === "column" ? "column" : ""}" data-summary=${index} style=${style}>
+        ${badges.map((b) => this.renderBadge(b, cfg))}
+      </div>`;
+    });
+    return over ? list : html`<div class="summaries-below">${list}</div>`;
+  }
+
+  private renderBadge(b: SummaryBadge, cfg: SummaryConfig) {
+    const lights = b.entities.every((e) => e.startsWith("light."));
+    const label = `${b.name}: ${b.state}`;
+    // the name small above the state, as Home Assistant's badges have it; alone, the name in the state's place
+    const content = html`<ha-icon icon=${b.icon}></ha-icon>${cfg.style === "icons"
+      ? nothing
+      : b.showState
+        ? html`<span class="info"><span class="badge-name">${b.name}</span><span class="badge-state">${b.state}</span></span>`
+        : html`<span class="info"><span class="badge-state badge-only">${b.name}</span></span>`}`;
+    const details = () => (b.room ? this.openPopup(b.room) : b.entities.length === 1 ? this.hold(b.entities[0]) : undefined);
+    if (lights) {
+      // like a lamp button: a tap switches, a drag up or down dims, a long press shows the room or the light
+      return html`<button
+        class="badge lights ${b.active ? "active" : ""}"
+        style="--badge-color:${b.color}"
+        title=${label}
+        aria-label=${label}
+        data-badge=${b.key}
+        @pointerdown=${(e: PointerEvent) => this.lampDown(e, b.entities, details)}
+        @pointermove=${this.lampMove}
+        @pointerup=${this.lampUp}
+        @pointercancel=${this.lampUp}
+        @contextmenu=${(e: Event) => {
+          e.preventDefault();
+          details();
+        }}
+        @click=${() => this.lampClick(() => this.switchBadge(b))}
+      >
+        ${content}
+      </button>`;
+    }
+    const toggles = b.entities.length === 1 && ["switch", "fan", "input_boolean"].includes(b.entities[0].slice(0, b.entities[0].indexOf(".")));
+    return html`<button
+      class="badge ${b.active ? "active" : ""}"
+      style="--badge-color:${b.color}"
+      title=${label}
+      aria-label=${label}
+      data-badge=${b.key}
+      @contextmenu=${(e: Event) => {
+        e.preventDefault();
+        details();
+      }}
+      @click=${() => {
+        // switches switch; locks, covers and sensors show their details (no unlocking by a stray tap)
+        if (toggles) {
+          this.note(this.t(b.active ? "card.note_off" : "card.note_on", { name: b.name }));
+          void this.hass?.callService("homeassistant", "toggle", {}, { entity_id: b.entities });
+        } else details();
+      }}
+    >
+      ${content}
+    </button>`;
+  }
+
+  /** A tap on a light badge: a room or a light switches; a count only switches off (never every light on). */
+  private switchBadge(b: SummaryBadge) {
+    if (!this.hass) return;
+    if (!b.room && b.entities.length > 1 && !b.active) return;
+    const entity_id = b.active ? b.entities.filter((e) => this.hass!.states[e]?.state === "on") : b.entities;
+    const name = b.room ? b.name : b.entities.length === 1 ? b.name : this.t("card.note_lights");
+    this.note(this.t(b.active ? (b.room ? "card.note_lights_off" : "card.note_off") : b.room ? "card.note_lights_on" : "card.note_on", { name }));
+    void this.hass.callService("light", b.active ? "turn_off" : "turn_on", {}, { entity_id });
+  }
 
   private renderShortcuts() {
     const buttons = (this.config.buttons ?? []).filter((b) => b.entity && (!b.level || b.level === this._level));
@@ -2142,7 +2268,7 @@ export class HomesliceCard extends LitElement {
     const start = Math.max(0, ...entities.map((id) => (this.hass!.states[id]?.state === "on" ? Math.round((((this.hass!.states[id].attributes.brightness as number | undefined) ?? 255) / 255) * 100) : 0)));
     const rect = button.getBoundingClientRect();
     const wrap = this.renderRoot.querySelector<HTMLElement>(".wrap")!.getBoundingClientRect();
-    this.gesture = { id: e.pointerId, y: e.clientY, start, pct: start, entities, dimming: false, done: false, at: { x: rect.left + rect.width / 2 - wrap.left, y: rect.top - wrap.top } };
+    this.gesture = { id: e.pointerId, y: e.clientY, start, pct: start, entities, dimming: false, done: false, at: { x: rect.left + rect.width / 2 - wrap.left, y: Math.min(rect.top - wrap.top, wrap.height - 48) } };
     clearTimeout(this.holdTimer);
     this.holdTimer = window.setTimeout(() => {
       if (!this.gesture || this.gesture.dimming) return;
@@ -2516,7 +2642,8 @@ export class HomesliceCard extends LitElement {
       const width = wrap.clientWidth;
       if (!width) return;
       // follow the house's shape, but never taller than the space left below the card's top
-      const available = window.innerHeight - Math.max(0, wrap.getBoundingClientRect().top) - 16;
+      const below = this.renderRoot.querySelector<HTMLElement>(".summaries-below")?.offsetHeight ?? 0;
+      const available = window.innerHeight - Math.max(0, wrap.getBoundingClientRect().top) - 16 - below;
       const height = this.config.height ?? Math.max(200, Math.min(Math.round(width / this.renderer.aspect), available));
       wrap.style.height = `${height}px`;
       this.renderer.render(width, height);
@@ -2630,6 +2757,7 @@ export class HomesliceCard extends LitElement {
     this._sunTimes = this.sunTimeLabels();
     // a person's marker is keyed by the person entity
     this._people = this.personLabels().filter((p) => !hiddenEntity(hide, p.key));
+    this.updateSummaries();
   }
 
   protected override render() {
@@ -2690,6 +2818,7 @@ export class HomesliceCard extends LitElement {
           ${this.config.warnings && !this._event ? this.renderWarnings() : nothing}
           ${this._event ? html`<div class="event" role="status"><ha-icon icon="mdi:bell-ring-outline"></ha-icon>${this._event}</div>` : nothing}
           ${this.renderOverlays("front")}
+          ${this.renderSummaries(true)}
           ${this.renderShortcuts()}
           ${this.renderTimeTravel()}
           ${this.renderWalk()}
@@ -2851,6 +2980,7 @@ export class HomesliceCard extends LitElement {
               </ul>
             </details>`
           : nothing}
+        ${this.renderSummaries(false)}
       </ha-card>
     `;
   }
@@ -3325,6 +3455,97 @@ export class HomesliceCard extends LitElement {
       cursor: pointer;
       touch-action: manipulation;
       --mdc-icon-size: 18px;
+    }
+    /* summaries: Home Assistant's entity badges (a pill on the card's background, the icon
+       in its state colour, a small name above the state), with HA's own theme variables */
+    .summary {
+      position: absolute;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: calc(100% - 24px);
+      z-index: 2;
+      pointer-events: none;
+    }
+    .summary.column {
+      flex-direction: column;
+      flex-wrap: nowrap;
+    }
+    .summaries-below {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 4px 12px 12px;
+    }
+    /* below the house the badges wrap onto more lines on a narrow card, centred */
+    .summaries-below .summary {
+      position: static;
+      justify-content: center;
+      max-width: none;
+    }
+    .summaries-below .summary.column {
+      flex-direction: row;
+    }
+    .badge {
+      pointer-events: auto;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: var(--ha-badge-size, 36px);
+      min-width: var(--ha-badge-size, 36px);
+      padding: 0 12px 0 8px;
+      box-sizing: border-box;
+      border-radius: var(--ha-badge-border-radius, calc(var(--ha-badge-size, 36px) / 2));
+      background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+      -webkit-backdrop-filter: var(--ha-card-backdrop-filter, none);
+      backdrop-filter: var(--ha-card-backdrop-filter, none);
+      border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color, rgba(255, 255, 255, 0.12)));
+      box-shadow: var(--ha-card-box-shadow, none);
+      color: var(--primary-text-color, #e1e1e1);
+      font: inherit;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      --mdc-icon-size: 18px;
+    }
+    /* light badges dim with a drag up or down, like the lamp buttons */
+    .badge.lights {
+      touch-action: none;
+    }
+    .badge ha-icon {
+      display: flex;
+      color: var(--badge-color);
+      line-height: 0;
+    }
+    .badge .info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: start;
+      padding-inline-end: 4px;
+    }
+    .badge .badge-name {
+      font-size: 10px;
+      font-weight: 500;
+      line-height: 10px;
+      letter-spacing: 0.1px;
+      color: var(--secondary-text-color, #9b9b9b);
+      white-space: nowrap;
+    }
+    .badge .badge-state {
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 16px;
+      letter-spacing: 0.1px;
+      color: var(--primary-text-color, #e1e1e1);
+      white-space: nowrap;
+    }
+    .summary.icons .badge {
+      width: var(--ha-badge-size, 36px);
+      padding: 0;
+      justify-content: center;
     }
     .shortcuts button.on {
       background: #ffcf6b;

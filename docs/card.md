@@ -143,6 +143,17 @@ rules:                         # looks by state, no code: while it matches, a pu
   - entity: climate.bedroom
     state: heat
     color: "#ff8a3a"           #   tints its linked piece (an AC, a radiator)
+summaries:                     # entities as badges in Home Assistant's style, where the house leaves room
+  - type: light                #   an entity type, or entities: [light.a, light.b]
+    show: rooms                #   rooms: a badge per room (lights' default) · entities: one per entity · count: "3 on"
+    style: badges              #   badges (icon, name, state) or icons (icon only)
+                               #   no top/left/right/bottom: in a strip below the house (wraps on narrow cards)
+  - type: cover
+    show: count
+    top: 16px                  #   over the house, from the card's edges (px or %)
+    right: 16px
+    direction: row             #   or column
+    levels: [overview]         #   optional: only on these floors (overview: the whole house)
 overlays:                      # other cards on the house card, to use its empty corners
   - card: { type: weather-forecast, entity: weather.home }
     top: 8px

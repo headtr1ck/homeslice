@@ -1,8 +1,9 @@
 // What the browser tests share: the card or editor opened on the harness page with a fixture
 // house and a pretend Home Assistant, and small helpers. The harness is served by
 // tests/browser/serve.mjs (playwright.config.mjs starts it); screenshots go to test-results/.
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
+import * as mdi from "@mdi/js";
 import { parse } from "yaml";
 
 export const root = resolve(import.meta.dirname, "../..");
@@ -24,8 +25,26 @@ export function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-export async function open(fixtureFile, config = {}, viewport = { width: 1632, height: 1000 }, edit = (fixture) => fixture) {
+/** The real icons the frontend names (the harness draws them instead of their names), made once. */
+let iconMap = null;
+function icons() {
+  if (iconMap) return iconMap;
+  const names = new Set();
+  const scan = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) scan(join(dir, e.name));
+      else if (/\.ts$/.test(e.name)) for (const m of readFileSync(join(dir, e.name), "utf8").matchAll(/mdi:([a-z0-9-]+)/g)) names.add(m[1]);
+    }
+  };
+  scan(join(root, "frontend"));
+  const camel = (name) => `mdi${name.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase())}`;
+  return (iconMap = Object.fromEntries([...names].filter((n) => mdi[camel(n)]).map((n) => [n, mdi[camel(n)]])));
+}
+
+/** `options.icons`: draw real icons (for pictures where their size matters), not their names. */
+export async function open(fixtureFile, config = {}, viewport = { width: 1632, height: 1000 }, edit = (fixture) => fixture, options = {}) {
   const page = await browser.newPage({ viewport });
+  if (options.icons) await page.addInitScript((i) => (window.__icons = i), icons());
   const errors = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(e.message));

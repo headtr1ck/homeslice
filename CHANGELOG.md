@@ -11,6 +11,13 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   `hide` also takes `lock`, `binary_sensor`, `sensor`, `vacuum`, `lawn_mower`, `person` or
   any other type, and the card editor has a checkbox for each. The house still shows their
   state (lit rooms, open windows), and room panels still list them.
+- **Summaries: entities as badges in Home Assistant's style** ([#69](https://github.com/headtr1ck/homeslice/issues/69)),
+  where the house leaves room. `summaries: [{ type: light }]` puts a badge per room with
+  lights in a strip below the house: a tap switches the room's lights, a drag up or down
+  dims them, a long press opens the room. A summary can also show a badge per entity or
+  a count ("3 open"), icons only, in a row or a column, over the house from its edges, and
+  only on some floors. Locks, covers and sensors open their details on a tap rather than
+  switching.
 
 ### AI assistants
 - **Home Assistant's new LLM system** ([#68](https://github.com/headtr1ck/homeslice/issues/68), thanks to Ross Campbell):
