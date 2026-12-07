@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkInfo, isDate, isEvery, isYearDay } from "./info";
+import { checkInfo, isDate, isEvery, isYearDay, notesNow } from "./info";
 import { expandHouse } from "./expand";
 
 const house = (): any => ({
@@ -52,5 +52,29 @@ describe("the house book's info", () => {
     broken.levels[0].rooms[0].furniture[0].info = { links: [{ url: "nowhere" }] };
     const { issues } = expandHouse(broken);
     expect(issues.filter((i) => i.severity === "error").map((i) => i.path)).toEqual(["levels.g.rooms.hall.furniture.0.info.links[0]"]);
+  });
+
+  it("shows the notes that apply now, the most pressing first; private ones only to admins", () => {
+    const info = {
+      note: "Behind the boiler.",
+      notes: [
+        { title: "For the plumber", text: "22 mm pipe" },
+        { title: "Before the frost", text: "Drain the spigot.", during: "10-15/11-15" },
+        { text: "**Leak!** Close the valve.", when: "binary_sensor.leak" },
+        { text: "Code 1234", private: true },
+        { text: "In spring", during: "03-01/03-31" },
+      ],
+    };
+    const at = (leak: boolean, admin = false) => ({ isOn: (e: string) => leak && e === "binary_sensor.leak", now: new Date(Date.UTC(2026, 10, 1, 12)), south: false, admin });
+    expect(notesNow(info, at(true)).map((n) => [n.title ?? n.text, n.live])).toEqual([
+      ["**Leak!** Close the valve.", true],
+      ["Before the frost", false],
+      ["Behind the boiler.", false],
+      ["For the plumber", false],
+    ]);
+    // no leak: no leak note; an admin sees the private one too
+    expect(notesNow(info, at(false, true)).map((n) => n.title ?? n.text)).toEqual(["Before the frost", "Behind the boiler.", "For the plumber", "Code 1234"]);
+    expect(notesNow({ ...info, private: true }, at(true))).toEqual([]);
+    expect(notesNow(undefined, at(true))).toEqual([]);
   });
 });

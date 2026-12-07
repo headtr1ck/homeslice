@@ -243,6 +243,10 @@ device works, a warranty date); don't invent it.
 info:
   name: Main water shutoff        # pieces and openings (rooms have name)
   note: Behind the boiler. Turn the yellow handles across the pipe to close.
+  notes:                          # more notes, each on its occasion (all optional but text)
+    - {text: "**Leak!** Close this valve now.", when: binary_sensor.…}   # while it's on
+    - {title: Before the frost, text: "Drain the spigot.", during: "10-15/11-15"}   # season or days
+    - {title: For the plumber, text: "22 mm pipe", private: true}
   links: [{title: Manual, url: "https://…"}]   # only http(s) addresses
   facts: {model: X200, installed: "2019-04"}   # any names, a text or number each
   tasks:
@@ -253,8 +257,10 @@ info:
 
 `photos: [file.jpg]` names pictures uploaded in the editor; don't add photos yourself. Quote
 dates and days of the year. A task needs `task` and exactly one of `every` or `date`.
-`note` and `steps` are Markdown (bold, lists, links); pictures only from Home Assistant's
-www folder, `![what](/local/file.jpg)`, and only ones the user names.
+`note`, a note's `text` and `steps` are Markdown (bold, lists, links); pictures only from
+Home Assistant's www folder, `![what](/local/file.jpg)`, and only ones the user names. A
+note's `when` takes the entity ids in the context (a leak sensor for "if water leaks…"),
+`during` the same values as `visible_during`.
 
 ### Your own pieces (optional)
 

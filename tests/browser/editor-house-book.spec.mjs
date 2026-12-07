@@ -119,4 +119,39 @@ test.describe.serial("editor, the house book", () => {
     await shot(page, "editor-house-book-markdown");
     assert(errors.length === 0, errors.join(" | "));
   });
+
+  test("notes for an occasion: while a sensor is on, in a season, for admins only", async () => {
+    await page.evaluate(() => (window.panel._furn = { room: "garden", index: 2 }));
+    await book().waitFor();
+    if (!(await book().evaluate((d) => d.open))) await book().locator("summary").click();
+    const notes = () => page.evaluate(() => window.panel._model.levels[0].rooms.find((r) => r.id === "garden").furniture[2].info?.notes);
+    const add = book().locator('[data-info-add="note"]');
+    await add.locator("textarea").fill("**Leak!** Close the main valve.");
+    await add.locator("button").click();
+    await add.locator("textarea").fill("Drain the spigot.");
+    await add.locator("button").click();
+    const note = (i) => book().locator(`[data-info-note="${i}"]`);
+    await note(0).locator("label", { hasText: "Only shown while on" }).locator("select").selectOption("binary_sensor.kitchen_motion");
+    await type(note(1).locator("input.note-title"), "Before the frost");
+    await note(1).locator("label", { hasText: "Only shown during" }).locator("select").selectOption("winter");
+    await note(1).locator("input.note-private").check();
+    let list = await notes();
+    assert(
+      JSON.stringify(list) ===
+        JSON.stringify([
+          { text: "**Leak!** Close the main valve.", when: "binary_sensor.kitchen_motion" },
+          { text: "Drain the spigot.", title: "Before the frost", during: "winter", private: true },
+        ]),
+      `notes: ${JSON.stringify(list)}`,
+    );
+    assert((await note(0).locator(".info-preview strong").textContent()) === "Leak!", "the note has no preview");
+    await shot(page, "editor-house-book-notes");
+    // conditions taken away leave no empty keys; a removed note is gone
+    await note(1).locator("input.note-private").uncheck();
+    await note(1).locator("label", { hasText: "Only shown during" }).locator("select").selectOption("");
+    await note(0).locator("button.icon").click();
+    list = await notes();
+    assert(JSON.stringify(list) === JSON.stringify([{ text: "Drain the spigot.", title: "Before the frost" }]), `after: ${JSON.stringify(list)}`);
+    assert(errors.length === 0, errors.join(" | "));
+  });
 });

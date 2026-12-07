@@ -203,7 +203,7 @@ def is_date(v: Any) -> bool:
     return 1 <= mo <= 12 and 1 <= da <= (28 if mo == 2 and not leap else DAYS_IN_MONTH[mo - 1])
 
 
-def info_error(raw: Any, path: str) -> tuple[str, str] | None:
+def info_error(raw: Any, path: str, seasons: list[str]) -> tuple[str, str] | None:
     """The first thing wrong with a piece's, room's or door's info: (path, message), or None."""
     if raw is MISSING:
         return None
@@ -216,6 +216,27 @@ def info_error(raw: Any, path: str) -> tuple[str, str] | None:
     note = get(raw, "note")
     if note is not MISSING and not isinstance(note, str):
         return f"{p}.note", "note must be text."
+    notes = get(raw, "notes")
+    if notes is not MISSING:
+        if not isinstance(notes, list):
+            return f"{p}.notes", "notes must be a list of {title, text, when, during, private}."
+        for k, n in enumerate(notes):
+            np = f"{p}.notes[{k}]"
+            ntext = get(n, "text")
+            if not (isinstance(n, dict) and isinstance(ntext, str) and ntext.strip()):
+                return np, "A note needs text."
+            ntitle = get(n, "title")
+            if ntitle is not MISSING and not isinstance(ntitle, str):
+                return f"{np}.title", "title must be text."
+            nwhen = get(n, "when")
+            if nwhen is not MISSING and not (isinstance(nwhen, str) and "." in nwhen):
+                return f"{np}.when", "when must be an entity id, e.g. binary_sensor.basement_leak."
+            nduring = get(n, "during")
+            if nduring is not MISSING and not season_spec(nduring, seasons):
+                return f"{np}.during", f'during must be a season ({", ".join(seasons)}) or days of the year like "12-01/01-06".'
+            nprivate = get(n, "private")
+            if nprivate is not MISSING and not isinstance(nprivate, bool):
+                return f"{np}.private", "private must be true or false."
     photos = get(raw, "photos")
     if photos is not MISSING and not (isinstance(photos, list) and all(isinstance(f, str) and PHOTO.match(f) for f in photos)):
         return f"{p}.photos", "photos must be a list of picture file names, e.g. [valve.jpg]."
@@ -370,7 +391,7 @@ def validate(house: Any) -> list[dict[str, str]]:
 
     def check_info(raw: Any, path: str) -> None:
         """A broken info is reported, never its owner (expand.ts leaves the info out)."""
-        problem = info_error(raw, path)
+        problem = info_error(raw, path, catalog()["seasons"])
         if problem:
             err(*problem)
 

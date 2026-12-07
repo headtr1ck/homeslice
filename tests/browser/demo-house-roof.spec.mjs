@@ -198,6 +198,13 @@ test.describe.serial("demo house, roof (1)", () => {
     await tip.waitFor({ timeout: 3000 });
     assert((await tip.textContent()).includes("Alarm panel"), "a private entry doesn't show to an admin");
     await away();
+    // a note whose sensor is on comes first, marked (the kitchen's motion sensor stands in for a leak)
+    await place({ name: "Main water shutoff", note: "Behind the boiler.", notes: [{ text: "**Leak!** Close the valve now.", when: "binary_sensor.kitchen_motion" }] });
+    await hover();
+    await tip.waitFor({ timeout: 3000 });
+    const live = await tip.textContent();
+    assert(live.includes("⚠ Leak! Close the valve now.") && !live.includes("Behind the boiler"), `tooltip with a live note: ${live}`);
+    await away();
     await page.evaluate(() => delete window.card.hass.user);
     await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
   });

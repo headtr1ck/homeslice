@@ -27,10 +27,11 @@ Listener = Callable[[str, dict[str, Any] | None], None]
 
 
 def without_private(value: Any) -> Any:
-    """The house with every private house-book entry (`info` with `private: true`) taken out.
+    """The house with every private house-book entry taken out: an `info` with `private: true`,
+    and any listed item with it (a private note in `notes`).
 
-    Walks the whole house rather than a list of places, so wherever `info` may be, a private
-    one never leaves Home Assistant for someone who isn't an admin.
+    Walks the whole house rather than a list of places, so wherever they may be, private
+    entries never leave Home Assistant for someone who isn't an admin.
     """
     if isinstance(value, dict):
         return {
@@ -39,7 +40,7 @@ def without_private(value: Any) -> Any:
             if not (k == "info" and isinstance(v, dict) and v.get("private") is True)
         }
     if isinstance(value, list):
-        return [without_private(v) for v in value]
+        return [without_private(v) for v in value if not (isinstance(v, dict) and v.get("private") is True)]
     return value
 
 

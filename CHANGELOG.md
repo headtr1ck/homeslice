@@ -13,6 +13,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   should see. For the water shutoff, how a device works, a warranty date, the paint
   colour of a room. A private entry never leaves Home Assistant for someone who isn't an
   admin: the card, the HTTP API and their assistants get the house without it.
+- **Notes for an occasion:** besides its `note`, an entry can have `notes`, each shown
+  while an entity is on (`when`: a leak sensor, so the card says how to close the valve
+  right when it matters), in a season or on days of the year (`during`), or always, with a
+  `title` ("For the plumber") and `private` per note. The card shows the most pressing
+  first.
 - Notes and a task's steps are **Markdown**: bold, lists, headings, links and pictures from
   Home Assistant's `www` folder (`![valve](/local/valve.jpg)`). Pictures on other sites
   aren't loaded but shown as a link, so the house book stays local.

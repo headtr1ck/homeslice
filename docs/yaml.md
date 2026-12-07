@@ -159,6 +159,16 @@ Everyone in the house sees it on the card, except what is `private`.
 info:
   name: Main water shutoff            # pieces and doors/windows (a room has its own name)
   note: Behind the boiler, left of the pipe. Turn the yellow handles across the pipe to close.
+  notes:                               # more notes, each on its occasion
+    - text: "**Water is leaking!** Close this valve now: handles across the pipe."
+      when: binary_sensor.basement_leak   # while it's on (like a piece's visible_when)
+    - title: Before the frost
+      text: Close the valve, then open the outside spigot to drain it.
+      during: "10-15/11-15"            # a season or days of the year (like visible_during)
+    - title: For the plumber
+      text: 22 mm copper pipe, valve model X200.
+    - text: Alarm code 1234
+      private: true                    # per note too
   photos: [valve-basement.jpg]         # pictures uploaded in the editor, by file name
   links: [{ title: Manual, url: "https://example.com/valve.pdf" }]
   facts: { model: X200, serial: "A1B2", installed: "2019-04" }   # any names, a text or number each
@@ -169,8 +179,11 @@ info:
   private: true                        # only admins see it (alarm codes and the like)
 ```
 
-A `private` entry never leaves Home Assistant for someone who isn't an admin: the card,
-the HTTP API and their AI assistants get the house without it.
+A `private` entry or note never leaves Home Assistant for someone who isn't an admin: the
+card, the HTTP API and their AI assistants get the house without it.
+
+The card shows the notes that apply now, the most pressing first: one whose entity is on
+(the leak), then the season's, then the plain `note` and the others.
 
 `note` and a task's `steps` are Markdown: **bold**, *italic*, lists, headings, links
 (`[manual](https://…)`, `mailto:`, `tel:`) and pictures. Pictures come from Home

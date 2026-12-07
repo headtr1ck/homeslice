@@ -17,7 +17,7 @@ import de from "../i18n/de.json";
 import { DEFAULTS, LIGHT_TYPES, expandHouse } from "../model/expand";
 import { bbox, bendEdges, edgeDistance, labelPoint, normalizeOrientation, pointInPolygon, project, signedArea, within } from "../model/geometry";
 import { closedFaces, faceAt } from "../model/faces";
-import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, HouseInput, InfoInput, Issue, LightType, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
+import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, HouseInput, InfoInput, Issue, LightType, NoteInput, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
 import { deriveWalls, innerPolygon, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
 import { pieceReach } from "./reach";
 import { dayRange, SEASONS } from "../model/seasons";
@@ -4134,7 +4134,8 @@ export class HomeslicePanel extends LitElement {
   }
 
   /** When a piece shows: always, a named season, or days of the year (two month/day pickers). */
-  private seasonSelect(value: string | undefined, onChange: (v: string | undefined) => void) {
+  /** `hint`: say how pieces shown only then look in the editor (not for notes). */
+  private seasonSelect(value: string | undefined, onChange: (v: string | undefined) => void, hint = true) {
     const range = value ? dayRange(value) : null;
     const months = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(this._hass?.locale?.language ?? "en", { month: "long", timeZone: "UTC" }).format(Date.UTC(2024, i, 15)));
     const end = (i: 0 | 1) => {
@@ -4161,7 +4162,7 @@ export class HomeslicePanel extends LitElement {
         </select>
       </label>
       ${range ? html`<div class="row season-days">${this.t("editor.visible_from")} ${end(0)} ${this.t("editor.visible_to")} ${end(1)}</div>` : nothing}
-      ${value ? html`<p class="muted">${this.t("editor.visible_during_hint")}</p>` : nothing}`;
+      ${value && hint ? html`<p class="muted">${this.t("editor.visible_during_hint")}</p>` : nothing}`;
   }
 
   /** Furniture on the plan: the piece seen from above at its size, an arrow at its front, its name and size when selected. */
@@ -6317,7 +6318,18 @@ export class HomeslicePanel extends LitElement {
     const links = info?.links ?? [];
     const facts = Object.entries(info?.facts ?? {});
     const tasks = info?.tasks ?? [];
-    const count = (named && info?.name ? 1 : 0) + (info?.note ? 1 : 0) + links.length + facts.length + tasks.length + (info?.photos?.length ?? 0);
+    const notes = info?.notes ?? [];
+    // a note with a change: what becomes empty goes (no title, no condition, private off)
+    const setNote = (i: number, patch: Partial<NoteInput>) =>
+      put({
+        notes: notes.map((n, j) => {
+          if (j !== i) return n;
+          const next: Record<string, unknown> = { ...n, ...patch };
+          for (const [k, v] of Object.entries(next)) if (v === undefined || v === false || (typeof v === "string" && k !== "text" && !v.trim())) delete next[k];
+          return next as unknown as NoteInput;
+        }),
+      });
+    const count = (named && info?.name ? 1 : 0) + (info?.note ? 1 : 0) + notes.length + links.length + facts.length + tasks.length + (info?.photos?.length ?? 0);
     return html`<details class="info" ?open=${!!info}>
       <summary>${this.t("editor.info")}${count ? html` <span class="muted">(${count})</span>` : nothing}</summary>
       <p class="muted">${this.t("editor.info_hint")}</p>
@@ -6325,6 +6337,30 @@ export class HomeslicePanel extends LitElement {
       <label>${this.t("editor.info_note")}<textarea data-info="note" rows="4" .value=${info?.note ?? ""} @change=${(e: Event) => put({ note: value(e) || undefined })}></textarea></label>
       <p class="muted">${this.t("editor.info_note_hint")}</p>
       ${info?.note ? html`<div class="info-preview" aria-label=${this.t("editor.info_preview")}>${renderMarkdown(info.note)}</div>` : nothing}
+      <h4>${this.t("editor.info_notes")}</h4>
+      <p class="muted">${this.t("editor.info_notes_hint")}</p>
+      ${notes.map(
+        (n, i) => html`<div class="info-note" data-info-note=${i}>
+          <div class="row info-row">
+            <input class="note-title" placeholder=${this.t("editor.info_note_title")} aria-label=${this.t("editor.info_note_title")} .value=${n.title ?? ""} @change=${(e: Event) => setNote(i, { title: value(e).trim() || undefined })} />
+            <button class="icon" title=${this.t("editor.info_remove")} @click=${() => put({ notes: notes.filter((_, j) => j !== i) })}><ha-icon icon="mdi:close"></ha-icon></button>
+          </div>
+          <textarea class="note-text" rows="3" aria-label=${this.t("editor.info_note")} .value=${n.text} @change=${(e: Event) => value(e).trim() && setNote(i, { text: value(e) })}></textarea>
+          ${this.entitySelect(this.t("editor.visible_when"), "binary_sensor,input_boolean,switch,schedule,calendar,lock,cover,media_player,person,device_tracker", undefined, n.when, (when) => setNote(i, { when }))}
+          ${this.seasonSelect(n.during, (during) => setNote(i, { during }), false)}
+          <label class="check"><input type="checkbox" class="note-private" .checked=${!!n.private} @change=${(e: Event) => setNote(i, { private: (e.target as HTMLInputElement).checked })} /> ${this.t("editor.info_private")}</label>
+          <div class="info-preview">${renderMarkdown(n.text)}</div>
+        </div>`,
+      )}
+      <div class="info-add" data-info-add="note">
+        <textarea rows="2" placeholder=${this.t("editor.info_note_new")} aria-label=${this.t("editor.info_note_new")}></textarea>
+        <button @click=${(e: Event) => {
+          const box = (e.target as HTMLElement).closest(".info-add")?.querySelector("textarea");
+          if (!box?.value.trim()) return;
+          put({ notes: [...notes, { text: box.value }] });
+          box.value = "";
+        }}>${this.t("editor.info_add")}</button>
+      </div>
       <h4>${this.t("editor.info_links")}</h4>
       ${links.map(
         (l, i) => html`<div class="row info-row" data-info-link=${i}>
@@ -10038,10 +10074,24 @@ export class HomeslicePanel extends LitElement {
       overflow-wrap: anywhere;
       font-size: 13px;
     }
-    details.info .info-task {
+    details.info .info-task,
+    details.info .info-note {
       display: flex;
       flex-direction: column;
       gap: 4px;
+    }
+    details.info .info-note {
+      padding: 6px 0 8px;
+      border-bottom: 1px solid var(--line, rgba(127, 127, 127, 0.3));
+    }
+    details.info .info-add[data-info-add="note"] {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+    }
+    details.info .info-add[data-info-add="note"] button {
+      align-self: flex-end;
     }
     details.info input.steps {
       width: 100%;

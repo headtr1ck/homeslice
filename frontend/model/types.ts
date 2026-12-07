@@ -42,6 +42,12 @@ export interface InfoInput {
    * folder: `![valve](/local/valve.jpg)`; pictures on other sites show as links).
    */
   note?: string;
+  /**
+   * More notes, each shown on its own occasion: while an entity is on (`when`, e.g. a leak
+   * sensor: how to close the valve), in a season or on days of the year (`during`), or
+   * always; with a `title` ("For the plumber") and `private` per note.
+   */
+  notes?: NoteInput[];
   /** Pictures uploaded in the editor, by file name (.jpg, .png or .webp). */
   photos?: string[];
   /** Links, e.g. the manual: `url` (https://…) and an optional `title`. */
@@ -54,6 +60,20 @@ export interface InfoInput {
    * Only for admins (alarm codes and the like): Home Assistant sends it to no one else, not
    * to the card, the API or their assistants. By default everyone in the house sees it.
    */
+  private?: boolean;
+}
+
+/** A note in a piece's, room's or door's info, shown on its occasion (see InfoInput.notes). */
+export interface NoteInput {
+  /** A heading, e.g. "For the plumber". */
+  title?: string;
+  /** The note: Markdown, like InfoInput.note. */
+  text: string;
+  /** Only while this entity is on (or open, home, playing…), like a piece's `visible_when`. */
+  when?: string;
+  /** Only during a season or on days of the year, like a piece's `visible_during`. */
+  during?: string;
+  /** Only for admins: Home Assistant sends it to no one else. */
   private?: boolean;
 }
 

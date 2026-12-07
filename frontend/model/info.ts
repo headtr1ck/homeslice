@@ -1,7 +1,8 @@
 // The house book: what there is to know about a piece, a room or a door/window (see
 // InfoInput). Its rules live here for expand.ts; validate.py has the same, in the same
 // order with the same messages.
-import type { InfoInput, TaskInput } from "./types";
+import type { InfoInput, NoteInput, TaskInput } from "./types";
+import { inSeason, isSeasonSpec, SEASONS } from "./seasons";
 
 /** Days per month, February with its leap day (a day of the year comes round every year). */
 const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -46,6 +47,18 @@ export function checkInfo(raw: unknown, path: string): { info?: InfoInput; error
   const i = raw as InfoInput;
   if (i.name !== undefined && typeof i.name !== "string") return fail(`${p}.name`, "name must be text.");
   if (i.note !== undefined && typeof i.note !== "string") return fail(`${p}.note`, "note must be text.");
+  if (i.notes !== undefined) {
+    if (!Array.isArray(i.notes)) return fail(`${p}.notes`, "notes must be a list of {title, text, when, during, private}.");
+    for (const [k, n] of (i.notes as unknown[]).entries()) {
+      const np = `${p}.notes[${k}]`;
+      if (!(isMap(n) && typeof n.text === "string" && n.text.trim())) return fail(np, "A note needs text.");
+      const note = n as unknown as NoteInput;
+      if (note.title !== undefined && typeof note.title !== "string") return fail(`${np}.title`, "title must be text.");
+      if (note.when !== undefined && !(typeof note.when === "string" && note.when.includes("."))) return fail(`${np}.when`, "when must be an entity id, e.g. binary_sensor.basement_leak.");
+      if (note.during !== undefined && !isSeasonSpec(note.during)) return fail(`${np}.during`, `during must be a season (${SEASONS.join(", ")}) or days of the year like "12-01/01-06".`);
+      if (note.private !== undefined && typeof note.private !== "boolean") return fail(`${np}.private`, "private must be true or false.");
+    }
+  }
   if (i.photos !== undefined && !(Array.isArray(i.photos) && i.photos.every((f) => typeof f === "string" && PHOTO.test(f))))
     return fail(`${p}.photos`, "photos must be a list of picture file names, e.g. [valve.jpg].");
   if (i.links !== undefined) {
@@ -73,6 +86,7 @@ export function checkInfo(raw: unknown, path: string): { info?: InfoInput; error
   const info: InfoInput = {
     ...(i.name?.trim() ? { name: i.name } : {}),
     ...(i.note?.trim() ? { note: i.note } : {}),
+    ...(i.notes?.length ? { notes: i.notes } : {}),
     ...(i.photos?.length ? { photos: i.photos } : {}),
     ...(i.links?.length ? { links: i.links } : {}),
     ...(i.facts && Object.keys(i.facts).length ? { facts: i.facts } : {}),
@@ -81,3 +95,30 @@ export function checkInfo(raw: unknown, path: string): { info?: InfoInput; error
   };
   return Object.keys(info).length ? { info } : {};
 }
+
+/** States in which an entity counts as on for a note's `when` (as for a piece's `visible_when`). */
+export const ON_STATES = ["on", "home", "open", "playing", "active"];
+
+/** A note to show now: its title and text, and whether it is there because something happens (`when`). */
+export interface NoteNow {
+  title?: string;
+  text: string;
+  live: boolean;
+}
+
+/**
+ * The notes to show now, the most pressing first: those whose entity is on (a leak), then
+ * those of the season, then the plain note and the others. Private ones only for admins.
+ */
+export function notesNow(info: InfoInput | undefined, at: { isOn: (entity: string) => boolean; now: Date; south: boolean; admin: boolean }): NoteNow[] {
+  if (!info || (info.private && !at.admin)) return [];
+  const shown = (info.notes ?? []).filter((n) => (!n.private || at.admin) && (!n.when || at.isOn(n.when)) && (!n.during || inSeason(n.during, at.now, at.south)));
+  const now = (n: NoteInput): NoteNow => ({ ...(n.title ? { title: n.title } : {}), text: n.text, live: !!n.when });
+  return [
+    ...shown.filter((n) => n.when).map(now),
+    ...shown.filter((n) => !n.when && n.during).map(now),
+    ...(info.note ? [{ text: info.note, live: false }] : []),
+    ...shown.filter((n) => !n.when && !n.during).map(now),
+  ];
+}
+

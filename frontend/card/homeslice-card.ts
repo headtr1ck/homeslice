@@ -19,6 +19,7 @@ import { ruleMatches, ruleText, type StateRule } from "../ha/rules";
 import { summaryBadges, summaryOver, summaryShown, type SummaryBadge, type SummaryConfig, type SummaryTexts } from "../ha/summaries";
 import { placedOver } from "./placement";
 import { plainText } from "./markdown";
+import { notesNow, ON_STATES } from "../model/info";
 import { clockText, isNight } from "../ha/kiosk";
 import { sunPath, sunPosition } from "../ha/sunpath";
 import { HISTORY_DOMAINS, loadHistory, statesAt, type History } from "../ha/history";
@@ -2545,9 +2546,18 @@ export class HomesliceCard extends LitElement {
       const text = `${info?.name ?? this.entityName(entity)} · ${format ? format(st) : this.detailText({ entity, name: "" }, "") || st.state}`;
       const sub = st.last_changed ? this.since(st.last_changed) : "";
       this._tip = { x, y, text, sub };
-    } else if (info?.name || info?.note) {
-      this._tip = { x, y, text: info.name ?? firstLine(info.note!), sub: info.name && info.note ? firstLine(info.note) : "" };
-    } else if (this._tip) this._tip = null;
+      return;
+    }
+    // the most pressing note now: one whose entity is on (a leak) first, then the season's, then the plain one
+    const note = notesNow(info, {
+      isOn: (e) => ON_STATES.includes(this.hass?.states[e]?.state ?? ""),
+      now: new Date(),
+      south: (this.hass?.config?.latitude ?? 0) < 0,
+      admin: !!this.hass?.user?.is_admin,
+    })[0];
+    const said = note ? `${note.live ? "⚠ " : ""}${note.title ? `${note.title}: ` : ""}${firstLine(note.text)}` : "";
+    if (info?.name || said) this._tip = { x, y, text: info?.name ?? said, sub: info?.name ? said : "" };
+    else if (this._tip) this._tip = null;
   }
 
   /** "5 minutes ago", in the HA language. */

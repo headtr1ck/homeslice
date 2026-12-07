@@ -831,7 +831,7 @@ def test_private_house_book_entries_are_taken_out_everywhere() -> None:
                 "rooms": [
                     {"id": "hall", "info": {"note": "Paint: white"}, "furniture": [{"type": "item", "info": {"name": "Alarm panel", "note": "Code 1234", "private": True}}]},
                 ],
-                "openings": [{"room": "hall", "info": {"name": "Front door", "private": False}}],
+                "openings": [{"room": "hall", "info": {"name": "Front door", "private": False, "notes": [{"text": "Spare key: with the neighbours"}, {"text": "Door code 4711", "private": True}]}}],
             }
         ],
         "facade_openings": [{"id": "w", "info": {"note": "Spare key under the pot", "private": True}}],
@@ -841,6 +841,8 @@ def test_private_house_book_entries_are_taken_out_everywhere() -> None:
     assert "info" not in public["facade_openings"][0]
     assert public["levels"][0]["rooms"][0]["info"] == {"note": "Paint: white"}
     assert public["levels"][0]["openings"][0]["info"]["name"] == "Front door"
+    # a private note in a public entry goes, the others stay
+    assert public["levels"][0]["openings"][0]["info"]["notes"] == [{"text": "Spare key: with the neighbours"}]
     # the stored house is left as it is
     assert house["levels"][0]["rooms"][0]["furniture"][0]["info"]["private"] is True
 
