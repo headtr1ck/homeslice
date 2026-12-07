@@ -518,6 +518,7 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
     id: "smart",
     kinds: [
       k("smoke_detector", "item", [0.12, 0.12, 0.045], ["white"], { mount: "ceiling" }),
+      k("co_detector", "item", [0.11, 0.04, 0.12], ["white"], { mount: "wall", elevation: 1.5 }),
       k("leak_sensor", "item", [0.07, 0.07, 0.025], ["white", "black"]),
       k("motion_sensor", "item", [0.07, 0.06, 0.09], ["white", "black"], { mount: "wall", elevation: 2.1 }),
       k("contact_sensor", "item", [0.06, 0.02, 0.05], ["white", "black"], { mount: "wall", elevation: 1.9 }),
@@ -593,6 +594,14 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
       k("workbench", "desk", [1.6, 0.7, 0.9], ["oak", "anthracite", "blue"], { accents: ["anthracite", "blue", "red", "silver"] }),
       k("buffer_tank", "item", [0.8, 0.8, 1.8], ["silver", "white", "red", "anthracite"]),
       k("water_softener", "item", [0.32, 0.52, 1.05], ["white", "black", "blue"]),
+      // what the house book points to: where the water and gas are shut off, the meters, the filters
+      k("shutoff_valve", "item", [0.12, 0.1, 0.2], ["brass", "chrome"], { mount: "wall", elevation: 0.6, accents: ["red", "blue", "yellow", "black"], options: { handle: ["lever", "wheel"] } }),
+      k("gas_valve", "item", [0.12, 0.1, 0.2], ["brass", "silver"], { mount: "wall", elevation: 1.0, accents: ["yellow", "red", "black"] }),
+      k("outdoor_spigot", "item", [0.1, 0.16, 0.16], ["brass", "chrome"], { mount: "wall", elevation: 0.45, accents: ["red", "black", "blue"] }),
+      k("water_meter", "item", [0.24, 0.12, 0.16], ["brass"], { mount: "wall", elevation: 0.5, accents: ["blue", "black"] }),
+      k("gas_meter", "item", [0.34, 0.2, 0.32], ["grey", "white", "anthracite"], { mount: "wall", elevation: 1.2 }),
+      k("air_filter", "item", [0.6, 0.04, 0.4], ["white", "grey", "anthracite"], { mount: "wall", elevation: 0.15 }),
+      k("water_filter", "item", [0.16, 0.14, 0.42], ["blue", "white", "anthracite"], { mount: "wall", elevation: 0.4 }),
       k("utility_sink", "sink", [0.6, 0.55, 0.9], ["white", "silver", "anthracite"]),
     ],
   },
@@ -761,7 +770,7 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
 export type Tag =
   | "light" | "media_player" | "screen" | "speaker" | "climate" | "heating" | "fan" | "humidifier" | "cover" | "fire"
   | "detector" | "sensor" | "switch" | "camera" | "alarm" | "appliance" | "charger" | "vehicle" | "bin" | "mailbox" | "plant" | "solar"
-  | "water" | "picture";
+  | "water" | "picture" | "valve";
 
 const LAMP_TYPES: FurnitureType[] = ["floor_lamp", "table_lamp", "wall_lamp", "ceiling_lamp"];
 const TAG_RULES: [RegExp, Tag[]][] = [
@@ -775,8 +784,9 @@ const TAG_RULES: [RegExp, Tag[]][] = [
   [/^(curtains|blind|sliding_gate)/, ["cover"]],
   [/^(fireplace|fire_pit)/, ["fire"]],
   [/^(garden_light|string_lights|lantern|aquarium|christmas_tree|pumpkin|advent_wreath|christmas_reindeer|christmas_star_window|candle_arch|menorah|diwali_diyas|ramadan_lantern|chinese_lanterns|halloween_ghost|halloween_cauldron)/, ["light"]],
-  [/^(smoke_detector|leak_sensor|motion_sensor|contact_sensor)/, ["detector"]],
-  [/^(climate_sensor|air_quality_monitor)/, ["sensor"]],
+  [/^(smoke_detector|co_detector|leak_sensor|motion_sensor|contact_sensor)/, ["detector"]],
+  [/^(climate_sensor|air_quality_monitor|water_meter|gas_meter)/, ["sensor"]],
+  [/^(shutoff_valve|gas_valve)/, ["valve"]],
   [/^(smart_plug|wall_switch|wall_socket)/, ["switch"]],
   [/^(doorbell_camera|security_camera)/, ["camera"]],
   [/^(keypad|siren)/, ["alarm"]],
@@ -810,7 +820,7 @@ export const TAG_DOMAINS: Partial<Record<Tag, string>> = {
   light: "light", media_player: "media_player", climate: "climate", fan: "fan", humidifier: "humidifier", cover: "cover", fire: "switch",
   detector: "binary_sensor", sensor: "sensor", switch: "switch", camera: "camera", alarm: "alarm_control_panel", appliance: "sensor",
   charger: "sensor", vehicle: "device_tracker", bin: "sensor", mailbox: "binary_sensor", plant: "plant", solar: "sensor",
-  water: "switch", picture: "image",
+  water: "switch", picture: "image", valve: "valve",
 };
 
 export const MODERN: Record<string, ModernKind> = Object.fromEntries(MODERN_GROUPS.flatMap((g) => g.kinds.map((x) => [x.id, x])));

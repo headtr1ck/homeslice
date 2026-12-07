@@ -36,6 +36,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   keeps them small, turns them upright and drops what the camera adds, such as where the
   photo was taken. The card shows them in the entry; *Into the note* puts one into the
   note, where it fits. They are part of Home Assistant's backups and Homeslice's own.
+- **Library pieces for what the house book points to** ([#74](https://github.com/headtr1ck/homeslice/issues/74)):
+  a shutoff valve (lever or wheel), a gas valve, an outdoor spigot, water and gas meters,
+  a CO detector, an air filter grille and a water filter, each hanging on the wall at its
+  usual height. A valve links to a Home Assistant valve (a tap shows it, it never shuts the
+  water by accident), the meters to sensors, the CO detector like the smoke detector.
 - **Search on the card:** a button in the top right finds rooms and what the house book
   knows (a name, a note, a fact, a task: "plumber" finds the valve), shows where it is and
   why it matched, then goes to its floor and opens it. Arrow keys and Enter work; small

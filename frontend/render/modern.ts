@@ -37,6 +37,7 @@ import { BUILDERS as SEATING } from "./modern/seating";
 import { BUILDERS as AUDIO_ROBOTS } from "./modern/audio-robots";
 import { BUILDERS as POOLS_HALLOWEEN } from "./modern/pools-halloween";
 import { BUILDERS as FESTIVE } from "./modern/festive";
+import { BUILDERS as UPKEEP } from "./modern/upkeep";
 
 // ----- materials (shared, so a card converts each once) -----
 
@@ -1595,6 +1596,7 @@ const BUILDERS: Record<string, Build> = {
   ...AUDIO_ROBOTS,
   ...POOLS_HALLOWEEN,
   ...FESTIVE,
+  ...UPKEEP,
 };
 
 export function buildModern(name: string, size: [number, number], height: number, finish?: string, accent?: string, chosen: Record<string, string> = {}): THREE.Group | null {

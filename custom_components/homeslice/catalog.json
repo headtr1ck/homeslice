@@ -7969,6 +7969,25 @@
    "mount": "ceiling"
   },
   {
+   "model": "modern:co_detector",
+   "name": "CO detector",
+   "group": "smart",
+   "type": "item",
+   "size": [
+    0.11,
+    0.04,
+    0.12
+   ],
+   "finishes": [
+    "white"
+   ],
+   "tags": [
+    "detector"
+   ],
+   "mount": "wall",
+   "elevation": 1.5
+  },
+  {
    "model": "modern:leak_sensor",
    "name": "Water leak sensor",
    "group": "smart",
@@ -9283,6 +9302,165 @@
    "tags": [
     "appliance"
    ]
+  },
+  {
+   "model": "modern:shutoff_valve",
+   "name": "Shutoff valve",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    0.12,
+    0.1,
+    0.2
+   ],
+   "finishes": [
+    "brass",
+    "chrome"
+   ],
+   "tags": [
+    "valve"
+   ],
+   "accents": [
+    "red",
+    "blue",
+    "yellow",
+    "black"
+   ],
+   "options": {
+    "handle": [
+     "lever",
+     "wheel"
+    ]
+   },
+   "mount": "wall",
+   "elevation": 0.6
+  },
+  {
+   "model": "modern:gas_valve",
+   "name": "Gas valve",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    0.12,
+    0.1,
+    0.2
+   ],
+   "finishes": [
+    "brass",
+    "silver"
+   ],
+   "tags": [
+    "valve"
+   ],
+   "accents": [
+    "yellow",
+    "red",
+    "black"
+   ],
+   "mount": "wall",
+   "elevation": 1
+  },
+  {
+   "model": "modern:outdoor_spigot",
+   "name": "Outdoor spigot",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    0.1,
+    0.16,
+    0.16
+   ],
+   "finishes": [
+    "brass",
+    "chrome"
+   ],
+   "accents": [
+    "red",
+    "black",
+    "blue"
+   ],
+   "mount": "wall",
+   "elevation": 0.45
+  },
+  {
+   "model": "modern:water_meter",
+   "name": "Water meter",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    0.24,
+    0.12,
+    0.16
+   ],
+   "finishes": [
+    "brass"
+   ],
+   "tags": [
+    "sensor"
+   ],
+   "accents": [
+    "blue",
+    "black"
+   ],
+   "mount": "wall",
+   "elevation": 0.5
+  },
+  {
+   "model": "modern:gas_meter",
+   "name": "Gas meter",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    0.34,
+    0.2,
+    0.32
+   ],
+   "finishes": [
+    "grey",
+    "white",
+    "anthracite"
+   ],
+   "tags": [
+    "sensor"
+   ],
+   "mount": "wall",
+   "elevation": 1.2
+  },
+  {
+   "model": "modern:air_filter",
+   "name": "Air filter grille",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    0.6,
+    0.04,
+    0.4
+   ],
+   "finishes": [
+    "white",
+    "grey",
+    "anthracite"
+   ],
+   "mount": "wall",
+   "elevation": 0.15
+  },
+  {
+   "model": "modern:water_filter",
+   "name": "Water filter",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    0.16,
+    0.14,
+    0.42
+   ],
+   "finishes": [
+    "blue",
+    "white",
+    "anthracite"
+   ],
+   "mount": "wall",
+   "elevation": 0.4
   },
   {
    "model": "modern:utility_sink",
