@@ -963,3 +963,23 @@ async def test_photo_upload_is_shrunk_turned_upright_and_without_metadata(hass: 
     assert (await refused("data:text/plain;base64,aGk="))["code"] == "invalid_photo"
     assert (await refused(photo, hass_read_only_access_token))["code"] == "unauthorized"
 
+
+
+async def test_backup_over_http_for_scripts(hass: HomeAssistant, setup, hass_client, hass_read_only_access_token) -> None:
+    """GET /api/homeslice/backup gives the zip, POST restores one; admins only."""
+    import io
+    import zipfile
+
+    admin = await hass_client()
+    resp = await admin.get("/api/homeslice/backup")
+    assert resp.status == 200 and resp.content_type == "application/zip"
+    assert resp.headers["Content-Disposition"].startswith('attachment; filename="homeslice-backup-')
+    blob = await resp.read()
+    assert "houses/home.json" in zipfile.ZipFile(io.BytesIO(blob)).namelist()
+    resp = await admin.post("/api/homeslice/backup", data=blob)
+    assert resp.status == 200 and (await resp.json())["houses"] == ["home"]
+    resp = await admin.post("/api/homeslice/backup", data=b"not a zip")
+    assert resp.status == 400 and "zip" in (await resp.json())["message"]
+    someone = await hass_client(hass_read_only_access_token)
+    assert (await someone.get("/api/homeslice/backup")).status == 403
+    assert (await someone.post("/api/homeslice/backup", data=blob)).status == 403

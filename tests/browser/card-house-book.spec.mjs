@@ -6,17 +6,19 @@ import { act, assert, browser, calls, open, out, setBrowser } from "./helpers.mj
 test.describe.serial("card, the house book", () => {
   let page, errors;
   const panel = () => page.locator("homeslice-card .popup");
-  // where a piece in the living room is on screen
-  const at = (index, height = 0.4) =>
-    page.evaluate(
-      ([index, height]) => {
-        const f = window.card.house.levels[0].rooms.find((r) => r.id === "living").furniture[index];
-        const p = window.card.renderer.project("ground", f.at, height);
-        const r = window.card.renderer.renderer.domElement.getBoundingClientRect();
-        return { x: r.left + p.x, y: r.top + p.y };
-      },
-      [index, height],
-    );
+  // where a piece in the living room is on screen, once the card finds it there (under load
+  // its pieces take a moment after the house is drawn)
+  const at = async (index, height = 0.4) => {
+    const spot = ([index, height]) => {
+      const f = window.card.house.levels[0].rooms.find((r) => r.id === "living").furniture[index];
+      const p = window.card.renderer.project("ground", f.at, height);
+      const found = window.card.renderer.pickPiece(p.x, p.y);
+      const r = window.card.renderer.renderer.domElement.getBoundingClientRect();
+      return found && found.info === f.info ? { x: r.left + p.x, y: r.top + p.y } : null;
+    };
+    await page.waitForFunction(spot, [index, height], { timeout: 10000 });
+    return page.evaluate(spot, [index, height]);
+  };
   const close = async () => {
     await page.locator("homeslice-card .popup button.close").click();
     await page.waitForFunction(() => !document.querySelector("homeslice-card").shadowRoot.querySelector(".popup"));

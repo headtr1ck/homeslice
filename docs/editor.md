@@ -209,7 +209,16 @@ the tablets' downloads light too. Models kept before this are made light once, b
 - Paste a house in the editor's *House settings* (*Replace the house with this YAML*); the
   [house format](yaml.md) describes it.
 - Every save keeps the previous version: editor → ⚙ → *Restore the version from …*.
-- Backup and restore of the whole house, and a 3D export.
+- Editor → ⚙ → *Download a backup*: everything Homeslice keeps in one zip (all houses, plan
+  images, uploaded models and the house book's photos); *Restore a backup* brings it back,
+  on this Home Assistant or another, checking every file. Home Assistant's own backups
+  include all of it too; this one moves a home, or keeps a copy elsewhere.
+- The same for scripts (a long-lived token of an admin), e.g. a copy every night:
+  ```sh
+  curl -H "Authorization: Bearer $TOKEN" -o homeslice-$(date +%F).zip http://homeassistant:8123/api/homeslice/backup
+  curl -X POST --data-binary @homeslice-2026-12-07.zip -H "Authorization: Bearer $TOKEN" http://homeassistant:8123/api/homeslice/backup   # restore
+  ```
+- A 3D export of the house (*Download .glb*).
 
 ## Imports
 

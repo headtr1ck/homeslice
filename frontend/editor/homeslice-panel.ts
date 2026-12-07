@@ -7822,8 +7822,8 @@ export class HomeslicePanel extends LitElement {
               reader.readAsDataURL(file);
             });
             try {
-              const r = await this._hass!.callWS<{ houses: string[]; plans: number; models: number }>({ type: "homeslice/backup/restore", data });
-              this._settings = { ...st, problems: undefined, notice: this.t("editor.backup_restored", { houses: r.houses.length, plans: r.plans, models: r.models }) };
+              const r = await this._hass!.callWS<{ houses: string[]; plans: number; models: number; photos?: number }>({ type: "homeslice/backup/restore", data });
+              this._settings = { ...st, problems: undefined, notice: this.t("editor.backup_restored", { houses: r.houses.length, plans: r.plans, models: r.models, photos: r.photos ?? 0 }) };
               this._houses = await this._hass!.callWS<HouseSummary[]>({ type: "homeslice/houses" });
               await this.openHouse(this._house);
             } catch (err) {

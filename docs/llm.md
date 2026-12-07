@@ -49,6 +49,7 @@ curl -H "Authorization: Bearer $TOKEN" http://homeassistant:8123/api/homeslice/h
 curl -X POST --data-binary @home.yaml -H "Authorization: Bearer $TOKEN" http://homeassistant:8123/api/homeslice/validate
 curl -X PUT  --data-binary @home.yaml -H "Authorization: Bearer $TOKEN" http://homeassistant:8123/api/homeslice/houses/home   # admins
 curl -X POST -H "Authorization: Bearer $TOKEN" http://homeassistant:8123/api/homeslice/houses/home/restore                     # admins
+curl -H "Authorization: Bearer $TOKEN" -o homeslice.zip http://homeassistant:8123/api/homeslice/backup                         # admins: everything, with photos
 ```
 
 ## Coding assistants working on Homeslice itself

@@ -50,6 +50,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   own: items come from the app, assistants or automations, reminders and notifications are
   Home Assistant's (the card docs have automations to start from: washer done, robot bin
   full, plant needs water, a week before).
+- **Backup with the photos, also for scripts** ([#76](https://github.com/headtr1ck/homeslice/issues/76)):
+  Homeslice's own backup (editor → ⚙) holds the house book's photos too, and the HTTP API
+  has it for scripts that keep copies elsewhere: `GET /api/homeslice/backup` downloads it,
+  `POST` restores one (admins). A restore brings a home, photos and all, to another Home
+  Assistant.
 - **Search on the card:** a button in the top right finds rooms and what the house book
   knows (a name, a note, a fact, a task: "plumber" finds the valve), shows where it is and
   why it matched, then goes to its floor and opens it. Arrow keys and Enter work; small

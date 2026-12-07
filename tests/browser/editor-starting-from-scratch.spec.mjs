@@ -315,7 +315,8 @@ test.describe.serial("editor, starting from scratch", () => {
     const zip = Buffer.from(zipSync({ "manifest.json": strToU8('{"format":"homeslice-backup","version":1}') }));
     await page.locator("homeslice-panel input[type=file][accept='.zip']").setInputFiles({ name: "backup.zip", mimeType: "application/zip", buffer: zip });
     await page.waitForSelector("homeslice-panel p.notice", { timeout: 5000 });
-    assert((await page.locator("homeslice-panel p.notice").textContent()).includes("Restored"), "no note after restoring");
+    const restored = await page.locator("homeslice-panel p.notice").textContent();
+    assert(restored.includes("Restored") && restored.includes("2 photos"), `note after restoring: ${restored}`);
     assert(await page.evaluate(() => window.panel._hass.restored?.startsWith("data:")), "the backup was not sent");
   });
 

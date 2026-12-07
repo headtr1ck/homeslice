@@ -98,7 +98,7 @@ export function makeHass(fixture, onChange) {
       if (msg.type === "homeslice/backup") return { name: "homeslice-backup.zip", data: "data:application/zip;base64,UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==" };
       if (msg.type === "homeslice/backup/restore") {
         this.restored = msg.data;
-        return { houses: Object.keys(houses), plans: 0, models: 0 };
+        return { houses: Object.keys(houses), plans: 0, models: 0, photos: 2 };
       }
       // a day of history: the living room light on in the evening, the kitchen blind down at night
       if (msg.type === "history/history_during_period") {
