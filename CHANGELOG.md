@@ -50,6 +50,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   own: items come from the app, assistants or automations, reminders and notifications are
   Home Assistant's (the card docs have automations to start from: washer done, robot bin
   full, plant needs water, a week before).
+- **A printable house book** ([#77](https://github.com/headtr1ck/homeslice/issues/77)):
+  editor → ⚙ → *House book* opens a book of what the house book knows. Per floor, the
+  card's 2D plan with every entry numbered where it is; then each entry with what you
+  tick: notes (with when they apply), photos, facts, tasks and links, private entries only
+  if asked for. Print it, or save it as PDF from the print dialog.
 - **Backup with the photos, also for scripts** ([#76](https://github.com/headtr1ck/homeslice/issues/76)):
   Homeslice's own backup (editor → ⚙) holds the house book's photos too, and the HTTP API
   has it for scripts that keep copies elsewhere: `GET /api/homeslice/backup` downloads it,

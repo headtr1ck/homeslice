@@ -181,4 +181,52 @@ test.describe.serial("editor, the house book", () => {
     assert(JSON.stringify(await photos()) === JSON.stringify([files[0]]), "the photo wasn't removed");
     assert(errors.length === 0, errors.join(" | "));
   });
+
+  test("the printable house book: a plan per floor with the entries numbered, each with what is chosen", async () => {
+    // one entry private: left out unless asked for
+    await page.evaluate(() => {
+      const m = structuredClone(window.panel._model);
+      m.levels[0].rooms.find((r) => r.id === "living").info = { note: "Code for the alarm: 1234", private: true };
+      // and a note for an occasion: the book says when it applies
+      const garden = m.levels[0].rooms.find((r) => r.id === "garden");
+      garden.furniture[2].info.notes = [{ title: "Before the frost", text: "Drain the spigot.", when: "binary_sensor.kitchen_motion", during: "winter" }];
+      window.panel.commit(m);
+      window.panel._furn = null;
+      window.panel._room = null;
+      window.panel._opening = null;
+    });
+    await page.locator("homeslice-panel header button[aria-label='House settings']").click();
+    // (photos as Home Assistant would serve them, for the book's page too)
+    await page.context().route("**/homeslice_assets/photos/**", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
+    const open = async () => {
+      const [book] = await Promise.all([page.waitForEvent("popup"), page.locator("homeslice-panel button[data-book-open]").click()]);
+      // (the plans are drawn first: the page says so meanwhile)
+      await book.locator("h1").waitFor({ timeout: 20000 });
+      return book;
+    };
+    let book = await open();
+    assert((await book.locator("h1").textContent()).includes("House book"), "no title");
+    const names = await book.locator(".entry h3").allTextContents();
+    assert(names.some((n) => n.includes("Outdoor spigot")) && names.some((n) => n.includes("Patio door") || n.includes("Front door")), `entries: ${JSON.stringify(names)}`);
+    assert(!(await book.content()).includes("1234"), "a private entry is in the book");
+    // the plan: the card's 2D plan of the floor, a numbered dot per entry on it
+    assert((await book.locator(".plan-picture img").getAttribute("src")).startsWith("data:image/png"), "no drawn plan");
+    assert((await book.locator(".plan-picture .marker").count()) === names.length, "the plan doesn't number every entry");
+    assert((await book.locator(".entry strong", { hasText: "Behind" }).count()) >= 1, "a note's Markdown isn't drawn");
+    const occasion = await book.locator(".note h4", { hasText: "Before the frost" }).textContent();
+    assert(occasion.includes("while Kitchen motion is on") && occasion.includes("during Winter"), `occasion: ${occasion}`);
+    assert((await book.locator('.photos img[src*="/homeslice_assets/photos/"]').count()) >= 1, "no photos");
+    assert((await book.locator(".tasks li", { hasText: "Winterize" }).count()) === 1, "no tasks");
+    await book.screenshot({ path: "test-results/editor-house-book-print.png", fullPage: true });
+    await book.close();
+    // private too, and without photos and plans
+    await page.locator('homeslice-panel input[data-book="private"]').check();
+    await page.locator('homeslice-panel input[data-book="photos"]').uncheck();
+    await page.locator('homeslice-panel input[data-book="plans"]').uncheck();
+    book = await open();
+    assert((await book.content()).includes("1234"), "the private entry is missing when asked for");
+    assert(!(await book.locator(".photos img").count()) && !(await book.locator(".plan-picture, svg.plan").count()), "photos or plans that weren't chosen");
+    await book.close();
+    assert(errors.length === 0, errors.join(" | "));
+  });
 });

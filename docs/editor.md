@@ -219,6 +219,11 @@ the tablets' downloads light too. Models kept before this are made light once, b
   curl -X POST --data-binary @homeslice-2026-12-07.zip -H "Authorization: Bearer $TOKEN" http://homeassistant:8123/api/homeslice/backup   # restore
   ```
 - A 3D export of the house (*Download .glb*).
+- Editor → ⚙ → *House book*: a printable book of what the [house book](yaml.md#the-house-book)
+  knows. Per floor, the card's 2D plan with every entry numbered where it is; then each
+  entry with what you tick: notes (with when they apply), photos, facts, tasks, links, and
+  private entries only if asked for. It opens in a page of its own with a *Print* button;
+  the browser's print dialog saves it as PDF. For a house-sitter, a buyer or the drawer.
 
 ## Imports
 

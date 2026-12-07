@@ -2,7 +2,7 @@
 // 3D preview and an inspector. Edits work on the short-form model and are saved to
 // Homeslice's storage, where every card picks them up at once.
 
-import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, render, svg, unsafeCSS, type PropertyValues } from "lit";
 import { unsafeSVG } from "lit/directives/unsafe-svg.js";
 import { ref } from "lit/directives/ref.js";
 import { type Command, searchCommands } from "./commands";
@@ -17,7 +17,7 @@ import de from "../i18n/de.json";
 import { DEFAULTS, LIGHT_TYPES, expandHouse } from "../model/expand";
 import { bbox, bendEdges, edgeDistance, labelPoint, normalizeOrientation, pointInPolygon, project, signedArea, within } from "../model/geometry";
 import { closedFaces, faceAt } from "../model/faces";
-import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, HouseInput, InfoInput, Issue, LightType, NoteInput, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
+import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, House, HouseInput, InfoInput, Issue, LightType, NoteInput, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
 import { deriveWalls, innerPolygon, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
 import { pieceReach } from "./reach";
 import { dayRange, SEASONS } from "../model/seasons";
@@ -166,6 +166,7 @@ import {
 } from "./ops";
 import { isDate, isEvery, photoUrl } from "../model/info";
 import { markdownCss, renderMarkdown } from "../card/markdown";
+import { BOOK_CSS, BOOK_DEFAULTS, bookFloors, houseBook, taskWords, type BookOptions, type BookWords, type FloorPlan } from "./housebook";
 
 /** What a click on the plan does: select and drag, or add something. */
 type Tool = "select" | "rect" | "balcony" | "stairs" | "wall" | "railing" | "divide" | "assign" | "opening" | "furniture" | "devices" | "robots" | "measure" | "section";
@@ -504,6 +505,7 @@ export class HomeslicePanel extends LitElement {
     _stair: { state: true },
     _furn: { state: true },
     _photoBusy: { state: true },
+    _book: { state: true },
     _photoError: { state: true },
     _folded: { state: true },
     _shortcuts: { state: true },
@@ -717,6 +719,8 @@ export class HomeslicePanel extends LitElement {
   private _libraryError = "";
   /** Selected piece of furniture (objects mode). */
   private _furn: { room: string; index: number } | null = null;
+  /** What the printable house book includes. */
+  private _book: BookOptions = { ...BOOK_DEFAULTS };
   /** The house book's photo upload: busy, and what went wrong (shown under it). */
   private _photoBusy = false;
   private _photoError: string | null = null;
@@ -6472,6 +6476,93 @@ export class HomeslicePanel extends LitElement {
     </details>`;
   }
 
+  /** The printable house book, in a page of its own (with a Print button: the browser can save it as PDF). */
+  private async openHouseBook() {
+    const m = this._model;
+    const { house, issues } = m ? expandHouse(m) : { house: null, issues: [] };
+    if (!m || !house) return void (this._settings = { ...this._settings, notice: this.t("editor.book_broken") });
+    // the page first: one opened after waiting for the plans would be blocked as a pop-up
+    const page = window.open("", "_blank");
+    if (!page) return void (this._settings = { ...this._settings, notice: this.t("editor.book_blocked") });
+    page.document.write(`<p style="font:16px system-ui,sans-serif;padding:24px">${this.t("editor.book_preparing")}</p>`);
+    const lang = this._hass?.locale?.language;
+    const t = (key: string, vars?: Record<string, string | number>) => this.t(key as StringKey, vars);
+    const levelInput = (id: string) => m.levels.find((l) => l.id === id);
+    const words: BookWords = {
+      title: `${this.t("editor.book")}: ${m.name ?? m.id ?? ""}`.replace(/: $/, ""),
+      made: this.t("editor.book_made", { date: new Intl.DateTimeFormat(lang, { dateStyle: "long" }).format(new Date()) }),
+      print: this.t("editor.book_print"),
+      empty: this.t("editor.book_empty"),
+      level: (id) => this.levelName(levelInput(id) ?? { id }),
+      room: (levelId, roomId) => {
+        const r = levelInput(levelId)?.rooms.find((x) => x.id === roomId);
+        return r ? this.roomName(r) : roomId;
+      },
+      kind: (kind, model) =>
+        ["window", "door", "garage_door", "opening"].includes(kind) ? t(`editor.opening_${kind}`) : model?.startsWith("modern:") ? t(`modern.${model.slice(7)}`) : t(`furniture.${kind}`),
+      when: (task) => taskWords(task, t, lang),
+      noteWhen: (note) =>
+        [note.when ? this.t("editor.book_while", { entity: this.entityName(note.when) }) : "", note.during ? this.t("editor.book_during", { season: SEASONS.includes(note.during as (typeof SEASONS)[number]) ? t(`season.${note.during}`) : note.during }) : ""]
+          .filter(Boolean)
+          .join(" · "),
+      facts: this.t("card.info_facts"),
+      tasks: this.t("card.info_tasks"),
+      links: this.t("card.info_links"),
+    };
+    const plans = this._book.plans ? await this.floorPlans(house, issues, bookFloors(house, this._book, words), words) : new Map<string, FloorPlan>();
+    const { book } = houseBook(house, this._book, words, plans);
+    // drawn here (texts escaped by lit), then written into the page as it is
+    const box = document.createElement("div");
+    render(book, box);
+    page.document.open();
+    page.document.write(`<!doctype html><html lang="${lang ?? "en"}"><head><meta charset="utf-8"><base href="${location.origin}/"><title>${this.t("editor.book")}</title><style>${BOOK_CSS}</style></head><body>${box.innerHTML}</body></html>`);
+    page.document.close();
+  }
+
+  /**
+   * Each floor of the book as the card's 2D plan draws it (mode: plan: straight from above,
+   * north up, no roof), as a picture, with where each entry is on it. None without WebGL:
+   * then the book draws plain outlines.
+   */
+  private async floorPlans(house: House, issues: Issue[], floors: { levelId: string; list: { at: Vec2 }[] }[], words: BookWords): Promise<Map<string, FloorPlan>> {
+    const out = new Map<string, FloorPlan>();
+    let r: HouseRenderer | undefined;
+    try {
+      const canvas = document.createElement("canvas");
+      r = new HouseRenderer(canvas);
+      const walls = new Map(house.levels.map((l) => [l.id, deriveWalls(l, house.walls, issues)]));
+      r.setModel(house, walls, { focus: { azimuth: 180, elevation: 90, projection: "isometric" }, levels: {}, roof: false, plan: true, showOutdoor: true });
+      // the furniture as drawn, but not waiting forever for a model that doesn't come
+      await Promise.race([r.modelsReady(), new Promise((done) => setTimeout(done, 8000))]);
+      for (const f of floors) {
+        const level = house.levels.find((l) => l.id === f.levelId);
+        if (!level) continue;
+        await r.setFocus(level.index, false);
+        const width = 1400;
+        const height = Math.round(width / r.aspect);
+        r.render(width, height);
+        // (read at once: the drawing is still in the canvas)
+        const src = canvas.toDataURL("image/png");
+        const points = f.list.map((e) => {
+          const p = r!.project(f.levelId, e.at, 0.05);
+          return p ? ([p.x, p.y] as [number, number]) : null;
+        });
+        const rooms = level.rooms
+          .filter((room) => room.kind !== "void")
+          .flatMap((room) => {
+            const p = r!.project(f.levelId, labelPoint(room.polygon), 0.05);
+            return p ? [{ name: words.room(f.levelId, room.id), x: p.x, y: p.y }] : [];
+          });
+        out.set(f.levelId, { src, width, height, points, rooms });
+      }
+    } catch {
+      // no WebGL here: the book draws its own outlines
+    } finally {
+      r?.dispose();
+    }
+    return out;
+  }
+
   /** Uploads photos for the house book (Home Assistant shrinks them and drops their metadata); then hands over their file names. */
   private async uploadPhotos(files: File[], added: (names: string[]) => void) {
     if (!files.length || !this._hass) return;
@@ -7690,6 +7781,14 @@ export class HomeslicePanel extends LitElement {
       ${st.prompt && st.prompt !== "copied" && st.prompt !== "copying" ? html`<p class="error">${st.prompt}</p>` : nothing}
       <p class="muted">${this.t("editor.ai_tools_hint")}</p>
       ${this.renderRestore()}
+      <h3>${this.t("editor.book")}</h3>
+      <p class="muted">${this.t("editor.book_hint")}</p>
+      <fieldset class="book-options">
+        ${(["notes", "tasks", "facts", "photos", "links", "plans", "private"] as const).map(
+          (k) => html`<label class="check"><input type="checkbox" data-book=${k} .checked=${this._book[k]} @change=${(e: Event) => (this._book = { ...this._book, [k]: (e.target as HTMLInputElement).checked })} /> ${this.t(`editor.book_${k}`)}</label>`,
+        )}
+      </fieldset>
+      <button data-book-open @click=${() => void this.openHouseBook()}>${this.t("editor.book_open")}</button>
       <h3>${this.t("editor.export_3d")}</h3>
       <p class="muted">${this.t("editor.export_3d_hint")}</p>
       <button @click=${() => void this.exportGlb()}>${this.t("editor.export_glb")}</button>
@@ -10149,6 +10248,14 @@ export class HomeslicePanel extends LitElement {
       color: var(--primary-color, #03a9f4);
     }
     /* the note as the card will show it */
+    fieldset.book-options {
+      border: none;
+      padding: 0;
+      margin: 0 0 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 16px;
+    }
     details.info .info-photos {
       display: flex;
       flex-wrap: wrap;

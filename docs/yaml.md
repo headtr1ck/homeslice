@@ -210,7 +210,8 @@ shows an entry's photos; a note can show one where it fits, by its file name:
 `![The valve, closed](main-water-shutoff-3f9a0c1d2e3b4a5c.jpg)` (the editor's *Into the
 note* button writes that).
 
-In the editor, the inspector of a piece, room or door/window has a *House book* section.
+In the editor, the inspector of a piece, room or door/window has a *House book* section;
+editor → ⚙ → *House book* prints all of it, per floor with the plan.
 Quote dates (`"2027-05-01"`): Home Assistant's YAML reads unquoted ones as dates, which
 works too, but quoted ones read the same everywhere.
 
