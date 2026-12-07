@@ -94,7 +94,7 @@ in `frontend/model/validation.test.ts`, `UPDATE_CASES=1 …`, both test suites.
 **A card option.** `HomesliceCardConfig` in `homeslice-card.ts` (doc comment), its control
 in `homeslice-card-editor.ts`, `cardeditor.*` texts, `docs/card.md`.
 
-**A release.** Bump `version` in `package.json` and `custom_components/homeslice/manifest.json`,
+**A release.** Bump `version` in `package.json` and `custom_components/homeslice/manifest.json`, keep its houses (`node scripts/freeze.mjs X.Y.Z`: `tests/frozen/X.Y.Z`),
 let CI pass, then publish a GitHub release with tag `vX.Y.Z` and title `Homeslice X.Y.Z`
 (notes: *Unreleased* from `CHANGELOG.md`, which then gets the version as its heading).
 `release.yml` attaches `homeslice.zip`.

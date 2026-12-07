@@ -1,0 +1,761 @@
+# Every built-in piece and every choice as 0.3.0 writes them, and pieces shown only
+# sometimes (visible_during, visible_when).
+schema: 2
+id: pieces
+name: Pieces
+outline: { rect: [0, 0, 490.44, 55.2] }
+levels:
+  - id: ground
+    rooms:
+      - id: living
+        rect: [0, 0, 42, 37.8]
+        furniture:
+          - { type: item, at: [ 2.1, 2.1 ], model: modern:record_player, size: [ 0.45, 0.35 ], height: 0.13 }
+          - { type: item, at: [ 6.3, 2.1 ], model: modern:game_console, size: [ 0.3, 0.27 ], height: 0.1 }
+          - { type: sofa, at: [ 10.5, 2.1 ], model: modern:sofa, size: [ 2.2, 0.95 ], height: 0.8 }
+          - { type: sofa_corner, at: [ 14.7, 2.1 ], model: modern:sofa_corner, size: [ 2.8, 1.9 ], height: 0.8 }
+          - { type: sofa_corner, at: [ 18.9, 2.1 ], model: modern:sofa_chaise, size: [ 2.6, 1.6 ], height: 0.8 }
+          - { type: sofa, at: [ 23.1, 2.1 ], model: modern:sofa_midcentury, size: [ 2, 0.85 ], height: 0.8 }
+          - { type: sofa, at: [ 27.3, 2.1 ], model: modern:sofa_modular, size: [ 3, 1.05 ], height: 0.72 }
+          - { type: sofa, at: [ 31.5, 2.1 ], model: modern:daybed, size: [ 2, 0.9 ], height: 0.72 }
+          - { type: armchair, at: [ 35.7, 2.1 ], model: modern:armchair, size: [ 0.85, 0.85 ], height: 0.8 }
+          - { type: armchair, at: [ 39.9, 2.1 ], model: modern:armchair_wingback, size: [ 0.8, 0.85 ], height: 1.05 }
+          - { type: armchair, at: [ 2.1, 6.3 ], model: modern:lounge_chair, size: [ 0.85, 0.85 ], height: 0.85 }
+          - { type: stool, at: [ 6.3, 6.3 ], model: modern:lounge_ottoman, size: [ 0.65, 0.55 ], height: 0.42 }
+          - { type: armchair, at: [ 10.5, 6.3 ], model: modern:rocking_chair, size: [ 0.6, 0.9 ], height: 0.95 }
+          - { type: armchair, at: [ 14.7, 6.3 ], model: modern:egg_chair, size: [ 1, 1 ], height: 1.95 }
+          - { type: armchair, at: [ 18.9, 6.3 ], model: modern:bean_bag, size: [ 0.85, 0.85 ], height: 0.7 }
+          - { type: stool, at: [ 23.1, 6.3 ], model: modern:pouf, size: [ 0.5, 0.5 ], height: 0.4 }
+          - { type: coffee_table, at: [ 27.3, 6.3 ], model: modern:coffee_table, size: [ 1.2, 0.6 ], height: 0.4 }
+          - { type: coffee_table, at: [ 31.5, 6.3 ], model: modern:coffee_table_round, size: [ 0.8, 0.8 ], height: 0.38 }
+          - { type: coffee_table, at: [ 35.7, 6.3 ], model: modern:coffee_tables_nested, size: [ 1, 0.65 ], height: 0.45 }
+          - { type: coffee_table, at: [ 39.9, 6.3 ], model: modern:coffee_table_block, size: [ 1.1, 0.7 ], height: 0.32 }
+          - { type: side_table, at: [ 2.1, 10.5 ], model: modern:side_table, size: [ 0.45, 0.45 ], height: 0.52 }
+          - { type: shelf, at: [ 6.3, 10.5 ], model: modern:tv_board, size: [ 1.8, 0.4 ], height: 0.45 }
+          - { type: shelf, at: [ 10.5, 10.5 ], model: modern:tv_board_wall, size: [ 1.8, 0.38 ], height: 0.32, mount: wall }
+          - { type: shelf, at: [ 14.7, 10.5 ], model: modern:sideboard, size: [ 1.6, 0.45 ], height: 0.8 }
+          - { type: shelf, at: [ 18.9, 10.5 ], model: modern:sideboard, size: [ 1.6, 0.45 ], height: 0.8, options: { handle: knob } }
+          - { type: shelf, at: [ 23.1, 10.5 ], model: modern:sideboard, size: [ 1.6, 0.45 ], height: 0.8, options: { handle: handleless } }
+          - { type: shelf, at: [ 27.3, 10.5 ], model: modern:sideboard, size: [ 1.6, 0.45 ], height: 0.8, options: { handle: push } }
+          - { type: shelf, at: [ 31.5, 10.5 ], model: modern:display_cabinet, size: [ 1, 0.42 ], height: 1.9 }
+          - { type: tv, at: [ 35.7, 10.5 ], model: modern:tv_stand, size: [ 1.6, 0.4 ], height: 1.3 }
+          - { type: tv, at: [ 39.9, 10.5 ], model: modern:tv_wall, size: [ 1.45, 0.06 ], height: 0.84, mount: wall }
+          - { type: tv, at: [ 2.1, 14.7 ], model: modern:tv_frame, size: [ 1.45, 0.03 ], height: 0.83, mount: wall }
+          - { type: item, at: [ 6.3, 14.7 ], model: modern:soundbar, size: [ 0.95, 0.11 ], height: 0.07, mount: wall }
+          - { type: item, at: [ 10.5, 14.7 ], model: modern:speaker_floor, size: [ 0.22, 0.3 ], height: 1 }
+          - { type: item, at: [ 14.7, 14.7 ], model: modern:speaker_shelf, size: [ 0.18, 0.24 ], height: 0.3 }
+          - { type: shelf, at: [ 18.9, 14.7 ], model: modern:cube_shelf, size: [ 0.77, 0.39 ], height: 1.47 }
+          - { type: shelf, at: [ 23.1, 14.7 ], model: modern:bookshelf, size: [ 0.8, 0.3 ], height: 2 }
+          - { type: shelf, at: [ 27.3, 14.7 ], model: modern:bookshelf_wide, size: [ 1.6, 0.35 ], height: 2.1 }
+          - { type: shelf, at: [ 31.5, 14.7 ], model: modern:bookshelf_wide, size: [ 1.6, 0.35 ], height: 2.1, options: { handle: bar } }
+          - { type: shelf, at: [ 35.7, 14.7 ], model: modern:bookshelf_wide, size: [ 1.6, 0.35 ], height: 2.1, options: { handle: handleless } }
+          - { type: shelf, at: [ 39.9, 14.7 ], model: modern:bookshelf_wide, size: [ 1.6, 0.35 ], height: 2.1, options: { handle: push } }
+          - { type: shelf, at: [ 2.1, 18.9 ], model: modern:bookshelf_low, size: [ 1.2, 0.3 ], height: 0.8 }
+          - { type: shelf, at: [ 6.3, 18.9 ], model: modern:bookshelf_grid, size: [ 1.5, 0.35 ], height: 1.8 }
+          - { type: shelf, at: [ 10.5, 18.9 ], model: modern:bookshelf_ladder, size: [ 0.7, 0.42 ], height: 1.8 }
+          - { type: shelf, at: [ 14.7, 18.9 ], model: modern:bookshelf_wall, size: [ 1.2, 0.22 ], height: 0.9, mount: wall }
+          - { type: floor_lamp, at: [ 18.9, 18.9 ], model: modern:floor_lamp_arc, size: [ 1.3, 0.4 ], height: 2 }
+          - { type: floor_lamp, at: [ 23.1, 18.9 ], model: modern:floor_lamp_tripod, size: [ 0.55, 0.55 ], height: 1.55 }
+          - { type: floor_lamp, at: [ 27.3, 18.9 ], model: modern:floor_lamp_globe, size: [ 0.3, 0.3 ], height: 1.45 }
+          - { type: table_lamp, at: [ 31.5, 18.9 ], model: modern:table_lamp, size: [ 0.3, 0.3 ], height: 0.5 }
+          - { type: rug, at: [ 35.7, 18.9 ], model: modern:rug, size: [ 2, 1.4 ], height: 0.015 }
+          - { type: rug, at: [ 39.9, 18.9 ], model: modern:rug_round, size: [ 1.6, 1.6 ], height: 0.015 }
+          - { type: rug, at: [ 2.1, 23.1 ], model: modern:rug_runner, size: [ 0.8, 2.5 ], height: 0.012 }
+          - { type: rug, at: [ 6.3, 23.1 ], model: modern:rug_shaggy, size: [ 2, 1.4 ], height: 0.04 }
+          - { type: rug, at: [ 10.5, 23.1 ], model: modern:rug_persian, size: [ 2.5, 1.7 ], height: 0.012 }
+          - { type: rug, at: [ 14.7, 23.1 ], model: modern:rug_berber, size: [ 2, 1.4 ], height: 0.02 }
+          - { type: mirror, at: [ 18.9, 23.1 ], model: modern:mirror_floor, size: [ 0.6, 0.35 ], height: 1.8 }
+          - { type: mirror, at: [ 23.1, 23.1 ], model: modern:mirror_round, size: [ 0.7, 0.03 ], height: 0.7, mount: wall }
+          - { type: mirror, at: [ 27.3, 23.1 ], model: modern:mirror_wall, size: [ 0.5, 0.03 ], height: 1.1, mount: wall }
+          - { type: item, at: [ 31.5, 23.1 ], model: modern:fireplace_stove, size: [ 0.55, 0.45 ], height: 2.4 }
+          - { type: item, at: [ 35.7, 23.1 ], model: modern:fireplace_wall, size: [ 1.6, 0.4 ], height: 1.3 }
+          - { type: item, at: [ 39.9, 23.1 ], model: modern:fireplace_open, size: [ 1.5, 0.45 ], height: 1.2 }
+          - { type: item, at: [ 2.1, 27.3 ], model: modern:fireplace_glass, size: [ 1, 0.55 ], height: 2.4 }
+          - { type: item, at: [ 6.3, 27.3 ], model: modern:piano_upright, size: [ 1.5, 0.6 ], height: 1.25 }
+          - { type: item, at: [ 10.5, 27.3 ], model: modern:piano_grand, size: [ 1.5, 1.9 ], height: 1 }
+          - { type: item, at: [ 14.7, 27.3 ], model: modern:aquarium, size: [ 1, 0.42 ], height: 1.3 }
+          - { type: item, at: [ 18.9, 27.3 ], model: modern:picture_frame, size: [ 0.6, 0.025 ], height: 0.8, mount: wall }
+          - { type: item, at: [ 23.1, 27.3 ], model: modern:picture_set, size: [ 1.4, 0.025 ], height: 0.6, mount: wall }
+          - { type: item, at: [ 27.3, 27.3 ], model: modern:wall_clock, size: [ 0.35, 0.04 ], height: 0.35, mount: wall }
+          - { type: item, at: [ 31.5, 27.3 ], model: modern:curtains, size: [ 2, 0.12 ], height: 2.4, mount: wall }
+          - { type: item, at: [ 35.7, 27.3 ], model: modern:folding_screen, size: [ 1.5, 0.4 ], height: 1.7 }
+          - { type: item, at: [ 39.9, 27.3 ], model: modern:projector, size: [ 0.35, 0.3 ], height: 0.35, mount: ceiling }
+          - { type: item, at: [ 2.1, 31.5 ], model: modern:speaker_subwoofer, size: [ 0.38, 0.4 ], height: 0.4 }
+          - { type: item, at: [ 6.3, 31.5 ], model: modern:av_receiver, size: [ 0.43, 0.38 ], height: 0.16 }
+          - { type: sofa, at: [ 10.5, 31.5 ], model: modern:cinema_seats, size: [ 2.4, 1 ], height: 1.05 }
+          - { type: armchair, at: [ 14.7, 31.5 ], model: modern:armchair_club, size: [ 0.9, 0.9 ], height: 0.78 }
+          - { type: armchair, at: [ 18.9, 31.5 ], model: modern:armchair_cocktail, size: [ 0.7, 0.75 ], height: 0.78 }
+          - { type: armchair, at: [ 23.1, 31.5 ], model: modern:recliner, size: [ 0.85, 0.95 ], height: 1.05 }
+          - { type: armchair, at: [ 27.3, 31.5 ], model: modern:armchair_swivel, size: [ 0.8, 0.8 ], height: 0.78 }
+          - { type: armchair, at: [ 31.5, 31.5 ], model: modern:papasan_chair, size: [ 1.1, 1.1 ], height: 0.85 }
+          - { type: armchair, at: [ 35.7, 31.5 ], model: modern:armchair_chesterfield, size: [ 1, 0.9 ], height: 0.75 }
+          - { type: armchair, at: [ 39.9, 31.5 ], model: modern:armchair_barrel, size: [ 0.75, 0.75 ], height: 0.75 }
+          - { type: armchair, at: [ 2.1, 35.7 ], model: modern:armchair_slipper, size: [ 0.65, 0.75 ], height: 0.82 }
+          - { type: armchair, at: [ 6.3, 35.7 ], model: modern:armchair_rattan, size: [ 0.75, 0.8 ], height: 0.8 }
+          - { type: item, at: [ 10.5, 35.7 ], model: modern:speaker_inwall_round, size: [ 0.22, 0.03 ], height: 0.22, mount: wall }
+          - { type: item, at: [ 14.7, 35.7 ], model: modern:speaker_inwall_square, size: [ 0.24, 0.03 ], height: 0.24, mount: wall }
+          - { type: item, at: [ 18.9, 35.7 ], model: modern:speaker_inwall_rect, size: [ 0.2, 0.03 ], height: 0.3, mount: wall }
+          - { type: item, at: [ 23.1, 35.7 ], model: modern:speaker_ceiling_round, size: [ 0.22, 0.22 ], height: 0.03, mount: ceiling }
+          - { type: item, at: [ 27.3, 35.7 ], model: modern:speaker_ceiling_square, size: [ 0.22, 0.22 ], height: 0.03, mount: ceiling }
+          - { type: sofa, at: [ 31.5, 35.7 ], model: modern:sofa_bed, size: [ 2, 0.95 ], height: 0.85 }
+          - { type: sofa, at: [ 35.7, 35.7 ], model: modern:sofa_bed, size: [ 2, 0.95 ], height: 0.85, options: { position: open } }
+      - id: dining
+        rect: [42, 0, 16, 12.8]
+        furniture:
+          - { type: table, at: [ 1.6, 1.6 ], model: modern:dining_table, size: [ 1.8, 0.9 ], height: 0.75 }
+          - { type: table, at: [ 4.8, 1.6 ], model: modern:dining_table_round, size: [ 1.1, 1.1 ], height: 0.75 }
+          - { type: table, at: [ 8, 1.6 ], model: modern:dining_table_legs, size: [ 2, 1 ], height: 0.75 }
+          - { type: table, at: [ 11.2, 1.6 ], model: modern:dining_table_oval, size: [ 2, 1.05 ], height: 0.75 }
+          - { type: table, at: [ 14.4, 1.6 ], model: modern:dining_table_glass, size: [ 1.6, 0.9 ], height: 0.75 }
+          - { type: chair, at: [ 1.6, 4.8 ], model: modern:chair_shell, size: [ 0.48, 0.53 ], height: 0.8 }
+          - { type: chair, at: [ 4.8, 4.8 ], model: modern:chair_wood, size: [ 0.45, 0.5 ], height: 0.8 }
+          - { type: stool, at: [ 8, 4.8 ], model: modern:bar_stool, size: [ 0.4, 0.4 ], height: 0.75 }
+          - { type: stool, at: [ 11.2, 4.8 ], model: modern:bar_stool_back, size: [ 0.45, 0.45 ], height: 1 }
+          - { type: chair, at: [ 14.4, 4.8 ], model: modern:dining_armchair, size: [ 0.58, 0.55 ], height: 0.8 }
+          - { type: chair, at: [ 1.6, 8 ], model: modern:chair_arm_wood, size: [ 0.56, 0.54 ], height: 0.92 }
+          - { type: chair, at: [ 4.8, 8 ], model: modern:chair_cantilever, size: [ 0.46, 0.56 ], height: 0.82 }
+          - { type: chair, at: [ 8, 8 ], model: modern:chair_upholstered, size: [ 0.5, 0.58 ], height: 0.88 }
+          - { type: chair, at: [ 11.2, 8 ], model: modern:chair_spindle, size: [ 0.5, 0.52 ], height: 0.9 }
+          - { type: chair, at: [ 14.4, 8 ], model: modern:chair_wishbone, size: [ 0.55, 0.51 ], height: 0.76 }
+          - { type: chair, at: [ 1.6, 11.2 ], model: modern:chair_folding, size: [ 0.45, 0.5 ], height: 0.8 }
+          - { type: stool, at: [ 4.8, 11.2 ], model: modern:stool_wood, size: [ 0.35, 0.35 ], height: 0.45 }
+          - { type: bench, at: [ 8, 11.2 ], model: modern:dining_bench, size: [ 1.6, 0.38 ], height: 0.45 }
+      - id: kitchen
+        rect: [58, 0, 33.6, 33.6]
+        furniture:
+          - { type: kitchen, at: [ 2.1, 2.1 ], model: modern:kitchen, size: [ 3, 0.62 ], height: 0.91 }
+          - { type: kitchen, at: [ 6.3, 2.1 ], model: modern:kitchen, size: [ 3, 0.62 ], height: 0.91, options: { handle: bar } }
+          - { type: kitchen, at: [ 10.5, 2.1 ], model: modern:kitchen, size: [ 3, 0.62 ], height: 0.91, options: { handle: knob } }
+          - { type: kitchen, at: [ 14.7, 2.1 ], model: modern:kitchen, size: [ 3, 0.62 ], height: 0.91, options: { handle: handleless } }
+          - { type: kitchen, at: [ 18.9, 2.1 ], model: modern:kitchen_island, size: [ 2.4, 1 ], height: 0.92 }
+          - { type: kitchen_upper, at: [ 23.1, 2.1 ], model: modern:kitchen_upper, size: [ 2.4, 0.35 ], height: 0.72, mount: wall }
+          - { type: kitchen_upper, at: [ 27.3, 2.1 ], model: modern:kitchen_upper, size: [ 2.4, 0.35 ], height: 0.72, mount: wall, options: { handle: knob } }
+          - { type: kitchen_upper, at: [ 31.5, 2.1 ], model: modern:kitchen_upper, size: [ 2.4, 0.35 ], height: 0.72, mount: wall, options: { handle: handleless } }
+          - { type: kitchen_upper, at: [ 2.1, 6.3 ], model: modern:kitchen_upper, size: [ 2.4, 0.35 ], height: 0.72, mount: wall, options: { handle: push } }
+          - { type: kitchen, at: [ 6.3, 6.3 ], model: modern:kitchen_tall, size: [ 0.6, 0.62 ], height: 2.2 }
+          - { type: kitchen, at: [ 10.5, 6.3 ], model: modern:kitchen_tall, size: [ 0.6, 0.62 ], height: 2.2, options: { fronts: drawers_doors } }
+          - { type: kitchen, at: [ 14.7, 6.3 ], model: modern:kitchen_tall, size: [ 0.6, 0.62 ], height: 2.2, options: { fronts: dishwasher } }
+          - { type: kitchen, at: [ 18.9, 6.3 ], model: modern:kitchen_tall, size: [ 0.6, 0.62 ], height: 2.2, options: { fronts: oven } }
+          - { type: kitchen, at: [ 23.1, 6.3 ], model: modern:kitchen_tall, size: [ 0.6, 0.62 ], height: 2.2, options: { fronts: oven_microwave } }
+          - { type: kitchen, at: [ 27.3, 6.3 ], model: modern:kitchen_tall, size: [ 0.6, 0.62 ], height: 2.2, options: { fronts: oven_steam } }
+          - { type: kitchen, at: [ 31.5, 6.3 ], model: modern:kitchen_tall, size: [ 0.6, 0.62 ], height: 2.2, options: { fronts: coffee } }
+          - { type: kitchen, at: [ 2.1, 10.5 ], model: modern:kitchen_tall, size: [ 0.6, 0.62 ], height: 2.2, options: { fronts: fridge } }
+          - { type: kitchen, at: [ 6.3, 10.5 ], model: modern:kitchen_tall, size: [ 0.6, 0.62 ], height: 2.2, options: { fronts: fridge_freezer } }
+          - { type: kitchen, at: [ 10.5, 10.5 ], model: modern:kitchen_tall, size: [ 0.6, 0.62 ], height: 2.2, options: { fronts: apothecary } }
+          - { type: kitchen, at: [ 14.7, 10.5 ], model: modern:kitchen_tall, size: [ 0.6, 0.62 ], height: 2.2, options: { fronts: niche } }
+          - { type: kitchen, at: [ 18.9, 10.5 ], model: modern:kitchen_tall, size: [ 0.6, 0.62 ], height: 2.2, options: { handle: knob } }
+          - { type: kitchen, at: [ 23.1, 10.5 ], model: modern:kitchen_tall, size: [ 0.6, 0.62 ], height: 2.2, options: { handle: handleless } }
+          - { type: kitchen, at: [ 27.3, 10.5 ], model: modern:kitchen_tall, size: [ 0.6, 0.62 ], height: 2.2, options: { handle: push } }
+          - { type: kitchen, at: [ 31.5, 10.5 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91 }
+          - { type: kitchen, at: [ 2.1, 14.7 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91, options: { top: sink } }
+          - { type: kitchen, at: [ 6.3, 14.7 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91, options: { top: hob_gas } }
+          - { type: kitchen, at: [ 10.5, 14.7 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91, options: { top: hob_ceran } }
+          - { type: kitchen, at: [ 14.7, 14.7 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91, options: { top: hob_electric } }
+          - { type: kitchen, at: [ 18.9, 14.7 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91, options: { top: hob_downdraft } }
+          - { type: kitchen, at: [ 23.1, 14.7 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91, options: { fronts: door } }
+          - { type: kitchen, at: [ 27.3, 14.7 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91, options: { fronts: drawers_2 } }
+          - { type: kitchen, at: [ 31.5, 14.7 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91, options: { fronts: drawers_3 } }
+          - { type: kitchen, at: [ 2.1, 18.9 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91, options: { fronts: panel_drawer } }
+          - { type: kitchen, at: [ 6.3, 18.9 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91, options: { fronts: oven } }
+          - { type: kitchen, at: [ 10.5, 18.9 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91, options: { fronts: shelves } }
+          - { type: kitchen, at: [ 14.7, 18.9 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91, options: { handle: knob } }
+          - { type: kitchen, at: [ 18.9, 18.9 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91, options: { handle: handleless } }
+          - { type: kitchen, at: [ 23.1, 18.9 ], model: modern:kitchen_base, size: [ 0.6, 0.62 ], height: 0.91, options: { handle: push } }
+          - { type: kitchen, at: [ 27.3, 18.9 ], model: modern:kitchen_panel, size: [ 0.02, 0.62 ], height: 0.91 }
+          - { type: kitchen, at: [ 31.5, 18.9 ], model: modern:kitchen_dishwasher, size: [ 0.6, 0.62 ], height: 0.91 }
+          - { type: kitchen, at: [ 2.1, 23.1 ], model: modern:kitchen_dishwasher, size: [ 0.6, 0.62 ], height: 0.91, options: { handle: knob } }
+          - { type: kitchen, at: [ 6.3, 23.1 ], model: modern:kitchen_dishwasher, size: [ 0.6, 0.62 ], height: 0.91, options: { handle: handleless } }
+          - { type: kitchen, at: [ 10.5, 23.1 ], model: modern:kitchen_dishwasher, size: [ 0.6, 0.62 ], height: 0.91, options: { handle: push } }
+          - { type: kitchen, at: [ 14.7, 23.1 ], model: modern:kitchen_corner, size: [ 1, 1 ], height: 0.91 }
+          - { type: kitchen, at: [ 18.9, 23.1 ], model: modern:kitchen_corner, size: [ 1, 1 ], height: 0.91, options: { handle: knob } }
+          - { type: kitchen, at: [ 23.1, 23.1 ], model: modern:kitchen_corner, size: [ 1, 1 ], height: 0.91, options: { handle: handleless } }
+          - { type: kitchen, at: [ 27.3, 23.1 ], model: modern:kitchen_corner, size: [ 1, 1 ], height: 0.91, options: { handle: push } }
+          - { type: kitchen_upper, at: [ 31.5, 23.1 ], model: modern:kitchen_upper_glass, size: [ 0.8, 0.35 ], height: 0.72, mount: wall }
+          - { type: kitchen_upper, at: [ 2.1, 27.3 ], model: modern:kitchen_upper_open, size: [ 0.8, 0.25 ], height: 0.72, mount: wall }
+          - { type: kitchen_upper, at: [ 6.3, 27.3 ], model: modern:kitchen_hood, size: [ 0.9, 0.5 ], height: 1, mount: wall }
+          - { type: fridge, at: [ 10.5, 27.3 ], model: modern:fridge_freestanding, size: [ 0.6, 0.66 ], height: 1.85 }
+          - { type: fridge, at: [ 14.7, 27.3 ], model: modern:fridge_double, size: [ 0.91, 0.72 ], height: 1.78 }
+          - { type: item, at: [ 18.9, 27.3 ], model: modern:microwave, size: [ 0.48, 0.38 ], height: 0.28 }
+          - { type: item, at: [ 23.1, 27.3 ], model: modern:coffee_capsule, size: [ 0.14, 0.38 ], height: 0.27 }
+          - { type: item, at: [ 27.3, 27.3 ], model: modern:coffee_automatic, size: [ 0.26, 0.44 ], height: 0.37 }
+          - { type: item, at: [ 31.5, 27.3 ], model: modern:coffee_portafilter, size: [ 0.38, 0.42 ], height: 0.4 }
+          - { type: item, at: [ 2.1, 31.5 ], model: modern:toaster, size: [ 0.3, 0.18 ], height: 0.2 }
+          - { type: item, at: [ 6.3, 31.5 ], model: modern:kettle, size: [ 0.22, 0.17 ], height: 0.25 }
+          - { type: item, at: [ 10.5, 31.5 ], model: modern:kitchen_bin, size: [ 0.3, 0.3 ], height: 0.65 }
+          - { type: item, at: [ 14.7, 31.5 ], model: modern:bar_cart, size: [ 0.7, 0.42 ], height: 0.82 }
+          - { type: fridge, at: [ 18.9, 31.5 ], model: modern:wine_fridge, size: [ 0.6, 0.58 ], height: 0.85 }
+          - { type: item, at: [ 23.1, 31.5 ], model: modern:kitchen_trolley, size: [ 0.6, 0.42 ], height: 0.9 }
+          - { type: kitchen, at: [ 27.3, 31.5 ], model: modern:range_cooker, size: [ 0.9, 0.6 ], height: 0.91 }
+      - id: bedroom
+        rect: [91.6, 0, 34, 34]
+        furniture:
+          - { type: bed, at: [ 1.7, 1.7 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1 }
+          - { type: bed, at: [ 5.1, 1.7 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { base: platform } }
+          - { type: bed, at: [ 8.5, 1.7 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { base: boxspring } }
+          - { type: bed, at: [ 11.9, 1.7 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { base: storage } }
+          - { type: bed, at: [ 15.3, 1.7 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { base: floor } }
+          - { type: bed, at: [ 18.7, 1.7 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { base: futon } }
+          - { type: bed, at: [ 22.1, 1.7 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { legs: block } }
+          - { type: bed, at: [ 25.5, 1.7 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { legs: metal } }
+          - { type: bed, at: [ 28.9, 1.7 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { legs: turned } }
+          - { type: bed, at: [ 32.3, 1.7 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { headboard: tufted } }
+          - { type: bed, at: [ 1.7, 5.1 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { headboard: wingback } }
+          - { type: bed, at: [ 5.1, 5.1 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { headboard: panel } }
+          - { type: bed, at: [ 8.5, 5.1 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { headboard: slatted } }
+          - { type: bed, at: [ 11.9, 5.1 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { headboard: rattan } }
+          - { type: bed, at: [ 15.3, 5.1 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { headboard: none } }
+          - { type: bed, at: [ 18.7, 5.1 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { top: posts } }
+          - { type: bed, at: [ 22.1, 5.1 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { top: canopy } }
+          - { type: bed, at: [ 25.5, 5.1 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { top: crown } }
+          - { type: bed, at: [ 28.9, 5.1 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { top: house } }
+          - { type: bed, at: [ 32.3, 5.1 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { cover: quilt } }
+          - { type: bed, at: [ 1.7, 8.5 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { cover: throw } }
+          - { type: bed, at: [ 5.1, 8.5 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { cover: bare } }
+          - { type: bed, at: [ 8.5, 8.5 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { linen: grey } }
+          - { type: bed, at: [ 11.9, 8.5 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { linen: beige } }
+          - { type: bed, at: [ 15.3, 8.5 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { linen: green } }
+          - { type: bed, at: [ 18.7, 8.5 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { linen: blue } }
+          - { type: bed, at: [ 22.1, 8.5 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { linen: pink } }
+          - { type: bed, at: [ 25.5, 8.5 ], model: modern:bed, size: [ 1.8, 2.1 ], height: 1, options: { linen: terracotta } }
+          - { type: bed_single, at: [ 28.9, 8.5 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9 }
+          - { type: bed_single, at: [ 32.3, 8.5 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { base: platform } }
+          - { type: bed_single, at: [ 1.7, 11.9 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { base: boxspring } }
+          - { type: bed_single, at: [ 5.1, 11.9 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { base: storage } }
+          - { type: bed_single, at: [ 8.5, 11.9 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { base: floor } }
+          - { type: bed_single, at: [ 11.9, 11.9 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { base: futon } }
+          - { type: bed_single, at: [ 15.3, 11.9 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { legs: block } }
+          - { type: bed_single, at: [ 18.7, 11.9 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { legs: metal } }
+          - { type: bed_single, at: [ 22.1, 11.9 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { legs: turned } }
+          - { type: bed_single, at: [ 25.5, 11.9 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { headboard: tufted } }
+          - { type: bed_single, at: [ 28.9, 11.9 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { headboard: wingback } }
+          - { type: bed_single, at: [ 32.3, 11.9 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { headboard: panel } }
+          - { type: bed_single, at: [ 1.7, 15.3 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { headboard: slatted } }
+          - { type: bed_single, at: [ 5.1, 15.3 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { headboard: rattan } }
+          - { type: bed_single, at: [ 8.5, 15.3 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { headboard: none } }
+          - { type: bed_single, at: [ 11.9, 15.3 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { top: posts } }
+          - { type: bed_single, at: [ 15.3, 15.3 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { top: canopy } }
+          - { type: bed_single, at: [ 18.7, 15.3 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { top: crown } }
+          - { type: bed_single, at: [ 22.1, 15.3 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { top: house } }
+          - { type: bed_single, at: [ 25.5, 15.3 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { cover: quilt } }
+          - { type: bed_single, at: [ 28.9, 15.3 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { cover: throw } }
+          - { type: bed_single, at: [ 32.3, 15.3 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { cover: bare } }
+          - { type: bed_single, at: [ 1.7, 18.7 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { linen: grey } }
+          - { type: bed_single, at: [ 5.1, 18.7 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { linen: beige } }
+          - { type: bed_single, at: [ 8.5, 18.7 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { linen: green } }
+          - { type: bed_single, at: [ 11.9, 18.7 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { linen: blue } }
+          - { type: bed_single, at: [ 15.3, 18.7 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { linen: pink } }
+          - { type: bed_single, at: [ 18.7, 18.7 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { linen: terracotta } }
+          - { type: bed_single, at: [ 22.1, 18.7 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { rails: half } }
+          - { type: bed_single, at: [ 25.5, 18.7 ], model: modern:bed_single, size: [ 0.9, 2.05 ], height: 0.9, options: { rails: full } }
+          - { type: bed, at: [ 28.9, 18.7 ], model: modern:bed_storage, size: [ 1.6, 2.1 ], height: 0.95 }
+          - { type: bed, at: [ 32.3, 18.7 ], model: modern:bed_storage, size: [ 1.6, 2.1 ], height: 0.95, options: { handle: knob } }
+          - { type: bed, at: [ 1.7, 22.1 ], model: modern:bed_storage, size: [ 1.6, 2.1 ], height: 0.95, options: { handle: handleless } }
+          - { type: bed, at: [ 5.1, 22.1 ], model: modern:bed_storage, size: [ 1.6, 2.1 ], height: 0.95, options: { handle: push } }
+          - { type: bed, at: [ 8.5, 22.1 ], model: modern:bed_platform, size: [ 2, 2.2 ], height: 0.7 }
+          - { type: bed, at: [ 11.9, 22.1 ], model: modern:bed_canopy, size: [ 1.8, 2.1 ], height: 2.1 }
+          - { type: bed, at: [ 15.3, 22.1 ], model: modern:bed_upholstered, size: [ 1.8, 2.15 ], height: 1.25 }
+          - { type: desk, at: [ 18.7, 22.1 ], model: modern:dressing_table, size: [ 1, 0.45 ], height: 0.76 }
+          - { type: desk, at: [ 22.1, 22.1 ], model: modern:dressing_table, size: [ 1, 0.45 ], height: 0.76, options: { handle: bar } }
+          - { type: desk, at: [ 25.5, 22.1 ], model: modern:dressing_table, size: [ 1, 0.45 ], height: 0.76, options: { handle: handleless } }
+          - { type: desk, at: [ 28.9, 22.1 ], model: modern:dressing_table, size: [ 1, 0.45 ], height: 0.76, options: { handle: push } }
+          - { type: nightstand, at: [ 32.3, 22.1 ], model: modern:nightstand, size: [ 0.45, 0.38 ], height: 0.5 }
+          - { type: nightstand, at: [ 1.7, 25.5 ], model: modern:nightstand, size: [ 0.45, 0.38 ], height: 0.5, options: { handle: bar } }
+          - { type: nightstand, at: [ 5.1, 25.5 ], model: modern:nightstand, size: [ 0.45, 0.38 ], height: 0.5, options: { handle: handleless } }
+          - { type: nightstand, at: [ 8.5, 25.5 ], model: modern:nightstand, size: [ 0.45, 0.38 ], height: 0.5, options: { handle: push } }
+          - { type: nightstand, at: [ 11.9, 25.5 ], model: modern:nightstand_wall, size: [ 0.45, 0.32 ], height: 0.18, mount: wall }
+          - { type: wardrobe, at: [ 15.3, 25.5 ], model: modern:wardrobe, size: [ 2, 0.6 ], height: 2.2 }
+          - { type: wardrobe, at: [ 18.7, 25.5 ], model: modern:wardrobe_1door, size: [ 0.5, 0.6 ], height: 2 }
+          - { type: wardrobe, at: [ 22.1, 25.5 ], model: modern:wardrobe_2door, size: [ 1, 0.6 ], height: 2 }
+          - { type: wardrobe, at: [ 25.5, 25.5 ], model: modern:wardrobe_3door, size: [ 1.5, 0.6 ], height: 2.2 }
+          - { type: wardrobe, at: [ 28.9, 25.5 ], model: modern:wardrobe_4door, size: [ 2, 0.6 ], height: 2.3 }
+          - { type: wardrobe, at: [ 32.3, 25.5 ], model: modern:wardrobe_drawers, size: [ 1, 0.6 ], height: 2 }
+          - { type: wardrobe, at: [ 1.7, 28.9 ], model: modern:wardrobe_mirror, size: [ 1, 0.6 ], height: 2 }
+          - { type: wardrobe, at: [ 5.1, 28.9 ], model: modern:wardrobe_top, size: [ 1.5, 0.6 ], height: 2.5 }
+          - { type: wardrobe, at: [ 8.5, 28.9 ], model: modern:wardrobe_legs, size: [ 1, 0.55 ], height: 1.8 }
+          - { type: shelf, at: [ 11.9, 28.9 ], model: modern:chest_tall, size: [ 0.8, 0.48 ], height: 1.2 }
+          - { type: shelf, at: [ 15.3, 28.9 ], model: modern:chest_low, size: [ 0.8, 0.48 ], height: 0.8 }
+          - { type: wardrobe, at: [ 18.7, 28.9 ], model: modern:wardrobe_sliding, size: [ 2, 0.65 ], height: 2.2 }
+          - { type: wardrobe, at: [ 22.1, 28.9 ], model: modern:wardrobe_open, size: [ 1.6, 0.55 ], height: 2 }
+          - { type: shelf, at: [ 25.5, 28.9 ], model: modern:dresser, size: [ 1.2, 0.48 ], height: 0.8 }
+          - { type: shelf, at: [ 28.9, 28.9 ], model: modern:dresser, size: [ 1.2, 0.48 ], height: 0.8, options: { handle: knob } }
+          - { type: shelf, at: [ 32.3, 28.9 ], model: modern:dresser, size: [ 1.2, 0.48 ], height: 0.8, options: { handle: handleless } }
+          - { type: shelf, at: [ 1.7, 32.3 ], model: modern:dresser, size: [ 1.2, 0.48 ], height: 0.8, options: { handle: push } }
+          - { type: bed, at: [ 5.1, 32.3 ], model: modern:bed_murphy, size: [ 1.6, 0.45 ], height: 2.25 }
+          - { type: bed, at: [ 8.5, 32.3 ], model: modern:bed_murphy, size: [ 1.6, 0.45 ], height: 2.25, options: { position: open } }
+      - id: office
+        rect: [125.6, 0, 14, 14]
+        furniture:
+          - { type: item, at: [ 1.4, 1.4 ], model: modern:filing_cabinet, size: [ 0.42, 0.6 ], height: 1.02 }
+          - { type: item, at: [ 4.2, 1.4 ], model: modern:whiteboard, size: [ 1.2, 0.04 ], height: 0.9, mount: wall }
+          - { type: desk, at: [ 7, 1.4 ], model: modern:desk, size: [ 1.4, 0.7 ], height: 0.75 }
+          - { type: desk, at: [ 9.8, 1.4 ], model: modern:desk_drawers, size: [ 1.4, 0.7 ], height: 0.75 }
+          - { type: desk, at: [ 12.6, 1.4 ], model: modern:desk_drawers, size: [ 1.4, 0.7 ], height: 0.75, options: { handle: knob } }
+          - { type: desk, at: [ 1.4, 4.2 ], model: modern:desk_drawers, size: [ 1.4, 0.7 ], height: 0.75, options: { handle: handleless } }
+          - { type: desk, at: [ 4.2, 4.2 ], model: modern:desk_drawers, size: [ 1.4, 0.7 ], height: 0.75, options: { handle: push } }
+          - { type: desk, at: [ 7, 4.2 ], model: modern:desk_standing, size: [ 1.6, 0.8 ], height: 1.05 }
+          - { type: desk, at: [ 9.8, 4.2 ], model: modern:desk_corner, size: [ 1.6, 1.4 ], height: 0.75 }
+          - { type: chair, at: [ 12.6, 4.2 ], model: modern:chair_office, size: [ 0.6, 0.6 ], height: 1.05 }
+          - { type: chair, at: [ 1.4, 7 ], model: modern:gaming_chair, size: [ 0.7, 0.7 ], height: 1.35 }
+          - { type: shelf, at: [ 4.2, 7 ], model: modern:drawer_unit, size: [ 0.42, 0.55 ], height: 0.62 }
+          - { type: shelf, at: [ 7, 7 ], model: modern:drawer_unit, size: [ 0.42, 0.55 ], height: 0.62, options: { handle: knob } }
+          - { type: shelf, at: [ 9.8, 7 ], model: modern:drawer_unit, size: [ 0.42, 0.55 ], height: 0.62, options: { handle: handleless } }
+          - { type: shelf, at: [ 12.6, 7 ], model: modern:drawer_unit, size: [ 0.42, 0.55 ], height: 0.62, options: { handle: push } }
+          - { type: item, at: [ 1.4, 9.8 ], model: modern:laptop, size: [ 0.32, 0.22 ], height: 0.2 }
+          - { type: tv, at: [ 4.2, 9.8 ], model: modern:monitor, size: [ 0.62, 0.2 ], height: 0.48 }
+          - { type: item, at: [ 7, 9.8 ], model: modern:printer, size: [ 0.45, 0.38 ], height: 0.25 }
+          - { type: item, at: [ 9.8, 9.8 ], model: modern:printer_3d, size: [ 0.42, 0.42 ], height: 0.48 }
+          - { type: item, at: [ 12.6, 9.8 ], model: modern:books, size: [ 0.4, 0.22 ], height: 0.25 }
+          - { type: item, at: [ 1.4, 12.6 ], model: modern:tower_pc, size: [ 0.22, 0.47 ], height: 0.48 }
+      - id: kids
+        rect: [139.6, 0, 21, 21]
+        furniture:
+          - { type: item, at: [ 2.1, 2.1 ], model: modern:slide, size: [ 0.6, 2.4 ], height: 1.5 }
+          - { type: item, at: [ 6.3, 2.1 ], model: modern:play_kitchen, size: [ 0.85, 0.32 ], height: 0.95 }
+          - { type: bed_single, at: [ 10.5, 2.1 ], model: modern:crib, size: [ 0.68, 1.28 ], height: 0.95 }
+          - { type: bed_single, at: [ 14.7, 2.1 ], model: modern:bunk_bed, size: [ 1, 2.05 ], height: 1.6 }
+          - { type: shelf, at: [ 18.9, 2.1 ], model: modern:changing_table, size: [ 0.8, 0.55 ], height: 1 }
+          - { type: shelf, at: [ 2.1, 6.3 ], model: modern:changing_table, size: [ 0.8, 0.55 ], height: 1, options: { handle: bar } }
+          - { type: shelf, at: [ 6.3, 6.3 ], model: modern:changing_table, size: [ 0.8, 0.55 ], height: 1, options: { handle: handleless } }
+          - { type: shelf, at: [ 10.5, 6.3 ], model: modern:changing_table, size: [ 0.8, 0.55 ], height: 1, options: { handle: push } }
+          - { type: item, at: [ 14.7, 6.3 ], model: modern:toy_box, size: [ 0.8, 0.42 ], height: 0.45 }
+          - { type: item, at: [ 18.9, 6.3 ], model: modern:rocking_horse, size: [ 0.32, 0.85 ], height: 0.72 }
+          - { type: item, at: [ 2.1, 10.5 ], model: modern:teepee, size: [ 1.3, 1.3 ], height: 1.8 }
+          - { type: table, at: [ 6.3, 10.5 ], model: modern:kids_table, size: [ 1.1, 0.6 ], height: 0.52 }
+          - { type: bed_single, at: [ 10.5, 10.5 ], model: modern:loft_bed, size: [ 1, 2.08 ], height: 1.9 }
+          - { type: bed_single, at: [ 14.7, 10.5 ], model: modern:bed_car, size: [ 1.05, 2.25 ], height: 0.62 }
+          - { type: bed_single, at: [ 18.9, 10.5 ], model: modern:bed_midsleeper, size: [ 1, 2.08 ], height: 1.25 }
+          - { type: bed_single, at: [ 2.1, 14.7 ], model: modern:bed_midsleeper, size: [ 1, 2.08 ], height: 1.25, options: { under: play } }
+          - { type: bed_single, at: [ 6.3, 14.7 ], model: modern:bunk_bed_l, size: [ 2.15, 2.15 ], height: 1.65 }
+          - { type: bed_single, at: [ 10.5, 14.7 ], model: modern:loft_bed_slide, size: [ 1, 3 ], height: 1.9 }
+          - { type: bed_single, at: [ 14.7, 14.7 ], model: modern:bed_trundle, size: [ 0.98, 2.08 ], height: 0.85 }
+          - { type: bed_single, at: [ 18.9, 14.7 ], model: modern:crib_bedside, size: [ 0.6, 0.95 ], height: 0.82 }
+          - { type: bed_single, at: [ 2.1, 18.9 ], model: modern:moses_basket, size: [ 0.5, 0.9 ], height: 0.7 }
+      - id: hall
+        rect: [160.6, 0, 12.5, 10]
+        furniture:
+          - { type: shelf, at: [ 1.25, 1.25 ], model: modern:shoe_shelf, size: [ 0.8, 0.3 ], height: 0.9 }
+          - { type: shelf, at: [ 3.75, 1.25 ], model: modern:shoe_cabinet, size: [ 0.8, 0.24 ], height: 1.05 }
+          - { type: shelf, at: [ 6.25, 1.25 ], model: modern:shoe_cabinet, size: [ 0.8, 0.24 ], height: 1.05, options: { handle: knob } }
+          - { type: shelf, at: [ 8.75, 1.25 ], model: modern:shoe_cabinet, size: [ 0.8, 0.24 ], height: 1.05, options: { handle: handleless } }
+          - { type: shelf, at: [ 11.25, 1.25 ], model: modern:shoe_cabinet, size: [ 0.8, 0.24 ], height: 1.05, options: { handle: push } }
+          - { type: bench, at: [ 1.25, 3.75 ], model: modern:hall_bench, size: [ 1, 0.38 ], height: 0.47 }
+          - { type: item, at: [ 3.75, 3.75 ], model: modern:coat_hooks, size: [ 0.9, 0.12 ], height: 0.6, mount: wall }
+          - { type: item, at: [ 6.25, 3.75 ], model: modern:coat_stand, size: [ 0.45, 0.45 ], height: 1.75 }
+          - { type: item, at: [ 8.75, 3.75 ], model: modern:letter_box, size: [ 0.38, 0.12 ], height: 0.42, mount: wall }
+          - { type: item, at: [ 11.25, 3.75 ], model: modern:letter_box_post, size: [ 0.4, 0.3 ], height: 1.25 }
+          - { type: side_table, at: [ 1.25, 6.25 ], model: modern:console_table, size: [ 1.1, 0.32 ], height: 0.8 }
+          - { type: item, at: [ 3.75, 6.25 ], model: modern:umbrella_stand, size: [ 0.26, 0.26 ], height: 0.55 }
+          - { type: wardrobe, at: [ 6.25, 6.25 ], model: modern:hall_wardrobe, size: [ 1.3, 0.4 ], height: 2 }
+          - { type: wardrobe, at: [ 8.75, 6.25 ], model: modern:hall_wardrobe, size: [ 1.3, 0.4 ], height: 2, options: { handle: knob } }
+          - { type: wardrobe, at: [ 11.25, 6.25 ], model: modern:hall_wardrobe, size: [ 1.3, 0.4 ], height: 2, options: { handle: handleless } }
+          - { type: wardrobe, at: [ 1.25, 8.75 ], model: modern:hall_wardrobe, size: [ 1.3, 0.4 ], height: 2, options: { handle: push } }
+          - { type: item, at: [ 3.75, 8.75 ], model: modern:key_cabinet, size: [ 0.3, 0.08 ], height: 0.4, mount: wall }
+          - { type: item, at: [ 6.25, 8.75 ], model: modern:key_cabinet, size: [ 0.3, 0.08 ], height: 0.4, mount: wall, options: { handle: bar } }
+          - { type: item, at: [ 8.75, 8.75 ], model: modern:key_cabinet, size: [ 0.3, 0.08 ], height: 0.4, mount: wall, options: { handle: handleless } }
+          - { type: item, at: [ 11.25, 8.75 ], model: modern:key_cabinet, size: [ 0.3, 0.08 ], height: 0.4, mount: wall, options: { handle: push } }
+      - id: bathroom
+        rect: [173.1, 0, 22.4, 19.2]
+        furniture:
+          - { type: toilet, at: [ 1.6, 1.6 ], model: modern:toilet_wall, size: [ 0.37, 0.55 ], height: 0.8 }
+          - { type: toilet, at: [ 4.8, 1.6 ], model: modern:bidet, size: [ 0.37, 0.54 ], height: 0.4 }
+          - { type: sink, at: [ 8, 1.6 ], model: modern:vanity, size: [ 0.8, 0.47 ], height: 0.85 }
+          - { type: sink, at: [ 11.2, 1.6 ], model: modern:vanity_double, size: [ 1.4, 0.47 ], height: 0.85 }
+          - { type: sink, at: [ 14.4, 1.6 ], model: modern:sink_large, size: [ 1, 0.5 ], height: 0.9 }
+          - { type: mirror, at: [ 17.6, 1.6 ], model: modern:mirror_cabinet, size: [ 0.8, 0.15 ], height: 0.7, mount: wall }
+          - { type: shower, at: [ 20.8, 1.6 ], model: modern:shower_glass, size: [ 1.2, 0.9 ], height: 2.1 }
+          - { type: bathtub, at: [ 1.6, 4.8 ], model: modern:bathtub, size: [ 1.8, 0.8 ], height: 0.58 }
+          - { type: toilet, at: [ 4.8, 4.8 ], model: modern:toilet_wall_square, size: [ 0.36, 0.54 ], height: 0.8 }
+          - { type: toilet, at: [ 8, 4.8 ], model: modern:toilet_floor, size: [ 0.38, 0.68 ], height: 0.84 }
+          - { type: toilet, at: [ 11.2, 4.8 ], model: modern:toilet_floor_square, size: [ 0.36, 0.66 ], height: 0.84 }
+          - { type: toilet, at: [ 14.4, 4.8 ], model: modern:bidet_square, size: [ 0.36, 0.53 ], height: 0.4 }
+          - { type: toilet, at: [ 17.6, 4.8 ], model: modern:bidet_floor, size: [ 0.36, 0.56 ], height: 0.4 }
+          - { type: sink, at: [ 20.8, 4.8 ], model: modern:sink_wall_square, size: [ 0.6, 0.45 ], height: 0.86 }
+          - { type: sink, at: [ 1.6, 8 ], model: modern:sink_pedestal, size: [ 0.6, 0.47 ], height: 0.86 }
+          - { type: sink, at: [ 4.8, 8 ], model: modern:vanity_square, size: [ 0.8, 0.47 ], height: 0.85 }
+          - { type: sink, at: [ 8, 8 ], model: modern:sink_counter_square, size: [ 1, 0.45 ], height: 0.9 }
+          - { type: sink, at: [ 11.2, 8 ], model: modern:sink_wall, size: [ 0.6, 0.46 ], height: 0.86 }
+          - { type: sink, at: [ 14.4, 8 ], model: modern:sink_wall_small, size: [ 0.45, 0.32 ], height: 0.86 }
+          - { type: sink, at: [ 17.6, 8 ], model: modern:vanity_floor, size: [ 0.8, 0.47 ], height: 0.9 }
+          - { type: toilet, at: [ 20.8, 8 ], model: modern:toilet_prewall, size: [ 1, 0.75 ], height: 1.2 }
+          - { type: shower, at: [ 1.6, 11.2 ], model: modern:shower_walk_in, size: [ 1.6, 0.9 ], height: 2.1 }
+          - { type: shower, at: [ 4.8, 11.2 ], model: modern:shower_large, size: [ 1.8, 1.2 ], height: 2.2 }
+          - { type: shower, at: [ 8, 11.2 ], model: modern:shower_niche, size: [ 1, 0.9 ], height: 2.1 }
+          - { type: shower, at: [ 11.2, 11.2 ], model: modern:shower_corner, size: [ 0.9, 0.9 ], height: 2 }
+          - { type: shower, at: [ 14.4, 11.2 ], model: modern:shower_quadrant, size: [ 0.9, 0.9 ], height: 2 }
+          - { type: bathtub, at: [ 17.6, 11.2 ], model: modern:bathtub_oval, size: [ 1.7, 0.8 ], height: 0.6 }
+          - { type: bathtub, at: [ 20.8, 11.2 ], model: modern:bathtub_round, size: [ 1.5, 1.5 ], height: 0.6 }
+          - { type: bathtub, at: [ 1.6, 14.4 ], model: modern:bathtub_square, size: [ 1.7, 0.8 ], height: 0.58 }
+          - { type: bathtub, at: [ 4.8, 14.4 ], model: modern:bathtub_built_in, size: [ 1.8, 0.8 ], height: 0.58 }
+          - { type: bathtub, at: [ 8, 14.4 ], model: modern:bathtub_corner, size: [ 1.4, 1.4 ], height: 0.58 }
+          - { type: bathtub, at: [ 11.2, 14.4 ], model: modern:whirlpool, size: [ 2, 2 ], height: 0.9 }
+          - { type: item, at: [ 14.4, 14.4 ], model: modern:towel_radiator, size: [ 0.5, 0.06 ], height: 1.2, mount: wall }
+          - { type: item, at: [ 17.6, 14.4 ], model: modern:towel_ladder, size: [ 0.5, 0.4 ], height: 1.7 }
+          - { type: shelf, at: [ 20.8, 14.4 ], model: modern:bath_tall_cabinet, size: [ 0.4, 0.35 ], height: 1.7 }
+          - { type: shelf, at: [ 1.6, 17.6 ], model: modern:bath_tall_cabinet, size: [ 0.4, 0.35 ], height: 1.7, options: { handle: knob } }
+          - { type: shelf, at: [ 4.8, 17.6 ], model: modern:bath_tall_cabinet, size: [ 0.4, 0.35 ], height: 1.7, options: { handle: handleless } }
+          - { type: shelf, at: [ 8, 17.6 ], model: modern:bath_tall_cabinet, size: [ 0.4, 0.35 ], height: 1.7, options: { handle: push } }
+          - { type: shelf, at: [ 11.2, 17.6 ], model: modern:bath_shelf, size: [ 0.6, 0.15 ], height: 0.32, mount: wall }
+          - { type: mirror, at: [ 14.4, 17.6 ], model: modern:mirror_lit, size: [ 0.8, 0.04 ], height: 0.7, mount: wall }
+          - { type: item, at: [ 17.6, 17.6 ], model: modern:laundry_hamper, size: [ 0.42, 0.35 ], height: 0.62 }
+      - id: plants
+        rect: [195.5, 0, 12, 12]
+        furniture:
+          - { type: plant, at: [ 1.2, 1.2 ], model: modern:monstera, size: [ 0.9, 0.9 ], height: 1.15 }
+          - { type: plant, at: [ 3.6, 1.2 ], model: modern:fiddle_fig, size: [ 0.6, 0.6 ], height: 1.7 }
+          - { type: plant, at: [ 6, 1.2 ], model: modern:snake_plant, size: [ 0.35, 0.35 ], height: 0.85 }
+          - { type: plant, at: [ 8.4, 1.2 ], model: modern:areca_palm, size: [ 0.9, 0.9 ], height: 1.6 }
+          - { type: plant, at: [ 10.8, 1.2 ], model: modern:olive_tree, size: [ 0.6, 0.6 ], height: 1.5 }
+          - { type: plant, at: [ 1.2, 3.6 ], model: modern:plant_hanging, size: [ 0.45, 0.45 ], height: 0.75, mount: ceiling }
+          - { type: plant, at: [ 3.6, 3.6 ], model: modern:plant_small, size: [ 0.22, 0.22 ], height: 0.3 }
+          - { type: plant, at: [ 6, 3.6 ], model: modern:peace_lily, size: [ 0.55, 0.55 ], height: 0.75 }
+          - { type: plant, at: [ 8.4, 3.6 ], model: modern:rubber_tree, size: [ 0.6, 0.6 ], height: 1.5 }
+          - { type: plant, at: [ 10.8, 3.6 ], model: modern:palm_kentia, size: [ 1.1, 1.1 ], height: 1.8 }
+          - { type: plant, at: [ 1.2, 6 ], model: modern:fern, size: [ 0.7, 0.7 ], height: 0.55 }
+          - { type: plant, at: [ 3.6, 6 ], model: modern:dracaena, size: [ 0.55, 0.55 ], height: 1.5 }
+          - { type: plant, at: [ 6, 6 ], model: modern:yucca, size: [ 0.7, 0.7 ], height: 1.5 }
+          - { type: plant, at: [ 8.4, 6 ], model: modern:zz_plant, size: [ 0.5, 0.5 ], height: 0.7 }
+          - { type: plant, at: [ 10.8, 6 ], model: modern:pothos_stand, size: [ 0.42, 0.42 ], height: 0.95 }
+          - { type: plant, at: [ 1.2, 8.4 ], model: modern:cactus_column, size: [ 0.4, 0.4 ], height: 1.1 }
+          - { type: plant, at: [ 3.6, 8.4 ], model: modern:cactus_round, size: [ 0.22, 0.22 ], height: 0.28 }
+          - { type: plant, at: [ 6, 8.4 ], model: modern:succulent_bowl, size: [ 0.36, 0.36 ], height: 0.16 }
+          - { type: plant, at: [ 8.4, 8.4 ], model: modern:aloe, size: [ 0.32, 0.32 ], height: 0.5 }
+          - { type: plant, at: [ 10.8, 8.4 ], model: modern:bird_of_paradise, size: [ 0.9, 0.9 ], height: 1.7 }
+          - { type: plant, at: [ 1.2, 10.8 ], model: modern:money_tree, size: [ 0.65, 0.65 ], height: 1.3 }
+      - id: outside
+        rect: [207.5, 0, 60.3, 53.6]
+        furniture:
+          - { type: tree, at: [ 3.35, 3.35 ], model: modern:tree_deciduous, size: [ 4.5, 4.5 ], height: 6.5 }
+          - { type: tree, at: [ 10.05, 3.35 ], model: modern:tree_palm, size: [ 3.5, 3.5 ], height: 5 }
+          - { type: pine, at: [ 16.75, 3.35 ], model: modern:tree_pine, size: [ 3, 3 ], height: 9 }
+          - { type: item, at: [ 23.45, 3.35 ], model: modern:tree_stump, size: [ 0.5, 0.5 ], height: 0.4 }
+          - { type: item, at: [ 30.15, 3.35 ], model: modern:log_stack, size: [ 1.2, 0.4 ], height: 0.8 }
+          - { type: flower_bed, at: [ 36.85, 3.35 ], model: modern:flower_pots, size: [ 0.9, 0.3 ], height: 0.5 }
+          - { type: tree_small, at: [ 43.55, 3.35 ], model: modern:tree_birch, size: [ 2.4, 2.4 ], height: 6 }
+          - { type: pine, at: [ 50.25, 3.35 ], model: modern:tree_conifer, size: [ 2.6, 2.6 ], height: 7 }
+          - { type: tree_small, at: [ 56.95, 3.35 ], model: modern:tree_fruit, size: [ 3, 3 ], height: 3.6 }
+          - { type: bush, at: [ 3.35, 10.05 ], model: modern:shrub, size: [ 1.2, 1.2 ], height: 1 }
+          - { type: bush, at: [ 10.05, 10.05 ], model: modern:ornamental_grass, size: [ 0.8, 0.8 ], height: 0.9 }
+          - { type: hedge, at: [ 16.75, 10.05 ], model: modern:hedge_leafy, size: [ 3, 0.7 ], height: 1.6 }
+          - { type: hedge, at: [ 23.45, 10.05 ], model: modern:hedge_trimmed, size: [ 3, 0.6 ], height: 1.4 }
+          - { type: flower_bed, at: [ 30.15, 10.05 ], model: modern:flower_bed, size: [ 2, 0.8 ], height: 0.45 }
+          - { type: flower_bed, at: [ 36.85, 10.05 ], model: modern:lavender, size: [ 1.6, 0.5 ], height: 0.5 }
+          - { type: bush, at: [ 43.55, 10.05 ], model: modern:rose_bush, size: [ 0.8, 0.8 ], height: 1 }
+          - { type: bush, at: [ 50.25, 10.05 ], model: modern:hydrangea, size: [ 1, 1 ], height: 1 }
+          - { type: bush, at: [ 56.95, 10.05 ], model: modern:bamboo, size: [ 1.2, 0.6 ], height: 2.6 }
+          - { type: plant, at: [ 3.35, 16.75 ], model: modern:boxwood_ball, size: [ 0.6, 0.6 ], height: 0.85 }
+          - { type: plant, at: [ 10.05, 16.75 ], model: modern:topiary_cone, size: [ 0.55, 0.55 ], height: 1.4 }
+          - { type: garden_path, at: [ 16.75, 16.75 ], model: modern:path_stepping, size: [ 0.6, 2.4 ], height: 0.05 }
+          - { type: plant, at: [ 23.45, 16.75 ], model: modern:planter_box, size: [ 1.2, 0.4 ], height: 0.9 }
+          - { type: item, at: [ 30.15, 16.75 ], model: modern:sun_lounger, size: [ 0.7, 1.95 ], height: 0.4 }
+          - { type: item, at: [ 36.85, 16.75 ], model: modern:parasol, size: [ 2.8, 2.8 ], height: 2.5 }
+          - { type: table, at: [ 43.55, 16.75 ], model: modern:garden_table, size: [ 1.6, 0.9 ], height: 0.74 }
+          - { type: sofa, at: [ 50.25, 16.75 ], model: modern:garden_sofa, size: [ 1.9, 0.8 ], height: 0.7 }
+          - { type: chair, at: [ 56.95, 16.75 ], model: modern:garden_chair, size: [ 0.6, 0.6 ], height: 0.85 }
+          - { type: bench, at: [ 3.35, 23.45 ], model: modern:garden_bench, size: [ 1.5, 0.62 ], height: 0.85 }
+          - { type: table, at: [ 10.05, 23.45 ], model: modern:bistro_set, size: [ 1.5, 0.7 ], height: 0.72 }
+          - { type: item, at: [ 16.75, 23.45 ], model: modern:pergola, size: [ 3.5, 3 ], height: 2.5 }
+          - { type: kitchen, at: [ 23.45, 23.45 ], model: modern:outdoor_kitchen, size: [ 2.4, 0.7 ], height: 0.92 }
+          - { type: kitchen, at: [ 30.15, 23.45 ], model: modern:outdoor_kitchen, size: [ 2.4, 0.7 ], height: 0.92, options: { handle: knob } }
+          - { type: kitchen, at: [ 36.85, 23.45 ], model: modern:outdoor_kitchen, size: [ 2.4, 0.7 ], height: 0.92, options: { handle: handleless } }
+          - { type: kitchen, at: [ 43.55, 23.45 ], model: modern:outdoor_kitchen, size: [ 2.4, 0.7 ], height: 0.92, options: { handle: push } }
+          - { type: item, at: [ 50.25, 23.45 ], model: modern:dog_house, size: [ 0.8, 1 ], height: 0.85 }
+          - { type: item, at: [ 56.95, 23.45 ], model: modern:bird_house, size: [ 0.25, 0.25 ], height: 1.8 }
+          - { type: item, at: [ 3.35, 30.15 ], model: modern:fountain, size: [ 1.2, 1.2 ], height: 1.2 }
+          - { type: item, at: [ 10.05, 30.15 ], model: modern:pond, size: [ 2.6, 1.8 ], height: 0.15 }
+          - { type: item, at: [ 16.75, 30.15 ], model: modern:string_lights, size: [ 4, 0.1 ], height: 2.6 }
+          - { type: item, at: [ 23.45, 30.15 ], model: modern:lantern, size: [ 0.25, 0.25 ], height: 0.55 }
+          - { type: item, at: [ 30.15, 30.15 ], model: modern:carport, size: [ 3.2, 5.5 ], height: 2.5 }
+          - { type: item, at: [ 36.85, 30.15 ], model: modern:bin_store, size: [ 1.5, 0.85 ], height: 1.25 }
+          - { type: item, at: [ 43.55, 30.15 ], model: modern:firewood_shelter, size: [ 1.4, 0.6 ], height: 1.6 }
+          - { type: item, at: [ 50.25, 30.15 ], model: modern:pizza_oven, size: [ 1, 1 ], height: 1.6 }
+          - { type: chair, at: [ 56.95, 30.15 ], model: modern:adirondack_chair, size: [ 0.75, 0.9 ], height: 0.95 }
+          - { type: item, at: [ 3.35, 36.85 ], model: modern:parasol_cantilever, size: [ 3, 3 ], height: 2.6 }
+          - { type: bench, at: [ 10.05, 36.85 ], model: modern:swing_bench, size: [ 2.3, 1.4 ], height: 2 }
+          - { type: rug, at: [ 16.75, 36.85 ], model: modern:outdoor_rug, size: [ 2.4, 1.7 ], height: 0.01 }
+          - { type: plant, at: [ 23.45, 36.85 ], model: modern:planter_tall, size: [ 0.5, 0.5 ], height: 1.4 }
+          - { type: item, at: [ 30.15, 36.85 ], model: modern:sun_sail, size: [ 4, 3.5 ], height: 2.8 }
+          - { type: chair, at: [ 36.85, 36.85 ], model: modern:deck_chair, size: [ 0.6, 1 ], height: 0.9 }
+          - { type: item, at: [ 43.55, 36.85 ], model: modern:hammock, size: [ 3.4, 1 ], height: 1.3 }
+          - { type: fence, at: [ 50.25, 36.85 ], model: modern:fence_slats, size: [ 3, 0.08 ], height: 1.8 }
+          - { type: fence, at: [ 56.95, 36.85 ], model: modern:fence_picket, size: [ 2.4, 0.06 ], height: 1 }
+          - { type: fence, at: [ 3.35, 43.55 ], model: modern:fence_planks, size: [ 3, 0.1 ], height: 1.8 }
+          - { type: fence, at: [ 10.05, 43.55 ], model: modern:garden_gate, size: [ 1.2, 0.1 ], height: 1.2 }
+          - { type: garden_path, at: [ 16.75, 43.55 ], model: modern:path_paving, size: [ 1.2, 3 ], height: 0.04 }
+          - { type: garden_path, at: [ 23.45, 43.55 ], model: modern:path_boardwalk, size: [ 1, 3 ], height: 0.05 }
+          - { type: floor_lamp, at: [ 30.15, 43.55 ], model: modern:garden_light, size: [ 0.16, 0.16 ], height: 0.6 }
+          - { type: fence, at: [ 36.85, 43.55 ], model: modern:sliding_gate, size: [ 4, 0.1 ], height: 1.4 }
+          - { type: item, at: [ 43.55, 43.55 ], model: modern:robot_mower_awd, size: [ 0.6, 0.8 ], height: 0.32 }
+          - { type: item, at: [ 50.25, 43.55 ], model: modern:robot_mower_vision, size: [ 0.5, 0.62 ], height: 0.3 }
+          - { type: item, at: [ 56.95, 43.55 ], model: modern:robot_mower_dock, size: [ 0.5, 0.7 ], height: 0.18 }
+          - { type: item, at: [ 3.35, 50.25 ], model: modern:rtk_antenna, size: [ 0.15, 0.15 ], height: 0.9 }
+          - { type: item, at: [ 10.05, 50.25 ], model: modern:robot_mower_garage, size: [ 0.9, 1 ], height: 0.45 }
+      - id: lighting
+        rect: [267.8, 0, 12, 12]
+        furniture:
+          - { type: ceiling_lamp, at: [ 1.2, 1.2 ], model: modern:pendant_dome, size: [ 0.4, 0.4 ], height: 0.9, mount: ceiling }
+          - { type: ceiling_lamp, at: [ 3.6, 1.2 ], model: modern:pendant_globe, size: [ 0.3, 0.3 ], height: 0.8, mount: ceiling }
+          - { type: ceiling_lamp, at: [ 6, 1.2 ], model: modern:pendant_linear, size: [ 1.2, 0.08 ], height: 0.8, mount: ceiling }
+          - { type: ceiling_lamp, at: [ 8.4, 1.2 ], model: modern:pendant_cluster, size: [ 0.5, 0.5 ], height: 0.9, mount: ceiling }
+          - { type: ceiling_lamp, at: [ 10.8, 1.2 ], model: modern:pendant_rattan, size: [ 0.5, 0.5 ], height: 0.8, mount: ceiling }
+          - { type: ceiling_lamp, at: [ 1.2, 3.6 ], model: modern:chandelier, size: [ 0.7, 0.7 ], height: 0.7, mount: ceiling }
+          - { type: ceiling_lamp, at: [ 3.6, 3.6 ], model: modern:ceiling_flush, size: [ 0.4, 0.4 ], height: 0.1, mount: ceiling }
+          - { type: ceiling_lamp, at: [ 6, 3.6 ], model: modern:ceiling_spots, size: [ 1, 0.1 ], height: 0.25, mount: ceiling }
+          - { type: wall_lamp, at: [ 8.4, 3.6 ], model: modern:wall_sconce, size: [ 0.12, 0.18 ], height: 0.28, mount: wall }
+          - { type: wall_lamp, at: [ 10.8, 3.6 ], model: modern:wall_swing_arm, size: [ 0.2, 0.55 ], height: 0.4, mount: wall }
+          - { type: wall_lamp, at: [ 1.2, 6 ], model: modern:wall_globe, size: [ 0.2, 0.25 ], height: 0.22, mount: wall }
+          - { type: wall_lamp, at: [ 3.6, 6 ], model: modern:wall_updown, size: [ 0.1, 0.12 ], height: 0.25, mount: wall }
+          - { type: table_lamp, at: [ 6, 6 ], model: modern:table_lamp_mushroom, size: [ 0.3, 0.3 ], height: 0.38 }
+          - { type: table_lamp, at: [ 8.4, 6 ], model: modern:table_lamp_ceramic, size: [ 0.36, 0.36 ], height: 0.6 }
+          - { type: table_lamp, at: [ 10.8, 6 ], model: modern:desk_lamp, size: [ 0.4, 0.25 ], height: 0.6 }
+          - { type: floor_lamp, at: [ 1.2, 8.4 ], model: modern:floor_lamp_drum, size: [ 0.45, 0.45 ], height: 1.6 }
+          - { type: floor_lamp, at: [ 3.6, 8.4 ], model: modern:floor_lamp_uplight, size: [ 0.4, 0.4 ], height: 1.8 }
+          - { type: floor_lamp, at: [ 6, 8.4 ], model: modern:floor_lamp_paper, size: [ 0.4, 0.4 ], height: 1.5 }
+          - { type: floor_lamp, at: [ 8.4, 8.4 ], model: modern:floor_lamp_reading, size: [ 0.3, 0.45 ], height: 1.4 }
+          - { type: table_lamp, at: [ 10.8, 8.4 ], model: modern:table_lamp_glass, size: [ 0.34, 0.34 ], height: 0.55 }
+          - { type: ceiling_lamp, at: [ 1.2, 10.8 ], model: modern:pendant_bell, size: [ 0.38, 0.38 ], height: 0.9, mount: ceiling }
+          - { type: table_lamp, at: [ 3.6, 10.8 ], model: modern:light_bar, size: [ 0.6, 0.1 ], height: 0.26 }
+          - { type: floor_lamp, at: [ 6, 10.8 ], model: modern:light_pillar, size: [ 0.3, 0.3 ], height: 1.45 }
+          - { type: table_lamp, at: [ 8.4, 10.8 ], model: modern:orb_lamp, size: [ 0.16, 0.16 ], height: 0.15 }
+      - id: smart
+        rect: [279.8, 0, 14.4, 12]
+        furniture:
+          - { type: item, at: [ 1.2, 1.2 ], model: modern:smoke_detector, size: [ 0.12, 0.12 ], height: 0.045, mount: ceiling }
+          - { type: item, at: [ 3.6, 1.2 ], model: modern:co_detector, size: [ 0.11, 0.04 ], height: 0.12, mount: wall }
+          - { type: item, at: [ 6, 1.2 ], model: modern:leak_sensor, size: [ 0.07, 0.07 ], height: 0.025 }
+          - { type: item, at: [ 8.4, 1.2 ], model: modern:motion_sensor, size: [ 0.07, 0.06 ], height: 0.09, mount: wall }
+          - { type: item, at: [ 10.8, 1.2 ], model: modern:contact_sensor, size: [ 0.06, 0.02 ], height: 0.05, mount: wall }
+          - { type: item, at: [ 13.2, 1.2 ], model: modern:thermostat, size: [ 0.09, 0.025 ], height: 0.09, mount: wall }
+          - { type: item, at: [ 1.2, 3.6 ], model: modern:climate_sensor, size: [ 0.06, 0.02 ], height: 0.06, mount: wall }
+          - { type: item, at: [ 3.6, 3.6 ], model: modern:smart_plug, size: [ 0.06, 0.04 ], height: 0.06, mount: wall }
+          - { type: item, at: [ 6, 3.6 ], model: modern:doorbell_camera, size: [ 0.05, 0.03 ], height: 0.14, mount: wall }
+          - { type: item, at: [ 8.4, 3.6 ], model: modern:security_camera, size: [ 0.09, 0.14 ], height: 0.1, mount: wall }
+          - { type: item, at: [ 10.8, 3.6 ], model: modern:smart_hub, size: [ 0.12, 0.12 ], height: 0.03 }
+          - { type: item, at: [ 13.2, 3.6 ], model: modern:smart_speaker, size: [ 0.1, 0.1 ], height: 0.15 }
+          - { type: item, at: [ 1.2, 6 ], model: modern:keypad, size: [ 0.08, 0.02 ], height: 0.12, mount: wall }
+          - { type: item, at: [ 3.6, 6 ], model: modern:wifi_router, size: [ 0.26, 0.16 ], height: 0.2 }
+          - { type: item, at: [ 6, 6 ], model: modern:access_point, size: [ 0.2, 0.2 ], height: 0.04, mount: ceiling }
+          - { type: item, at: [ 8.4, 6 ], model: modern:nas, size: [ 0.22, 0.24 ], height: 0.24 }
+          - { type: item, at: [ 10.8, 6 ], model: modern:smart_display, size: [ 0.2, 0.12 ], height: 0.14 }
+          - { type: item, at: [ 13.2, 6 ], model: modern:siren, size: [ 0.22, 0.1 ], height: 0.22, mount: wall }
+          - { type: item, at: [ 1.2, 8.4 ], model: modern:air_quality_monitor, size: [ 0.1, 0.07 ], height: 0.16 }
+          - { type: item, at: [ 3.6, 8.4 ], model: modern:wall_switch, size: [ 0.086, 0.012 ], height: 0.086, mount: wall }
+          - { type: item, at: [ 6, 8.4 ], model: modern:wall_switch, size: [ 0.086, 0.012 ], height: 0.086, mount: wall, options: { gangs: "2" } }
+          - { type: item, at: [ 8.4, 8.4 ], model: modern:wall_switch, size: [ 0.086, 0.012 ], height: 0.086, mount: wall, options: { gangs: "3" } }
+          - { type: item, at: [ 10.8, 8.4 ], model: modern:wall_socket, size: [ 0.086, 0.04 ], height: 0.086, mount: wall }
+          - { type: item, at: [ 13.2, 8.4 ], model: modern:wall_socket, size: [ 0.086, 0.04 ], height: 0.086, mount: wall, options: { gangs: "2" } }
+          - { type: item, at: [ 1.2, 10.8 ], model: modern:wall_socket, size: [ 0.086, 0.04 ], height: 0.086, mount: wall, options: { gangs: "3" } }
+          - { type: item, at: [ 3.6, 10.8 ], model: modern:robot_dock, size: [ 0.17, 0.1 ], height: 0.1 }
+          - { type: item, at: [ 6, 10.8 ], model: modern:robot_dock_empty, size: [ 0.32, 0.4 ], height: 0.42 }
+          - { type: item, at: [ 8.4, 10.8 ], model: modern:robot_dock_wash, size: [ 0.42, 0.45 ], height: 0.5 }
+      - id: climate
+        rect: [294.2, 0, 12, 12]
+        furniture:
+          - { type: item, at: [ 1.2, 1.2 ], model: modern:ac_split, size: [ 0.9, 0.25 ], height: 0.3, mount: wall }
+          - { type: item, at: [ 3.6, 1.2 ], model: modern:ac_wall_design, size: [ 0.85, 0.2 ], height: 0.3, mount: wall }
+          - { type: item, at: [ 6, 1.2 ], model: modern:ac_cassette, size: [ 0.62, 0.62 ], height: 0.05, mount: ceiling }
+          - { type: item, at: [ 8.4, 1.2 ], model: modern:ac_ceiling, size: [ 1.2, 0.65 ], height: 0.24, mount: ceiling }
+          - { type: item, at: [ 10.8, 1.2 ], model: modern:ac_floor, size: [ 0.7, 0.22 ], height: 0.6 }
+          - { type: item, at: [ 1.2, 3.6 ], model: modern:ac_outdoor, size: [ 0.8, 0.3 ], height: 0.55 }
+          - { type: item, at: [ 3.6, 3.6 ], model: modern:ac_outdoor_wall, size: [ 0.8, 0.4 ], height: 0.6, mount: wall }
+          - { type: item, at: [ 6, 3.6 ], model: modern:heat_pump, size: [ 1.1, 0.45 ], height: 0.95 }
+          - { type: item, at: [ 8.4, 3.6 ], model: modern:heat_pump_indoor, size: [ 0.6, 0.65 ], height: 1.85 }
+          - { type: item, at: [ 10.8, 3.6 ], model: modern:radiator_panel, size: [ 1, 0.1 ], height: 0.6, mount: wall }
+          - { type: item, at: [ 1.2, 6 ], model: modern:radiator_flat, size: [ 1, 0.1 ], height: 0.6, mount: wall }
+          - { type: item, at: [ 3.6, 6 ], model: modern:radiator_vertical, size: [ 0.45, 0.08 ], height: 1.8, mount: wall }
+          - { type: item, at: [ 6, 6 ], model: modern:radiator_tube, size: [ 1, 0.1 ], height: 0.6, mount: wall }
+          - { type: item, at: [ 8.4, 6 ], model: modern:radiator_cast_iron, size: [ 0.9, 0.2 ], height: 0.75 }
+          - { type: item, at: [ 10.8, 6 ], model: modern:radiator_convector, size: [ 1, 0.16 ], height: 0.55, mount: wall }
+          - { type: item, at: [ 1.2, 8.4 ], model: modern:fan_standing, size: [ 0.45, 0.45 ], height: 1.3 }
+          - { type: item, at: [ 3.6, 8.4 ], model: modern:air_purifier, size: [ 0.3, 0.3 ], height: 0.6 }
+          - { type: item, at: [ 6, 8.4 ], model: modern:dehumidifier, size: [ 0.35, 0.25 ], height: 0.55 }
+          - { type: item, at: [ 8.4, 8.4 ], model: modern:boiler, size: [ 0.44, 0.36 ], height: 0.72, mount: wall }
+          - { type: item, at: [ 10.8, 8.4 ], model: modern:boiler_floor, size: [ 0.7, 0.9 ], height: 1.3 }
+          - { type: item, at: [ 1.2, 10.8 ], model: modern:boiler_floor, size: [ 0.7, 0.9 ], height: 1.3, options: { fuel: pellet } }
+          - { type: item, at: [ 3.6, 10.8 ], model: modern:ufh_manifold, size: [ 0.6, 0.14 ], height: 0.5, mount: wall }
+          - { type: item, at: [ 6, 10.8 ], model: modern:ventilation_unit, size: [ 0.6, 0.4 ], height: 0.75, mount: wall }
+          - { type: item, at: [ 8.4, 10.8 ], model: modern:humidifier, size: [ 0.24, 0.24 ], height: 0.38 }
+      - id: utility
+        rect: [306.2, 0, 16.8, 14]
+        furniture:
+          - { type: item, at: [ 1.4, 1.4 ], model: modern:vacuum_stick, size: [ 0.28, 0.24 ], height: 1.15 }
+          - { type: item, at: [ 4.2, 1.4 ], model: modern:step_ladder, size: [ 0.48, 0.7 ], height: 1.3 }
+          - { type: item, at: [ 7, 1.4 ], model: modern:tool_wall, size: [ 1.2, 0.08 ], height: 0.9, mount: wall }
+          - { type: washer, at: [ 9.8, 1.4 ], model: modern:washer, size: [ 0.6, 0.6 ], height: 0.85 }
+          - { type: dryer, at: [ 12.6, 1.4 ], model: modern:dryer, size: [ 0.6, 0.6 ], height: 0.85 }
+          - { type: washer, at: [ 15.4, 1.4 ], model: modern:washer_dryer_stack, size: [ 0.6, 0.62 ], height: 1.75 }
+          - { type: ceiling_fan, at: [ 1.4, 4.2 ], model: modern:ceiling_fan, size: [ 1.3, 1.3 ], height: 0.45, mount: ceiling }
+          - { type: item, at: [ 4.2, 4.2 ], model: modern:laundry_basket, size: [ 0.45, 0.35 ], height: 0.5 }
+          - { type: item, at: [ 7, 4.2 ], model: modern:ironing_board, size: [ 1.25, 0.38 ], height: 0.9 }
+          - { type: item, at: [ 9.8, 4.2 ], model: modern:drying_rack, size: [ 1.4, 0.6 ], height: 0.95 }
+          - { type: item, at: [ 12.6, 4.2 ], model: modern:water_heater, size: [ 0.6, 0.6 ], height: 1.7 }
+          - { type: item, at: [ 15.4, 4.2 ], model: modern:fuse_box, size: [ 0.55, 0.15 ], height: 0.8, mount: wall }
+          - { type: item, at: [ 1.4, 7 ], model: modern:network_cabinet, size: [ 0.6, 0.4 ], height: 0.6, mount: wall }
+          - { type: item, at: [ 4.2, 7 ], model: modern:home_battery, size: [ 0.6, 0.2 ], height: 1, mount: wall }
+          - { type: item, at: [ 7, 7 ], model: modern:inverter, size: [ 0.45, 0.18 ], height: 0.55, mount: wall }
+          - { type: fridge, at: [ 9.8, 7 ], model: modern:freezer_chest, size: [ 1, 0.65 ], height: 0.85 }
+          - { type: shelf, at: [ 12.6, 7 ], model: modern:shelving_metal, size: [ 1.2, 0.45 ], height: 1.8 }
+          - { type: desk, at: [ 15.4, 7 ], model: modern:workbench, size: [ 1.6, 0.7 ], height: 0.9 }
+          - { type: item, at: [ 1.4, 9.8 ], model: modern:buffer_tank, size: [ 0.8, 0.8 ], height: 1.8 }
+          - { type: item, at: [ 4.2, 9.8 ], model: modern:water_softener, size: [ 0.32, 0.52 ], height: 1.05 }
+          - { type: item, at: [ 7, 9.8 ], model: modern:shutoff_valve, size: [ 0.12, 0.1 ], height: 0.2, mount: wall }
+          - { type: item, at: [ 9.8, 9.8 ], model: modern:shutoff_valve, size: [ 0.12, 0.1 ], height: 0.2, mount: wall, options: { handle: wheel } }
+          - { type: item, at: [ 12.6, 9.8 ], model: modern:gas_valve, size: [ 0.12, 0.1 ], height: 0.2, mount: wall }
+          - { type: item, at: [ 15.4, 9.8 ], model: modern:outdoor_spigot, size: [ 0.1, 0.16 ], height: 0.16, mount: wall }
+          - { type: item, at: [ 1.4, 12.6 ], model: modern:water_meter, size: [ 0.24, 0.12 ], height: 0.16, mount: wall }
+          - { type: item, at: [ 4.2, 12.6 ], model: modern:gas_meter, size: [ 0.34, 0.2 ], height: 0.32, mount: wall }
+          - { type: item, at: [ 7, 12.6 ], model: modern:air_filter, size: [ 0.6, 0.04 ], height: 0.4, mount: wall }
+          - { type: item, at: [ 9.8, 12.6 ], model: modern:water_filter, size: [ 0.16, 0.14 ], height: 0.42, mount: wall }
+          - { type: sink, at: [ 12.6, 12.6 ], model: modern:utility_sink, size: [ 0.6, 0.55 ], height: 0.9 }
+      - id: decor
+        rect: [323, 0, 12, 9.6]
+        furniture:
+          - { type: item, at: [ 1.2, 1.2 ], model: modern:vase_flowers, size: [ 0.3, 0.3 ], height: 0.55 }
+          - { type: item, at: [ 3.6, 1.2 ], model: modern:vase_branches, size: [ 0.45, 0.45 ], height: 0.9 }
+          - { type: item, at: [ 6, 1.2 ], model: modern:fruit_bowl, size: [ 0.3, 0.3 ], height: 0.12 }
+          - { type: item, at: [ 8.4, 1.2 ], model: modern:candles, size: [ 0.3, 0.12 ], height: 0.25 }
+          - { type: item, at: [ 10.8, 1.2 ], model: modern:tray_decor, size: [ 0.4, 0.28 ], height: 0.15 }
+          - { type: item, at: [ 1.2, 3.6 ], model: modern:bowl_decor, size: [ 0.35, 0.35 ], height: 0.12 }
+          - { type: item, at: [ 3.6, 3.6 ], model: modern:globe, size: [ 0.3, 0.3 ], height: 0.45 }
+          - { type: item, at: [ 6, 3.6 ], model: modern:magazine_rack, size: [ 0.4, 0.3 ], height: 0.4 }
+          - { type: plant, at: [ 8.4, 3.6 ], model: modern:terrarium, size: [ 0.25, 0.25 ], height: 0.32 }
+          - { type: item, at: [ 10.8, 3.6 ], model: modern:photo_frames, size: [ 0.5, 0.15 ], height: 0.2 }
+          - { type: item, at: [ 1.2, 6 ], model: modern:stand_mixer, size: [ 0.35, 0.3 ], height: 0.36 }
+          - { type: item, at: [ 3.6, 6 ], model: modern:knife_block, size: [ 0.15, 0.12 ], height: 0.33 }
+          - { type: item, at: [ 6, 6 ], model: modern:bread_bin, size: [ 0.4, 0.25 ], height: 0.22 }
+          - { type: item, at: [ 8.4, 6 ], model: modern:pots_pans, size: [ 0.55, 0.4 ], height: 0.22 }
+          - { type: item, at: [ 10.8, 6 ], model: modern:dish_rack, size: [ 0.45, 0.32 ], height: 0.25 }
+          - { type: item, at: [ 1.2, 8.4 ], model: modern:air_fryer, size: [ 0.3, 0.38 ], height: 0.32 }
+          - { type: item, at: [ 3.6, 8.4 ], model: modern:food_processor, size: [ 0.33, 0.33 ], height: 0.34 }
+      - id: hobby
+        rect: [335, 0, 23.64, 19.7]
+        furniture:
+          - { type: item, at: [ 1.97, 1.97 ], model: modern:treadmill, size: [ 0.8, 1.9 ], height: 1.4 }
+          - { type: item, at: [ 5.91, 1.97 ], model: modern:exercise_bike, size: [ 0.55, 1.15 ], height: 1.25 }
+          - { type: item, at: [ 9.85, 1.97 ], model: modern:rowing_machine, size: [ 0.55, 2.3 ], height: 0.6 }
+          - { type: item, at: [ 13.79, 1.97 ], model: modern:weight_bench, size: [ 0.6, 1.25 ], height: 0.45 }
+          - { type: item, at: [ 17.73, 1.97 ], model: modern:dumbbell_rack, size: [ 1.2, 0.45 ], height: 0.8 }
+          - { type: rug, at: [ 21.67, 1.97 ], model: modern:yoga_mat, size: [ 0.62, 1.85 ], height: 0.006 }
+          - { type: item, at: [ 1.97, 5.91 ], model: modern:punching_bag, size: [ 0.38, 0.38 ], height: 1.8, mount: ceiling }
+          - { type: table, at: [ 5.91, 5.91 ], model: modern:billiard_table, size: [ 1.4, 2.5 ], height: 0.8 }
+          - { type: table, at: [ 9.85, 5.91 ], model: modern:table_tennis, size: [ 1.52, 2.74 ], height: 0.76 }
+          - { type: table, at: [ 13.79, 5.91 ], model: modern:foosball, size: [ 0.75, 1.4 ], height: 0.92 }
+          - { type: item, at: [ 17.73, 5.91 ], model: modern:dartboard, size: [ 0.45, 0.04 ], height: 0.45, mount: wall }
+          - { type: tv, at: [ 21.67, 5.91 ], model: modern:projector_screen, size: [ 2.4, 0.08 ], height: 1.6, mount: wall }
+          - { type: item, at: [ 1.97, 9.85 ], model: modern:guitar_stand, size: [ 0.4, 0.35 ], height: 1.05 }
+          - { type: item, at: [ 5.91, 9.85 ], model: modern:drum_kit, size: [ 1.6, 1.3 ], height: 1.1 }
+          - { type: item, at: [ 9.85, 9.85 ], model: modern:keyboard_stand, size: [ 1.3, 0.4 ], height: 0.95 }
+          - { type: item, at: [ 13.79, 9.85 ], model: modern:cat_tree, size: [ 0.6, 0.6 ], height: 1.6 }
+          - { type: item, at: [ 17.73, 9.85 ], model: modern:dog_bed, size: [ 0.9, 0.7 ], height: 0.25 }
+          - { type: item, at: [ 21.67, 9.85 ], model: modern:pet_bowls, size: [ 0.35, 0.2 ], height: 0.07 }
+          - { type: item, at: [ 1.97, 13.79 ], model: modern:bird_cage, size: [ 0.45, 0.45 ], height: 0.8 }
+          - { type: item, at: [ 5.91, 13.79 ], model: modern:arcade_cabinet, size: [ 0.65, 0.8 ], height: 1.75 }
+          - { type: item, at: [ 9.85, 13.79 ], model: modern:pet_feeder, size: [ 0.22, 0.3 ], height: 0.36 }
+          - { type: item, at: [ 13.79, 13.79 ], model: modern:pet_fountain, size: [ 0.22, 0.22 ], height: 0.17 }
+          - { type: item, at: [ 17.73, 13.79 ], model: modern:litter_box, size: [ 0.6, 0.65 ], height: 0.62 }
+          - { type: item, at: [ 21.67, 13.79 ], model: modern:tool_chest, size: [ 0.7, 0.47 ], height: 1 }
+          - { type: item, at: [ 1.97, 17.73 ], model: modern:power_rack, size: [ 1.3, 1.4 ], height: 2.2 }
+          - { type: item, at: [ 5.91, 17.73 ], model: modern:elliptical, size: [ 0.7, 1.75 ], height: 1.6 }
+          - { type: item, at: [ 9.85, 17.73 ], model: modern:sauna_cabin, size: [ 2, 1.6 ], height: 2.05 }
+          - { type: item, at: [ 13.79, 17.73 ], model: modern:sauna_cabin, size: [ 2, 1.6 ], height: 2.05, options: { heat: infrared } }
+      - id: garden
+        rect: [358.64, 0, 64.4, 55.2]
+        furniture:
+          - { type: item, at: [ 4.6, 4.6 ], model: modern:barrel_sauna, size: [ 2, 2.4 ], height: 2.1 }
+          - { type: item, at: [ 13.8, 4.6 ], model: modern:gazebo, size: [ 3, 3 ], height: 2.7 }
+          - { type: item, at: [ 23, 4.6 ], model: modern:patio_heater, size: [ 0.8, 0.8 ], height: 2.25 }
+          - { type: item, at: [ 32.2, 4.6 ], model: modern:outdoor_shower, size: [ 0.5, 0.5 ], height: 2.2 }
+          - { type: item, at: [ 41.4, 4.6 ], model: modern:hose_reel, size: [ 0.5, 0.35 ], height: 0.75 }
+          - { type: item, at: [ 50.6, 4.6 ], model: modern:bird_bath, size: [ 0.55, 0.55 ], height: 0.75 }
+          - { type: item, at: [ 59.8, 4.6 ], model: modern:bbq_kettle, size: [ 0.6, 0.6 ], height: 1 }
+          - { type: item, at: [ 4.6, 13.8 ], model: modern:bbq_gas, size: [ 1.35, 0.6 ], height: 1.15 }
+          - { type: item, at: [ 13.8, 13.8 ], model: modern:fire_pit, size: [ 0.9, 0.9 ], height: 0.4 }
+          - { type: flower_bed, at: [ 23, 13.8 ], model: modern:raised_bed, size: [ 2, 0.8 ], height: 0.75 }
+          - { type: item, at: [ 32.2, 13.8 ], model: modern:greenhouse, size: [ 2.5, 1.9 ], height: 2.2 }
+          - { type: item, at: [ 41.4, 13.8 ], model: modern:garden_shed, size: [ 2.4, 2 ], height: 2.2 }
+          - { type: item, at: [ 50.6, 13.8 ], model: modern:pool, size: [ 4, 2.2 ], height: 1.2 }
+          - { type: item, at: [ 59.8, 13.8 ], model: modern:sprinkler, size: [ 0.16, 0.16 ], height: 0.22 }
+          - { type: item, at: [ 4.6, 23 ], model: modern:trampoline, size: [ 3, 3 ], height: 2.6 }
+          - { type: item, at: [ 13.8, 23 ], model: modern:swing, size: [ 2.6, 1.6 ], height: 2.1 }
+          - { type: item, at: [ 23, 23 ], model: modern:playhouse, size: [ 1.5, 1.5 ], height: 1.8 }
+          - { type: item, at: [ 32.2, 23 ], model: modern:sandbox, size: [ 1.5, 1.5 ], height: 0.3 }
+          - { type: item, at: [ 41.4, 23 ], model: modern:rain_barrel, size: [ 0.6, 0.6 ], height: 1 }
+          - { type: item, at: [ 50.6, 23 ], model: modern:compost_bin, size: [ 0.8, 0.8 ], height: 0.8 }
+          - { type: item, at: [ 59.8, 23 ], model: modern:wheelbarrow, size: [ 0.62, 1.4 ], height: 0.62 }
+          - { type: item, at: [ 4.6, 32.2 ], model: modern:robot_mower, size: [ 0.55, 0.65 ], height: 0.27 }
+          - { type: item, at: [ 13.8, 32.2 ], model: modern:rotary_dryer, size: [ 2.6, 2.6 ], height: 1.9 }
+          - { type: item, at: [ 23, 32.2 ], model: modern:wheelie_bins, size: [ 2.4, 0.75 ], height: 1.07 }
+          - { type: item, at: [ 32.2, 32.2 ], model: modern:solar_panel, size: [ 1.13, 1.72 ], height: 0.04 }
+          - { type: item, at: [ 41.4, 32.2 ], model: modern:satellite_dish, size: [ 0.65, 0.55 ], height: 0.7, mount: wall }
+          - { type: item, at: [ 50.6, 32.2 ], model: modern:wheelie_bin, size: [ 0.58, 0.74 ], height: 1.07 }
+          - { type: item, at: [ 59.8, 32.2 ], model: modern:mailbox, size: [ 0.38, 0.12 ], height: 0.34, mount: wall }
+          - { type: item, at: [ 4.6, 41.4 ], model: modern:mailbox_post, size: [ 0.42, 0.35 ], height: 1.25 }
+          - { type: item, at: [ 13.8, 41.4 ], model: modern:hot_tub, size: [ 2.2, 2.2 ], height: 0.9 }
+          - { type: armchair, at: [ 23, 41.4 ], model: modern:beach_chair, size: [ 1.25, 0.85 ], height: 1.6 }
+          - { type: item, at: [ 32.2, 41.4 ], model: modern:kamado_grill, size: [ 0.75, 0.7 ], height: 1.15 }
+          - { type: item, at: [ 41.4, 41.4 ], model: modern:lawn_mower, size: [ 0.55, 1.45 ], height: 1 }
+          - { type: item, at: [ 50.6, 41.4 ], model: modern:lawn_tractor, size: [ 1.1, 1.9 ], height: 1.15 }
+          - { type: item, at: [ 59.8, 41.4 ], model: modern:pool_frame, size: [ 3, 2 ], height: 0.76 }
+          - { type: item, at: [ 4.6, 50.6 ], model: modern:pool_quickup, size: [ 3.05, 3.05 ], height: 0.76 }
+          - { type: item, at: [ 13.8, 50.6 ], model: modern:pool_inground, size: [ 8, 4 ], height: 0.05 }
+          - { type: item, at: [ 23, 50.6 ], model: modern:pool_steel_wall, size: [ 4.6, 4.6 ], height: 1.2 }
+          - { type: item, at: [ 32.2, 50.6 ], model: modern:paddling_pool, size: [ 1.5, 1.5 ], height: 0.3 }
+      - id: vehicles
+        rect: [423.04, 0, 32.8, 32.8]
+        furniture:
+          - { type: car, at: [ 4.1, 4.1 ], model: modern:motorcycle, size: [ 0.8, 2.15 ], height: 1.15 }
+          - { type: item, at: [ 12.3, 4.1 ], model: modern:e_scooter, size: [ 0.45, 1.1 ], height: 1.2 }
+          - { type: car, at: [ 20.5, 4.1 ], model: modern:car_hatchback, size: [ 1.8, 4.1 ], height: 1.48 }
+          - { type: car, at: [ 28.7, 4.1 ], model: modern:car_estate, size: [ 1.85, 4.8 ], height: 1.5 }
+          - { type: car, at: [ 4.1, 12.3 ], model: modern:car_suv, size: [ 1.95, 4.7 ], height: 1.7 }
+          - { type: car, at: [ 12.3, 12.3 ], model: modern:car_sports, size: [ 1.9, 4.4 ], height: 1.25 }
+          - { type: car, at: [ 20.5, 12.3 ], model: modern:car_van, size: [ 2, 5 ], height: 1.98 }
+          - { type: item, at: [ 28.7, 12.3 ], model: modern:bicycle, size: [ 0.6, 1.75 ], height: 1.05 }
+          - { type: item, at: [ 4.1, 20.5 ], model: modern:bike_rack, size: [ 1.6, 0.5 ], height: 0.8 }
+          - { type: item, at: [ 12.3, 20.5 ], model: modern:wallbox, size: [ 0.26, 0.13 ], height: 0.4, mount: wall }
+          - { type: car, at: [ 20.5, 20.5 ], model: modern:car_pickup, size: [ 2, 5.4 ], height: 1.85 }
+          - { type: car, at: [ 28.7, 20.5 ], model: modern:caravan, size: [ 2.3, 6.5 ], height: 2.6 }
+          - { type: car, at: [ 4.1, 28.7 ], model: modern:motorhome, size: [ 2.3, 7 ], height: 3 }
+          - { type: item, at: [ 12.3, 28.7 ], model: modern:trailer, size: [ 1.5, 3 ], height: 0.9 }
+      - id: building
+        rect: [455.84, 0, 12.6, 12.6]
+        furniture:
+          - { type: item, at: [ 2.1, 2.1 ], model: modern:column, size: [ 0.3, 0.3 ], height: 2.5 }
+          - { type: item, at: [ 6.3, 2.1 ], model: modern:column, size: [ 0.3, 0.3 ], height: 2.5, options: { shape: square } }
+          - { type: item, at: [ 10.5, 2.1 ], model: modern:ceiling_beam, size: [ 3, 0.18 ], height: 0.24, mount: ceiling }
+          - { type: item, at: [ 2.1, 6.3 ], model: modern:room_divider_slats, size: [ 1.2, 0.08 ], height: 2.5 }
+          - { type: item, at: [ 6.3, 6.3 ], model: modern:glass_partition, size: [ 2, 0.06 ], height: 2.5 }
+          - { type: item, at: [ 10.5, 6.3 ], model: modern:chimney, size: [ 0.6, 0.45 ], height: 3.5 }
+          - { type: item, at: [ 2.1, 10.5 ], model: modern:chimney_breast, size: [ 1.4, 0.5 ], height: 2.5 }
+      - id: seasonal
+        rect: [468.44, 0, 13, 13]
+        furniture:
+          - { type: plant, at: [ 1.3, 1.3 ], model: modern:christmas_tree, size: [ 1.2, 1.2 ], height: 2.1, visible_during: christmas }
+          - { type: item, at: [ 3.9, 1.3 ], model: modern:pumpkin, size: [ 0.38, 0.38 ], height: 0.32, visible_during: halloween }
+          - { type: item, at: [ 6.5, 1.3 ], model: modern:pumpkin, size: [ 0.38, 0.38 ], height: 0.32, options: { carved: plain }, visible_during: halloween }
+          - { type: item, at: [ 9.1, 1.3 ], model: modern:snowman, size: [ 0.7, 0.7 ], height: 1.3, visible_during: winter }
+          - { type: item, at: [ 11.7, 1.3 ], model: modern:halloween_skeleton, size: [ 0.5, 0.4 ], height: 1.75, visible_during: halloween }
+          - { type: item, at: [ 1.3, 3.9 ], model: modern:halloween_tombstones, size: [ 1.4, 0.5 ], height: 0.7, visible_during: halloween }
+          - { type: item, at: [ 3.9, 3.9 ], model: modern:halloween_ghost, size: [ 0.6, 0.6 ], height: 1.5, visible_during: halloween }
+          - { type: item, at: [ 6.5, 3.9 ], model: modern:halloween_cauldron, size: [ 0.6, 0.6 ], height: 0.55, visible_during: halloween }
+          - { type: item, at: [ 9.1, 3.9 ], model: modern:halloween_spider_web, size: [ 1.2, 0.05 ], height: 1.2, mount: wall, visible_during: halloween }
+          - { type: item, at: [ 11.7, 3.9 ], model: modern:scarecrow, size: [ 0.7, 0.4 ], height: 1.8, visible_during: autumn }
+          - { type: item, at: [ 1.3, 6.5 ], model: modern:advent_wreath, size: [ 0.4, 0.4 ], height: 0.22, visible_during: christmas }
+          - { type: item, at: [ 3.9, 6.5 ], model: modern:christmas_reindeer, size: [ 0.9, 0.35 ], height: 1.1, visible_during: christmas }
+          - { type: item, at: [ 6.5, 6.5 ], model: modern:christmas_star_window, size: [ 0.5, 0.05 ], height: 0.5, mount: wall, visible_during: christmas }
+          - { type: item, at: [ 9.1, 6.5 ], model: modern:candle_arch, size: [ 0.45, 0.08 ], height: 0.3, visible_during: christmas }
+          - { type: item, at: [ 11.7, 6.5 ], model: modern:nutcracker, size: [ 0.25, 0.2 ], height: 0.6, visible_during: christmas }
+          - { type: item, at: [ 1.3, 9.1 ], model: modern:christmas_presents, size: [ 0.7, 0.5 ], height: 0.35, visible_during: christmas }
+          - { type: item, at: [ 3.9, 9.1 ], model: modern:easter_bunny, size: [ 0.35, 0.3 ], height: 0.55, visible_during: easter }
+          - { type: plant, at: [ 6.5, 9.1 ], model: modern:easter_tree, size: [ 0.5, 0.5 ], height: 1, visible_during: easter }
+          - { type: item, at: [ 9.1, 9.1 ], model: modern:easter_basket, size: [ 0.35, 0.3 ], height: 0.25, visible_during: easter }
+          - { type: item, at: [ 11.7, 9.1 ], model: modern:menorah, size: [ 0.4, 0.12 ], height: 0.35, visible_during: hanukkah }
+          - { type: item, at: [ 1.3, 11.7 ], model: modern:diwali_diyas, size: [ 0.4, 0.3 ], height: 0.06, visible_during: diwali }
+          - { type: item, at: [ 3.9, 11.7 ], model: modern:ramadan_lantern, size: [ 0.25, 0.25 ], height: 0.5, visible_during: ramadan }
+          - { type: item, at: [ 6.5, 11.7 ], model: modern:chinese_lanterns, size: [ 1, 0.4 ], height: 0.6, mount: ceiling, visible_during: lunar_new_year }
+      - id: conditions
+        rect: [481.44, 0, 9, 3]
+        furniture:
+          - { type: bed, at: [1.5, 1.5], model: "modern:bed", visible_when: input_boolean.guests }
+          - { type: plant, at: [3.5, 1.5], model: "modern:christmas_tree", visible_during: "12-01/01-06" }
+          - { type: item, at: [5.0, 1.5], model: "modern:menorah", visible_during: hanukkah, visible_when: input_boolean.decoration }
+          - { type: bed, at: [7.0, 1.5], model: "modern:bed", options: { base: boxspring, headboard: tufted, top: canopy, cover: throw, linen: green } }

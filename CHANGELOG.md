@@ -5,6 +5,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.3.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.3.0) – 2026-12-07
+
+**The house book: what to know about every piece, room and door, on the plan and on paper; Home Assistant's to-do lists and calendars where things are; summaries in Home Assistant's style; and Homeslice's AI tools on Home Assistant's new LLM system.** Houses saved by 0.2.0 open as they were: this release only adds to the format (`info` on pieces, rooms and doors/windows), and its own houses are kept in `tests/frozen/0.3.0` from now on.
+
 ### House book
 - **What to know about a piece, room or door/window** ([#70](https://github.com/headtr1ck/homeslice/issues/70),
   the first part of [#67](https://github.com/headtr1ck/homeslice/issues/67)): an `info`
