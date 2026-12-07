@@ -16,10 +16,18 @@ test.describe.serial("demo house, roof (1)", () => {
 
 
   test("furniture is drawn", async () => {
-    // counted once every piece is drawn in detail, before and after
+    // the ground floor's triangles in the scene, once every piece is drawn in detail (not the
+    // last frame's count: under load that frame may be any, and the test flaked on it)
+    const drawn = () =>
+      page.evaluate(() => {
+        let n = 0;
+        window.card.renderer.object.getObjectByName("ground").traverseVisible((o) => {
+          if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+        });
+        return n;
+      });
     await page.evaluate(() => window.card.renderer.modelsReady());
-    await page.waitForTimeout(300);
-    const before = await page.evaluate(() => window.card.renderer.renderer.info.render.triangles);
+    const before = await drawn();
     await act(page, async () => {
       await page.evaluate(() => {
         const m = structuredClone(window.__demoModel);
@@ -32,8 +40,7 @@ test.describe.serial("demo house, roof (1)", () => {
       });
       await page.evaluate(() => window.card.renderer.modelsReady());
     });
-    await page.waitForTimeout(300);
-    const after = await page.evaluate(() => window.card.renderer.renderer.info.render.triangles);
+    const after = await drawn();
     assert(after > before + 50, `triangles ${before} → ${after}`);
   });
 
@@ -173,11 +180,12 @@ test.describe.serial("demo house, roof (1)", () => {
       await page.waitForFunction(() => !document.querySelector("homeslice-card").shadowRoot.querySelector(".tip"));
     };
     const tip = page.locator("homeslice-card .tip");
-    await place({ name: "Main water shutoff", note: "Behind the boiler.\nTurn the yellow handle across the pipe." });
+    // the note's first line, without its Markdown
+    await place({ name: "Main water shutoff", note: "**Behind** the boiler.\nTurn the yellow handle across the pipe." });
     await hover();
     await tip.waitFor({ timeout: 3000 });
     const text = await tip.textContent();
-    assert(text.includes("Main water shutoff") && text.includes("Behind the boiler.") && !text.includes("yellow handle"), `tooltip: ${text}`);
+    assert(text.includes("Main water shutoff") && text.includes("Behind the boiler.") && !text.includes("**") && !text.includes("yellow handle"), `tooltip: ${text}`);
     await away();
     // private: nothing for everyone else, the same for an admin
     await place({ name: "Alarm panel", note: "Code 1234", private: true });
