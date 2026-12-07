@@ -92,8 +92,11 @@ in `homeslice-card-editor.ts`, `cardeditor.*` texts, `docs/card.md`.
 
 **A release.** Bump `version` in `package.json` and `custom_components/homeslice/manifest.json`,
 let CI pass, then publish a GitHub release with tag `vX.Y.Z` and title `Homeslice X.Y.Z`
-(notes: what's new for users, then changes that need attention). `release.yml` attaches
-`homeslice.zip`.
+(notes: *Unreleased* from `CHANGELOG.md`, which then gets the version as its heading).
+`release.yml` attaches `homeslice.zip`.
+
+**A change users notice.** A line under *Unreleased* in `CHANGELOG.md`: what's new for
+users, then what needs their attention (renamed things, changed defaults).
 
 **A websocket command.** `websocket.py` (admins only if it changes anything), a Python
 test in `tests/test_init.py`, and the fake in `dev/fake-hass.js` if the frontend uses it.

@@ -1,0 +1,620 @@
+# Changelog
+
+What changes for users, newest first. The next release's notes start from *Unreleased*;
+each version's notes are also its [GitHub release](https://github.com/headtr1ck/homeslice/releases).
+
+## Unreleased
+
+### AI assistants
+- **Home Assistant's new LLM system** ([#68](https://github.com/headtr1ck/homeslice/issues/68), thanks to Ross Campbell):
+  - On Home Assistant 2026.11 or later, the Homeslice tools come with Home Assistant's
+    own **Home Assistant** API for administrators, so an administrator's assistant can
+    draw and change the house without adding the Homeslice API too. The **Homeslice**
+    API stays for everyone else and for older versions; an assistant with both gets
+    each tool once.
+  - The tools have titles and say what they do: MCP clients no longer treat reading the
+    guide as destructive, and MCP Server's *Read-only* option serves the three tools
+    that read (the guide, the house, the check).
+  - A refused save is reported as an error, so MCP clients show it as one.
+- No more error with a traceback in the log for every assistant request on Home
+  Assistant 2026.8 or later, and no more "blocking call" warning when the guide is read.
+- The tools keep working after Home Assistant 2027.11, which stops accepting tools that
+  return plain JSON objects.
+
+### Needs attention
+- The tools are renamed `homeslice__get_guide`, `homeslice__get_house`,
+  `homeslice__validate_house` and `homeslice__save_house` (two underscores, as Home
+  Assistant now requires). Assistants get the new names on their own; only your own
+  prompts that name the old ones need updating.
+
+### For contributors
+- Dependencies updated (Vite, Vitest, Playwright, the GitHub Actions), and Dependabot
+  proposes updates every Monday, grouped.
+
+## [0.2.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.2.0) – 2026-11-06
+
+**A much bigger library, pieces that come and go with the seasons, appliances that react, and a smoother first start.** Houses saved by 0.1.0 open as they were; this release only adds to the format (`visible_during`), and its own houses are kept in `tests/frozen/0.2.0` from now on.
+
+### Library: 528 built-in pieces
+- **Redrawn in detail:** about 360 pieces, from the cars to the bathroom ceramics, with proper shapes, materials and moving parts. Marble, concrete and wood now show their texture on curved and slatted parts too, and wood grain runs along each board.
+- **About 160 new pieces**, among them:
+  - Smart home and media: projector, subwoofer, AV receiver, cinema seats, RGB light bars, light pillar and orb lamp, tower PC, router, ceiling access point, NAS, smart display, siren, air-quality monitor, light switches and sockets (1–3 gangs), in-wall and ceiling speakers.
+  - Heating and utility: gas and oil/pellet boilers, underfloor-heating manifold, ventilation unit with heat recovery, humidifier, buffer tank, water softener, utility sink.
+  - Robots and garden: robot-vacuum docks (charging, self-emptying, with water tanks), robot mowers with dock, garage and RTK antenna, ride-on mower, lawn mower, five pools (in-ground, frame, inflatable-ring, steel-wall, paddling), hot tub, sauna cabin, Strandkorb, kamado grill, sliding gate.
+  - Vehicles: pickup, caravan, motorhome, trailer.
+  - Seating and building: nine armchairs (club, Chesterfield, swivel, papasan…), chimney and chimney breast, columns, ceiling beams, slatted divider, steel-framed glass partition.
+  - Kids and bedrooms: race-car bed, mid-sleeper, corner bunk bed, loft bed with slide, trundle bed, bedside crib, Moses basket, wall bed, sofa bed.
+  - A **Seasonal** group: Christmas tree, advent wreath, candle arch, nutcracker, presents, light-up reindeer, window star, Halloween (skeleton, tombstones, ghost, cauldron, spider web, pumpkin), scarecrow, snowman, Easter bunny, tree and basket, a menorah, Diwali lamps, a Ramadan lantern and red lanterns for Lunar New Year.
+- **Beds with choices:** the double and single bed now have options for the base (legs, platform, box spring, drawers, Montessori floor, futon), legs, headboard (7 kinds), what's above (four posts, a canopy with curtains, a draped crown, a house frame), bedding and its colour, and kids' rails.
+
+### Shown only sometimes
+- `visible_during` shows a piece only in a season: Christmas, New Year, Lunar New Year, Valentine's, carnival, St Patrick's, Holi, Easter, Passover, Ramadan, Eid al-Adha, Pride, Fourth of July, Mid-Autumn, Halloween, Day of the Dead, Diwali, Thanksgiving, Sinterklaas, Hanukkah, or spring/summer/autumn/winter (turned round in the southern hemisphere), or on days of the year you choose. Festivals that move follow their own calendar.
+- `visible_when` now also takes a schedule, calendar, binary sensor or switch; with both, both must hold.
+- Seasonal pieces come out set to their season. The editor always shows such pieces, outlined dashed on the plan.
+
+### Card
+- **Appliances react when linked:** oven windows and hob zones glow while cooking, gas hobs show flames, displays and status lights light up, toaster slots glow, the mixer turns; kitchen appliances show their time left.
+- Walls keep the roof's outline when the roof is hidden, so a roof can be added for the walls and left off the view.
+- A card without a house says where to draw one and opens the editor.
+
+### Editor
+- The gestures as short clips in the `?` overlay and in the editor guide.
+- On a fresh Home Assistant (areas, no floors) the wizard makes a house with a room per area at the size you give; the welcome screen no longer comes back once there is a house.
+- A clicked piece lands in a free spot of the room (large pieces against a wall), not on top of the last one.
+- Library search puts the plain thing first ("table" → a dining table).
+- The roof level previews the house with its roof; roofs on the plan show their ridges and hips.
+- How far an open wall bed, sofa bed or trundle reaches shows on the plan.
+- The editor's one-letter tool keys no longer also open Home Assistant's quick bar.
+
+### Integration
+- A logo and icon, shipped with the integration (Home Assistant and HACS show them from there).
+- The setup dialog points to Homeslice in the sidebar.
+- No more blocking-call warning at the first save.
+
+## [0.1.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.1.0) – 2026-11-04 (first beta)
+
+> [!IMPORTANT]
+> **Update to 0.0.21 first.** If you're on an older version, install 0.0.21, open your house in the editor and save it once (`Ctrl+S`). That writes it in the current format (`schema: 2`). Then update to 0.1.0. 0.1.0 no longer reads houses saved before 0.0.18.
+
+**The first beta.** From this version on the house format is stable: a house saved by one version opens in every later one. Releases keep copies of the houses they saved (`tests/frozen/`), and both the editor and Home Assistant's validation must keep opening them. The card and the editor keep growing, so keep a copy of your house now and then (editor → ⚙ → *Download*).
+
+### Format
+- Only `schema: 2` is read. Files from before 0.0.18 with `schema: 1` (the outline on the walls' outer face) aren't read any more (see *Update to 0.0.21 first* above).
+- Imports from Sweet Home 3D, SVG plans and other floor-plan cards write `schema: 2` directly. Imported lights and cameras now stay where the plan has them; before, they could shift by half an outside wall.
+- Older kitchen piece names keep working (see below).
+
+### Kitchens
+- **One tall unit** with a choice of fronts: doors, drawers and doors, a raised dishwasher, oven, oven and microwave, two ovens, a coffee machine, fridge, fridge and freezer, a pull-out larder, or an open niche. It comes in widths of 30–60 cm, heights of 145, 200 and 220 cm, and with the four handle types. Older pantry, tall fridge and tall oven pieces open as the tall unit with the matching fronts.
+- A **side panel** (2 cm) covers a unit's open side in its own colour, as tall as a base, mid-height or tall unit.
+- Every kitchen cabinet offers the **same colours**: white, anthracite, oak, walnut, green, blue, black, grey, beige, concrete, marble and terrazzo.
+- A **bean-to-cup coffee machine**.
+
+### Editor
+- **Small pieces stand on what they're put on**: drop or drag a toaster, coffee machine, lamp, plant or TV onto a worktop, table, desk, shelf or nightstand and it stands on top. The house file gets its `elevation`. Drag it off and it's back on the floor.
+- Thin pieces such as side panels and mirrors can be clicked on the plan.
+- Height presets for pieces that come in standard heights.
+
+### Card
+- Identical built-in pieces (a row of chairs, kitchen units) are built once and share their geometry, so wall tablets have less to build and less to keep in memory.
+
+## [0.0.21](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.21) – 2026-11-04
+
+### Kitchens, piece by piece
+- **One base unit** for the whole kitchen, with choices:
+  - **Top**: worktop, sink, gas hob, ceramic hob, electric plates, or induction with a downdraft extractor.
+  - **Fronts**: drawer and door, doors, two or three drawers, panel and drawer, oven, or open shelves. Under a sink, a top drawer becomes a fixed panel.
+  - **Handles**: bar, knob, handleless (a grip rail) or push to open.
+  - **Widths** to pick: 30, 45, 50, 60, 80, 90, 100 and 120 cm.
+- Kitchen bodies take the fronts' colour, so the sides match.
+- Older sink, hob, drawer and oven units keep working: they read as the base unit with the matching choices.
+
+### Options for built-in pieces
+- Built-in pieces can offer choices (`options: {handle: knob}` in the house file), listed in the catalogue and shown as buttons in the editor. About 25 pieces with doors or drawers offer handle styles.
+- Colour choices also show for pieces that name no model.
+- A part such as a sink's tap may stand above a piece's height without squeezing the piece.
+
+### Editor
+- **Copy, cut and paste** furniture (Ctrl+C / Ctrl+X / Ctrl+V): pasted under the pointer, in any room or floor, keeping its turn, size and colours.
+- A small **arrow at each piece's front** on the plan.
+- Library groups fold shut and open (remembered; a search shows them all).
+- **Walls**: a click on an inside wall selects it, slanted ones too, and the selected wall is highlighted. A wall split by a corner can have one part opened or thickened on its own (`along` pins a wall setting to one stretch).
+- Floor pieces snap to walls drawn a few millimetres off straight.
+
+### Card
+- **Side view** as a look next to 3D, 2.5D and 2D; the roof's outline and balconies drawn; walls and slabs seamless. Section ends can be dragged in the editor.
+- A house with one floor shows no floor buttons.
+- Hovering a floor holds while the pointer passes where the floors above stood.
+- A floor change no longer races the end of a hover.
+
+### Fixes
+- Garden pieces and robots stand on the lawn instead of floating.
+- Stacked stairs no longer cut the floor before the upper flight's first step.
+- Heavy downloaded models are simplified to about 50,000 triangles; Sketchfab downloads are read whole.
+- New piece: induction hob with downdraft extractor. The wishbone chair's backrest curves round the back.
+
+## [0.0.20](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.20) – 2026-11-03
+
+### Seeing the house from the side
+- **Side view** (card): every room at once as a plain 2D drawing. Each floor's rows of rooms stand side by side, the floors at their real heights; rooms glow while their lights are on, walls and slabs are bars, back walls show their windows and doors, stairs a step profile. Tap a room for its panel; **Turn** looks from the next side.
+- **Sections**: draw a line with the editor's Section tool (C); the card gets a button that cuts the house along it, all floors, seen across the cut.
+
+### Stairs
+- Stairs in flights turn by a count of quarter turns: `turns: 0` straight, 1 an L, 2 a U, 3 round a well (four flights, for tall storeys). Each turn is a landing or winders (`turn: landing|winders`).
+- `shape: curved`: a half ring with an open middle, like a hall stair (next to `spiral`).
+- `stringers: sides|centre|none` for open steps.
+- Turning stairs get a handrail along the inside of their turns. Older `l_turn`/`u_turn` files keep working.
+
+### Buildings of their own
+- A garage with a loft: such a building can have upper floors. Its settings count for all of them; its stairs cut the loft's floor; the roof sits on top.
+
+### Editor
+- A short guided tour, offered once to someone new (six things to do, each ticked off when done), restarted from `?`.
+
+## [0.0.19](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.19) – 2026-11-03
+
+### Buildings of their own
+- Rooms drawn apart from the house (a garden shed, a detached garage) are a building of their own: outside walls (never the house's party wall), a slab and a roof.
+- One of its rooms sets the building's roof (shed, gable, hip, flat; pitch; covering), wall thickness and outside finish: `building: {...}`, also in the room's panel.
+- `open: true` makes a carport: a roof on posts, no walls.
+- The detached demo house has a timber garden shed and a carport.
+
+### Stairs
+- New shapes: L-shaped with a landing (`l_turn`), and spiral round a post.
+- A handrail of glass, metal or wood on the open side, and a railing round the well on the floor above (not where you step off, nor along walls).
+- Open (floating) or solid steps, in any floor finish.
+
+### Backups
+- Poly Haven models and textures move to `<config>/.cache/homeslice`, which Home Assistant's backups leave out; they download again by themselves after a restore.
+
+## [0.0.18](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.18) – 2026-11-02
+
+### Starting a house
+
+- **A start screen**: a greeting, and where to start from least work to most, each option saying what your Home Assistant already has: an AI assistant (with your floor plan photos and robot maps), tracing your floor plan or robot maps, a file, your floors and areas, or an empty house.
+- **Trace your floor plan or robot maps**: per floor, a robot map and/or a floor plan image. Floors without a map get guidance: carry a robot there, or have Home Assistant catch the map live while the robot works (even with the editor closed). The start goes on exactly where you left it.
+- **Several images under a floor** (up to four, e.g. the floor plan beside the robot's map), switched with `N` or the button on the plan.
+
+### Walls
+
+- **Every line is a wall centre now (schema 2)**: the outline too; outside walls are centred on it, so snapping and lining up work the same everywhere. Older houses load converted and stand exactly where they stood (doors, windows, furniture kept in place); the editor saves them as schema 2.
+- **Outside walls stay linked between floors**: dragging one moves the floors above and below in line with it (Shift: this floor only); the other floors' outside walls show dashed, and dragging snaps to them.
+- A shared (party) wall leaning a few centimetres no longer jumps to the outer walls' thickness.
+- The checklist finds room sides running just inside an outside wall (two walls side by side) and puts them on it.
+- Every inside wall can be selected, also one with a room on one side only.
+
+### Editing
+
+- **Search (`Ctrl+K`)**: any tool, setting, floor or room by name or another word for it ("terrace", "fence", "curved wall", "kitchen").
+- **Tips** the first time you draw a room, a wall, a door or window, or stairs.
+- Pressing the same spot again selects what lies underneath (stairs under stairs, a door under a lamp…).
+- A door or window dragged onto another wall moves there.
+- A clicked corner is selected; Delete removes it.
+- Turn (90°/180°) or move a whole floor, with its floor plan image.
+- Façade windows show their style (a window over a fixed pane can now be picked).
+
+### Card
+
+- **A robot's map on the floor** while it cleans, the cleaned area growing live (tick it on the robot map's backdrop in the editor).
+
+### Models
+
+- **Downloaded models stay small**: the pictures in Sketchfab models and uploads are scaled down to 1024 px (often a tenth of the size), keeping backups and tablets light. Models downloaded before are done once by themselves.
+
+### Removed
+
+- Reading rooms off robot maps automatically: furniture hides walls and open doors look like no wall, so tracing over the map gave better results.
+
+## [0.0.17](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.17) – 2026-11-02
+
+### Drawing a house over a floor plan
+- **A room drawn over others takes its space from them.** Its sides along existing walls create nothing new; those walls are cut at its corners and only its inner sides become walls. A room it covers wholly goes; one it cuts in two keeps the larger piece. Furniture, lamps, doors and windows in the covered part move to the new room, in place.
+- **A wall drawn along existing walls** adds only the parts where there is none yet.
+- **Snapping to walls:** wall ends and corners land exactly on another wall, and dragged walls line up with parallel walls (centre line or either face).
+- **Automatic outline (`outline: auto`):** each floor's outside walls follow its rooms (overhangs included, balconies and gardens left out). New houses use it. Untick *Follow the rooms* to fix the outline.
+- **Rooms inside rooms** are holes in them; *Same room as …* makes a walled-off alcove part of the same Home Assistant area.
+
+### Robots (#2)
+- **Rooms from the robot's map:** with a Roborock map placed as the floor plan image, *Rooms from this map* reads the rooms off its colours and names them after the robot's rooms. A Home Assistant area with the same name is assigned at once.
+- The demo's robots now drive a tour.
+
+### Doors and windows in every mode (#63)
+Every door and window with a cover, lock or contact can be tapped in 3D, 2.5D and the plan. In 2.5D, windows above the cut are drawn as outlines; on the plan, each window gets its symbol. Open ones are orange, and in 3D they're outlined through walls and awnings. The garage door opens on a tap.
+
+### Also
+- **Sketchfab:** downloaded models are listed below the search, and every result has a download button.
+- On phones, the note of what a tap did sits top left.
+- **A short README, with the details in docs/:** card, editor, YAML format, AI assistants, robots, development.
+
+## [0.0.16](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.16) – 2026-11-02
+
+Drawing a house with walls now works the way you'd expect: closed shapes become rooms, rooms can sit inside rooms, and Home Assistant areas go where you drop them.
+
+### Rooms from walls
+- **Closing a shape with walls makes a room right away.** If the shape is cut out of an existing room, that room keeps the rest. If it lies entirely inside a room (a closet, a shaft), it becomes a hole in that room. Undo takes back only the room and leaves your walls.
+- **Rooms without a Home Assistant area say "Unassigned room!"**, with a button that opens the assign tool. This includes balconies and terraces.
+- **Same room as …**: a room walled off inside or next to another (an alcove behind an opening, a walk-in wardrobe) can share that room's area with one click. The area's automatic lamps go to the larger room only.
+- **Small gaps close shapes too:** a wall that stops up to 5 cm short of another, or slightly overshoots it, still counts.
+
+### Assign tool (`A`)
+Drag a Home Assistant area onto a room or a closed shape; the shape lights up with the area's name before you let go. On touch screens, tap an area, then a shape. The list puts this floor's areas first and greys out the ones already placed. It warns when the level isn't linked to a Home Assistant floor.
+
+### Tools
+- **Sub-tools open in a flyout** beside their toolbar button (below it on phones):
+  - Rooms & walls
+  - Doors/windows & stairs
+  - Furniture sources
+  - **Energy & robots**: new, split into two sub-tools
+- **Drawing tools take every press:** starting a wall on a door, window or lamp draws instead of selecting it.
+- **The room tool always makes a room.** Balconies and terraces come from the balcony tool.
+
+### Fixes
+- Walls you draw that meet at a corner no longer leave the corner chipped.
+
+## [0.0.15](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.15) – 2026-11-02
+
+An editor release: easier to find things, and drawing that behaves as expected.
+
+### Tool groups
+- Related tools share one toolbar button. Their sub-tools are named in the header, so they never cover the plan:
+  - **Rooms:** Room `R`, Wall `W`, Railing `G`, Balcony `B`, Divider `X`
+  - **Openings:** Doors & windows `D`, Stairs `S`
+  - **Furniture:** the library sources (Built-in, Poly Haven, Sketchfab, Custom)
+- Each group's button shows the sub-tool used last. The shortcuts still jump straight to a sub-tool.
+
+### New: the divider
+Drag a line across a room to make two rooms with no wall between them, like an open kitchen and its dining area. The larger part keeps the room's area; the new part is selected so you can give it its own. Furniture, lights, cameras, roof windows, doors and windows stay in place, with the part they're in.
+
+### Drawing fixes
+- **Double-clicking a wall adds a corner** where you clicked, so rooms can take any shape; double-clicking a corner removes it. Before, the double-click did nothing.
+- **Wall and railing tools stay active** after each line; one Esc leaves them.
+- **A new wall can start on another's end:** free-standing walls' ends are snap points now.
+- **Free-standing walls can be dragged by their middle** to move them as a whole.
+- Every tool has its hint (the balcony and railing ones were missing); a test now checks this.
+
+## [0.0.14](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.14) – 2026-11-02
+
+### Sketchfab in the library (#7)
+- Paste your own Sketchfab API token in the editor's Sketchfab tab. Home Assistant keeps it and only sends it to Sketchfab's API; browsers never see it, and Homeslice's export leaves it out.
+- Search finds what your account may download: free models of any licence and the ones you bought. Click or drag a result onto the plan: it's downloaded into Home Assistant once, checked like an upload, and keeps its author and licence.
+- Backups and 3D exports are never held back, but they tell you which models are for your own use only and which need credit when shared.
+
+### Editor
+- **Balcony & railing tool (`B`)**: drag an area for a balcony or terrace, a line for a railing.
+- **+ Roof** right under the floors in the level list: the roof as its own level, with presets, more parts and solar panels.
+- **Roof windows belong to their room**: placed by plan position on the floor under the roof, with their blind, contact and rain warning in the room's panel.
+- **Wider or narrower side panel**: drag its edge (kept per browser; double-click resets it).
+- **Placeholder while a model downloads**: a spinner where it will land, with the download size for Sketchfab models.
+
+### Housekeeping
+- Downloads clean up after themselves: Poly Haven models/textures and Sketchfab models that no house has used for a week are removed (Poly Haven ones come back by themselves if used again). Your own uploads stay.
+- Roof and piece textures from Poly Haven are now fetched for imported houses too.
+- The browser tests now run on Playwright's test runner, split across named CI jobs.
+
+## [0.0.13](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.13) – 2026-11-02
+
+### New
+
+- **Curved walls**: bow any wall of a room or of the outline (`curves: [{edge, bulge}]`, or in the editor under Curved walls). Rooms along a bowed outside wall bend with it, a garden outside it bends the other way, and doors and windows follow the arc.
+- **Roof terraces**: an outdoor room inside the outline on the floor under the roof, reaching the eave. It gets its own decked floor, a door from the room next to it and a railing along the open edges, and the roof above it is cut away (one texture across the cut slope).
+- **The roof on the card** (`roof:`): always shown, always hidden, or a roof button for the viewer starting shown (`toggle`) or hidden (`toggle_hidden`), remembered per device.
+- **Your own pieces**: a house can bring pieces built from boxes, cylinders, tapers and spheres in finishes (`pieces:`, used as `model: piece:<id>`). Build them in house settings, find them in the library, and share them as a file (packs are checked before they are added).
+- **Balconies in one go**: a room drawn outside the house on an upper floor becomes a balcony with a railing.
+- **Robots drive** to each new position at a robot's pace instead of jumping.
+
+### Fixed
+
+- Picking a roof level (it has no rooms) broke the camera for every floor after it. It now frames the roof.
+
+## [0.0.12](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.12) – 2026-11-02
+
+### Bring your house over
+
+- **Plans from other 3D floor-plan cards**: their plan exports, backups, `.storage` files and simple hand-written format. You get floors, rooms with their areas, open-plan walls, doors and windows with blinds, contacts and locks, furniture, lamps, cameras and stairs; anything that has no place yet is listed.
+- **SVG floor plans** (as used by SVG floor-plan cards): closed shapes become rooms, and elements named after entities become lights and devices.
+- Imports now get an outline traced around the rooms. Sweet Home 3D houses had none and could not be used as they were.
+
+### On the card
+
+- **Lamp groups**: pieces on one light share one button, and `with: [light.b, …]` makes a lamp switch and dim others too.
+- **Lamps under a sloped roof** hang from the slope: pendants, downlights, strips and their buttons.
+- **Railings anywhere**: a free wall line can be a glass, metal or wood railing (galleries, stairwell edges).
+- **Split levels**: a floor at its own `elevation` (a garage half a storey lower, a mezzanine).
+
+### Demo
+
+- Three more demo houses on https://headtr1ck.github.io/homeslice/: a detached house, an apartment and a terraced house.
+
+## [0.0.11](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.11) – 2026-11-01
+
+### On the card
+
+- **State rules** (`rules`): give any entity a pulsing ring, a tint on its piece, an icon or a text label (`{state:1} {unit}`) while its state or reading matches. No code needed.
+- **Warnings strip** (`warnings: true`): alarms, leaks, smoke, jammed locks, silent sensors and robots that need something. A tap flies to the room.
+- **Tooltips** on desktop: hovering a linked piece shows its name, its state and when that changed (`tooltips: false` to turn off).
+- **Pieces that do things**: a sprinkler sprays while its valve is open, pool and pond water lights up with its light (in that light's colour) or pump, a picture frame shows an `image` entity's picture, and a new 3D printer.
+- **Pets** in `people` (`pet: true`): drawn small, with a paw, from any tracker.
+- **Inside blinds** next to the outside shutter (`blind: cover.…`, `blind_style: roller | venetian`); venetian slats turn with the tilt.
+- **Top-hung windows** and **lift-and-slide doors**, opening with their contacts.
+- Pieces that are only there **while a helper is on** (`visible_when`): a guest bed, the Christmas tree.
+- Trees and other tall garden pieces **turn see-through** when they stand in front of the rooms.
+
+### Actions
+
+- **`homeslice.announce`**: shows a message on every open card (at a room, if you name one) and speaks it on that room's speakers.
+
+### In the editor
+
+- **Duplicate a floor**, and move a room (with its doors and windows) or a piece to another floor.
+- Inside blind and blind style on windows; "only shown while on" on pieces.
+
+## [0.0.10](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.10) – 2026-11-01
+
+### On the card
+
+- **Media panel**: a tap on a TV or speaker opens a small panel: what plays, play/pause, previous/next, volume and mute, its sources, and HA's media browser.
+- **Door locks**: give a door `lock: lock.…` and its lock shows on it; a tap locks or unlocks, jammed is marked.
+- **Sensor health**: a door or window contact that is unavailable (or silent for `sensor_timeout` hours) gets a note.
+- **Alarm**: while an alarm panel is triggered, the open doors and windows and the rooms with movement are marked.
+- **Climate hints** (`climate_hints`, also a viewer layer `climate`): *air the room* when it is humid and the air outside is drier, *mould risk* from 70 %.
+- **Smooth heatmap** (`heatmap_style: smooth`): readings blend across each floor from the room middles and placed sensor pieces.
+- Thermostats and AC units count as a room's temperature and humidity when it has no sensor.
+- **Tap feedback**: a short note says what a tap or a drag did ("Kitchen: lights off"); `feedback: false` hides it.
+- **Two-finger pan** on touch screens and trackpads; a pinch still zooms; double-click resets.
+
+### In the editor
+
+- **Floor plan images**: straighten a crooked scan by clicking along a wall, a rotation field for fine turns, and the scale line stays as a ruler showing its length.
+- A smart lock picker on doors.
+
+### Development
+
+- The CI jobs have readable names.
+
+## [0.0.9](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.9) – 2026-11-01
+
+### Highlights
+
+- **Live demo**: try Homeslice in the browser at https://headtr1ck.github.io/homeslice/ — a furnished showcase house with a pretend Home Assistant (lights, covers, awning, garage, AC, car charger).
+- **Showreel** in the README: looks, 2D/2.5D/3D, day and night, lights and shutters.
+
+### Editor checks
+
+- A house needs at least one entrance, and every room must be reachable from it through doors, openings, full-height windows, open walls or stairs.
+- Furniture standing more than 5 cm inside a wall is flagged.
+- Furniture snaps to the room side of a wall, not the outer face.
+
+### Rendering
+
+- No more shimmer at wall corners and T-junctions.
+- Lights are grouped per floor so they no longer flicker while rotating, also with more than 8 lit rooms.
+- Lamp buttons sit at the lamp's height.
+- The awning rolls into a cassette and follows its real opening percentage.
+- White and blueprint looks show furniture in a lighter shade, door swings in the theme colour, and lights in blueprint blue.
+- Kitchen and bathroom sinks are visible.
+
+### Development
+
+- Browser tests run side by side, locally and in CI (5 shards): CI went from ~8 to ~4 minutes.
+
+## [0.0.8](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.8) – 2026-11-01
+
+### What's new
+
+**Roofs**
+- A roof level: the roof as the top level of its own, made of parts. Each part has its own rectangle, shape (gable, hip, single slope, flat), ridge (left–right, up–down or any angle), pitch, overhang and covering
+- Roofs that start lower: a part's `offset` can be negative (a roof starting on the floor below), and the walls under it are cut along the slopes
+- Presets: gable left–right, gable up–down, Tuscan, hip, single slope, flat
+- Coverings: clay and dark clay tiles, concrete tiles, slate, shingles, standing-seam metal, green roof (or Poly Haven roofing)
+- Roof windows with an outside shutter (follows its cover) that tilt open with their contact
+- Dormers (gable or shed)
+- Pieces on the roof: solar panels (rows × columns in one go) and a satellite dish, lying on the slope
+- The house's single `roof:` still works and moves to a roof level with one click
+
+**Card and house**
+- Layers viewers switch on the card (energy, heating, heatmap, readings, presence), kept per device
+- Balconies and roof terraces: outdoor areas with a glass, metal or wood railing
+
+### Needs attention
+- Restart Home Assistant after updating (validation rules for the roof level)
+- New in the house format: levels `kind: roof` with `roofs`, `roof.shape/finish/windows`, room `railing`
+
+## [0.0.7](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.7) – 2026-11-01
+
+### What's new
+
+**On the wall tablet**
+- Room panel: cameras, scenes and scripts, more devices and sensors; `room_panel: false` turns it off
+- Readings on the room labels (`values`): temperature, humidity, CO₂, PM2.5, VOC, with a dot when out of range; own colour steps (`thresholds`)
+- Lamp buttons are glowing bulbs (`lamp_style: circle` for the old discs); right click = long press
+- Own tap and hold actions per entity (`actions`)
+- Kiosk: `idle_return`, `night` dimming, `idle_orbit`, `clock`
+- Shortcut buttons for scenes, scripts and switches (`buttons`)
+- Notes: a window open in the rain, a power outage (`rain`, `power_outage`)
+- Other cards on the house card, in front or behind (`overlays`)
+
+**In the house**
+- Stairwells are dark shafts when the floor below is hidden
+- Underfloor heating glows while it heats (room `underfloor`, card `heating: true`); radiators glow warm
+- Notes above pieces: bins on pickup day, thirsty plants, post, an appliance's time left (`badges`)
+- TVs show the cover art of what plays; speakers pulse with the music
+- Cars on their spot only while they are home, with their readings (`readings`)
+- More readings in energy callouts (`details`), e.g. a heat pump's COP and hot water
+- Weather: a badge, rain, snow and fog around the house (`weather`); today's sun path (`sun_path`); at night lit rooms throw their light onto the garden
+- Time travel: replay the last day (`time_travel`)
+- Walk through the house at eye level (`walk`)
+- People in the room their tracker names (`people`)
+- Voice: the `homeslice.show` action and an Assist blueprint ("Show the kitchen")
+
+**Editor and library**
+- Backup and restore of everything (houses, plan images, uploaded models)
+- Tags in the catalogue decide what a piece links to and does
+- New pieces: five radiators, a wheelie bin, two letterboxes
+- French, Dutch, Spanish, Italian and Polish (machine translated, corrections welcome)
+
+### Needs attention
+- Restart Home Assistant after updating (new action, websocket commands, validation rules)
+- The house format gained `underfloor` (rooms), `readings` (furniture) and `details` (energy); older houses stay valid
+
+## [0.0.6](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.6) – 2026-11-01
+
+Linked devices come alive, new looks and plans, cameras, a wall view, an importer — and about 45 more pieces. No paywall, no premium features: everything is free.
+
+### Devices in the house
+- **Linked pieces show their state:** TV and monitor screens light up, fires burn, fans and outdoor units turn, washers and dryers run, curtains follow their cover, air conditioners and heat pumps show heating (orange) or cooling (blue), smart-home sensors light their status (alarms red)
+- **Doors and windows open with their contacts:** doors swing by their hinge, windows tilt, sliding doors slide
+- **Garage doors** roll up as far as their cover reports (or open with a contact)
+- **Lamp gestures:** drag a lamp button up or down to dim, hold it for the room or the light's details; hold a linked piece for its details
+- **Light types:** spots (a row of downlights on one light), LED strips and indirect wall light
+- **Cameras** on the plan: where they hang and what they see, red while motion is on; a tap shows the picture
+
+### Looks and views
+- **Themes:** day, night (dark, glowing light at the foot of the walls), auto (night after sunset), a white model and a blueprint
+- **Plans:** a drawn 2D plan (dark walls, door swings), a tilted plan with low walls (`mode: tilted`), all floors side by side (`floors: all`), swipe between floors on phones
+- **View buttons:** turn, from above, tilted, and keep a start view on this device
+- **Follow events:** the card turns to where a doorbell, contact or alarm goes active, says what, and goes back
+- **Lux and heatmap:** rooms as bright as their lux sensor reads; floors tinted by temperature, humidity or CO₂
+- **Quality:** `quality: low` for weak wall tablets (`auto` picks it on weak devices)
+
+### Editor
+- **Wall view:** one side of a room from inside, with gaps and heights; drag doors, windows and pieces along the wall and up
+- **Compass** with real north; directions now say top, bottom, left and right
+- **Import from Sweet Home 3D** (.sh3d): rooms, doors, windows and furniture as YAML to check
+- Pick a light's type and drag its spots and strip ends on the plan; add cameras to rooms
+
+### Library
+- **Heating & cooling:** wall, flat wall, ceiling cassette, under-ceiling and floor air conditioners, outdoor units on feet or a wall bracket
+- **Smart home:** smoke detector, leak, motion and contact sensors, thermostat, climate sensor, smart plug, video doorbell, security camera, hub, smart speaker, alarm keypad
+- **More:** filing cabinet, whiteboard, cordless vacuum, step ladder, tool wall, motorcycle, e-scooter, barrel sauna, gazebo, patio heater, outdoor shower, hose reel, bird bath, slide, play kitchen, record player, games console
+- **Better cars:** flowing lines, wheel arches, proper rims
+
+### Needs attention
+Nothing: houses from 0.0.5 load unchanged. New house fields (light `type`, `spots`, `to`, `height`; room `cameras`) are optional.
+
+## [0.0.5](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.5) – 2026-11-01
+
+More pieces, better trees and fabric: the built-in library now has 379 pieces.
+
+### Library
+- **Trees grow branches:** deciduous, birch and fruit trees have a trunk, limbs and branches with gaps in the leaves, and bark with a texture. The conifer is now a spruce with drooping branches and needles.
+- **Woven upholstery:** sofas, armchairs, beds, upholstered chairs, poufs and curtains have a woven fabric texture in their colour
+- **Hobby & sport** (new group): fitness equipment, billiard, table tennis, table football, a dartboard, projector screen, guitar, drums, keyboard, pet things
+- **Decor & kitchen things** (new group): vases, fruit bowl, candles, globe, photo frames, terrarium, stand mixer, knife block, bread bin, pots, dish rack
+- **Climate:** radiator, split air conditioner, fans, air purifier, dehumidifier
+- **Outside:** carport, bin store, firewood shelter, pizza oven, Adirondack chair, cantilever parasol, swing bench, outdoor rug, tall planter, shade sail
+
+### Needs attention
+Nothing: houses from 0.0.4 load unchanged.
+
+## [0.0.4](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.4) – 2026-10-31
+
+Paint your house, link lamps and devices, and a calmer card: one floor at a time, lamps that light their rooms.
+
+![The demo house at night](https://raw.githubusercontent.com/headtr1ck/homeslice/main/docs/images/card-3d-night.jpg)
+
+### Floors, walls and facade
+- **Finishes:** pick a finish for a room's floor and its walls, one wall in another finish (an accent wall), and the house's facade
+- **56 built-in finishes**, drawn at their real size:
+  - **Wood:** oak planks, herringbone, chevron, parquet, walnut
+  - **Tiles:** large tiles, terrazzo, hexagon, checkerboard, cement, subway, zellige
+  - **Stone and concrete:** concrete, marble, slate, travertine, stone flags
+  - **Carpet and sisal**
+  - **Paint and paper:** paints, limewash, wallpaper
+  - **Panels:** acoustic panels, veneer, beadboard, cladding
+  - **Brick**
+  - **Outside:** lawn, paving, gravel, decking, cobbles, render
+- **Poly Haven's 638 photo textures** (CC0) in the same picker. Home Assistant downloads a texture once when you pick it, and cards draw it at its real size.
+- **Shared textures:** furniture in oak, walnut, marble, concrete or terrazzo uses the same textures as floors and walls
+
+### Lamps and devices
+- **Lamps light up:** a lamp linked to a light lights up its bulbs and shades in the light's colour and brightness
+- **Taps:** tapping a linked piece toggles lights, switches and fans, and opens Home Assistant's details for TVs, climate, vacuums…
+- **Room light:** lamps that are on light their rooms (walls, floors, furniture), most of all at night
+- **Picker:** the link picker searches entities by name, id and device
+
+### Card
+- **One floor at a time:** picking a floor slides the others away (above rises, below sinks) instead of showing them half transparent. Hovering lifts the floors above away.
+- **Lawn:** a better lawn, and outdoor floors on the ground level are solid
+
+### Library
+- **About 330 built-in pieces, including:**
+  - **Living:** wood stoves and fireplaces (open, built-in, glass), pianos, aquarium, pictures, curtains
+  - **Seating:** more sofas, dining chairs with arms
+  - **Tables and desks:** tables, standing and corner desks
+  - **Bedroom and kids' room:** beds, cot, toys
+  - **Utility and energy:** heat pump indoor unit, battery, inverter, fuse box, network cabinet, workbench
+  - **Garden furniture**
+  - **Plants:** hedges and plants
+- **Groups:** Office and Kids are groups of their own
+- **Poly Haven:** offers 485 of its 521 models
+- **Cabinets:** show their doors and drawers, and glass cabinets show what's inside
+
+### Also
+- **README pictures:** the card by day and at night, one floor, the plan and the editor
+- **Model security:** uploaded and downloaded models may not load files from other sites
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+## [0.0.3](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.3) – 2026-10-31
+
+Every piece of furniture is now drawn by Homeslice, fitted to its size, with a finish and often a second colour.
+
+### Furniture library
+- **One built-in library** of about 250 pieces, in groups: living, dining, kitchen, bedroom, hall, bathroom, lighting, utility, plants, outside, garden & play, cars & bikes
+- **Kitchen piece by piece:** base units, drawers, sink unit, gas, ceramic and old electric hobs over ovens, oven, dishwasher, corner unit, tall and mid-height cupboards, tall units with fridge or oven and microwave, glass and open wall units, chimney hood, free-standing and side-by-side fridges, microwave, capsule and espresso machines, toaster, kettle, bin
+- **Bathroom:** toilets and bidets (oval or squared, wall-hung or standing, pre-wall), basins (wall-hung, small, pedestal, vessels, vanities), walk-in, niche, corner and quadrant showers, oval, round, square, built-in and corner tubs, whirlpool
+- **Seating:** cantilever, upholstered, Windsor, wishbone and folding chairs, stools, benches, wingback, lounge chair and ottoman, rocking chair, hanging egg chair, bean bag, pouf
+- **Lighting:** pendants (dome, glass globe, linear, cluster, rattan), chandelier, ceiling light, spot track, wall lights, table, desk and floor lamps
+- **Wardrobes** with one to four doors, drawers, mirrors, top cupboards or legs, chests of drawers, bookcases of every kind
+- **Plants:** monstera, peace lily, rubber tree, kentia and areca palms, fern, dragon tree, yucca, ZZ plant, pothos, cacti, succulents, aloe, bird of paradise, money tree and more, with pots in eight colours
+- **Garden & play:** grills, fire pit, raised bed, greenhouse, shed, pool, trampoline, swing, playhouse, sandbox, rain barrel, compost, wheelbarrow, robot mower, rotary dryer, wheelie bins, heat pump, fences, gate, paths, trees and more
+- **Cars & bikes:** hatchback, estate, SUV, van, sports car, bicycle, bike rack, wallbox
+
+### Editor
+- **Second colour** (`accent`) for legs, frames, lamp stands, taps and worktops; wood, marble and concrete finishes show their texture
+- **Search** finds aliases in English and German and matches every word ("shower glass", "spülmaschine")
+- The "Mounted" menu is gone (each piece knows where it goes); a switch turns snapping to walls and other pieces off, and Alt does it for one drag
+
+### Changes
+- **Kenney models are no longer bundled.** Pieces with `model: kenney:<name>` still load and show their type's built-in piece. Cards showing detailed furniture draw the type's built-in piece for pieces without a model.
+- **Model security:** uploaded and Poly Haven models may not load files from other sites, and Poly Haven downloads bring only model and image files. CI checks every model in the repository.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+## [0.0.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.2) – 2026-10-31
+
+Still an **early alpha**: the house format, the card's options and the editor can change between versions, and there will be bugs. Keep a copy of your house (editor → ⚙ → Download YAML).
+
+**Furniture**
+- The library has five sources: **Built-in** (simple shapes), **Modern** (new: 86 pieces drawn by Homeslice to their size: a wider sofa gets more seats, a wardrobe more doors, a kitchen run more units; each with finishes like oak, walnut, white or fabric colours), **Kenney** (now 156 low-poly models), **Poly Haven** (realistic models, downloaded into Home Assistant once when placed) and **Custom** (upload your own `.glb`).
+- Modern pieces include sofas (straight, corner, chaise), wardrobes (hinged, sliding with mirrors, open), cube shelves, kitchens with island, tall and wall units, low boards (standing and hanging), TVs on a board or the wall, soundbar, speakers, lamps, rugs, mirrors, beds, hall furniture and letter boxes, a full bathroom (wall-hung toilet, bidet, vanities, walk-in shower, freestanding tub), detailed indoor plants and a garden (trees, shrubs, grasses, hedge, flower beds, lavender, lounger, parasol).
+- Every piece has its own height; furniture can be linked to an entity (a floor lamp glows when its light is on); pieces are drawn on the plan from above at their size and can be mirrored.
+
+**Doors & windows**
+- A library of kinds: single, double, triple and fixed windows, windows over a fixed pane, floor-to-ceiling panes, doors, glass doors, sliding doors, white entrance doors with frosted glass, openings and arches, garage doors; the plan shows how they open.
+
+**Editor**
+- Tools instead of phases, with a hint bar (also on phones) and visibility toggles; a New house button.
+- Walls snap straight or to 45°; on touch screens a magnifier shows what's under your finger while dragging.
+- Stairwells cut the floor they arrive on.
+
+**Card**
+- Rooms show presence (motion, occupancy) and leak, smoke and gas alarms in red (option `presence`).
+
+**Other**
+- German: repair messages translated, numbers in your Home Assistant number format.
+- Pull requests that change the furniture library get a comment with pictures of what changed.
+
+**Install / update:** HACS → Custom repositories → `https://github.com/headtr1ck/homeslice` (type *Integration*). After updating, restart Home Assistant.
+
+## [0.0.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.0.1) – 2026-10-31
+
+First public version of Homeslice. **This is an early alpha**: the house format, the card's options and the editor will still change between versions, possibly without migration, and there will be bugs. Keep a copy of your house (editor → ⚙ → Download YAML).
+
+**What's in it**
+- **Card:** your house as an exploded 3D view, or a flat 2D floor plan (`mode: plan`), with live lights, blinds, window contacts, temperatures, awnings, room popups (a bottom sheet on phones), an optional roof, light from the real sun, an energy overlay (solar, battery, grid and devices with animated flows) and robot vacuums and mowers.
+- **Editor** (sidebar page *Homeslice*, admins only): start from Home Assistant's floors and areas, trace rooms over a floor plan image, walls with snapping and lengths you can type, doors and windows with their blinds and contacts, stairs, lights, a furniture library (CC0 models by Kenney), energy items and robots, a checklist that links blinds and contacts, undo/redo, the whole house as YAML.
+- English and German.
+
+**Install:** HACS → Custom repositories → `https://github.com/headtr1ck/homeslice` (type *Integration*), then add the integration. See the README.
+
+Feedback and issues are very welcome.
