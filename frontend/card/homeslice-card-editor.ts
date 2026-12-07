@@ -7,10 +7,32 @@ import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { deriveWalls, type Wall } from "../model/walls";
 import { DEFAULT_ACCENT, DEFAULT_VIEW, HouseRenderer, viewOptions } from "../render/scene";
-import type { HomesliceCardConfig } from "./homeslice-card";
+import type { CardOverlay, HomesliceCardConfig } from "./homeslice-card";
+import type { SummaryConfig } from "../ha/summaries";
+import { edgesFor, placedOver, withoutEdges, type Edges } from "./placement";
 
 type View = NonNullable<HomesliceCardConfig["view"]>;
 
+
+/** Entity types offered for a summary, with the icon their placeholder shows. */
+const SUMMARY_TYPES: Record<string, string> = {
+  light: "mdi:lightbulb",
+  switch: "mdi:toggle-switch-variant",
+  fan: "mdi:fan",
+  cover: "mdi:window-shutter",
+  lock: "mdi:lock",
+  binary_sensor: "mdi:door",
+  sensor: "mdi:thermometer",
+  climate: "mdi:thermostat",
+  media_player: "mdi:speaker",
+};
+
+/** Something placed on the card: a summary or another card, by its place in its list. */
+interface Placeable {
+  kind: "summaries" | "overlays";
+  index: number;
+  item: Edges;
+}
 
 /** Entity types with icons on the card, offered for `hide` (YAML takes any domain). */
 const HIDE_TYPES = ["light", "lock", "binary_sensor", "sensor", "vacuum", "lawn_mower", "person"] as const;
@@ -20,6 +42,8 @@ export class HomesliceCardEditor extends LitElement {
     _config: { state: true },
     _houses: { state: true },
     _error: { state: true },
+    _placing: { state: true },
+    _newCard: { state: true },
   };
 
   private _hass?: Hass;
@@ -29,6 +53,18 @@ export class HomesliceCardEditor extends LitElement {
   private renderer?: HouseRenderer;
   private loaded = "";
   private drag: [number, number] | null = null;
+  /** A summary or card being dragged: where it was grabbed and where it is (host coordinates). */
+  private _placing: (Placeable & { pointer: number; dx: number; dy: number; x: number; y: number; w: number; startX: number; startY: number }) | null = null;
+  /** The entity typed for a new tile card. */
+  private _newCard = "";
+
+  constructor() {
+    super();
+    // a grabbed placeholder follows the pointer anywhere over the editor
+    this.addEventListener("pointermove", (e) => this.placeMove(e));
+    this.addEventListener("pointerup", (e) => this.placeUp(e));
+    this.addEventListener("pointercancel", () => (this._placing = null));
+  }
 
   set hass(hass: Hass) {
     const first = !this._hass;
@@ -146,6 +182,158 @@ export class HomesliceCardEditor extends LitElement {
     this.change({}, { azimuth: this.view.azimuth, elevation: this.view.elevation });
   }
 
+  // ----- summaries and cards on the card: placed by dragging them in the preview -----
+
+  private placeables(): Placeable[] {
+    return [
+      ...(this._config.summaries ?? []).map((item, index) => ({ kind: "summaries" as const, index, item })),
+      ...(this._config.overlays ?? []).map((item, index) => ({ kind: "overlays" as const, index, item })),
+    ];
+  }
+
+  private typeName(type: string) {
+    return type in SUMMARY_TYPES ? this.t(`card.summary_type_${type}` as StringKey) : type;
+  }
+
+  /** What a placeholder says: "Lights · per room", or a card's entity or type. */
+  private placeName(p: Placeable) {
+    if (p.kind === "summaries") {
+      const s = p.item as SummaryConfig;
+      const type = s.type ?? "light";
+      return `${s.name ?? this.typeName(type)} · ${this.t(`cardeditor.summary_show_${s.show ?? (type === "light" ? "rooms" : "entities")}`)}`;
+    }
+    const card = (p.item as CardOverlay).card;
+    const entity = typeof card.entity === "string" ? card.entity : undefined;
+    return entity ? (entityName(this._hass, this._hass?.states[entity]) ?? entity) : String(card.type);
+  }
+
+  private placeIcon(p: Placeable) {
+    return p.kind === "summaries" ? (SUMMARY_TYPES[(p.item as SummaryConfig).type ?? "light"] ?? "mdi:circle-outline") : "mdi:card-outline";
+  }
+
+  private renderPlace(p: Placeable, over: boolean) {
+    const style = over ? (["top", "left", "right", "bottom"] as const).filter((k) => p.item[k] !== undefined).map((k) => `${k}:${p.item[k]}`).join(";") : "";
+    const dragging = this._placing?.kind === p.kind && this._placing.index === p.index;
+    return html`<div class="place ${dragging ? "dragging" : ""}" data-place="${p.kind}:${p.index}" style=${style} title=${this.t("cardeditor.on_card_hint")} @pointerdown=${(e: PointerEvent) => this.placeDown(e, p)}>
+      <ha-icon icon=${this.placeIcon(p)}></ha-icon><span>${this.placeName(p)}</span>
+    </div>`;
+  }
+
+  private placeDown(e: PointerEvent, p: Placeable) {
+    // the placeholder, not the camera under it
+    e.stopPropagation();
+    e.preventDefault();
+    const host = this.getBoundingClientRect();
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    this.setPointerCapture(e.pointerId);
+    this._placing = { ...p, pointer: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, x: r.left - host.left, y: r.top - host.top, w: r.width, startX: e.clientX, startY: e.clientY };
+  }
+
+  private placeMove(e: PointerEvent) {
+    const g = this._placing;
+    if (!g || g.pointer !== e.pointerId) return;
+    const host = this.getBoundingClientRect();
+    this._placing = { ...g, x: e.clientX - host.left - g.dx, y: e.clientY - host.top - g.dy };
+  }
+
+  /** Dropped on the preview: there, from the nearest edges; on the box below it: under the house. */
+  private placeUp(e: PointerEvent) {
+    const g = this._placing;
+    if (!g || g.pointer !== e.pointerId) return;
+    this._placing = null;
+    // a click, not a drag
+    if (Math.hypot(e.clientX - g.startX, e.clientY - g.startY) < 4) return;
+    const inside = (r: DOMRect | undefined, x: number, y: number) => !!r && r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    const preview = this.renderRoot.querySelector(".preview")?.getBoundingClientRect();
+    const tray = this.renderRoot.querySelector(".tray")?.getBoundingClientRect();
+    const box = this.renderRoot.querySelector<HTMLElement>(".place.ghost")?.getBoundingClientRect();
+    const x0 = e.clientX - g.dx;
+    const y0 = e.clientY - g.dy;
+    const x1 = x0 + (box?.width ?? g.w);
+    const y1 = y0 + (box?.height ?? 28);
+    let next: Edges | null = null;
+    if (inside(tray, e.clientX, e.clientY)) next = withoutEdges(g.item);
+    else if (preview && inside(preview, (x0 + x1) / 2, (y0 + y1) / 2))
+      next = { ...withoutEdges(g.item), ...edgesFor({ x0: x0 - preview.left, y0: y0 - preview.top, x1: x1 - preview.left, y1: y1 - preview.top }, preview) };
+    if (!next) return;
+    const list = [...((this._config[g.kind] ?? []) as Edges[])];
+    list[g.index] = next;
+    this.change({ [g.kind]: list } as Partial<HomesliceCardConfig>);
+  }
+
+  private renderOnCard() {
+    const summaries = this._config.summaries ?? [];
+    const overlays = this._config.overlays ?? [];
+    const setSummary = (i: number, patch: Partial<SummaryConfig>) => {
+      const list = summaries.map((s, j) => (j === i ? { ...s, ...patch } : s));
+      for (const [k, v] of Object.entries(patch)) if (v === undefined) delete (list[i] as Record<string, unknown>)[k];
+      this.change({ summaries: list });
+    };
+    const below = this.placeables().filter((p) => !placedOver(p.item));
+    const g = this._placing;
+    return html`<fieldset class="on-card">
+      <legend>${this.t("cardeditor.on_card")}</legend>
+      ${summaries.length || overlays.length ? html`<p class="hint">${this.t("cardeditor.on_card_hint")}</p>` : nothing}
+      <div class="tray">
+        <span class="tray-name">${this.t("cardeditor.below")}</span>
+        ${below.map((p) => this.renderPlace(p, false))}
+      </div>
+      ${summaries.map((s, i) => {
+        const type = s.type ?? "light";
+        const show = s.show ?? (type === "light" ? "rooms" : "entities");
+        return html`<div class="placed summary" data-summary-row=${i}>
+          <select aria-label=${this.t("cardeditor.summary_type")} @change=${(e: Event) => setSummary(i, { type: (e.target as HTMLSelectElement).value, show: undefined })}>
+            ${Object.keys(SUMMARY_TYPES).map((t) => html`<option value=${t} ?selected=${t === type}>${this.typeName(t)}</option>`)}
+          </select>
+          <select aria-label=${this.t("cardeditor.summary_show")} @change=${(e: Event) => {
+            const value = (e.target as HTMLSelectElement).value as SummaryConfig["show"];
+            setSummary(i, { show: value === (type === "light" ? "rooms" : "entities") ? undefined : value });
+          }}>
+            ${(["rooms", "entities", "count"] as const).map((v) => html`<option value=${v} ?selected=${v === show}>${this.t(`cardeditor.summary_show_${v}`)}</option>`)}
+          </select>
+          <select aria-label=${this.t("cardeditor.summary_style")} @change=${(e: Event) => setSummary(i, { style: (e.target as HTMLSelectElement).value === "icons" ? "icons" : undefined })}>
+            ${(["badges", "icons"] as const).map((v) => html`<option value=${v} ?selected=${(s.style ?? "badges") === v}>${this.t(`cardeditor.summary_style_${v}`)}</option>`)}
+          </select>
+          <button class="remove" title=${this.t("cardeditor.remove")} aria-label=${this.t("cardeditor.remove")} @click=${() => this.change({ summaries: summaries.filter((_, j) => j !== i).length ? summaries.filter((_, j) => j !== i) : undefined })}>
+            <ha-icon icon="mdi:close"></ha-icon>
+          </button>
+        </div>`;
+      })}
+      ${overlays.map(
+        (o, i) => html`<div class="placed card" data-card-row=${i}>
+          <span class="card-name"><ha-icon icon="mdi:card-outline"></ha-icon>${this.placeName({ kind: "overlays", index: i, item: o })}</span>
+          <button class="remove" title=${this.t("cardeditor.remove")} aria-label=${this.t("cardeditor.remove")} @click=${() => this.change({ overlays: overlays.filter((_, j) => j !== i).length ? overlays.filter((_, j) => j !== i) : undefined })}>
+            <ha-icon icon="mdi:close"></ha-icon>
+          </button>
+        </div>`,
+      )}
+      <div class="add">
+        <button class="add-summary" @click=${() => this.change({ summaries: [...summaries, { type: "light" }] })}><ha-icon icon="mdi:plus"></ha-icon>${this.t("cardeditor.add_summary")}</button>
+        <span class="add-card">
+          <input
+            list="homeslice-entities"
+            placeholder=${this.t("cardeditor.card_entity")}
+            aria-label=${this.t("cardeditor.card_entity")}
+            .value=${this._newCard}
+            @input=${(e: Event) => (this._newCard = (e.target as HTMLInputElement).value.trim())}
+          />
+          <datalist id="homeslice-entities">${Object.keys(this._hass?.states ?? {}).sort().map((id) => html`<option value=${id}></option>`)}</datalist>
+          <button
+            ?disabled=${!this._hass?.states[this._newCard]}
+            @click=${() => {
+              // a tile card, Home Assistant's own, below the house until it is dragged somewhere
+              this.change({ overlays: [...overlays, { card: { type: "tile", entity: this._newCard } }] });
+              this._newCard = "";
+            }}
+          >
+            <ha-icon icon="mdi:plus"></ha-icon>${this.t("cardeditor.add_card")}
+          </button>
+        </span>
+      </div>
+      ${g ? html`<div class="place ghost" style="left:${g.x}px;top:${g.y}px"><ha-icon icon=${this.placeIcon(g)}></ha-icon><span>${this.placeName(g)}</span></div>` : nothing}
+    </fieldset>`;
+  }
+
   protected override render() {
     const v = this.view;
     const houses = this._houses;
@@ -179,6 +367,7 @@ export class HomesliceCardEditor extends LitElement {
       <div class="three-d" ?hidden=${this._config.mode === "plan"}>
       <div class="preview">
         <canvas @pointerdown=${this.onDown} @pointermove=${this.onMove} @pointerup=${this.onUp} @pointercancel=${this.onUp}></canvas>
+        ${this.placeables().filter((p) => placedOver(p.item)).map((p) => this.renderPlace(p, true))}
         <div class="readout">
           ${this.t("cardeditor.angle", { azimuth: v.azimuth ?? DEFAULT_VIEW.azimuth, elevation: v.elevation ?? DEFAULT_VIEW.elevation })}
         </div>
@@ -208,6 +397,7 @@ export class HomesliceCardEditor extends LitElement {
         </label>
       </div>
       </div>
+      ${this.renderOnCard()}
       <label class="check"
         ><input type="checkbox" .checked=${v.show_outdoor !== false} @change=${(e: Event) => this.change({}, { show_outdoor: (e.target as HTMLInputElement).checked ? undefined : false })} />
         ${this.t("cardeditor.outdoor")}</label
@@ -475,6 +665,136 @@ export class HomesliceCardEditor extends LitElement {
       display: flex;
       flex-direction: column;
       gap: 12px;
+      /* a dragged placeholder is placed against the editor */
+      position: relative;
+    }
+    fieldset.on-card {
+      border: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    fieldset.on-card legend {
+      padding: 0;
+      margin-bottom: 4px;
+      font-size: 12px;
+      color: var(--secondary-text-color);
+    }
+    /* placeholders: a summary or card, small, in the style of the badges they stand for */
+    .place {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px 0 8px;
+      box-sizing: border-box;
+      border-radius: 14px;
+      background: var(--card-background-color, #1c1c1c);
+      border: 1px solid var(--primary-color, #03a9f4);
+      color: var(--primary-text-color);
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      --mdc-icon-size: 16px;
+      z-index: 1;
+    }
+    .place ha-icon {
+      display: flex;
+      color: var(--primary-color, #03a9f4);
+    }
+    .place.dragging {
+      opacity: 0.3;
+    }
+    .place.ghost {
+      cursor: grabbing;
+      pointer-events: none;
+      z-index: 10;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    .tray {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px;
+      box-sizing: border-box;
+      border: 1px dashed var(--divider-color, #555);
+      border-radius: 12px;
+    }
+    .tray .place {
+      position: static;
+    }
+    .tray-name {
+      font-size: 12px;
+      color: var(--secondary-text-color);
+      margin-inline-end: 4px;
+    }
+    .placed {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .placed select {
+      flex: 1;
+      min-width: 0;
+    }
+    .placed .card-name {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      --mdc-icon-size: 18px;
+    }
+    .add {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .add-card {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+      min-width: 220px;
+    }
+    .add-card input {
+      flex: 1;
+      min-width: 0;
+      font: inherit;
+      font-size: 14px;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--divider-color, #444);
+      background: var(--card-background-color, transparent);
+      color: var(--primary-text-color);
+    }
+    .add button,
+    button.remove {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font: inherit;
+      font-size: 14px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--divider-color, #444);
+      background: transparent;
+      color: var(--primary-text-color);
+      cursor: pointer;
+      --mdc-icon-size: 18px;
+    }
+    .add button[disabled] {
+      opacity: 0.5;
+      cursor: default;
+    }
+    button.remove {
+      padding: 6px;
     }
     [hidden] {
       display: none !important;

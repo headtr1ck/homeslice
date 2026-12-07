@@ -17,6 +17,7 @@ import { deviceLook } from "../ha/devices";
 import { activation, whereIs } from "../ha/follow";
 import { ruleMatches, ruleText, type StateRule } from "../ha/rules";
 import { summaryBadges, summaryOver, summaryShown, type SummaryBadge, type SummaryConfig, type SummaryTexts } from "../ha/summaries";
+import { placedOver } from "./placement";
 import { clockText, isNight } from "../ha/kiosk";
 import { sunPath, sunPosition } from "../ha/sunpath";
 import { HISTORY_DOMAINS, loadHistory, statesAt, type History } from "../ha/history";
@@ -223,6 +224,7 @@ const shortcutIcon = (entity: string) =>
 export type Layer = "energy" | "heating" | "heatmap" | "values" | "presence" | "climate";
 
 /** Another card placed on the house card (see `overlays`). */
+/** Another card on the card: over the house from its edges, or without any in the strip below it. */
 export interface CardOverlay {
   card: Record<string, unknown>;
   top?: string;
@@ -317,7 +319,7 @@ const ROBOT_COLORS: Record<RobotStatus, string> = {
 };
 
 /** Entity types whose count badge has a name of its own ("Lights"). */
-const SUMMARY_TYPES = ["light", "switch", "fan", "cover", "lock", "binary_sensor", "media_player", "climate"];
+const SUMMARY_TYPES = ["light", "switch", "fan", "cover", "lock", "binary_sensor", "sensor", "media_player", "climate"];
 
 /** Whether the card's `hide` leaves out this entity's icons: by its domain, the part before the dot. */
 export function hiddenEntity(hide: readonly string[] | undefined, entity: string): boolean {
@@ -513,6 +515,7 @@ export class HomesliceCard extends LitElement {
   private stateSignature = "";
   private renderer?: HouseRenderer;
   private resizeObserver?: ResizeObserver;
+  private belowStrip?: Element;
   private loadedFor?: string;
   private frame = 0;
   private transitioning = false;
@@ -760,8 +763,15 @@ export class HomesliceCard extends LitElement {
 
   protected override updated(changed: PropertyValues) {
     if (changed.has("_popup")) void this.fillPopup();
-    // a strip of summaries below the house came, went or changed its height: the house makes room
-    if (changed.has("_summaries")) this.scheduleDraw();
+    // the strip below the house came or went: watched for its height (summaries change, cards
+    // in it finish drawing), the house makes room for it
+    const strip = this.renderRoot.querySelector(".summaries-below") ?? undefined;
+    if (strip !== this.belowStrip) {
+      if (this.belowStrip) this.resizeObserver?.unobserve(this.belowStrip);
+      this.belowStrip = strip;
+      if (strip) this.resizeObserver?.observe(strip);
+      this.scheduleDraw();
+    }
     if (this.config.overlays?.length) void this.fillOverlays();
   }
 
@@ -1004,7 +1014,7 @@ export class HomesliceCard extends LitElement {
   private overlayCards = new Map<string, HTMLElement & { hass?: Hass }>();
 
   private renderOverlays(layer: "front" | "behind") {
-    const list = (this.config.overlays ?? []).map((o, i) => ({ o, i })).filter(({ o }) => (o.layer ?? "front") === layer && o.card);
+    const list = (this.config.overlays ?? []).map((o, i) => ({ o, i })).filter(({ o }) => (o.layer ?? "front") === layer && o.card && placedOver(o));
     if (!list.length) return nothing;
     const shown = (o: CardOverlay) => !o.levels?.length || o.levels.includes(this._level ?? "overview");
     return list.map(({ o, i }) => {
@@ -1341,17 +1351,27 @@ export class HomesliceCard extends LitElement {
     };
   }
 
-  /** Over the house (`over`), or the strip below it. */
+  /** Over the house (`over`), or the strip below it with the cards that have no place either. */
   private renderSummaries(over: boolean) {
     const groups = this._summaries.filter((x) => summaryOver(x.cfg) === over);
-    if (!groups.length) return nothing;
+    const cards = over ? [] : (this.config.overlays ?? []).map((o, i) => ({ o, i })).filter(({ o }) => o.card && !placedOver(o));
+    if (!groups.length && !cards.length) return nothing;
     const list = groups.map(({ index, cfg, badges }) => {
       const style = over ? (["top", "left", "right", "bottom"] as const).filter((k) => cfg[k] !== undefined).map((k) => `${k}:${cfg[k]}`).join(";") : "";
       return html`<div class="summary ${cfg.style === "icons" ? "icons" : ""} ${cfg.direction === "column" ? "column" : ""}" data-summary=${index} style=${style}>
         ${badges.map((b) => this.renderBadge(b, cfg))}
       </div>`;
     });
-    return over ? list : html`<div class="summaries-below">${list}</div>`;
+    if (over) return list;
+    const shown = (o: CardOverlay) => !o.levels?.length || o.levels.includes(this._level ?? "overview");
+    return html`<div class="summaries-below">
+      ${list}
+      ${cards.length
+        ? html`<div class="below-cards">
+            ${cards.map(({ o, i }) => html`<div class="card-overlay below ${shown(o) ? "" : "hidden"}" data-overlay=${i} style="width:${o.width ?? "260px"}"></div>`)}
+          </div>`
+        : nothing}
+    </div>`;
   }
 
   private renderBadge(b: SummaryBadge, cfg: SummaryConfig) {
@@ -3482,6 +3502,16 @@ export class HomesliceCard extends LitElement {
       position: static;
       justify-content: center;
       max-width: none;
+    }
+    .below-cards {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .below-cards .card-overlay {
+      position: static;
+      max-width: 100%;
     }
     .summaries-below .summary.column {
       flex-direction: row;

@@ -3,7 +3,9 @@
 The card shows a house on a dashboard as an exploded isometric 3D model, a tilted plan or a
 flat 2D floor plan, live with Home Assistant's states. Add a **Homeslice** card to a
 dashboard; its visual editor shows a small preview: turn it into the angle you want, then
-pick the look. Everything below can also be set in YAML.
+pick the look. Summaries (entities as badges) and other cards are added there too and
+placed by dragging them in the preview, over the house or into the box below it.
+Everything below can also be set in YAML.
 
 The card needs no extra dashboard resource: the integration serves it.
 
@@ -155,6 +157,7 @@ summaries:                     # entities as badges in Home Assistant's style, w
     direction: row             #   or column
     levels: [overview]         #   optional: only on these floors (overview: the whole house)
 overlays:                      # other cards on the house card, to use its empty corners
+                               #   (without top/left/right/bottom: below the house, with the summaries)
   - card: { type: weather-forecast, entity: weather.home }
     top: 8px
     right: 8px

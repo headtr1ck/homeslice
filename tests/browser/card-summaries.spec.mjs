@@ -118,6 +118,23 @@ test.describe.serial("card summaries", () => {
     assert((await page.evaluate(() => window.moreInfo)).includes("lock.front"), "the lock's details didn't open");
     assert(errors.length === 0, errors.join(" | "));
   });
+
+  test("a card without a place goes below the house with the summaries; with one, over it", async () => {
+    await act(page, () =>
+      page.evaluate(() =>
+        window.card.setConfig({
+          ...window.card.config,
+          summaries: [{ type: "light" }],
+          overlays: [{ card: { type: "tile", entity: "light.kitchen" } }, { card: { type: "tile", entity: "climate.living_room" }, top: "16px", right: "16px" }],
+        }),
+      ),
+    );
+    await page.locator("homeslice-card .summaries-below .below-cards .card-overlay .fake-card").waitFor();
+    assert((await page.locator("homeslice-card .summaries-below .below-cards .card-overlay").getAttribute("data-overlay")) === "0", "the first card isn't below the house");
+    // (cards are made one after another)
+    await page.locator('homeslice-card .wrap .card-overlay[data-overlay="1"] .fake-card').waitFor();
+    assert(errors.length === 0, errors.join(" | "));
+  });
 });
 
 test.describe.serial("card summaries, phone", () => {

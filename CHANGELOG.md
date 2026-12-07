@@ -18,6 +18,16 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   a count ("3 open"), icons only, in a row or a column, over the house from its edges, and
   only on some floors. Locks, covers and sensors open their details on a tap rather than
   switching.
+- **Other cards below the house:** a card in `overlays` without a place (no `top`, `left`,
+  `right` or `bottom`) now goes in the strip below the house, after the summaries, and
+  the house makes room for it.
+
+### Card editor
+- **Summaries and cards, placed by dragging:** add summaries (what, per room, per entity
+  or a count, badges or icons) and tile cards for an entity, then drag them in the
+  preview to place them over the house, or into the box below it to show them under the
+  house. They keep their place from the nearest edges, in percent, so it fits wider and
+  narrower cards; close to an edge they snap to a small margin.
 
 ### AI assistants
 - **Home Assistant's new LLM system** ([#68](https://github.com/headtr1ck/homeslice/issues/68), thanks to Ross Campbell):

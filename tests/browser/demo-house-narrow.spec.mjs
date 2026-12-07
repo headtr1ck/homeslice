@@ -55,4 +55,54 @@ test.describe.serial("demo house, narrow card", () => {
     assert((await last()).hide === undefined, "nothing hidden is not written");
     assert(errors.length === 0, errors.join(" | "));
   });
+
+  test("card editor: summaries and cards, placed by dragging them over the preview or below it", async () => {
+    const editor = page.locator("homeslice-card-editor");
+    // the preview and the box below it both on screen, then measured
+    const box = async (selector) => {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      return editor.locator(selector).boundingBox();
+    };
+    const drag = async (from, to) => {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const a = await from.boundingBox();
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 8 });
+      await page.mouse.up();
+    };
+    await editor.locator("button.add-summary").click();
+    assert(JSON.stringify((await last()).summaries) === '[{"type":"light"}]', `summaries: ${JSON.stringify((await last()).summaries)}`);
+    const placeholder = editor.locator('.place[data-place="summaries:0"]');
+    assert((await placeholder.textContent()).includes("Lights · per room"), `placeholder says ${await placeholder.textContent()}`);
+    assert((await editor.locator('.tray .place[data-place="summaries:0"]').count()) === 1, "a new summary isn't below the house");
+    // onto the preview, near its top right corner: placed from those edges, in percent
+    const preview = await box(".preview");
+    await drag(placeholder, { x: preview.x + preview.width - 70, y: preview.y + 30 });
+    let s = (await last()).summaries[0];
+    assert(s.type === "light" && /^\d+%$/.test(s.right) && /^\d+%$/.test(s.top) && s.left === undefined && s.bottom === undefined, `placed: ${JSON.stringify(s)}`);
+    assert((await editor.locator('.preview .place[data-place="summaries:0"]').count()) === 1, "the placeholder isn't on the preview");
+    await shot(page, "card-editor-placing");
+    // back into the box: below the house again
+    await drag(editor.locator('.preview .place[data-place="summaries:0"]'), await box(".tray").then((t) => ({ x: t.x + t.width - 20, y: t.y + t.height / 2 })));
+    s = (await last()).summaries[0];
+    assert(JSON.stringify(s) === '{"type":"light"}', `below: ${JSON.stringify(s)}`);
+    // what and how it shows
+    await editor.locator('[data-summary-row="0"] select').nth(0).selectOption("cover");
+    await editor.locator('[data-summary-row="0"] select').nth(1).selectOption("count");
+    assert(JSON.stringify((await last()).summaries) === '[{"type":"cover","show":"count"}]', `summaries: ${JSON.stringify((await last()).summaries)}`);
+    // a tile card for an entity, dragged to the bottom left
+    await editor.locator(".add-card input").fill("light.kitchen");
+    await editor.locator(".add-card button").click();
+    assert(JSON.stringify((await last()).overlays) === '[{"card":{"type":"tile","entity":"light.kitchen"}}]', `overlays: ${JSON.stringify((await last()).overlays)}`);
+    await drag(editor.locator('.place[data-place="overlays:0"]'), { x: preview.x + 80, y: preview.y + preview.height - 30 });
+    const o = (await last()).overlays[0];
+    assert(/^\d+%$/.test(o.left) && /^\d+%$/.test(o.bottom) && o.card.entity === "light.kitchen", `card placed: ${JSON.stringify(o)}`);
+    // removing both leaves nothing behind
+    await editor.locator('[data-card-row="0"] button.remove').click();
+    await editor.locator('[data-summary-row="0"] button.remove').click();
+    const c = await last();
+    assert(c.summaries === undefined && c.overlays === undefined, `left: ${JSON.stringify([c.summaries, c.overlays])}`);
+    assert(errors.length === 0, errors.join(" | "));
+  });
 });
