@@ -454,6 +454,28 @@ export class HomesliceCardEditor extends LitElement {
         ><input type="checkbox" data-search .checked=${this._config.search !== false} @change=${(e: Event) => this.change({ search: (e.target as HTMLInputElement).checked ? undefined : false })} />
         ${this.t("cardeditor.search")}</label
       >
+      ${(["todo", "calendar"] as const).map((domain) => {
+        const all = Object.keys(this._hass?.states ?? {}).filter((id) => id.startsWith(`${domain}.`)).sort();
+        if (!all.length) return nothing;
+        const chosen = this._config[domain] ?? [];
+        return html`<fieldset class="values" data-lists=${domain}>
+          <legend>${this.t(`cardeditor.${domain}`)}</legend>
+          ${all.map(
+            (id) => html`<label class="check"
+              ><input
+                type="checkbox"
+                data-list=${id}
+                .checked=${chosen.includes(id)}
+                @change=${(e: Event) => {
+                  const next = (e.target as HTMLInputElement).checked ? [...chosen, id] : chosen.filter((x) => x !== id);
+                  this.change({ [domain]: next.length ? next : undefined } as Partial<HomesliceCardConfig>);
+                }}
+              />
+              ${entityName(this._hass, this._hass?.states[id]) ?? id}</label
+            >`,
+          )}
+        </fieldset>`;
+      })}
       <fieldset class="values">
         <legend>${this.t("cardeditor.hide")}</legend>
         ${HIDE_TYPES.map((domain) => {

@@ -12,6 +12,7 @@ The card needs no extra dashboard resource: the integration serves it.
 - [What the card shows](#what-the-card-shows)
 - [Using it](#using-it)
 - [All options](#all-options)
+- [What needs doing, on the plan](#what-needs-doing-on-the-plan)
 - [Energy](#energy)
 - [Show a room on request](#show-a-room-on-request)
 - [Announce something](#announce-something)
@@ -113,6 +114,9 @@ view:                          # all optional
 room_panel: true               # a tap on a room opens its panel (false: rooms do nothing)
 lamp_style: icon               # lamp buttons: a glowing bulb (icon) or a bulb in a dark disc (circle)
 search: false                  # no search button (default: shown when the house book has entries)
+todo: [todo.chores]            # HA to-do lists whose items show where they name a place (see below)
+calendar: [calendar.house]     # HA calendars whose coming events show the same way
+calendar_days: 7               # how many days ahead events show
 hide: [light]                  # no icons for these entity types: their buttons, notes and markers
                                #   (light, lock, binary_sensor, sensor, vacuum, lawn_mower, person…);
                                #   the house still shows them (lit rooms, open windows)
@@ -187,6 +191,64 @@ popups:                        # optional, by room id or area id
       - type: weather-forecast
         entity: weather.home
 ```
+
+## What needs doing, on the plan
+
+Homeslice keeps no lists of its own: it shows **Home Assistant's** to-do items and calendar
+events on the plan, where they belong. Pick the lists with `todo:` and `calendar:` (or in
+the card editor). An item belongs where its words name a place: a linked entity
+(`sensor.washer_state`), a piece's or door's house-book name ("Main water shutoff") or a
+room ("living room"); items that name no place stay off the plan. The piece, door or room
+gets a note (red when the item is overdue or due today); a tap shows what is to do, on
+top of the house-book entry or the room's panel, and **Done** completes the item in Home
+Assistant. Everything else is Home Assistant's: who adds items (the app, an assistant,
+automations), reminders, notifications.
+
+Some automations to start from:
+
+```yaml
+# the washer is done: an item on it until someone empties it
+triggers: [{ trigger: state, entity_id: sensor.washer_state, to: finished }]
+actions:
+  - action: todo.add_item
+    target: { entity_id: todo.chores }
+    data: { item: Empty the washer, description: sensor.washer_state }
+```
+
+```yaml
+# the robot's bin is full (its dock reports it): an item on the robot
+triggers: [{ trigger: state, entity_id: binary_sensor.robo_bin_full, to: "on" }]
+actions:
+  - action: todo.add_item
+    target: { entity_id: todo.chores }
+    data: { item: Empty the robot's bin, description: vacuum.robo }
+```
+
+```yaml
+# a plant needs water; watered, the item goes again
+triggers:
+  - { trigger: numeric_state, entity_id: sensor.ficus_moisture, below: 20, id: dry }
+  - { trigger: numeric_state, entity_id: sensor.ficus_moisture, above: 30, id: watered }
+actions:
+  - choose:
+      - conditions: [{ condition: trigger, id: dry }]
+        sequence: [{ action: todo.add_item, target: { entity_id: todo.chores }, data: { item: Water the ficus, description: sensor.ficus_moisture } }]
+      - conditions: [{ condition: trigger, id: watered }]
+        sequence: [{ action: todo.remove_item, target: { entity_id: todo.chores }, data: { item: Water the ficus } }]
+```
+
+```yaml
+# a week before a calendar event: a message to phones
+triggers: [{ trigger: calendar, event: start, entity_id: calendar.house, offset: "-7:00:00:00" }]
+actions:
+  - action: notify.mobile_app_phone
+    data: { title: "Next week", message: "{{ trigger.calendar_event.summary }}" }
+```
+
+A house-book task that comes round (`every: "11-01"`) is best a repeating event in a
+calendar, e.g. Local Calendar: "Winterize: close the main water shutoff", every year on 1
+November. Named like that, it shows on the shutoff valve on the day, and the automation
+above reminds everyone a week before.
 
 ## Energy
 

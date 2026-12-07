@@ -6,6 +6,7 @@ export function makeHass(fixture, onChange) {
   const calls = [];
   const subscribers = new Set();
   const showListeners = new Set();
+  const todoListeners = new Set();
   let states = structuredClone(fixture.states);
 
   const entityArea = (id) => {
@@ -64,6 +65,13 @@ export function makeHass(fixture, onChange) {
         if (msg.type === "homeslice/show/subscribe") {
           showListeners.add(callback);
           return () => showListeners.delete(callback);
+        }
+        // HA's to-do lists, as the fixture has them (`todo`: list -> items)
+        if (msg.type === "todo/item/subscribe") {
+          const send = () => callback({ items: structuredClone(fixture.todo?.[msg.entity_id] ?? []) });
+          todoListeners.add(send);
+          send();
+          return () => todoListeners.delete(send);
         }
         if (msg.type !== "homeslice/subscribe") throw new Error(`fake hass: unknown subscription ${msg.type}`);
         subscribers.add(callback);
@@ -264,8 +272,22 @@ export function makeHass(fixture, onChange) {
     __fixture: fixture,
     /** Test helper: where robots say they are when asked (map units, by entity). */
     robotPositions: (fixture.robotPositions ??= {}),
+    /** HA's REST API: calendars' events, as the fixture has them (`calendar`: calendar -> events). */
+    async callApi(method, path) {
+      const m = /^calendars\/([^?]+)/.exec(path);
+      if (method === "GET" && m) return structuredClone(fixture.calendar?.[decodeURIComponent(m[1])] ?? []);
+      throw new Error(`fake hass: no API ${method} ${path}`);
+    },
     async callService(domain, service, data = {}, target = {}, _notify = true, returnResponse = false) {
       calls.push({ domain, service, data, target });
+      if (domain === "todo" && service === "update_item") {
+        for (const id of [target.entity_id ?? data.entity_id].flat()) {
+          const item = (fixture.todo?.[id] ?? []).find((i) => i.uid === data.item || i.summary === data.item);
+          if (item && data.status) item.status = data.status;
+        }
+        for (const send of todoListeners) send();
+        return;
+      }
       // the rooms of a robot's maps, by number (fixture.robotMaps, else none)
       if (returnResponse && domain === "roborock" && service === "get_maps") {
         const id = [target.entity_id ?? data.entity_id].flat()[0];

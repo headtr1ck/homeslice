@@ -21,6 +21,7 @@ import { placedOver } from "./placement";
 import { markdownCss, plainText, renderMarkdown } from "./markdown";
 import { nextDue, notesNow, ON_STATES, photoUrl, taskWhen } from "../model/info";
 import { hasEntries, searchHouse, type Found } from "./search";
+import { placeOf, urgency, type Item, type Place } from "./attention";
 import { clockText, isNight } from "../ha/kiosk";
 import { sunPath, sunPosition } from "../ha/sunpath";
 import { HISTORY_DOMAINS, loadHistory, statesAt, type History } from "../ha/history";
@@ -70,6 +71,16 @@ export interface HomesliceCardConfig {
    * false hides it.
    */
   search?: boolean;
+  /**
+   * Home Assistant to-do lists whose open items show on the plan where they belong: an
+   * item naming a linked entity (sensor.washer_state), a piece's or door's house-book name
+   * or a room. A tap shows it; Done completes it in HA (todo.update_item).
+   */
+  todo?: string[];
+  /** Home Assistant calendars whose coming events show on the plan the same way. */
+  calendar?: string[];
+  /** How many days ahead calendar events show (default 7). */
+  calendar_days?: number;
   /**
    * Looks by state for any entity, without code: a pulsing `ring`, the piece's `color`, an
    * `icon` and a `text` (`{state:1} {unit}`) where it is, while `state` / `above` / `below` match.
@@ -392,6 +403,8 @@ interface Described {
 
 interface Popup {
   key: string;
+  /** What needs doing at a place without a house-book entry (its place key). */
+  todo?: string;
   name: string;
   areaId?: string;
   /** A media player's own panel instead of the area's cards. */
@@ -448,6 +461,7 @@ export class HomesliceCard extends LitElement {
     _people: { state: true },
     _summaries: { state: true },
     _search: { state: true },
+    _attention: { state: true },
     _level: { state: true },
     _section: { state: true },
     _side: { state: true },
@@ -513,6 +527,14 @@ export class HomesliceCard extends LitElement {
   /** The summaries on show and their badges (only redrawn when a badge changes). */
   private _summaries: { index: number; cfg: SummaryConfig; badges: SummaryBadge[] }[] = [];
   private summarySignature = "";
+  /** HA's open to-do items by list and coming calendar events by calendar, as last heard; where they belong. */
+  private todoItems = new Map<string, Item[]>();
+  private calendarItems = new Map<string, Item[]>();
+  private todoSubs = new Map<string, () => void>();
+  private calendarSeen = new Map<string, string>();
+  private calendarFetched = 0;
+  private places: Place[] = [];
+  private _attention = new Map<string, Item[]>();
   /** The search, while open: what is typed, what it finds and the result picked with the arrow keys. */
   private _search: { query: string; results: Found[]; active: number } | null = null;
   /** The section shown (all floors, cut along its line), if any. */
@@ -782,6 +804,7 @@ export class HomesliceCard extends LitElement {
       this.syncStates();
       this.updateSummaries();
     }
+    this.syncLists();
   }
 
   protected override updated(changed: PropertyValues) {
@@ -823,6 +846,9 @@ export class HomesliceCard extends LitElement {
 
   override disconnectedCallback() {
     super.disconnectedCallback();
+    for (const unsub of this.todoSubs.values()) unsub();
+    this.todoSubs.clear();
+    this.todoItems.clear();
     window.removeEventListener("keydown", this.onKey);
     this.removeEventListener("pointerdown", this.onTouch, { capture: true });
     clearInterval(this.kioskTimer);
@@ -904,6 +930,8 @@ export class HomesliceCard extends LitElement {
       }
     }
     this.house = house;
+    // what needs doing: placed again on the new house
+    this.updateAttention();
     this.walls = walls;
     this.lampSignature = "";
     this.rooms = house.levels.flatMap((level) =>
@@ -1516,7 +1544,8 @@ export class HomesliceCard extends LitElement {
   }
 
   private _people: { key: string; x: number; y: number; color: string; name: string; picture?: string; pet?: boolean }[] = [];
-  private _badges: { entity: string; x: number; y: number; icon: string; text: string; urgent: boolean }[] = [];
+  /** `open`: what a tap does instead of HA's details (what needs doing there). */
+  private _badges: { entity: string; x: number; y: number; icon: string; text: string; urgent: boolean; open?: () => void }[] = [];
   private _openingBadges: { key: string; entity: string; x: number; y: number; icon: string; text: string; urgent: boolean; lock?: boolean }[] = [];
 
   /** A placed piece's tags, from its built-in model (or the type's default piece). */
@@ -2430,6 +2459,210 @@ export class HomesliceCard extends LitElement {
     this._popup = { key, name: this.roomName(r), areaId, sections, ...(own || items.length ? { about: { ...(own ? { info: own } : {}), items } } : {}) };
   }
 
+  // ----- what needs doing: HA's to-do items and calendar events, on the plan -----
+
+  /** Follows the card's to-do lists (HA's own subscription, as its to-do card) and fetches its calendars' coming events. */
+  private syncLists() {
+    const hass = this.hass;
+    if (!hass?.connection) return;
+    const want = new Set(this.config.todo ?? []);
+    for (const [id, unsub] of this.todoSubs)
+      if (!want.has(id)) {
+        unsub();
+        this.todoSubs.delete(id);
+        this.todoItems.delete(id);
+      }
+    for (const id of want) {
+      if (this.todoSubs.has(id)) continue;
+      // (taken before the subscription answers, so a quick second update doesn't subscribe twice)
+      this.todoSubs.set(id, () => undefined);
+      void hass.connection
+        .subscribeMessage<{ items: { uid: string; summary: string; status: string; due?: string | null; description?: string | null }[] }>(
+          (m) => {
+            this.todoItems.set(id, m.items.filter((i) => i.status === "needs_action").map((i) => ({ source: "todo", list: id, uid: i.uid, summary: i.summary, ...(i.description ? { description: i.description } : {}), ...(i.due ? { due: i.due } : {}) })));
+            this.updateAttention();
+          },
+          { type: "todo/item/subscribe", entity_id: id },
+        )
+        .then((unsub) => (this.todoSubs.has(id) ? this.todoSubs.set(id, () => void unsub()) : void unsub()))
+        .catch(() => this.todoSubs.delete(id));
+    }
+    const calendars = this.config.calendar ?? [];
+    for (const id of [...this.calendarItems.keys()]) if (!calendars.includes(id)) this.calendarItems.delete(id);
+    // again when a calendar's state changes (its next event), and every 15 minutes
+    const stale = Date.now() - this.calendarFetched > 900_000;
+    if (stale) this.calendarFetched = Date.now();
+    for (const id of calendars) {
+      const seen = hass.states[id]?.last_changed ?? "";
+      if (stale || this.calendarSeen.get(id) !== seen) {
+        this.calendarSeen.set(id, seen);
+        void this.fetchCalendar(id);
+      }
+    }
+  }
+
+  private async fetchCalendar(id: string) {
+    if (!this.hass?.callApi) return;
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start.getTime() + ((this.config.calendar_days ?? 7) + 1) * 86_400_000);
+    try {
+      const events = await this.hass.callApi<{ summary: string; uid?: string; description?: string; start: { date?: string; dateTime?: string }; end: { date?: string; dateTime?: string } }[]>(
+        "GET",
+        `calendars/${id}?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`,
+      );
+      this.calendarItems.set(id, events.map((e) => ({ source: "calendar", list: id, summary: e.summary, ...(e.uid ? { uid: e.uid } : {}), ...(e.description ? { description: e.description } : {}), start: e.start.dateTime ?? e.start.date, end: e.end.dateTime ?? e.end.date })));
+      this.updateAttention();
+    } catch {
+      // a calendar that isn't there (any more)
+    }
+  }
+
+  /** The places an item can belong to: rooms, pieces and doors/windows with an entity or a house-book name. */
+  private makePlaces(): Place[] {
+    const out: Place[] = [];
+    for (const level of this.house?.levels ?? []) {
+      for (const room of level.rooms) {
+        if (room.kind === "void") continue;
+        const key = `${level.id}/${room.id}`;
+        const placed = this.rooms.find((r) => r.key === key);
+        const name = placed ? this.roomName(placed) : (room.name ?? room.id);
+        const info = this.seenInfo(room.info);
+        out.push({ key, kind: "room", levelId: level.id, roomId: room.id, names: [name], entities: [], title: name, ...(info ? { info } : {}) });
+        room.furniture.forEach((f, i) => {
+          const book = this.seenInfo(f.info);
+          const entities = [f.entity, ...(f.readings ?? [])].filter((e): e is string => !!e);
+          if (!entities.length && !book?.name) return;
+          out.push({ key: `${key}/p${i}`, kind: "piece", levelId: level.id, roomId: room.id, names: book?.name ? [book.name] : [], entities, title: book ? this.infoName(book, f.type) : f.entity ? this.entityName(f.entity) : this.t(`furniture.${f.type}` as StringKey), ...(book ? { info: book } : {}) });
+        });
+      }
+      for (const o of level.openings) {
+        const book = this.seenInfo(o.info);
+        const entities = [o.cover, o.lock, o.contact, o.blind].filter((e): e is string => !!e);
+        if (!entities.length && !book?.name) continue;
+        out.push({ key: `${level.id}/${o.room}/o:${o.id}`, kind: "opening", levelId: level.id, roomId: o.room, names: book?.name ? [book.name] : [], entities, title: book ? this.infoName(book, o.type) : this.t(`editor.opening_${o.type}` as StringKey), ...(book ? { info: book } : {}) });
+      }
+    }
+    return out;
+  }
+
+  /** Puts every item where it belongs (items naming no place stay off the plan). */
+  private updateAttention() {
+    const items = [...this.todoItems.values(), ...this.calendarItems.values()].flat();
+    const out = new Map<string, Item[]>();
+    if (this.house && items.length) {
+      this.places = this.makePlaces();
+      for (const item of items) {
+        const place = placeOf(item, this.places);
+        if (place) out.set(place.key, [...(out.get(place.key) ?? []), item]);
+      }
+    }
+    this._attention = out;
+    if (this.renderer) this.placeLabels();
+  }
+
+  /** Today in the viewer's time, "YYYY-MM-DD". */
+  private today() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  /** A note where something needs doing: over a piece, a door or a room's name; a tap shows what. */
+  private attentionBadges() {
+    if (!this._attention.size || !this.house || !this.renderer) return [];
+    const today = this.today();
+    return [...this._attention].flatMap(([key, items]) => {
+      const place = this.places.find((p) => p.key === key);
+      if (!place || (this._level && place.levelId !== this._level) || !this.renderer!.isLevelVisible(place.levelId)) return [];
+      const room = this.house!.levels.find((l) => l.id === place.levelId)?.rooms.find((r) => r.id === place.roomId);
+      let p: { x: number; y: number } | null = null;
+      if (place.kind === "piece") {
+        const f = room?.furniture[Number(/\/p(\d+)$/.exec(key)?.[1])];
+        p = f ? this.renderer!.project(place.levelId, f.at, (f.elevation ?? 0) + f.height + 0.1) : null;
+        // above the piece's own note, if it has one
+        if (p && (f?.entity || f?.readings?.length)) p = { ...p, y: p.y - 30 };
+      } else if (place.kind === "opening") {
+        const o = this.openings.find((x) => `${x.levelId}/${x.room}/o:${x.id}` === key);
+        p = o ? this.renderer!.project(o.levelId, o.at, o.top + 0.15) : null;
+      } else {
+        const r = this.rooms.find((x) => x.key === key);
+        p = r ? this.renderer!.project(r.levelId, r.point, 0.05) : null;
+        // above the room's name
+        if (p) p = { ...p, y: p.y - 44 };
+      }
+      if (!p) return [];
+      const first = items[0];
+      const pressing = items.some((i) => i.source === "todo" && ["overdue", "today"].includes(urgency(i, today)));
+      return [{ entity: "", ...p, icon: first.source === "todo" ? "mdi:clipboard-check-outline" : "mdi:calendar-star", text: items.length > 1 ? `${first.summary} +${items.length - 1}` : first.summary, urgent: pressing, open: () => this.openAttention(key) }];
+    });
+  }
+
+  /** What needs doing at a place: its house-book entry (with it on top), the room's panel, or a panel of its own. */
+  private openAttention(key: string) {
+    const place = this.places.find((p) => p.key === key);
+    if (!place) return;
+    const roomKey = `${place.levelId}/${place.roomId}`;
+    if (place.kind === "room") return this.openPopup(roomKey);
+    if (place.info) {
+      const room = this.house?.levels.find((l) => l.id === place.levelId)?.rooms.find((r) => r.id === place.roomId);
+      const kind = place.kind === "piece" ? room?.furniture[Number(/\/p(\d+)$/.exec(key)?.[1])]?.type : this.house?.levels.find((l) => l.id === place.levelId)?.openings.find((o) => key.endsWith(`/o:${o.id}`))?.type;
+      return this.openInfo(place.info, kind, place.entities[0], roomKey);
+    }
+    this._popup = { key: `todo:${key}`, name: place.title ?? key, todo: key, sections: [] };
+  }
+
+  /** The items at a house-book entry's place. */
+  private itemsAt(info: InfoInput): Item[] {
+    const place = this.places.find((p) => p.info === info && p.kind !== "room");
+    return place ? (this._attention.get(place.key) ?? []) : [];
+  }
+
+  /** Everything to do in a room: at the room, its pieces and its doors/windows. */
+  private itemsInRoom(roomKey: string): Item[] {
+    return [...this._attention].filter(([key]) => key === roomKey || key.startsWith(`${roomKey}/`)).flatMap(([, items]) => items);
+  }
+
+  /** When an item is: overdue since, today, due on, or a calendar event's day and time. */
+  private itemWhen(item: Item, today: string) {
+    const when = item.source === "todo" ? item.due : item.start;
+    if (!when) return "";
+    const timed = when.length > 10;
+    const date = new Intl.DateTimeFormat(this.hass?.locale?.language, { weekday: "short", day: "numeric", month: "short", ...(timed ? { hour: "numeric", minute: "2-digit" } : { timeZone: "UTC" }) }).format(new Date(timed ? when : `${when}T12:00:00Z`));
+    if (item.source === "calendar") return date;
+    const u = urgency(item, today);
+    return u === "overdue" ? this.t("card.todo_overdue", { date }) : u === "today" ? this.t("card.todo_today") : this.t("card.todo_due", { date });
+  }
+
+  /** A list of what needs doing, with Done for to-do items (HA's todo.update_item). */
+  private renderTodo(items: Item[]) {
+    if (!items.length) return nothing;
+    const today = this.today();
+    // a line that only names an entity (how the item was placed) isn't shown
+    const shown = (d?: string) => d?.split("\n").filter((l) => !/^\s*[a-z_]+\.[a-z0-9_]+\s*$/.test(l)).join("\n").trim();
+    return html`<section class="todo">
+      <h3>${this.t("card.todo_title")}</h3>
+      <ul class="todo-items">
+        ${items.map((i) => {
+          const u = urgency(i, today);
+          const text = shown(i.description);
+          return html`<li class=${i.source === "todo" && (u === "overdue" || u === "today") ? "pressing" : ""} data-item=${i.uid ?? i.summary}>
+            <div class="task-head">
+              <span><ha-icon icon=${i.source === "todo" ? "mdi:clipboard-check-outline" : "mdi:calendar-star"}></ha-icon><strong>${i.summary}</strong> <span class="when">${this.itemWhen(i, today)}</span></span>
+              ${i.source === "todo" && i.uid ? html`<button class="todo-done" @click=${() => void this.todoDone(i)}><ha-icon icon="mdi:check"></ha-icon>${this.t("card.todo_done")}</button>` : nothing}
+            </div>
+            ${text ? renderMarkdown(text) : nothing}
+          </li>`;
+        })}
+      </ul>
+    </section>`;
+  }
+
+  private async todoDone(item: Item) {
+    if (!this.hass || !item.uid) return;
+    await this.hass.callService("todo", "update_item", { item: item.uid, status: "completed" }, { entity_id: item.list });
+    this.note(this.t("card.todo_done_note", { item: item.summary }));
+  }
+
   // ----- search: rooms and what the house book knows -----
 
   private renderSearch() {
@@ -2553,6 +2786,7 @@ export class HomesliceCard extends LitElement {
     const format = (hass as unknown as { formatEntityState?: (s: unknown) => string } | undefined)?.formatEntityState;
     return html`<div class="house-book">
       ${info.private ? html`<p class="private"><ha-icon icon="mdi:lock-outline"></ha-icon>${this.t("card.info_private")}</p>` : nothing}
+      ${this.renderTodo(this.itemsAt(info))}
       ${entity
         ? html`<div class="info-entity">
             <span>${this.entityName(entity)}${st ? html` · ${format ? format(st) : st.state}` : nothing}</span>
@@ -3030,7 +3264,7 @@ export class HomesliceCard extends LitElement {
     this._energyLabels = this.energyLabels();
     this._robotLabels = shown(this.robotLabels());
     this._dockAlerts = shown(this.dockAlerts());
-    this._badges = shown(this.pieceBadges());
+    this._badges = shown([...this.pieceBadges(), ...this.attentionBadges()]);
     this._openingBadges = shown(this.openingBadges());
     this._ruleMarks = shown(this.ruleMarks());
     this._sunTimes = this.sunTimeLabels();
@@ -3164,7 +3398,7 @@ export class HomesliceCard extends LitElement {
           )}
           ${this._sunTimes.map((t) => html`<div class="sun-time" style="left:${t.x}px;top:${t.y}px">${t.text}</div>`)}
           ${this._badges.map(
-            (b) => html`<button class="piece-badge ${b.urgent ? "urgent" : ""}" style="left:${b.x}px;top:${b.y}px" title=${b.text} @click=${() => this.moreInfo(b.entity)}>
+            (b) => html`<button class="piece-badge ${b.urgent ? "urgent" : ""} ${b.open ? "todo-badge" : ""}" style="left:${b.x}px;top:${b.y}px" title=${b.text} @click=${() => (b.open ? b.open() : this.moreInfo(b.entity))}>
               <ha-icon icon=${b.icon}></ha-icon><span>${b.text}</span>
             </button>`,
           )}
@@ -3370,17 +3604,19 @@ export class HomesliceCard extends LitElement {
             <ha-icon icon="mdi:close"></ha-icon>
           </button>
         </header>
-        ${p.info
+        ${p.todo
+          ? html`<div class="house-book">${this.renderTodo(this._attention.get(p.todo) ?? [])}</div>`
+          : p.info
           ? html`${p.info.back
                 ? html`<button class="back" @click=${() => this.openPopup(p.info!.back!)}><ha-icon icon="mdi:arrow-left"></ha-icon>${this.t("card.info_back")}</button>`
                 : nothing}
               ${this.renderInfo(p.info.info, p.info.entity)}`
           : p.media
           ? this.renderMedia(p.media)
-          : p.about && !p.sections.length
-          ? this.renderAbout(p)
+          : !p.sections.length && (p.about || this.itemsInRoom(p.key).length)
+          ? html`${this.itemsInRoom(p.key).length ? html`<div class="house-book">${this.renderTodo(this.itemsInRoom(p.key))}</div>` : nothing}${p.about ? this.renderAbout(p) : nothing}`
           : p.sections.length
-          ? html`${p.about ? this.renderAbout(p) : nothing}${p.sections.map(
+          ? html`${this.itemsInRoom(p.key).length ? html`<div class="house-book">${this.renderTodo(this.itemsInRoom(p.key))}</div>` : nothing}${p.about ? this.renderAbout(p) : nothing}${p.sections.map(
               (s) => html`<section>
                 ${s.title ? html`<h3>${s.title}</h3>` : nothing}
                 <div class="cards"></div>
@@ -3578,6 +3814,40 @@ export class HomesliceCard extends LitElement {
       max-width: 260px;
       object-fit: cover;
       border-radius: 10px;
+    }
+    .todo-items {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .todo-items .task-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .todo-items .task-head > span {
+      display: inline-flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+      --mdc-icon-size: 16px;
+    }
+    .todo-items .when {
+      color: var(--secondary-text-color, #9b9b9b);
+      font-size: 13px;
+    }
+    .todo-items li.pressing strong,
+    .todo-items li.pressing .when {
+      color: var(--error-color, #db4437);
+    }
+    .house-book button.todo-done {
+      padding: 4px 10px;
+      font-size: 13px;
+      flex: none;
     }
     .facts {
       display: grid;

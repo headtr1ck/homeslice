@@ -13,7 +13,11 @@ test.describe.serial("demo house, narrow card", () => {
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     await page.goto(`${base}/dev/harness.html`);
     await page.waitForFunction(() => window.ready);
-    await page.evaluate((f) => window.setupCardEditor(f, { type: "custom:homeslice-card", house: "demo" }), loadFixture("dev/fixtures/demo-hass.json"));
+    // a to-do list and a calendar in Home Assistant, to offer for the plan
+    const fixture = loadFixture("dev/fixtures/demo-hass.json");
+    fixture.states["todo.chores"] = { entity_id: "todo.chores", state: "2", attributes: { friendly_name: "Chores" } };
+    fixture.states["calendar.house"] = { entity_id: "calendar.house", state: "off", attributes: { friendly_name: "House" } };
+    await page.evaluate((f) => window.setupCardEditor(f, { type: "custom:homeslice-card", house: "demo" }), fixture);
     last = () => page.evaluate(() => window.editorConfigs.at(-1));
   });
   test.afterAll(async () => {
@@ -54,6 +58,17 @@ test.describe.serial("demo house, narrow card", () => {
     await box("vacuum").uncheck();
     assert((await last()).hide === undefined, "nothing hidden is not written");
     assert(errors.length === 0, errors.join(" | "));
+  });
+
+  test("card editor: Home Assistant's to-do lists and calendars to show on the plan", async () => {
+    await page.locator('homeslice-card-editor input[data-list="todo.chores"]').check();
+    await page.locator('homeslice-card-editor input[data-list="calendar.house"]').check();
+    let c = await last();
+    assert(JSON.stringify(c.todo) === '["todo.chores"]' && JSON.stringify(c.calendar) === '["calendar.house"]', `lists: ${JSON.stringify([c.todo, c.calendar])}`);
+    await page.locator('homeslice-card-editor input[data-list="todo.chores"]').uncheck();
+    await page.locator('homeslice-card-editor input[data-list="calendar.house"]').uncheck();
+    c = await last();
+    assert(c.todo === undefined && c.calendar === undefined, "unticked lists are written");
   });
 
   test("card editor: the search button can be turned off", async () => {

@@ -41,6 +41,15 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   a CO detector, an air filter grille and a water filter, each hanging on the wall at its
   usual height. A valve links to a Home Assistant valve (a tap shows it, it never shuts the
   water by accident), the meters to sensors, the CO detector like the smoke detector.
+- **What needs doing, on the plan** ([#75](https://github.com/headtr1ck/homeslice/issues/75)):
+  the card shows Home Assistant's own to-do items and calendar events where they belong:
+  an item naming a linked entity (`sensor.washer_state`), a piece's or door's house-book
+  name or a room puts a note there (red when overdue or due today), a tap shows it on top
+  of the entry or the room's panel, and **Done** completes it in Home Assistant. Pick the
+  lists with `todo:` and `calendar:` or in the card editor. Homeslice keeps no lists of its
+  own: items come from the app, assistants or automations, reminders and notifications are
+  Home Assistant's (the card docs have automations to start from: washer done, robot bin
+  full, plant needs water, a week before).
 - **Search on the card:** a button in the top right finds rooms and what the house book
   knows (a name, a note, a fact, a task: "plumber" finds the valve), shows where it is and
   why it matched, then goes to its floor and opens it. Arrow keys and Enter work; small
