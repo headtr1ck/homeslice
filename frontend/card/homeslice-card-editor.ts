@@ -11,6 +11,10 @@ import type { HomesliceCardConfig } from "./homeslice-card";
 
 type View = NonNullable<HomesliceCardConfig["view"]>;
 
+
+/** Entity types with icons on the card, offered for `hide` (YAML takes any domain). */
+const HIDE_TYPES = ["light", "lock", "binary_sensor", "sensor", "vacuum", "lawn_mower", "person"] as const;
+
 export class HomesliceCardEditor extends LitElement {
   static override properties = {
     _config: { state: true },
@@ -256,6 +260,24 @@ export class HomesliceCardEditor extends LitElement {
           ${(["icon", "circle"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.lamp_style ?? "icon") === v}>${this.t(`cardeditor.lamp_style_${v}`)}</option>`)}
         </select>
       </label>
+      <fieldset class="values">
+        <legend>${this.t("cardeditor.hide")}</legend>
+        ${HIDE_TYPES.map((domain) => {
+          const hide = this._config.hide ?? [];
+          return html`<label class="check"
+            ><input
+              type="checkbox"
+              data-hide=${domain}
+              .checked=${hide.includes(domain)}
+              @change=${(e: Event) => {
+                const next = (e.target as HTMLInputElement).checked ? [...hide, domain] : hide.filter((d) => d !== domain);
+                this.change({ hide: next.length ? next : undefined });
+              }}
+            />
+            ${this.t(`cardeditor.hide_${domain}`)}</label
+          >`;
+        })}
+      </fieldset>
       <label class="check"
         ><input type="checkbox" .checked=${this._config.feedback !== false} @change=${(e: Event) => this.change({ feedback: (e.target as HTMLInputElement).checked ? undefined : false })} />
         ${this.t("cardeditor.feedback")}</label

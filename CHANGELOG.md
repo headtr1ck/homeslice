@@ -5,6 +5,13 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+### Card
+- **Hide the icons of an entity type** ([#69](https://github.com/headtr1ck/homeslice/issues/69)):
+  `hide: [light]` leaves out every lamp button, so the bulbs no longer cover the house;
+  `hide` also takes `lock`, `binary_sensor`, `sensor`, `vacuum`, `lawn_mower`, `person` or
+  any other type, and the card editor has a checkbox for each. The house still shows their
+  state (lit rooms, open windows), and room panels still list them.
+
 ### AI assistants
 - **Home Assistant's new LLM system** ([#68](https://github.com/headtr1ck/homeslice/issues/68), thanks to Ross Campbell):
   - On Home Assistant 2026.11 or later, the Homeslice tools come with Home Assistant's

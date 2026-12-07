@@ -50,6 +50,29 @@ test.describe.serial("demo house (1)", () => {
     });
   });
 
+  test("hide: [light] leaves out the lamp buttons, [vacuum] the robot vacuum's label", async () => {
+    const lamps = () => page.locator("homeslice-card button.lamp").count();
+    const robots = () => page.locator("homeslice-card .robot-label").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? e.textContent));
+    const hide = (types) => act(page, () => page.evaluate((hide) => window.card.setConfig({ ...window.card.config, hide }), types));
+    const shown = await lamps();
+    assert(shown > 0 && (await robots()).some((r) => r.includes("Robo")), `start: ${shown} lamp buttons, robots ${JSON.stringify(await robots())}`);
+    // another type leaves them be
+    await hide(["light", "lawn_mower"]);
+    assert((await lamps()) === 0, "lamp buttons still shown");
+    assert((await labelNames(page)).includes("Kitchen"), "the room labels went too");
+    assert((await robots()).some((r) => r.includes("Robo")), "the vacuum's label went with the mowers");
+    await shot(page, "demo-hide-lights");
+    await hide(["light", "vacuum"]);
+    assert(!(await robots()).some((r) => r.includes("Robo")), `robot labels: ${JSON.stringify(await robots())}`);
+    await act(page, () =>
+      page.evaluate(() => {
+        const { hide, ...config } = window.card.config;
+        window.card.setConfig(config);
+      }),
+    );
+    assert((await lamps()) === shown && (await robots()).some((r) => r.includes("Robo")), "icons didn't come back");
+  });
+
   test("a tap on a TV opens its media panel: play, sources, volume, details", async () => {
     await page.evaluate(() => window.card.hass.setState("media_player.living_room_tv", "idle", { media_title: "News" }));
     await page.evaluate(() => window.card.useEntity("media_player.living_room_tv"));

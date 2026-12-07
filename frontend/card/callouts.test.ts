@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calloutLayout } from "./homeslice-card";
+import { calloutLayout, hiddenEntity } from "./homeslice-card";
 
 describe("energy callouts", () => {
   const house = { left: 300, right: 700, top: 50, bottom: 650 };
@@ -26,5 +26,20 @@ describe("energy callouts", () => {
     const out = calloutLayout(many, house, size);
     expect(Math.max(...out.map((l) => l.y))).toBeLessThanOrEqual(700 - 24);
     expect(Math.min(...out.map((l) => l.y))).toBeGreaterThanOrEqual(24);
+  });
+});
+
+describe("hide: icons by entity type", () => {
+  it("hides an entity whose domain is listed, and nothing without a list", () => {
+    expect(hiddenEntity(["light"], "light.kitchen")).toBe(true);
+    expect(hiddenEntity(["light", "vacuum"], "vacuum.robo")).toBe(true);
+    expect(hiddenEntity(["light"], "switch.kitchen")).toBe(false);
+    expect(hiddenEntity(undefined, "light.kitchen")).toBe(false);
+    expect(hiddenEntity([], "light.kitchen")).toBe(false);
+  });
+  it("matches the whole domain, not a prefix of it", () => {
+    expect(hiddenEntity(["lawn"], "lawn_mower.mower")).toBe(false);
+    expect(hiddenEntity(["binary_sensor"], "sensor.temperature")).toBe(false);
+    expect(hiddenEntity(["sensor"], "binary_sensor.door")).toBe(false);
   });
 });

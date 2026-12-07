@@ -47,6 +47,12 @@ export interface HomesliceCardConfig {
   /** Lamp buttons: a bare bulb with a soft shadow that glows when on (`icon`, default) or a bulb in a dark disc (`circle`). */
   lamp_style?: "icon" | "circle";
   /**
+   * Entity types (domains) whose icons the card leaves out, e.g. `[light]` for no lamp
+   * buttons, `[vacuum, lawn_mower]` for no robot labels: their buttons, notes and markers.
+   * The house still shows their state (lit rooms, open windows) and room panels list them.
+   */
+  hide?: string[];
+  /**
    * Looks by state for any entity, without code: a pulsing `ring`, the piece's `color`, an
    * `icon` and a `text` (`{state:1} {unit}`) where it is, while `state` / `above` / `below` match.
    */
@@ -302,6 +308,11 @@ const ROBOT_COLORS: Record<RobotStatus, string> = {
   unknown: "#9e9e9e",
 };
 
+/** Whether the card's `hide` leaves out this entity's icons: by its domain, the part before the dot. */
+export function hiddenEntity(hide: readonly string[] | undefined, entity: string): boolean {
+  return !!hide?.length && hide.includes(entity.slice(0, entity.indexOf(".")));
+}
+
 /** Height of a label plus a gap, in CSS px. */
 const LABEL_STEP = 48;
 
@@ -542,7 +553,7 @@ export class HomesliceCard extends LitElement {
     } else this.applySavedViews();
     this.loadedFor = undefined;
     // a changed look or what the rooms show applies at once (a new house is drawn by load())
-    const visual = ["look", "accent", "heatmap", "values", "thresholds", "lux", "presence", "heating", "badges", "climate_hints", "heatmap_style", "rules"] as const;
+    const visual = ["look", "accent", "heatmap", "values", "thresholds", "lux", "presence", "heating", "badges", "climate_hints", "heatmap_style", "rules", "hide"] as const;
     if (this.renderer && this.house && this.hass && visual.some((k) => JSON.stringify(previous?.[k]) !== JSON.stringify(config[k]))) {
       this.stateSignature = "";
       this.syncStates();
@@ -2530,6 +2541,9 @@ export class HomesliceCard extends LitElement {
       return;
     }
     const roofed = this.renderer.roofVisible();
+    const hide = this.config.hide;
+    const hideLights = hide?.includes("light") ?? false;
+    const shown = <T extends { entity: string }>(items: T[]) => (hide?.length ? items.filter((i) => !hiddenEntity(hide, i.entity)) : items);
     const labels: Label[] = [];
     // the side view: a label in each drawn room, a little over its floor
     const side = this._side ? this.sideDrawingFor(this._side) : null;
@@ -2538,7 +2552,7 @@ export class HomesliceCard extends LitElement {
         const box = side.rooms.find((x) => x.key === r.key);
         if (!box) continue;
         const p = this.sideToScreen(side, (box.x0 + box.x1) / 2, box.y0 + Math.min(1.2, (box.y1 - box.y0) / 2));
-        labels.push({ key: r.key, levelIndex: r.levelIndex, ...p, name: this.roomName(r), values: this.roomValues(r), lux: this.luxText(r), areaId: r.room.areaId, ...this.roomSensors(r.room, r.levelId), hasLights: this.roomLights(r.key).length > 0, on: lightsLook(this.hass, this.roomLights(r.key)) !== null });
+        labels.push({ key: r.key, levelIndex: r.levelIndex, ...p, name: this.roomName(r), values: this.roomValues(r), lux: this.luxText(r), areaId: r.room.areaId, ...this.roomSensors(r.room, r.levelId), hasLights: this.roomLights(r.key).length > 0 && !hideLights, on: lightsLook(this.hass, this.roomLights(r.key)) !== null });
         continue;
       }
       if (!this.renderer.isLevelVisible(r.levelId)) continue;
@@ -2560,7 +2574,7 @@ export class HomesliceCard extends LitElement {
         lux: this.luxText(r),
         areaId,
         ...this.roomSensors(r.room, r.levelId),
-        hasLights: this.roomLights(r.key).length > 0,
+        hasLights: this.roomLights(r.key).length > 0 && !hideLights,
         on: lightsLook(this.hass, this.roomLights(r.key)) !== null,
       });
     }
@@ -2579,7 +2593,7 @@ export class HomesliceCard extends LitElement {
     }
     // single lamps on the focused level, in rooms with more than one
     const buttons: LampButton[] = [];
-    if (this._level && this.renderer.isLevelVisible(this._level)) {
+    if (this._level && this.renderer.isLevelVisible(this._level) && !hideLights) {
       const perRoom = new Map<string, number>();
       for (const l of this.lamps) perRoom.set(`${l.levelId}/${l.roomId}`, (perRoom.get(`${l.levelId}/${l.roomId}`) ?? 0) + 1);
       // lamp groups: one button for the lamps one light feeds (pieces on a group entity) and
@@ -2608,13 +2622,14 @@ export class HomesliceCard extends LitElement {
     }
     this._lampButtons = buttons;
     this._energyLabels = this.energyLabels();
-    this._robotLabels = this.robotLabels();
-    this._dockAlerts = this.dockAlerts();
-    this._badges = this.pieceBadges();
-    this._openingBadges = this.openingBadges();
-    this._ruleMarks = this.ruleMarks();
+    this._robotLabels = shown(this.robotLabels());
+    this._dockAlerts = shown(this.dockAlerts());
+    this._badges = shown(this.pieceBadges());
+    this._openingBadges = shown(this.openingBadges());
+    this._ruleMarks = shown(this.ruleMarks());
     this._sunTimes = this.sunTimeLabels();
-    this._people = this.personLabels();
+    // a person's marker is keyed by the person entity
+    this._people = this.personLabels().filter((p) => !hiddenEntity(hide, p.key));
   }
 
   protected override render() {

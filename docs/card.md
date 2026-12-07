@@ -102,6 +102,9 @@ view:                          # all optional
     ground: { elevation: 90, projection: isometric }
 room_panel: true               # a tap on a room opens its panel (false: rooms do nothing)
 lamp_style: icon               # lamp buttons: a glowing bulb (icon) or a bulb in a dark disc (circle)
+hide: [light]                  # no icons for these entity types: their buttons, notes and markers
+                               #   (light, lock, binary_sensor, sensor, vacuum, lawn_mower, person…);
+                               #   the house still shows them (lit rooms, open windows)
 tooltips: true                 # desktop: hovering a linked piece shows its name, state and when that changed
 feedback: true                 # a short note of what a tap or a drag did ("Kitchen: lights off"); false hides it
 sensor_timeout: 24             # hours: a door or window contact that sent nothing that long is marked silent

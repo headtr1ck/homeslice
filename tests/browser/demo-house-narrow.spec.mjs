@@ -44,4 +44,15 @@ test.describe.serial("demo house, narrow card", () => {
     assert((await last()).mode === undefined, "3D is the default and not written");
     assert(errors.length === 0, errors.join(" | "));
   });
+
+  test("card editor: hiding the icons of a type, and showing them again", async () => {
+    const box = (domain) => page.locator(`homeslice-card-editor input[data-hide="${domain}"]`);
+    await box("light").check();
+    await box("vacuum").check();
+    assert(JSON.stringify((await last()).hide) === '["light","vacuum"]', `hide: ${JSON.stringify((await last()).hide)}`);
+    await box("light").uncheck();
+    await box("vacuum").uncheck();
+    assert((await last()).hide === undefined, "nothing hidden is not written");
+    assert(errors.length === 0, errors.join(" | "));
+  });
 });
