@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { localImage, parseInline, parseMarkdown, plainText } from "./markdown";
+import { imageUrl, localImage, parseInline, parseMarkdown, plainText } from "./markdown";
 
 describe("Markdown in the house book", () => {
   it("reads bold, italic, code and links; bare web addresses become links", () => {
@@ -39,6 +39,11 @@ describe("Markdown in the house book", () => {
     expect(localImage("/local/valve.jpg?track=1")).toBe(false);
     expect(localImage("https://example.com/valve.jpg")).toBe(false);
     expect(localImage("/api/states")).toBe(false);
+    // an uploaded photo by its file name, at Home Assistant's photo address
+    expect(imageUrl("main-water-shutoff-3f9a0c1d2e3b4a5c.jpg")).toBe("/homeslice_assets/photos/main-water-shutoff-3f9a0c1d2e3b4a5c.jpg");
+    expect(imageUrl("/local/valve.jpg")).toBe("/local/valve.jpg");
+    expect(imageUrl("../secrets.jpg")).toBeNull();
+    expect(imageUrl("https://example.com/valve.jpg")).toBeNull();
   });
 
   it("gives a note without its marks for a tooltip", () => {

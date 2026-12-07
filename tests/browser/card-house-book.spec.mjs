@@ -25,6 +25,8 @@ test.describe.serial("card, the house book", () => {
   test.beforeAll(async ({ browser: b }) => {
     setBrowser(b);
     ({ page, errors } = await open("dev/fixtures/demo-hass.json", { feedback: false }, undefined, undefined, { icons: true }));
+    // the house book's photos as Home Assistant would serve them: a picture for any name
+    await page.route("**/homeslice_assets/photos/**", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
     await act(page, async () => {
       await page.evaluate(() => {
         const m = structuredClone(window.__demoModel);
@@ -46,6 +48,7 @@ test.describe.serial("card, the house book", () => {
               facts: { model: "X200", installed: "2019-04" },
               tasks: [{ task: "Winterize the spigots", every: "11-01", steps: "Close the valve, then **drain** the spigot." }, { task: "Check for drips", every: "6mo" }],
               links: [{ title: "Manual", url: "https://example.com/valve.pdf" }],
+              photos: ["main-valve-0000000000000001.jpg", "main-valve-0000000000000002.jpg"],
             },
           },
           { type: "tv", at: [4, 0.6], entity: "media_player.living_room_tv", info: { name: "TV corner", note: "The remote is in the drawer." } },
@@ -81,6 +84,8 @@ test.describe.serial("card, the house book", () => {
     assert((await book.locator(".tasks li").nth(1).textContent()).includes("every 6 months"), "the interval isn't in words");
     assert((await book.locator(".tasks li strong").nth(1).textContent()) === "drain", "steps aren't Markdown");
     assert((await book.locator('.links a[href="https://example.com/valve.pdf"]').textContent()).includes("Manual"), "no link");
+    const srcs = await book.locator(".photos img").evaluateAll((imgs) => imgs.map((i) => i.getAttribute("src")));
+    assert(JSON.stringify(srcs) === JSON.stringify(["/homeslice_assets/photos/main-valve-0000000000000001.jpg", "/homeslice_assets/photos/main-valve-0000000000000002.jpg"]), `photos: ${JSON.stringify(srcs)}`);
     await panel().screenshot({ path: join(out, "card-house-book.png") });
     await close();
   });

@@ -645,8 +645,10 @@ async def test_backup_round_trip_keeps_ids(hass: HomeAssistant, setup, hass_ws_c
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": "homeslice/assets/custom/upload", "name": "Chair", "data": GLB})
     uploaded = (await client.receive_json())["result"]
+    await client.send_json_auto_id({"type": "homeslice/assets/photo/upload", "name": "Valve.png", "data": PNG})
+    photo = (await client.receive_json())["result"]
     m = model()
-    m["levels"][0]["rooms"][0]["furniture"] = [{"type": "chair", "at": [1, 1], "model": f"custom:{uploaded['id']}"}]
+    m["levels"][0]["rooms"][0]["furniture"] = [{"type": "chair", "at": [1, 1], "model": f"custom:{uploaded['id']}", "info": {"photos": [photo["file"]]}}]
     await client.send_json_auto_id({"type": "homeslice/model/save", "house": "home", "model": m})
     assert (await client.receive_json())["success"]
     # two backdrops of a level: the floor plan and a robot's map
@@ -658,14 +660,17 @@ async def test_backup_round_trip_keeps_ids(hass: HomeAssistant, setup, hass_ws_c
     backup = (await client.receive_json())["result"]
     blob = base64.b64decode(backup["data"].split(",", 1)[1])
     names = zipfile.ZipFile(io.BytesIO(blob)).namelist()
-    assert {"manifest.json", "houses/home.json", "models/index.json", f"models/{uploaded['id']}.glb"} <= set(names)
+    assert {"manifest.json", "houses/home.json", "models/index.json", f"models/{uploaded['id']}.glb", f"photos/{photo['file']}"} <= set(names)
 
-    # gone, then back with the same ids
+    # gone, then back with the same ids and file names
     await client.send_json_auto_id({"type": "homeslice/assets/custom/delete", "asset": uploaded["id"]})
     await client.receive_json()
+    kept = tmp_path / "homeslice" / "assets" / "photos" / photo["file"]
+    kept.unlink()
     await client.send_json_auto_id({"type": "homeslice/backup/restore", "data": backup["data"]})
     result = (await client.receive_json())["result"]
-    assert result == {"houses": ["home"], "plans": 2, "models": 1}
+    assert result == {"houses": ["home"], "plans": 2, "models": 1, "photos": 1}
+    assert kept.exists()
     await client.send_json_auto_id({"type": "homeslice/assets/custom"})
     assert [x["id"] for x in (await client.receive_json())["result"]] == [uploaded["id"]]
 
@@ -917,3 +922,44 @@ async def test_private_house_book_entries_only_reach_admins(hass: HomeAssistant,
     assert "Code 1234" in await get_house(hass_admin_user)
     guide = await tools["homeslice__get_guide"].async_call(hass, llm.ToolInput("homeslice__get_guide", {"house": "home"}), context(hass_read_only_user))
     assert "Code 1234" not in (guide.data if isinstance(guide, llm.ToolResult) else guide)["guide"]
+
+
+async def test_photo_upload_is_shrunk_turned_upright_and_without_metadata(hass: HomeAssistant, setup, hass_ws_client, hass_client, hass_read_only_access_token, tmp_path: Path) -> None:
+    """A phone's photo: kept small, as the camera was held, and without its GPS position."""
+    import io
+
+    from PIL import Image
+
+    def data_url(img: Image.Image, fmt: str, **save) -> str:
+        out = io.BytesIO()
+        img.save(out, fmt, **save)
+        return f"data:image/{fmt.lower()};base64," + base64.b64encode(out.getvalue()).decode()
+
+    exif = Image.Exif()
+    exif[0x0112] = 6  # orientation: the camera held turned
+    exif[0x8825] = {1: "N", 2: (48.0, 22.0, 0.0)}  # a GPS position
+    photo = data_url(Image.new("RGB", (4000, 3000), (200, 180, 40)), "JPEG", exif=exif)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "homeslice/assets/photo/upload", "name": "Main water shutoff.JPG", "data": photo})
+    result = (await client.receive_json())["result"]
+    assert result["file"].startswith("main-water-shutoff-") and result["file"].endswith(".jpg")
+    kept = tmp_path / "homeslice" / "assets" / "photos" / result["file"]
+    with Image.open(kept) as img:
+        assert img.size == (1200, 1600)  # upright, at most 1600 px
+        assert not img.getexif()  # no metadata at all: no position, no camera
+    # served to every device, like models (the name can't be guessed)
+    resp = await (await hass_client()).get(result["url"])
+    assert resp.status == 200 and await resp.read() == kept.read_bytes()
+
+    async def refused(data: str, token: str | None = None) -> dict:
+        c = await hass_ws_client(hass, token) if token else client
+        await c.send_json_auto_id({"type": "homeslice/assets/photo/upload", "name": "x", "data": data})
+        reply = await c.receive_json()
+        assert not reply["success"]
+        return reply["error"]
+
+    assert (await refused("data:image/png;base64," + base64.b64encode(b"not a picture").decode()))["code"] == "invalid_photo"
+    assert "JPEG, PNG or WebP" in (await refused(data_url(Image.new("RGB", (10, 10)), "GIF")))["message"]
+    assert (await refused("data:text/plain;base64,aGk="))["code"] == "invalid_photo"
+    assert (await refused(photo, hass_read_only_access_token))["code"] == "unauthorized"
+

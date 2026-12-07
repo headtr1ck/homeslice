@@ -1,4 +1,4 @@
-"""One file with everything Homeslice keeps: houses, plan images, uploaded models.
+"""One file with everything Homeslice keeps: houses, plan images, uploaded models, photos.
 
 Home Assistant's own backups include all of it already; this one moves a home to another
 installation, or keeps a copy before big changes. Downloaded Poly Haven files are left out
@@ -16,7 +16,7 @@ import zipfile
 
 from homeassistant.core import HomeAssistant
 
-from .assets import ID, AssetError, check_links, glb_json
+from .assets import ID, PHOTO_NAME, AssetError, check_links, check_photo, glb_json
 from .const import DOMAIN
 from .store import ModelError
 from .underlay import UnderlayError
@@ -25,7 +25,8 @@ FORMAT = "homeslice-backup"
 MAX_FILES = 500
 MAX_TOTAL = 300_000_000
 MAX_MODEL = 12_000_000
-NAME = re.compile(r"^(manifest\.json|houses/[A-Za-z0-9_-]{1,80}\.json|underlays/[A-Za-z0-9_-]{1,80}\.json|models/index\.json|models/[A-Za-z0-9_-]{1,80}\.glb)$")
+MAX_PHOTO = 8_000_000
+NAME = re.compile(r"^(manifest\.json|houses/[A-Za-z0-9_-]{1,80}\.json|underlays/[A-Za-z0-9_-]{1,80}\.json|models/index\.json|models/[A-Za-z0-9_-]{1,80}\.glb|photos/[a-z0-9][a-z0-9-]{0,48}-[0-9a-f]{16}\.(jpg|png))$")
 # a level's backdrop: its id, or "id#slot" for a further one
 BACKDROP = re.compile(r"^[A-Za-z0-9_-]{1,80}(#[1-9])?$")
 
@@ -35,7 +36,7 @@ class BackupError(Exception):
 
 
 async def async_backup(hass: HomeAssistant) -> bytes:
-    """The zip: manifest, houses, underlays per house, uploaded models with their index."""
+    """The zip: manifest, houses, underlays per house, uploaded models with their index, the house book's photos."""
     data = hass.data[DOMAIN]
     store, underlays, assets = data["store"], data["underlays"], data["assets"]
     houses = {h["id"]: store.get(h["id"]) for h in store.summary()}
@@ -59,6 +60,10 @@ async def async_backup(hass: HomeAssistant) -> bytes:
                 path = assets.root / "custom" / f"{asset_id}.glb"
                 if path.exists():
                     z.write(path, f"models/{asset_id}.glb")
+            photos = assets.folder("photos")
+            for path in sorted(photos.iterdir()) if photos.is_dir() else []:
+                if PHOTO_NAME.match(path.name):
+                    z.write(path, f"photos/{path.name}")
         return out.getvalue()
 
     return await hass.async_add_executor_job(build)
@@ -117,6 +122,27 @@ async def async_restore(hass: HomeAssistant, blob: bytes) -> dict[str, Any]:
         assets._index_path.write_text(json.dumps(current, indent=1))
 
     await hass.async_add_executor_job(write_models)
+    # photos keep their names: the houses refer to them; each checked like an upload
+    photos: dict[str, bytes] = {}
+    for name, content in files.items():
+        if not name.startswith("photos/"):
+            continue
+        file = name[len("photos/") :]
+        if not PHOTO_NAME.match(file) or len(content) > MAX_PHOTO:
+            raise BackupError(f"Photo {file} is not allowed")
+        try:
+            await hass.async_add_executor_job(check_photo, content)
+        except AssetError as err:
+            raise BackupError(f"Photo {file}: {err}") from err
+        photos[file] = content
+
+    def write_photos() -> None:
+        folder = assets.folder("photos")
+        folder.mkdir(parents=True, exist_ok=True)
+        for file, content in photos.items():
+            (folder / file).write_bytes(content)
+
+    await hass.async_add_executor_job(write_photos)
     houses = []
     for name, content in files.items():
         if not name.startswith("houses/"):
@@ -140,4 +166,4 @@ async def async_restore(hass: HomeAssistant, blob: bytes) -> dict[str, Any]:
                 except UnderlayError:
                     continue
                 plans += 1
-    return {"houses": sorted(houses), "plans": plans, "models": len(models)}
+    return {"houses": sorted(houses), "plans": plans, "models": len(models), "photos": len(photos)}

@@ -42,7 +42,7 @@ def _start(hass: HomeAssistant) -> Start:
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
     """Register the websocket commands."""
-    for command in (ws_list, ws_get_model, ws_subscribe, ws_save, ws_delete, ws_import_files, ws_underlay_get, ws_underlay_set, ws_underlay_delete, ws_polyhaven_catalog, ws_polyhaven_fetch, ws_texture_catalog, ws_texture_fetch, ws_custom_list, ws_custom_upload, ws_custom_delete, ws_sketchfab_status, ws_sketchfab_token, ws_sketchfab_search, ws_sketchfab_fetch, ws_start_get, ws_start_set, ws_start_clear, ws_start_watch, ws_start_stop, ws_start_capture, ws_guide, ws_validate, ws_restore, ws_show_subscribe, ws_backup, ws_backup_restore):
+    for command in (ws_list, ws_get_model, ws_subscribe, ws_save, ws_delete, ws_import_files, ws_underlay_get, ws_underlay_set, ws_underlay_delete, ws_polyhaven_catalog, ws_polyhaven_fetch, ws_texture_catalog, ws_texture_fetch, ws_custom_list, ws_custom_upload, ws_photo_upload, ws_custom_delete, ws_sketchfab_status, ws_sketchfab_token, ws_sketchfab_search, ws_sketchfab_fetch, ws_start_get, ws_start_set, ws_start_clear, ws_start_watch, ws_start_stop, ws_start_capture, ws_guide, ws_validate, ws_restore, ws_show_subscribe, ws_backup, ws_backup_restore):
         websocket_api.async_register_command(hass, command)
 
 
@@ -298,6 +298,19 @@ async def ws_custom_upload(hass: HomeAssistant, connection: websocket_api.Active
         connection.send_result(msg["id"], await _assets(hass).async_custom_upload(msg["name"], msg["data"]))
     except AssetError as err:
         connection.send_error(msg["id"], "invalid_model", str(err))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "homeslice/assets/photo/upload", vol.Required("name"): str, vol.Required("data"): str}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_photo_upload(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Keeps a photo for the house book, cleaned of its metadata and shrunk (admins only)."""
+    try:
+        connection.send_result(msg["id"], await _assets(hass).async_photo_upload(msg["name"], msg["data"]))
+    except AssetError as err:
+        connection.send_error(msg["id"], "invalid_photo", str(err))
 
 
 @websocket_api.websocket_command({vol.Required("type"): "homeslice/assets/custom/delete", vol.Required("asset"): str})

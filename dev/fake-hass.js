@@ -198,6 +198,14 @@ export function makeHass(fixture, onChange) {
         uploads.push(added);
         return structuredClone(added);
       }
+      if (msg.type === "homeslice/assets/photo/upload") {
+        // as Home Assistant names it: readable, with an unguessable part (here a counter)
+        if (!msg.data.startsWith("data:image/")) throw new Error("Upload a JPEG, PNG or WebP picture");
+        const readable = msg.name.replace(/\.[A-Za-z0-9]{1,5}$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "photo";
+        fixture.photos = (fixture.photos ?? 0) + 1;
+        const file = `${readable}-${String(fixture.photos).padStart(16, "0")}.jpg`;
+        return { file, url: `/homeslice_assets/photos/${file}`, bytes: msg.data.length };
+      }
       if (msg.type === "homeslice/assets/custom/delete") {
         fixture.uploads = uploads.filter((u) => u.id !== msg.asset);
         return null;

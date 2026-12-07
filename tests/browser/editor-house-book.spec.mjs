@@ -23,6 +23,8 @@ test.describe.serial("editor, the house book", () => {
     errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("dialog", (d) => d.accept());
+    // the house book's photos as Home Assistant would serve them: a picture for any name
+    await page.route("**/homeslice_assets/photos/**", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
     await page.goto(`${base}/dev/harness.html`);
     await page.waitForFunction(() => window.ready);
     await page.evaluate((f) => window.setupPanel(f), loadFixture("dev/fixtures/demo-hass.json"));
@@ -152,6 +154,31 @@ test.describe.serial("editor, the house book", () => {
     await note(0).locator("button.icon").click();
     list = await notes();
     assert(JSON.stringify(list) === JSON.stringify([{ text: "Drain the spigot.", title: "Before the frost" }]), `after: ${JSON.stringify(list)}`);
+    assert(errors.length === 0, errors.join(" | "));
+  });
+
+  test("photos: uploaded from the inspector, shown small, into the note", async () => {
+    await page.evaluate(() => (window.panel._furn = { room: "garden", index: 3 }));
+    await book().waitFor();
+    if (!(await book().evaluate((d) => d.open))) await book().locator("summary").click();
+    // a tiny PNG, twice: as two files
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+    await book().locator(".info-upload input").setInputFiles([
+      { name: "Main valve.png", mimeType: "image/png", buffer: png },
+      { name: "Spigot.png", mimeType: "image/png", buffer: png },
+    ]);
+    const photos = () => page.evaluate(() => window.panel._model.levels[0].rooms.find((r) => r.id === "garden").furniture[3].info?.photos);
+    await page.waitForFunction(() => window.panel._model.levels[0].rooms.find((r) => r.id === "garden").furniture[3].info?.photos?.length === 2);
+    const files = await photos();
+    assert(/^main-valve-\d{16}\.jpg$/.test(files[0]) && files[1].startsWith("spigot-"), `photos: ${JSON.stringify(files)}`);
+    assert((await book().locator(".info-photos img").first().getAttribute("src")) === `/homeslice_assets/photos/${files[0]}`, "no thumbnail");
+    // into the note: the photo by its name, drawn in the preview
+    await book().locator('[data-info-photo="0"] button').first().click();
+    const note = await page.evaluate(() => window.panel._model.levels[0].rooms.find((r) => r.id === "garden").furniture[3].info.note);
+    assert(note === `![](${files[0]})`, `note: ${note}`);
+    assert((await book().locator(".info-preview img").getAttribute("src")) === `/homeslice_assets/photos/${files[0]}`, "the photo isn't in the preview");
+    await book().locator('[data-info-photo="1"] button').nth(1).click();
+    assert(JSON.stringify(await photos()) === JSON.stringify([files[0]]), "the photo wasn't removed");
     assert(errors.length === 0, errors.join(" | "));
   });
 });

@@ -1,4 +1,5 @@
-"""Furniture models from outside the bundle: Poly Haven's and the user's own.
+"""Furniture models from outside the bundle: Poly Haven's and the user's own; and the
+house book's photos.
 
 Uploads live in <config>/homeslice/assets (so they are part of backups); what Poly Haven
 gives again any time lives in <config>/.cache/homeslice, which Home Assistant's backups leave
@@ -10,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import io
 import json
 import logging
 import re
@@ -67,6 +69,15 @@ GLB_PREFIXES = ("data:model/gltf-binary;base64,", "data:application/octet-stream
 ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 
 
+# the house book's photos: shown in a panel, so 1600 px is plenty; pictures from phones are
+# large, so the upload may be too (as a data URL)
+PHOTO_PX = 1600
+MAX_PHOTO_CHARS = 20_000_000
+# a picture claiming more pixels than this is refused before it is decoded
+MAX_PHOTO_PIXELS = 60_000_000
+PHOTO_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,48}-[0-9a-f]{16}\.(jpg|png)$")
+
+
 class AssetError(ValueError):
     """A model that can't be fetched or stored."""
 
@@ -116,8 +127,58 @@ def check_links(gltf: Any, files: bool = False) -> None:
                 raise AssetError("The model loads files from elsewhere; only self-contained models are allowed")
 
 
+def clean_photo(blob: bytes) -> tuple[bytes, str]:
+    """A picture made fit to keep and show (blocking): a JPEG, PNG or WebP only; upright as
+    the camera was held; at most PHOTO_PX; and saved again without its metadata, so a phone's
+    GPS position of the house is never kept. Returns the bytes and their type (jpg or png)."""
+    from PIL import Image, ImageOps  # part of Home Assistant
+
+    try:
+        with Image.open(io.BytesIO(blob)) as opened:
+            if opened.format not in ("JPEG", "PNG", "WEBP"):
+                raise AssetError("Upload a JPEG, PNG or WebP picture")
+            width, height = opened.size
+            if width * height > MAX_PHOTO_PIXELS:
+                raise AssetError("The picture has too many pixels")
+            img = ImageOps.exif_transpose(opened)
+            img.thumbnail((PHOTO_PX, PHOTO_PX))
+            see_through = img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info)
+            out = io.BytesIO()
+            if see_through:
+                img.convert("RGBA").save(out, "PNG", optimize=True)
+                return out.getvalue(), "png"
+            img.convert("RGB").save(out, "JPEG", quality=85, optimize=True)
+            return out.getvalue(), "jpg"
+    except AssetError:
+        raise
+    except Exception as err:  # noqa: BLE001 (whatever Pillow raises on a broken file)
+        raise AssetError("This file isn't a picture Homeslice can read") from err
+
+
+def check_photo(blob: bytes) -> None:
+    """A kept photo as it should be (blocking): a JPEG or PNG, not too large (a backup's, before it is restored)."""
+    from PIL import Image  # part of Home Assistant
+
+    try:
+        with Image.open(io.BytesIO(blob)) as img:
+            ok = img.format in ("JPEG", "PNG") and img.size[0] * img.size[1] <= MAX_PHOTO_PIXELS
+            img.verify()
+    except Exception as err:  # noqa: BLE001 (whatever Pillow raises on a broken file)
+        raise AssetError("This file isn't a picture Homeslice can read") from err
+    if not ok:
+        raise AssetError("Only JPEG and PNG photos are kept")
+
+
+def photo_file_name(name: str, ext: str) -> str:
+    """A photo's file name: readable from its name, with an unguessable part (they are served
+    to every device, like models, so a name can't be guessed)."""
+    stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", name or "")
+    readable = re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-")[:48].strip("-") or "photo"
+    return f"{readable}-{secrets.token_hex(8)}.{ext}"
+
+
 class Assets:
-    """Downloaded and uploaded models."""
+    """Downloaded and uploaded models, and the house book's photos."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
@@ -141,6 +202,7 @@ class Assets:
                         shutil.move(item, new / item.name)
                 shutil.rmtree(old, ignore_errors=True)
         (self.root / "custom").mkdir(parents=True, exist_ok=True)
+        (self.root / "photos").mkdir(parents=True, exist_ok=True)
         # the index used to live in the served folder, where anyone could read it
         old = self.root / "custom" / "index.json"
         if old.exists() and not self._index_path.exists():
@@ -148,7 +210,7 @@ class Assets:
         old.unlink(missing_ok=True)
 
     def folder(self, kind: str) -> Path:
-        """Where a kind of model is kept: "polyhaven", "textures" or "custom"."""
+        """Where a kind of asset is kept: "polyhaven", "textures", "custom" or "photos"."""
         return (self.cache if kind in DOWNLOADED else self.root) / kind
 
     @property
@@ -383,6 +445,29 @@ class Assets:
 
         stored = await self.hass.async_add_executor_job(write)
         return {"id": asset_id, "url": f"{ASSETS_URL}/custom/{asset_id}.glb", **stored}
+
+    # ----- the house book's photos -----
+
+    async def async_photo_upload(self, name: str, data: str) -> dict[str, Any]:
+        """Keeps an uploaded picture, cleaned (see clean_photo), under a new file name."""
+        if not isinstance(data, str) or not data.startswith("data:image/") or "," not in data:
+            raise AssetError("Upload a JPEG, PNG or WebP picture")
+        if len(data) > MAX_PHOTO_CHARS:
+            raise AssetError("The picture is too large (15 MB at most)")
+        try:
+            blob = base64.b64decode(data.split(",", 1)[1], validate=True)
+        except ValueError as err:
+            raise AssetError("The upload is broken") from err
+
+        def keep() -> dict[str, Any]:
+            small, ext = clean_photo(blob)
+            file = photo_file_name(name, ext)
+            folder = self.folder("photos")
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / file).write_bytes(small)
+            return {"file": file, "url": f"{ASSETS_URL}/photos/{file}", "bytes": len(small)}
+
+        return await self.hass.async_add_executor_job(keep)
 
     def incomplete(self) -> list[tuple[str, dict[str, Any]]]:
         """Sketchfab models stored cut off (a download read only partly, before 0.0.21) (blocking)."""

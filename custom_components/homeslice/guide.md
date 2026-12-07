@@ -255,7 +255,8 @@ info:
   private: true                   # admins only (codes); default: everyone in the house
 ```
 
-`photos: [file.jpg]` names pictures uploaded in the editor; don't add photos yourself. Quote
+`photos: [file.jpg]` names photos uploaded in the editor; never invent or rename them (keep
+the ones there when you change an entry). Quote
 dates and days of the year. A task needs `task` and exactly one of `every` or `date`.
 `note`, a note's `text` and `steps` are Markdown (bold, lists, links); pictures only from
 Home Assistant's www folder, `![what](/local/file.jpg)`, and only ones the user names. A

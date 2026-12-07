@@ -164,7 +164,7 @@ import {
   updateRoofPart,
   editInfo,
 } from "./ops";
-import { isDate, isEvery } from "../model/info";
+import { isDate, isEvery, photoUrl } from "../model/info";
 import { markdownCss, renderMarkdown } from "../card/markdown";
 
 /** What a click on the plan does: select and drag, or add something. */
@@ -503,6 +503,8 @@ export class HomeslicePanel extends LitElement {
     _pendingArea: { state: true },
     _stair: { state: true },
     _furn: { state: true },
+    _photoBusy: { state: true },
+    _photoError: { state: true },
     _folded: { state: true },
     _shortcuts: { state: true },
     _palette: { state: true },
@@ -715,6 +717,9 @@ export class HomeslicePanel extends LitElement {
   private _libraryError = "";
   /** Selected piece of furniture (objects mode). */
   private _furn: { room: string; index: number } | null = null;
+  /** The house book's photo upload: busy, and what went wrong (shown under it). */
+  private _photoBusy = false;
+  private _photoError: string | null = null;
   /** Library groups folded shut (remembered in this browser). */
   private _folded = new Set<string>(JSON.parse(readPref("homeslice-folded") ?? "[]") as string[]);
   /** A piece copied with Ctrl+C or Ctrl+X, with where it came from. */
@@ -6437,17 +6442,59 @@ export class HomeslicePanel extends LitElement {
           task.value = w.value = "";
         }}>${this.t("editor.info_add")}</button>
       </div>
-      ${info?.photos?.length
-        ? html`<h4>${this.t("editor.info_photos")}</h4>
-            ${info.photos.map(
-              (f, i) => html`<div class="row info-row" data-info-photo=${i}>
-                <span class="fact-name">${f}</span>
-                <button class="icon" title=${this.t("editor.info_remove")} @click=${() => put({ photos: info.photos!.filter((_, j) => j !== i) })}><ha-icon icon="mdi:close"></ha-icon></button>
-              </div>`,
-            )}`
-        : nothing}
+      <h4>${this.t("editor.info_photos")}</h4>
+      <div class="info-photos">
+        ${(info?.photos ?? []).map(
+          (f, i) => html`<figure data-info-photo=${i}>
+            <img src=${photoUrl(f)} alt=${f} loading="lazy" />
+            <figcaption>
+              <button class="icon" title=${this.t("editor.info_photo_insert")} @click=${() => put({ note: `${info?.note ? `${info.note.trimEnd()}\n\n` : ""}![](${f})` })}><ha-icon icon="mdi:text-box-plus-outline"></ha-icon></button>
+              <button class="icon" title=${this.t("editor.info_remove")} @click=${() => put({ photos: info!.photos!.filter((_, j) => j !== i) })}><ha-icon icon="mdi:close"></ha-icon></button>
+            </figcaption>
+          </figure>`,
+        )}
+      </div>
+      <label class="info-upload">
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          @change=${(e: Event) => {
+            const input = e.target as HTMLInputElement;
+            void this.uploadPhotos([...(input.files ?? [])], (files) => put({ photos: [...(info?.photos ?? []), ...files] }));
+            input.value = "";
+          }}
+        />
+        <span class="button"><ha-icon icon="mdi:camera-plus-outline"></ha-icon>${this._photoBusy ? this.t("editor.info_photo_uploading") : this.t("editor.info_photo_upload")}</span>
+      </label>
+      <p class="muted">${this._photoError ?? this.t("editor.info_photo_hint")}</p>
       <label class="check"><input type="checkbox" data-info="private" .checked=${!!info?.private} @change=${(e: Event) => put({ private: (e.target as HTMLInputElement).checked })} /> ${this.t("editor.info_private")}</label>
     </details>`;
+  }
+
+  /** Uploads photos for the house book (Home Assistant shrinks them and drops their metadata); then hands over their file names. */
+  private async uploadPhotos(files: File[], added: (names: string[]) => void) {
+    if (!files.length || !this._hass) return;
+    this._photoBusy = true;
+    this._photoError = null;
+    const names: string[] = [];
+    try {
+      for (const file of files) {
+        const data = await new Promise<string>((ok, fail) => {
+          const reader = new FileReader();
+          reader.onload = () => ok(String(reader.result));
+          reader.onerror = () => fail(reader.error);
+          reader.readAsDataURL(file);
+        });
+        const r = await this._hass.callWS<{ file: string }>({ type: "homeslice/assets/photo/upload", name: file.name, data });
+        names.push(r.file);
+      }
+    } catch (e) {
+      this._photoError = String((e as { message?: string }).message ?? e);
+    } finally {
+      this._photoBusy = false;
+      if (names.length) added(names);
+    }
   }
 
   /** Curved walls of a room or the outline: pick a wall, say how far it bows (0: straight). */
@@ -10102,6 +10149,52 @@ export class HomeslicePanel extends LitElement {
       color: var(--primary-color, #03a9f4);
     }
     /* the note as the card will show it */
+    details.info .info-photos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    details.info .info-photos figure {
+      position: relative;
+      margin: 0;
+    }
+    details.info .info-photos img {
+      display: block;
+      width: 96px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: rgba(127, 127, 127, 0.15);
+    }
+    details.info .info-photos figcaption {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      display: flex;
+      gap: 2px;
+    }
+    details.info .info-photos figcaption button {
+      min-width: 26px;
+      min-height: 26px;
+      padding: 0;
+      --mdc-icon-size: 16px;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+    }
+    details.info .info-upload input {
+      display: none;
+    }
+    details.info .info-upload .button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--divider-color, #444);
+      cursor: pointer;
+      --mdc-icon-size: 18px;
+    }
     details.info .info-preview {
       padding: 8px 10px;
       border-radius: 8px;

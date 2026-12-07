@@ -31,6 +31,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   Home Assistant's details. A room's panel shows the room's own entry and lists what in it
   has one. Hovering a piece shows its name and its most pressing note. Private entries
   only for admins. Reminders, photos and a printable house book follow (#75, #73, #77).
+- **Photos** ([#73](https://github.com/headtr1ck/homeslice/issues/73)): the editor's House
+  book uploads photos for a piece, room or door/window (JPEG, PNG or WebP). Home Assistant
+  keeps them small, turns them upright and drops what the camera adds, such as where the
+  photo was taken. The card shows them in the entry; *Into the note* puts one into the
+  note, where it fits. They are part of Home Assistant's backups and Homeslice's own.
 - **Search on the card:** a button in the top right finds rooms and what the house book
   knows (a name, a note, a fact, a task: "plumber" finds the valve), shows where it is and
   why it matched, then goes to its floor and opens it. Arrow keys and Enter work; small

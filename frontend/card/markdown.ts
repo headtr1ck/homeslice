@@ -4,6 +4,7 @@
 // Pictures come only from Home Assistant itself (its www folder, /local/…): the house book
 // stays local, and a picture on another site is shown as a link instead of loaded.
 import { html, nothing, type TemplateResult } from "lit";
+import { PHOTO, photoUrl } from "../model/info";
 
 export type Inline =
   | { t: "text"; v: string }
@@ -26,6 +27,12 @@ const LOCAL_IMAGE = /^\/local\/(?!.*\.\.)[^\s?#]+\.(jpe?g|png|webp|gif|svg)$/i;
 
 /** Whether a picture may be shown: only from Home Assistant itself. */
 export const localImage = (src: string) => LOCAL_IMAGE.test(src);
+
+/** A picture's address on Home Assistant: one from its www folder as it is, an uploaded photo by its file name; null for anything else. */
+export function imageUrl(src: string): string | null {
+  if (LOCAL_IMAGE.test(src)) return src;
+  return PHOTO.test(src) ? photoUrl(src) : null;
+}
 
 // one pattern for every inline mark, earliest match first; bare web addresses become links
 const INLINE = /!\[([^\]]*)\]\(([^()\s]+)\)|\[([^\]]+)\]\(([^()\s]+)\)|\*\*(.+?)\*\*|__(.+?)__|\*(?!\s)(.+?)\*|(?<![\w])_(?!\s)(.+?)_(?![\w])|`([^`]+)`|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
@@ -107,12 +114,13 @@ export function plainText(md: string): string {
     .join(" ");
 }
 
-/** A picture: shown if it comes from Home Assistant, else a link to it (web) or its name. */
+/** A picture: shown if it comes from Home Assistant (www folder, uploaded photo), else a link to it (web) or its name. */
 function picture(src: string, alt: string, figure: boolean): TemplateResult {
-  if (localImage(src))
+  const url = imageUrl(src);
+  if (url)
     return figure
-      ? html`<figure><a href=${src} target="_blank" rel="noopener"><img src=${src} alt=${alt} loading="lazy" /></a>${alt ? html`<figcaption>${alt}</figcaption>` : nothing}</figure>`
-      : html`<img class="inline" src=${src} alt=${alt} loading="lazy" />`;
+      ? html`<figure><a href=${url} target="_blank" rel="noopener"><img src=${url} alt=${alt} loading="lazy" /></a>${alt ? html`<figcaption>${alt}</figcaption>` : nothing}</figure>`
+      : html`<img class="inline" src=${url} alt=${alt} loading="lazy" />`;
   return /^https?:\/\//i.test(src) ? html`<a href=${src} target="_blank" rel="noopener noreferrer">${alt || src}</a>` : html`${alt}`;
 }
 

@@ -8,6 +8,11 @@ import { inSeason, isSeasonSpec, SEASONS } from "./seasons";
 const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 /** An uploaded picture's file name: no folders, an image type. */
 export const PHOTO = /^[A-Za-z0-9][A-Za-z0-9_.-]*\.(jpe?g|png|webp)$/i;
+/** Where Home Assistant serves the house book's photos (uploaded in the editor). */
+export const PHOTOS_URL = "/homeslice_assets/photos";
+/** A photo's address, from its file name. */
+export const photoUrl = (file: string) => `${PHOTOS_URL}/${encodeURIComponent(file)}`;
+
 /** Links open in the browser: only web addresses. */
 const LINK = /^https?:\/\/\S+$/;
 

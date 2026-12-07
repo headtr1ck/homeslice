@@ -169,7 +169,7 @@ info:
       text: 22 mm copper pipe, valve model X200.
     - text: Alarm code 1234
       private: true                    # per note too
-  photos: [valve-basement.jpg]         # pictures uploaded in the editor, by file name
+  photos: [main-water-shutoff-3f9a0c1d2e3b4a5c.jpg]   # uploaded in the editor (its House book section)
   links: [{ title: Manual, url: "https://example.com/valve.pdf" }]
   facts: { model: X200, serial: "A1B2", installed: "2019-04" }   # any names, a text or number each
   tasks:
@@ -202,6 +202,13 @@ info:
 ```
 
 A picture on another site isn't loaded; it shows as a link to it.
+
+Photos are uploaded in the editor's *House book* section. Home Assistant keeps them small
+(1600 px), turns them upright and drops what the camera adds (such as where the photo was
+taken); they are part of Home Assistant's backups and of Homeslice's own backup. The card
+shows an entry's photos; a note can show one where it fits, by its file name:
+`![The valve, closed](main-water-shutoff-3f9a0c1d2e3b4a5c.jpg)` (the editor's *Into the
+note* button writes that).
 
 In the editor, the inspector of a piece, room or door/window has a *House book* section.
 Quote dates (`"2027-05-01"`): Home Assistant's YAML reads unquoted ones as dates, which

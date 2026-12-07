@@ -19,7 +19,7 @@ import { ruleMatches, ruleText, type StateRule } from "../ha/rules";
 import { summaryBadges, summaryOver, summaryShown, type SummaryBadge, type SummaryConfig, type SummaryTexts } from "../ha/summaries";
 import { placedOver } from "./placement";
 import { markdownCss, plainText, renderMarkdown } from "./markdown";
-import { nextDue, notesNow, ON_STATES, taskWhen } from "../model/info";
+import { nextDue, notesNow, ON_STATES, photoUrl, taskWhen } from "../model/info";
 import { hasEntries, searchHouse, type Found } from "./search";
 import { clockText, isNight } from "../ha/kiosk";
 import { sunPath, sunPosition } from "../ha/sunpath";
@@ -2565,6 +2565,11 @@ export class HomesliceCard extends LitElement {
           ${renderMarkdown(n.text)}
         </section>`,
       )}
+      ${info.photos?.length
+        ? html`<div class="photos">
+            ${info.photos.map((f) => html`<a href=${photoUrl(f)} target="_blank" rel="noopener"><img src=${photoUrl(f)} alt="" loading="lazy" /></a>`)}
+          </div>`
+        : nothing}
       ${facts.length
         ? html`<section>
             <h3>${this.t("card.info_facts")}</h3>
@@ -3560,6 +3565,19 @@ export class HomesliceCard extends LitElement {
       font-size: 13px;
       color: var(--secondary-text-color, #9b9b9b);
       border-top: 1px solid var(--divider-color, rgba(255, 255, 255, 0.12));
+    }
+    .house-book .photos {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    .house-book .photos img {
+      display: block;
+      height: 140px;
+      max-width: 260px;
+      object-fit: cover;
+      border-radius: 10px;
     }
     .facts {
       display: grid;
