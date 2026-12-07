@@ -141,4 +141,40 @@ test.describe.serial("card, the house book", () => {
     assert((await calls(page)).length === 0, "something was switched");
     assert(errors.length === 0, errors.join(" | "));
   });
+
+  test("search: what the house book knows, then there; a room on another floor; nothing private", async () => {
+    const field = page.locator("homeslice-card .search input");
+    const results = page.locator("homeslice-card .search-results button");
+    await page.locator("homeslice-card .search-open").click();
+    await field.waitFor();
+    assert(await field.evaluate((i) => i === i.getRootNode().activeElement), "the field isn't focused");
+    await field.fill("plumber");
+    assert((await results.first().locator(".found-name").textContent()) === "Main water shutoff", "the valve isn't found by its note");
+    assert((await results.first().locator(".found-snippet").textContent()) === "For the plumber", "no matching words under it");
+    await page.locator("homeslice-card .search").screenshot({ path: join(out, "card-search.png") });
+    await field.press("Enter");
+    await panel().locator(".house-book").waitFor();
+    assert((await panel().locator("header h2").textContent()) === "Main water shutoff", "Enter didn't open the valve");
+    await close();
+    // a room on the first floor: that floor, then its panel
+    await page.locator("homeslice-card .search-open").click();
+    await field.fill("bedroom");
+    await results.first().click();
+    await panel().waitFor();
+    assert((await panel().locator("header h2").textContent()) === "Bedroom", "the room's panel didn't open");
+    assert((await page.evaluate(() => window.card._level)) === "first", `floor: ${await page.evaluate(() => window.card._level)}`);
+    await close();
+    // the arrow keys pick; a private entry isn't found by someone who isn't an admin
+    await page.locator("homeslice-card .search-open").click();
+    await field.fill("o");
+    await field.press("ArrowDown");
+    assert(await results.nth(1).evaluate((b) => b.classList.contains("active")), "the arrow key didn't pick the next one");
+    await field.fill("alarm");
+    assert(!(await results.count()), "a private entry was found");
+    await field.fill("zebra");
+    assert((await page.locator("homeslice-card .search-none").count()) === 1, "no 'nothing found'");
+    await field.press("Escape");
+    assert(!(await page.locator("homeslice-card .search").count()), "Escape didn't close the search");
+    assert(errors.length === 0, errors.join(" | "));
+  });
 });

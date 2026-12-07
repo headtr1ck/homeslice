@@ -450,6 +450,10 @@ export class HomesliceCardEditor extends LitElement {
           ${(["icon", "circle"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.lamp_style ?? "icon") === v}>${this.t(`cardeditor.lamp_style_${v}`)}</option>`)}
         </select>
       </label>
+      <label class="check"
+        ><input type="checkbox" data-search .checked=${this._config.search !== false} @change=${(e: Event) => this.change({ search: (e.target as HTMLInputElement).checked ? undefined : false })} />
+        ${this.t("cardeditor.search")}</label
+      >
       <fieldset class="values">
         <legend>${this.t("cardeditor.hide")}</legend>
         ${HIDE_TYPES.map((domain) => {

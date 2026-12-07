@@ -56,6 +56,15 @@ test.describe.serial("demo house, narrow card", () => {
     assert(errors.length === 0, errors.join(" | "));
   });
 
+  test("card editor: the search button can be turned off", async () => {
+    const box = page.locator("homeslice-card-editor input[data-search]");
+    assert(await box.isChecked(), "the search button isn't on by default");
+    await box.uncheck();
+    assert((await last()).search === false, "search: false not written");
+    await box.check();
+    assert((await last()).search === undefined, "the default is written");
+  });
+
   test("card editor: summaries and cards, placed by dragging them over the preview or below it", async () => {
     const editor = page.locator("homeslice-card-editor");
     // the preview and the box below it both on screen, then measured

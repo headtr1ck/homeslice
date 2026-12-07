@@ -50,7 +50,9 @@ Pieces, rooms and doors/windows with a [house book](yaml.md#the-house-book) entr
 a tap on such a piece or door (one not linked to an entity) opens its notes, facts, tasks
 and links, the most pressing note first (a leak sensor that is on: how to close the
 valve); a long press on a linked piece opens its entry, with a button to its details; a
-room's panel shows the room's entry and lists what in it has one.
+room's panel shows the room's entry and lists what in it has one. The search button (top
+right) finds rooms and what the house book knows ("plumber", "water shutoff"), goes to the
+floor and opens it.
 
 Tap a room's lamp to switch its lights (on a picked floor, rooms with several lamps get
 one toggle per lamp), tap a room for a popup with its devices (including the blinds and
@@ -110,6 +112,7 @@ view:                          # all optional
     ground: { elevation: 90, projection: isometric }
 room_panel: true               # a tap on a room opens its panel (false: rooms do nothing)
 lamp_style: icon               # lamp buttons: a glowing bulb (icon) or a bulb in a dark disc (circle)
+search: false                  # no search button (default: shown when the house book has entries)
 hide: [light]                  # no icons for these entity types: their buttons, notes and markers
                                #   (light, lock, binary_sensor, sensor, vacuum, lawn_mower, person…);
                                #   the house still shows them (lit rooms, open windows)

@@ -20,6 +20,7 @@ import { summaryBadges, summaryOver, summaryShown, type SummaryBadge, type Summa
 import { placedOver } from "./placement";
 import { markdownCss, plainText, renderMarkdown } from "./markdown";
 import { nextDue, notesNow, ON_STATES, taskWhen } from "../model/info";
+import { hasEntries, searchHouse, type Found } from "./search";
 import { clockText, isNight } from "../ha/kiosk";
 import { sunPath, sunPosition } from "../ha/sunpath";
 import { HISTORY_DOMAINS, loadHistory, statesAt, type History } from "../ha/history";
@@ -63,6 +64,12 @@ export interface HomesliceCardConfig {
    * `right`/`bottom` over the house, or without them in a strip below it.
    */
   summaries?: SummaryConfig[];
+  /**
+   * A search button (top right): finds rooms and what the house book knows (names, notes,
+   * facts, tasks), goes to the floor and opens it. Shown when the house book has entries;
+   * false hides it.
+   */
+  search?: boolean;
   /**
    * Looks by state for any entity, without code: a pulsing `ring`, the piece's `color`, an
    * `icon` and a `text` (`{state:1} {unit}`) where it is, while `state` / `above` / `below` match.
@@ -440,6 +447,7 @@ export class HomesliceCard extends LitElement {
     _layersOpen: { state: true },
     _people: { state: true },
     _summaries: { state: true },
+    _search: { state: true },
     _level: { state: true },
     _section: { state: true },
     _side: { state: true },
@@ -505,6 +513,8 @@ export class HomesliceCard extends LitElement {
   /** The summaries on show and their badges (only redrawn when a badge changes). */
   private _summaries: { index: number; cfg: SummaryConfig; badges: SummaryBadge[] }[] = [];
   private summarySignature = "";
+  /** The search, while open: what is typed, what it finds and the result picked with the arrow keys. */
+  private _search: { query: string; results: Found[]; active: number } | null = null;
   /** The section shown (all floors, cut along its line), if any. */
   private _section: string | null = null;
   /** The side view (every room at once, from the side) and the way it looks, if shown. */
@@ -2420,6 +2430,87 @@ export class HomesliceCard extends LitElement {
     this._popup = { key, name: this.roomName(r), areaId, sections, ...(own || items.length ? { about: { ...(own ? { info: own } : {}), items } } : {}) };
   }
 
+  // ----- search: rooms and what the house book knows -----
+
+  private renderSearch() {
+    if (!this.house || this._walking || this.config.search === false || !hasEntries(this.house)) return nothing;
+    // below the clock and the weather, where they are
+    const top = 8 + (this.config.clock ? 40 : 0) + (this.config.weather ? 44 : 0);
+    const s = this._search;
+    if (!s) return html`<button class="search-open" style="top:${top}px" title=${this.t("card.search")} aria-label=${this.t("card.search")} @click=${() => this.openSearch()}><ha-icon icon="mdi:magnify"></ha-icon></button>`;
+    return html`<div class="search" style="top:${top}px" role="search">
+      <div class="search-field">
+        <ha-icon icon="mdi:magnify"></ha-icon>
+        <input
+          .value=${s.query}
+          placeholder=${this.t("card.search_placeholder")}
+          aria-label=${this.t("card.search")}
+          @input=${(e: Event) => this.findInHouse((e.target as HTMLInputElement).value)}
+          @keydown=${(e: KeyboardEvent) => {
+            if (e.key === "Escape") this._search = null;
+            else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              const n = s.results.length;
+              if (n) this._search = { ...s, active: (s.active + (e.key === "ArrowDown" ? 1 : n - 1)) % n };
+            } else if (e.key === "Enter" && s.results[s.active]) void this.goTo(s.results[s.active]);
+          }}
+        />
+        <button class="search-close" title=${this.t("popup.close")} aria-label=${this.t("popup.close")} @click=${() => (this._search = null)}><ha-icon icon="mdi:close"></ha-icon></button>
+      </div>
+      ${s.results.length
+        ? html`<ul class="search-results">
+            ${s.results.map(
+              (f, i) => html`<li>
+                <button class=${i === s.active ? "active" : ""} @click=${() => void this.goTo(f)}>
+                  <ha-icon icon=${f.kind === "room" ? "mdi:floor-plan" : f.kind === "opening" ? "mdi:door" : "mdi:book-information-variant"}></ha-icon>
+                  <span class="found">
+                    <span class="found-name">${f.name}</span>
+                    ${f.where ? html`<span class="found-where">${f.where}</span>` : nothing}
+                    ${f.snippet ? html`<span class="found-snippet">${f.snippet}</span>` : nothing}
+                  </span>
+                </button>
+              </li>`,
+            )}
+          </ul>`
+        : s.query.trim()
+          ? html`<p class="search-none">${this.t("card.search_none")}</p>`
+          : nothing}
+    </div>`;
+  }
+
+  private openSearch() {
+    this._search = { query: "", results: [], active: 0 };
+    void this.updateComplete.then(() => this.renderRoot.querySelector<HTMLInputElement>(".search input")?.focus());
+  }
+
+  private findInHouse(query: string) {
+    if (!this.house) return;
+    const results = searchHouse(
+      this.house,
+      query,
+      {
+        room: (levelId, roomId) => {
+          const placed = this.rooms.find((r) => r.key === `${levelId}/${roomId}`);
+          const room = this.house!.levels.find((l) => l.id === levelId)?.rooms.find((r) => r.id === roomId);
+          return placed ? this.roomName(placed) : (room?.name ?? roomId);
+        },
+        level: (levelId) => this.levelName(levelId),
+        item: (info, type) => this.infoName(info, type),
+      },
+      !!this.hass?.user?.is_admin,
+    );
+    this._search = { query, results, active: 0 };
+  }
+
+  /** A result: its floor, then its entry (a piece, a door) or its room's panel. */
+  private async goTo(f: Found) {
+    this._search = null;
+    if (this.house && this.house.levels.length > 1 && this._level !== f.levelId) await this.selectLevel(f.levelId);
+    const room = `${f.levelId}/${f.roomId}`;
+    if (f.kind === "room") this.openPopup(room);
+    else if (f.info) this.openInfo(f.info, f.type, f.entity, room);
+  }
+
   // ----- the house book: what to know about a piece, a door/window or a room -----
 
   /** An entry as this viewer may see it: a private one only for admins (HA sends it to no one else anyway). */
@@ -3002,6 +3093,7 @@ export class HomesliceCard extends LitElement {
           ${this._event ? html`<div class="event" role="status"><ha-icon icon="mdi:bell-ring-outline"></ha-icon>${this._event}</div>` : nothing}
           ${this.renderOverlays("front")}
           ${this.renderSummaries(true)}
+          ${this.renderSearch()}
           ${this.renderShortcuts()}
           ${this.renderTimeTravel()}
           ${this.renderWalk()}
@@ -3359,6 +3451,115 @@ export class HomesliceCard extends LitElement {
     }
     .popup button.back {
       margin: 0 16px 8px;
+    }
+    /* search: a button in the top right, opening a field with what it finds */
+    .search-open {
+      position: absolute;
+      right: 12px;
+      z-index: 2;
+      width: 36px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 18px;
+      border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2));
+      background: var(--card-background-color, rgba(20, 24, 28, 0.85));
+      color: var(--primary-text-color, #ddd);
+      cursor: pointer;
+      --mdc-icon-size: 20px;
+    }
+    .search {
+      position: absolute;
+      right: 12px;
+      z-index: 4;
+      width: min(380px, calc(100% - 24px));
+      border-radius: 12px;
+      border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2));
+      background: var(--card-background-color, #1c1c1c);
+      color: var(--primary-text-color, #ddd);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+    .search-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 4px 4px 12px;
+      --mdc-icon-size: 20px;
+    }
+    .search-field input {
+      flex: 1;
+      min-width: 0;
+      height: 36px;
+      font: inherit;
+      font-size: 15px;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: inherit;
+    }
+    .search-close {
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 16px;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      --mdc-icon-size: 18px;
+    }
+    .search-results {
+      list-style: none;
+      margin: 0;
+      padding: 4px;
+      border-top: 1px solid var(--divider-color, rgba(255, 255, 255, 0.12));
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .search-results button {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      width: 100%;
+      padding: 8px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+      --mdc-icon-size: 18px;
+    }
+    .search-results button.active,
+    .search-results button:hover {
+      background: rgba(127, 127, 127, 0.16);
+    }
+    .search-results ha-icon {
+      color: var(--secondary-text-color, #9b9b9b);
+      margin-top: 1px;
+    }
+    .found {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .found-name {
+      font-size: 14px;
+    }
+    .found-where,
+    .found-snippet {
+      font-size: 12px;
+      color: var(--secondary-text-color, #9b9b9b);
+      overflow-wrap: anywhere;
+    }
+    .search-none {
+      margin: 0;
+      padding: 10px 12px 12px;
+      font-size: 13px;
+      color: var(--secondary-text-color, #9b9b9b);
+      border-top: 1px solid var(--divider-color, rgba(255, 255, 255, 0.12));
     }
     .facts {
       display: grid;
