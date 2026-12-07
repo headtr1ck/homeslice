@@ -10,8 +10,8 @@ jobs:
     name: Frontend – types, unit tests, library
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -30,7 +30,7 @@ jobs:
             echo "Pictures added or removed by scripts/thumbnails.mjs: run it and commit assets/"; exit 1
           fi
           node scripts/library-sheet.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: library
@@ -50,8 +50,8 @@ jobs:
           - { shard: 3, name: "card: views and modes", files: "demo-house-following demo-house-low demo-house-heatmap demo-house-all demo-house-lux demo-house-tilted demo-house-floor demo-house-german demo-house-phone demo-house-outdoor demo-house-per-level demo-house-narrow" }
           - { shard: 4, name: "editor: phone, drafts, new house", files: "editor-phone editor-unsaved editor-starting" }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -60,7 +60,7 @@ jobs:
       - run: npx vite build
       - run: npx playwright test ${{ matrix.files }}
       # screenshots, and a report with traces of what failed
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: browser-${{ matrix.shard }}
@@ -72,8 +72,8 @@ jobs:
     name: Integration – Python tests
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Tests
         run: |
           uv venv .venv --python 3.14
@@ -84,7 +84,7 @@ jobs:
     name: Hassfest
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: home-assistant/actions/hassfest@master
 
   hacs:

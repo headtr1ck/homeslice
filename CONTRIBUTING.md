@@ -31,6 +31,8 @@ Home Assistant.
   to `<code>.json` and translate them; `npm test` checks keys and placeholders. Only English and
   German are in the main bundle, other languages load when needed.
 - Furniture: CI posts pictures of added and changed pieces on the pull request.
+- Dependencies: Dependabot proposes updates every Monday (`.github/dependabot.yml`), grouped,
+  a week after their release; no need to send version bumps by hand.
 - Never include a real home, photos or floor plans.
 
 By contributing you agree that your contribution is licensed under the MIT license.

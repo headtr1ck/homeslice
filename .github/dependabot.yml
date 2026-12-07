@@ -1,0 +1,33 @@
+# Dependency updates as pull requests, which CI checks like any other (`npm run check`).
+# Grouped so a normal week brings at most one pull request per ecosystem; a major version
+# comes on its own, since it may need changes.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # a release gets a week before it is proposed: time for a broken or malicious one to be pulled
+    cooldown:
+      default-days: 7
+    groups:
+      # @playwright/test and playwright-core move together: CI installs playwright-core's Chromium
+      playwright:
+        patterns: ["@playwright/test", "playwright-core"]
+      three:
+        patterns: ["three", "@types/three"]
+      minor-and-patch:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

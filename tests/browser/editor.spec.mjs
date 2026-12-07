@@ -1191,12 +1191,18 @@ test.describe.serial("editor", () => {
   test("assigning a level's HA floor is an edit that can be saved", async () => {
     await page.keyboard.press("Escape");
     const select = page.locator("homeslice-panel .inspector select").first();
-    await select.selectOption("first_floor");
-    assert((await model()).levels[0].floor_id === "first_floor", "floor not assigned");
+    // a floor another level has can't be picked twice
+    assert(await select.locator('option[value="first_floor"]').isDisabled(), "the first floor's HA floor can be picked for the ground floor too");
+    await select.selectOption("");
+    assert((await model()).levels[0].floor_id === undefined, "floor not cleared");
     await page.locator("homeslice-panel button.save").click();
-    const saved = await page.evaluate(() => window.panel.hass.saved.at(-1).levels[0].floor_id);
-    assert(saved === "first_floor", `saved floor: ${saved}`);
+    let saved = await page.evaluate(() => window.panel.hass.saved.at(-1).levels[0].floor_id ?? null);
+    assert(saved === null, `saved floor: ${saved}`);
     await select.selectOption("ground_floor");
+    assert((await model()).levels[0].floor_id === "ground_floor", "floor not assigned");
+    await page.locator("homeslice-panel button.save").click();
+    saved = await page.evaluate(() => window.panel.hass.saved.at(-1).levels[0].floor_id);
+    assert(saved === "ground_floor", `saved floor: ${saved}`);
   });
 
   test("doors & windows: click a wall to add a window, drag it, link a blind, delete it", async () => {
