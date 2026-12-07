@@ -46,6 +46,12 @@ Tap to switch, drag to dim, long press for details; a TV or speaker opens a medi
 switch; time travel through the last day; walk through the house at eye level; the card
 flies to what happens (a doorbell) or to what you ask Assist for ("Show the kitchen").
 
+Pieces, rooms and doors/windows with a [house book](yaml.md#the-house-book) entry show it:
+a tap on such a piece or door (one not linked to an entity) opens its notes, facts, tasks
+and links, the most pressing note first (a leak sensor that is on: how to close the
+valve); a long press on a linked piece opens its entry, with a button to its details; a
+room's panel shows the room's entry and lists what in it has one.
+
 Tap a room's lamp to switch its lights (on a picked floor, rooms with several lamps get
 one toggle per lamp), tap a room for a popup with its devices (including the blinds and
 contacts of its windows), pick a floor to lift the floors above away. Hovering a floor

@@ -1125,17 +1125,23 @@ export class HouseRenderer {
     const at = (t: number, side = 0): Vec2 => [w.a[0] + u[0] * t + n[0] * side, w.a[1] + u[1] * t + n[1] * side];
     const low = !!this.view.lowWalls;
     const entity = o.cover ?? o.lock ?? o.contact;
-    if (entity) {
+    // a door or window with something to know about it (the house book) is tappable too
+    if (entity || o.info) {
       const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
       this.building?.add(hitMat);
       const z0 = low ? 0 : o.sill;
       const z1 = low ? H + 0.03 : o.sill + o.height;
       const hit = this.wallBox(w, o.start, o.end, z0, z1, w.thickness + 0.14, hitMat);
-      hit.userData.entity = entity;
+      if (entity) hit.userData.entity = entity;
       hit.userData.outdoor = true;
       hit.userData.opening = o.id;
+      hit.userData.kind = o.type;
       g.add(hit);
-      this.linked.push(hit);
+      if (entity) this.linked.push(hit);
+      if (o.info) {
+        hit.userData.info = o.info;
+        this.described.push(hit);
+      }
     }
     const entry = { marks: [] as LineMaterial[], xray: null as LineSegments2 | null, open: false };
     const lines = (pts: number[], material: LineMaterial) => {
@@ -3350,6 +3356,7 @@ export class HouseRenderer {
     }
     if (f.info) {
       g.userData.info = f.info;
+      g.userData.kind = f.type;
       this.described.push(g);
     }
     const condition = conditionKey(f);
@@ -3623,9 +3630,10 @@ export class HouseRenderer {
    * The piece under a canvas position (CSS px), linked or with something to know about it:
    * its entity and its info (the house book), if it is in front of the floor there.
    */
-  pickPiece(x: number, y: number): { entity?: string; info?: InfoInput } | null {
+  pickPiece(x: number, y: number): { entity?: string; info?: InfoInput; kind?: string } | null {
     const o = this.pieceHit(x, y, [...new Set([...this.linked, ...this.described])]);
-    return o ? { entity: o.userData.entity as string | undefined, info: o.userData.info as InfoInput | undefined } : null;
+    // `kind`: a piece's type, or a door's or window's (window, door, garage_door, opening)
+    return o ? { entity: o.userData.entity as string | undefined, info: o.userData.info as InfoInput | undefined, kind: o.userData.kind as string | undefined } : null;
   }
 
   /** The first of these pieces under a canvas position, in front of the floor there; null if none (or a floor). */

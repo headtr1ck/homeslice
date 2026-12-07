@@ -24,9 +24,13 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - The editor's inspector has a *House book* section for the selected piece, room or
   door/window, with a preview of the note as the card shows it; the house file only keeps
   what's filled in.
-- On the card, hovering a piece shows its house-book name and the start of its note
-  (private entries only for admins). Tapping for the details, reminders, photos and a
-  printable house book follow (#72, #75, #73, #77).
+- **On the card** ([#72](https://github.com/headtr1ck/homeslice/issues/72)): a tap on a
+  piece or door/window with an entry (and no entity) opens it: the notes that apply now
+  (one whose sensor is on in red, at the top), facts, tasks with how often and when next,
+  and links. A linked piece keeps its tap; a long press opens its entry, with a button to
+  Home Assistant's details. A room's panel shows the room's own entry and lists what in it
+  has one. Hovering a piece shows its name and its most pressing note. Private entries
+  only for admins. Reminders, photos and a printable house book follow (#75, #73, #77).
 - AI assistants get the format in their guide, and both validators check it.
 
 ### Card

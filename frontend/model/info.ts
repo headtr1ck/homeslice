@@ -122,3 +122,39 @@ export function notesNow(info: InfoInput | undefined, at: { isOn: (entity: strin
   ];
 }
 
+/** How often or when a task is, to put into words: every n days/weeks/months/years, every year on a day, or once. */
+export type TaskWhen = { every: number; unit: "d" | "w" | "mo" | "y" } | { yearly: [month: number, day: number] } | { once: [year: number, month: number, day: number] };
+
+export function taskWhen(task: TaskInput): TaskWhen | null {
+  if (task.date !== undefined && isDate(task.date)) {
+    const [y, m, d] = task.date.split("-").map(Number);
+    return { once: [y, m, d] };
+  }
+  if (task.every === undefined) return null;
+  if (isYearDay(task.every)) {
+    const [m, d] = task.every.split("-").map(Number);
+    return { yearly: [m, d] };
+  }
+  const m = /^([1-9]\d*)(d|w|mo|y)$/.exec(task.every);
+  return m ? { every: Number(m[1]), unit: m[2] as "d" | "w" | "mo" | "y" } : null;
+}
+
+/**
+ * When a task is due next, from `now` (days at noon UTC, so no time zone moves them): a day
+ * of the year's next coming (29 February: the 28th in other years), a date itself. An
+ * interval counts from when it was last done, which reminders will know (#75): null.
+ */
+export function nextDue(task: TaskInput, now: Date): Date | null {
+  const when = taskWhen(task);
+  if (!when || "every" in when) return null;
+  if ("once" in when) return new Date(Date.UTC(when.once[0], when.once[1] - 1, when.once[2], 12));
+  const [m, d] = when.yearly;
+  const on = (y: number) => {
+    const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    return new Date(Date.UTC(y, m - 1, m === 2 && d === 29 && !leap ? 28 : d, 12));
+  };
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12);
+  const year = now.getUTCFullYear();
+  return on(year).getTime() >= today ? on(year) : on(year + 1);
+}
+

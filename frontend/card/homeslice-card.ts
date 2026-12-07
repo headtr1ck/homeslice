@@ -1,10 +1,10 @@
-import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAP_STEPS, areaEntities, areaValues, type AreaValue, areaIlluminance, areaPopup, areaReading, areaTemperature, daylight, stepColor, stepBlend, contactOpen, coverOpen, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName } from "../ha/hass";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { labelPoint } from "../model/geometry";
 import { walkStep } from "../model/walk";
-import type { FurnitureMount, FurnitureType, House, Issue, Room, Side, Vec2 } from "../model/types";
+import type { FurnitureMount, FurnitureType, House, InfoInput, Issue, Room, Side, TaskInput, Vec2 } from "../model/types";
 import { defaultKind, kindTags, type Tag } from "../model/modern";
 import { areaLightRooms, listedLights, placeLights, type PlacedLight } from "../model/lights";
 import { deriveWalls, innerPolygon, type Wall } from "../model/walls";
@@ -18,8 +18,8 @@ import { activation, whereIs } from "../ha/follow";
 import { ruleMatches, ruleText, type StateRule } from "../ha/rules";
 import { summaryBadges, summaryOver, summaryShown, type SummaryBadge, type SummaryConfig, type SummaryTexts } from "../ha/summaries";
 import { placedOver } from "./placement";
-import { plainText } from "./markdown";
-import { notesNow, ON_STATES } from "../model/info";
+import { markdownCss, plainText, renderMarkdown } from "./markdown";
+import { nextDue, notesNow, ON_STATES, taskWhen } from "../model/info";
 import { clockText, isNight } from "../ha/kiosk";
 import { sunPath, sunPosition } from "../ha/sunpath";
 import { HISTORY_DOMAINS, loadHistory, statesAt, type History } from "../ha/history";
@@ -376,12 +376,23 @@ interface LampButton {
   on: boolean;
 }
 
+/** Something in a room with a house-book entry: a piece or a door/window, for the room's list. */
+interface Described {
+  name: string;
+  info: InfoInput;
+  entity?: string;
+}
+
 interface Popup {
   key: string;
   name: string;
   areaId?: string;
   /** A media player's own panel instead of the area's cards. */
   media?: string;
+  /** A piece's or door's house-book entry instead of the area's cards; `back`: the room it was opened from. */
+  info?: { info: InfoInput; entity?: string; back?: string };
+  /** A room's own house-book entry, and what in it has one (shown above its cards). */
+  about?: { info?: InfoInput; items: Described[] };
   sections: { title: string; cards: Record<string, unknown>[] }[];
 }
 
@@ -2390,7 +2401,126 @@ export class HomesliceCard extends LitElement {
         ? []
         : areaPopup(this.hass, areaId, placed).map((s: PopupSection) => ({ title: this.t(`popup.${s.title}` as StringKey), cards: s.cards }));
     const sections = override?.cards.length ? [...generated, { title: generated.length ? this.t("popup.more") : "", cards: override.cards }] : generated;
-    this._popup = { key, name: this.roomName(r), areaId, sections };
+    // the house book: the room's own entry, and its pieces and doors/windows that have one
+    const items: Described[] = [
+      ...r.room.furniture.flatMap((f) => {
+        const info = this.seenInfo(f.info);
+        return info ? [{ name: this.infoName(info, f.type), info, ...(f.entity ? { entity: f.entity } : {}) }] : [];
+      }),
+      // (every door and window of the room: the card's own list has only the linked ones)
+      ...(this.house?.levels.find((l) => l.id === r.levelId)?.openings ?? [])
+        .filter((o) => o.room === r.room.id)
+        .flatMap((o) => {
+          const info = this.seenInfo(o.info);
+          const entity = o.cover ?? o.lock ?? o.contact;
+          return info ? [{ name: this.infoName(info, o.type), info, ...(entity ? { entity } : {}) }] : [];
+        }),
+    ];
+    const own = this.seenInfo(r.room.info);
+    this._popup = { key, name: this.roomName(r), areaId, sections, ...(own || items.length ? { about: { ...(own ? { info: own } : {}), items } } : {}) };
+  }
+
+  // ----- the house book: what to know about a piece, a door/window or a room -----
+
+  /** An entry as this viewer may see it: a private one only for admins (HA sends it to no one else anyway). */
+  private seenInfo(info: InfoInput | undefined): InfoInput | undefined {
+    return info && (!info.private || this.hass?.user?.is_admin) ? info : undefined;
+  }
+
+  /** An entry's name: its own, else what it is ("Door", "Shelf"). */
+  private infoName(info: InfoInput, kind?: string) {
+    if (info.name) return info.name;
+    if (kind && ["window", "door", "garage_door", "opening"].includes(kind)) return this.t(`editor.opening_${kind}` as StringKey);
+    return kind ? this.t(`furniture.${kind}` as StringKey) : this.t("card.info_title");
+  }
+
+  /** Opens a piece's or door's entry; from a room's list, with a way back to the room. */
+  private openInfo(info: InfoInput, kind?: string, entity?: string, back?: string) {
+    this._popup = { key: `info:${kind ?? ""}`, name: this.infoName(info, kind), info: { info, ...(entity ? { entity } : {}), ...(back ? { back } : {}) }, sections: [] };
+  }
+
+  /** How often or when a task is, in words, and when it is next if that is known. */
+  private taskText(task: TaskInput) {
+    const when = taskWhen(task);
+    const lang = this.hass?.locale?.language;
+    const day = (y: number, m: number, d: number, year: boolean) =>
+      new Intl.DateTimeFormat(lang, { day: "numeric", month: "long", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d, 12)));
+    let text = "";
+    if (when && "every" in when) text = when.every === 1 ? this.t(`card.task_every_1${when.unit}` as StringKey) : this.t(`card.task_every_${when.unit}` as StringKey, { n: when.every });
+    else if (when && "yearly" in when) text = this.t("card.task_yearly", { date: day(2000, when.yearly[0], when.yearly[1], false) });
+    else if (when && "once" in when) text = this.t("card.task_once", { date: day(...when.once, true) });
+    const next = when && "yearly" in when ? nextDue(task, new Date()) : null;
+    return { text, next: next ? this.t("card.task_next", { date: day(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), true) }) : "" };
+  }
+
+  /** An entry's notes (those that apply now, the most pressing first), facts, tasks and links. */
+  private renderInfo(info: InfoInput, entity?: string) {
+    const hass = this.hass;
+    const notes = notesNow(info, { isOn: (e) => ON_STATES.includes(hass?.states[e]?.state ?? ""), now: new Date(), south: (hass?.config?.latitude ?? 0) < 0, admin: !!hass?.user?.is_admin });
+    const facts = Object.entries(info.facts ?? {});
+    const st = entity ? hass?.states[entity] : undefined;
+    const format = (hass as unknown as { formatEntityState?: (s: unknown) => string } | undefined)?.formatEntityState;
+    return html`<div class="house-book">
+      ${info.private ? html`<p class="private"><ha-icon icon="mdi:lock-outline"></ha-icon>${this.t("card.info_private")}</p>` : nothing}
+      ${entity
+        ? html`<div class="info-entity">
+            <span>${this.entityName(entity)}${st ? html` · ${format ? format(st) : st.state}` : nothing}</span>
+            <button @click=${() => this.moreInfo(entity)}>${this.t("card.info_details")}</button>
+          </div>`
+        : nothing}
+      ${notes.map(
+        (n) => html`<section class="book-note ${n.live ? "live" : ""}">
+          ${n.live || n.title ? html`<h3>${n.live ? html`<ha-icon icon="mdi:alert"></ha-icon>` : nothing}${n.title ?? this.t("card.info_now")}</h3>` : nothing}
+          ${renderMarkdown(n.text)}
+        </section>`,
+      )}
+      ${facts.length
+        ? html`<section>
+            <h3>${this.t("card.info_facts")}</h3>
+            <dl class="facts">${facts.map(([k, v]) => html`<dt>${k}</dt><dd>${String(v)}</dd>`)}</dl>
+          </section>`
+        : nothing}
+      ${info.tasks?.length
+        ? html`<section>
+            <h3>${this.t("card.info_tasks")}</h3>
+            <ul class="tasks">
+              ${info.tasks.map((task) => {
+                const { text, next } = this.taskText(task);
+                return html`<li>
+                  <strong>${task.task}</strong> <span class="when">${text}${next ? html` · ${next}` : nothing}</span>
+                  ${task.steps ? renderMarkdown(task.steps) : nothing}
+                </li>`;
+              })}
+            </ul>
+          </section>`
+        : nothing}
+      ${info.links?.length
+        ? html`<section>
+            <h3>${this.t("card.info_links")}</h3>
+            <ul class="links">
+              ${info.links.map((l) => html`<li><a href=${l.url} target="_blank" rel="noopener noreferrer"><ha-icon icon="mdi:open-in-new"></ha-icon>${l.title ?? l.url}</a></li>`)}
+            </ul>
+          </section>`
+        : nothing}
+    </div>`;
+  }
+
+  /** A room's own entry and the list of what in it has one, above its cards. */
+  private renderAbout(p: Popup) {
+    const about = p.about!;
+    return html`${about.info ? html`<section class="about">${this.renderInfo(about.info)}</section>` : nothing}
+      ${about.items.length
+        ? html`<section class="in-room">
+            <h3>${this.t("card.info_in_room")}</h3>
+            <div class="described">
+              ${about.items.map(
+                (d) => html`<button class="described-item" @click=${() => this.openInfo(d.info, undefined, d.entity, p.key)}>
+                  <ha-icon icon="mdi:book-information-variant"></ha-icon><span>${d.name}</span>
+                </button>`,
+              )}
+            </div>
+          </section>`
+        : nothing}`;
   }
 
   private closePopup() {
@@ -2452,14 +2582,14 @@ export class HomesliceCard extends LitElement {
     clearTimeout(this.holdTimer);
     if (this.renderer && !this.transitioning) {
       const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-      const entity = this.renderer.pickEntity(e.clientX - rect.left, e.clientY - rect.top);
-      if (entity) {
+      const hit = this.renderer.pickPiece(e.clientX - rect.left, e.clientY - rect.top);
+      if (hit?.entity || this.seenInfo(hit?.info)) {
         const from = { x: e.clientX, y: e.clientY };
         this.holdFrom = from;
         this.holdTimer = window.setTimeout(() => {
           if (this.holdFrom !== from) return;
           this.swallowClick = true;
-          this.hold(entity);
+          this.holdPiece(hit!);
         }, 550);
       }
     }
@@ -2612,11 +2742,18 @@ export class HomesliceCard extends LitElement {
   private onContextMenu(e: MouseEvent) {
     if (!this.renderer || this.transitioning) return;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const entity = this.renderer.pickEntity(e.clientX - rect.left, e.clientY - rect.top);
-    if (!entity) return;
+    const hit = this.renderer.pickPiece(e.clientX - rect.left, e.clientY - rect.top);
+    if (!hit || (!hit.entity && !this.seenInfo(hit.info))) return;
     e.preventDefault();
     clearTimeout(this.holdTimer);
-    this.hold(entity);
+    this.holdPiece(hit);
+  }
+
+  /** A long press on a piece: its house-book entry (with a way to HA's details), else HA's details. */
+  private holdPiece(hit: { entity?: string; info?: InfoInput; kind?: string }) {
+    const book = this.seenInfo(hit.info);
+    if (book) this.openInfo(book, hit.kind, hit.entity);
+    else if (hit.entity) this.hold(hit.entity);
   }
 
   private async onDoubleClick() {
@@ -2656,13 +2793,17 @@ export class HomesliceCard extends LitElement {
     }
     if (!this.renderer || this.transitioning) return;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    // a piece linked to an entity: lamps and switches toggle, the rest show their details
-    const entity = this.renderer.pickEntity(e.clientX - rect.left, e.clientY - rect.top);
-    if (entity) {
+    // a piece linked to an entity: lamps and switches toggle, the rest show their details;
+    // one with only a house-book entry (a valve, a fuse box) shows that
+    const hit = this.renderer.pickPiece(e.clientX - rect.left, e.clientY - rect.top);
+    const entity = hit?.entity;
+    const book = this.seenInfo(hit?.info);
+    const use = entity ? () => this.useEntity(entity) : book ? () => this.openInfo(book, hit?.kind) : null;
+    if (use) {
       clearTimeout(this.clickTimer);
       // (with a free camera, wait: a second click makes it a double-click)
-      if (!this.interactive) this.useEntity(entity);
-      else this.clickTimer = window.setTimeout(() => this.useEntity(entity), 250);
+      if (!this.interactive) use();
+      else this.clickTimer = window.setTimeout(use, 250);
       return;
     }
     const key = this.renderer.pick(e.clientX - rect.left, e.clientY - rect.top);
@@ -3132,15 +3273,22 @@ export class HomesliceCard extends LitElement {
             <ha-icon icon="mdi:close"></ha-icon>
           </button>
         </header>
-        ${p.media
+        ${p.info
+          ? html`${p.info.back
+                ? html`<button class="back" @click=${() => this.openPopup(p.info!.back!)}><ha-icon icon="mdi:arrow-left"></ha-icon>${this.t("card.info_back")}</button>`
+                : nothing}
+              ${this.renderInfo(p.info.info, p.info.entity)}`
+          : p.media
           ? this.renderMedia(p.media)
+          : p.about && !p.sections.length
+          ? this.renderAbout(p)
           : p.sections.length
-          ? p.sections.map(
+          ? html`${p.about ? this.renderAbout(p) : nothing}${p.sections.map(
               (s) => html`<section>
                 ${s.title ? html`<h3>${s.title}</h3>` : nothing}
                 <div class="cards"></div>
               </section>`,
-            )
+            )}`
           : html`<p class="empty">${this.t("popup.empty")}</p>`}
       </div>
     </div>`;
@@ -3150,6 +3298,110 @@ export class HomesliceCard extends LitElement {
     :host {
       container: homeslice / inline-size;
       display: block;
+    }
+    ${unsafeCSS(markdownCss)}
+    /* the house book in a panel: notes (a live one stands out), facts, tasks, links */
+    .house-book {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 0 16px 16px;
+    }
+    .house-book section h3 {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--secondary-text-color, #9b9b9b);
+      --mdc-icon-size: 18px;
+    }
+    .house-book .book-note.live {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--error-color, #db4437);
+      background: color-mix(in srgb, var(--error-color, #db4437) 12%, transparent);
+    }
+    .house-book .book-note.live h3 {
+      color: var(--error-color, #db4437);
+    }
+    .house-book .private {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      font-size: 12px;
+      color: var(--secondary-text-color, #9b9b9b);
+      --mdc-icon-size: 16px;
+    }
+    .house-book .info-entity {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .house-book button,
+    .popup button.back,
+    .described-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font: inherit;
+      font-size: 14px;
+      padding: 6px 12px;
+      border-radius: 18px;
+      border: 1px solid var(--divider-color, rgba(127, 127, 127, 0.3));
+      background: transparent;
+      color: var(--primary-text-color);
+      cursor: pointer;
+      --mdc-icon-size: 18px;
+    }
+    .popup button.back {
+      margin: 0 16px 8px;
+    }
+    .facts {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 4px 12px;
+      margin: 0;
+    }
+    .facts dt {
+      color: var(--secondary-text-color, #9b9b9b);
+    }
+    .facts dd {
+      margin: 0;
+    }
+    .tasks,
+    .links {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tasks .when {
+      color: var(--secondary-text-color, #9b9b9b);
+      font-size: 13px;
+    }
+    .links a {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--primary-color, #03a9f4);
+      --mdc-icon-size: 16px;
+    }
+    .popup section.about .house-book {
+      padding-bottom: 4px;
+    }
+    .popup section.in-room {
+      padding: 0 16px 8px;
+    }
+    .described {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
     ha-card {
       overflow: hidden;

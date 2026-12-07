@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkInfo, isDate, isEvery, isYearDay, notesNow } from "./info";
+import { checkInfo, isDate, isEvery, isYearDay, nextDue, notesNow, taskWhen } from "./info";
 import { expandHouse } from "./expand";
 
 const house = (): any => ({
@@ -76,5 +76,22 @@ describe("the house book's info", () => {
     expect(notesNow(info, at(false, true)).map((n) => n.title ?? n.text)).toEqual(["Before the frost", "Behind the boiler.", "For the plumber", "Code 1234"]);
     expect(notesNow({ ...info, private: true }, at(true))).toEqual([]);
     expect(notesNow(undefined, at(true))).toEqual([]);
+  });
+
+  it("knows how often a task is and when it is due next", () => {
+    expect(taskWhen({ task: "Filter", every: "6mo" })).toEqual({ every: 6, unit: "mo" });
+    expect(taskWhen({ task: "Winterize", every: "11-01" })).toEqual({ yearly: [11, 1] });
+    expect(taskWhen({ task: "Warranty", date: "2027-05-01" })).toEqual({ once: [2027, 5, 1] });
+    const day = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d, 12)).toISOString().slice(0, 10);
+    const now = new Date(Date.UTC(2026, 11, 7, 9));
+    // a day of the year: this year if it's still to come (today counts), else next year
+    expect(nextDue({ task: "a", every: "12-24" }, now)!.toISOString().slice(0, 10)).toBe(day(2026, 12, 24));
+    expect(nextDue({ task: "a", every: "12-07" }, now)!.toISOString().slice(0, 10)).toBe(day(2026, 12, 7));
+    expect(nextDue({ task: "a", every: "11-01" }, now)!.toISOString().slice(0, 10)).toBe(day(2027, 11, 1));
+    // 29 February comes as the 28th in other years
+    expect(nextDue({ task: "a", every: "02-29" }, now)!.toISOString().slice(0, 10)).toBe(day(2027, 2, 28));
+    expect(nextDue({ task: "a", date: "2027-05-01" }, now)!.toISOString().slice(0, 10)).toBe(day(2027, 5, 1));
+    // an interval counts from when it was last done: not known yet
+    expect(nextDue({ task: "a", every: "1y" }, now)).toBeNull();
   });
 });

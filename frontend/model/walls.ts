@@ -20,7 +20,7 @@ import {
   sideOf,
   sub,
 } from "./geometry";
-import type { Building, Issue, Level, Opening, OpeningSource, OpeningStyle, OpeningType, Side, Vec2, WallThickness, WallType } from "./types";
+import type { Building, Issue, Level, Opening, OpeningSource, OpeningStyle, OpeningType, Side, Vec2, WallThickness, WallType, InfoInput } from "./types";
 
 export const SNAP = 0.05;
 
@@ -53,6 +53,8 @@ export interface WallOpening {
   lock?: string;
   blind?: string;
   blindStyle?: "roller" | "venetian";
+  /** What there is to know about it (the house book). */
+  info?: InfoInput;
 }
 
 export interface Wall {
@@ -428,6 +430,6 @@ function placeOnWall(o: Opening, id: string, p: Vec2, q: Vec2, m: Vec2, walls: W
   }
   const overlap = wall.openings.find((x) => start < x.end && end > x.start);
   if (overlap) warn(`Overlaps opening "${overlap.id}".`);
-  wall.openings.push({ id, source: o.source, room: o.room, type: o.type, style: o.style, hinge: o.hinge, swing: o.swing, split: o.split, start, end, sill: o.sill, height, cover: o.cover, contact: o.contact, ...(o.lock ? { lock: o.lock } : {}), ...(o.blind ? { blind: o.blind, blindStyle: o.blindStyle } : {}) });
+  wall.openings.push({ id, source: o.source, room: o.room, type: o.type, style: o.style, hinge: o.hinge, swing: o.swing, split: o.split, start, end, sill: o.sill, height, cover: o.cover, contact: o.contact, ...(o.lock ? { lock: o.lock } : {}), ...(o.blind ? { blind: o.blind, blindStyle: o.blindStyle } : {}), ...(o.info ? { info: o.info } : {}) });
   wall.openings.sort((x, y) => x.start - y.start);
 }
