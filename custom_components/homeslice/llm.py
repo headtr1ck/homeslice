@@ -29,7 +29,7 @@ from homeassistant.helpers import (
 )
 
 from .const import DEFAULT_HOUSE, DOMAIN
-from .store import HomesliceStore, ModelError
+from .store import HomesliceStore, ModelError, for_user
 from .validate import catalog, describe, validate
 
 try:  # Home Assistant 2026.9+ validates with probatio
@@ -155,8 +155,8 @@ def catalog_text() -> str:
     return "\n".join(lines)
 
 
-def guide(hass: HomeAssistant, house_id: str | None = None) -> str:
-    """The whole guide for an assistant: format, this Home Assistant, the catalogue."""
+def guide(hass: HomeAssistant, house_id: str | None = None, user: Any = None) -> str:
+    """The whole guide for an assistant: format, this Home Assistant, the catalogue (and a house, as `user` may see it)."""
     store: HomesliceStore = hass.data[DOMAIN]["store"]
     houses = store.summary()
     context = ha_context(hass)
@@ -173,7 +173,7 @@ def guide(hass: HomeAssistant, house_id: str | None = None) -> str:
         catalog_text(),
     ]
     if house_id and store.get(house_id) is not None:
-        parts += ["", f"## Current house `{house_id}`", "", "```yaml", to_yaml(store.get(house_id)).rstrip(), "```"]
+        parts += ["", f"## Current house `{house_id}`", "", "```yaml", to_yaml(for_user(store.get(house_id), user)).rstrip(), "```"]
     return "\n".join(parts) + "\n"
 
 
@@ -219,6 +219,12 @@ async def async_save_text(hass: HomeAssistant, text_or_model: Any, house_id: str
 # ----- the LLM API -----
 
 
+async def _user(hass: HomeAssistant, llm_context: llm.LLMContext) -> Any:
+    """Who the assistant works for (None if no one is known: then like someone who isn't an admin)."""
+    user_id = llm_context.context.user_id if llm_context.context else None
+    return await hass.auth.async_get_user(user_id) if user_id else None
+
+
 async def _is_admin(hass: HomeAssistant, llm_context: llm.LLMContext) -> bool:
     user_id = llm_context.context.user_id if llm_context.context else None
     if not user_id:
@@ -236,7 +242,7 @@ class GuideTool(llm.Tool):
     integration = DOMAIN
 
     async def async_call(self, hass: HomeAssistant, tool_input: llm.ToolInput, llm_context: llm.LLMContext) -> Any:
-        return _result({"guide": guide(hass, tool_input.tool_args.get("house"))})
+        return _result({"guide": guide(hass, tool_input.tool_args.get("house"), await _user(hass, llm_context))})
 
 
 class GetHouseTool(llm.Tool):
@@ -253,7 +259,8 @@ class GetHouseTool(llm.Tool):
         model = store.get(house_id)
         if model is None:
             return _result({"houses": store.summary(), "note": f"No house {house_id!r}."})
-        return _result({"house": house_id, "yaml": to_yaml(model)})
+        # private house-book entries only for an admin's assistant
+        return _result({"house": house_id, "yaml": to_yaml(for_user(model, await _user(hass, llm_context)))})
 
 
 class ValidateTool(llm.Tool):

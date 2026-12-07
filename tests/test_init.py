@@ -819,3 +819,99 @@ async def test_llm_tools_return_tool_results_with_annotations(hass: HomeAssistan
     assert refused.error and "administrator" in refused.data["errors"]
     good = await save.async_call(hass, llm.ToolInput("homeslice__save_house", {"yaml": VALID_YAML}), context(hass_admin_user))
     assert not good.error and good.data["saved"] is True
+
+
+def test_private_house_book_entries_are_taken_out_everywhere() -> None:
+    """A private `info` goes wherever it is; the rest of the house and public info stay."""
+    from custom_components.homeslice.store import for_user, without_private
+
+    house = {
+        "levels": [
+            {
+                "rooms": [
+                    {"id": "hall", "info": {"note": "Paint: white"}, "furniture": [{"type": "item", "info": {"name": "Alarm panel", "note": "Code 1234", "private": True}}]},
+                ],
+                "openings": [{"room": "hall", "info": {"name": "Front door", "private": False}}],
+            }
+        ],
+        "facade_openings": [{"id": "w", "info": {"note": "Spare key under the pot", "private": True}}],
+    }
+    public = without_private(house)
+    assert "info" not in public["levels"][0]["rooms"][0]["furniture"][0]
+    assert "info" not in public["facade_openings"][0]
+    assert public["levels"][0]["rooms"][0]["info"] == {"note": "Paint: white"}
+    assert public["levels"][0]["openings"][0]["info"]["name"] == "Front door"
+    # the stored house is left as it is
+    assert house["levels"][0]["rooms"][0]["furniture"][0]["info"]["private"] is True
+
+    class Someone:
+        is_admin = False
+
+    class Admin:
+        is_admin = True
+
+    assert for_user(house, Admin()) is house
+    assert for_user(house, Someone()) == public
+    # no one known: like someone who isn't an admin
+    assert for_user(house, None) == public
+
+
+async def test_private_house_book_entries_only_reach_admins(hass: HomeAssistant, setup, hass_ws_client, hass_client, hass_read_only_access_token, hass_admin_user, hass_read_only_user) -> None:
+    """The websocket API, the HTTP API, the guide and the assistants' tools leave private entries out for non-admins."""
+    from homeassistant.core import Context
+    from homeassistant.helpers import llm
+
+    from custom_components.homeslice.llm import TOOLS
+
+    store = hass.data[DOMAIN]["store"]
+    model = store.get("home")
+    room = model["levels"][0]["rooms"][0]
+    room["info"] = {"note": "Paint: white"}
+    room.setdefault("furniture", []).append({"type": "shelf", "at": [1, 1], "info": {"name": "Alarm panel", "note": "Code 1234", "private": True}})
+    await store.async_save("home", model, "test")
+
+    admin = await hass_ws_client(hass)
+    someone = await hass_ws_client(hass, hass_read_only_access_token)
+
+    async def ws(client, msg):
+        await client.send_json_auto_id(msg)
+        return (await client.receive_json())["result"]
+
+    def pieces(m):
+        return m["levels"][0]["rooms"][0]["furniture"]
+
+    assert any(f.get("info", {}).get("note") == "Code 1234" for f in pieces(await ws(admin, {"type": "homeslice/model"})))
+    theirs = await ws(someone, {"type": "homeslice/model"})
+    assert not any("Code 1234" in str(f) for f in pieces(theirs))
+    assert theirs["levels"][0]["rooms"][0]["info"] == {"note": "Paint: white"}
+
+    # a subscription: the first model and every change
+    await someone.send_json_auto_id({"type": "homeslice/subscribe"})
+    assert (await someone.receive_json())["success"]
+    assert "Code 1234" not in str((await someone.receive_json())["event"]["model"])
+    await store.async_save("home", model, "test")
+    assert "Code 1234" not in str((await someone.receive_json())["event"]["model"])
+
+    assert "Code 1234" not in (await ws(someone, {"type": "homeslice/guide", "house": "home"}))["guide"]
+    assert "Code 1234" in (await ws(admin, {"type": "homeslice/guide", "house": "home"}))["guide"]
+
+    # the HTTP API
+    resp = await (await hass_client(hass_read_only_access_token)).get("/api/homeslice/houses/home")
+    text = await resp.text()
+    assert resp.status == 200 and "Code 1234" not in text and "Paint: white" in text
+    assert "Code 1234" in await (await (await hass_client()).get("/api/homeslice/houses/home")).text()
+
+    # the assistants' tools, as the user they work for
+    tools = {t.name: t for t in TOOLS}
+
+    def context(user):
+        return llm.LLMContext(platform="test", context=Context(user_id=user.id), language="en", assistant="conversation", device_id=None)
+
+    async def get_house(user):
+        result = await tools["homeslice__get_house"].async_call(hass, llm.ToolInput("homeslice__get_house", {}), context(user))
+        return (result.data if isinstance(result, llm.ToolResult) else result)["yaml"]
+
+    assert "Code 1234" not in await get_house(hass_read_only_user)
+    assert "Code 1234" in await get_house(hass_admin_user)
+    guide = await tools["homeslice__get_guide"].async_call(hass, llm.ToolInput("homeslice__get_guide", {"house": "home"}), context(hass_read_only_user))
+    assert "Code 1234" not in (guide.data if isinstance(guide, llm.ToolResult) else guide)["guide"]

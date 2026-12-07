@@ -126,6 +126,12 @@ levels:
           # tall units (modern:kitchen_tall): fronts doors|drawers_doors|dishwasher|oven|oven_microwave|oven_steam|coffee|fridge|fridge_freezer|apothecary|niche
           - { type: car, at: [2, 3], model: modern:car_estate, entity: device_tracker.car, readings: [sensor.car_battery, sensor.car_range] }  # only while home
           # model: modern:<kind> | polyhaven:<id> | custom:<id> | builtin (default: the card's style)
+          - type: item                  # what to know about a piece: the house book (see below)
+            model: modern:fuse_box
+            at: [0.3, 7.9]
+            mount: wall
+            info: { name: Fuse box, note: "Main switch on the left.", links: [{ title: Manual, url: "https://example.com/fuses.pdf" }] }
+        info: { note: "Paint: Farrow & Ball No. 2005", facts: { floor: oak } }   # rooms and doors/windows too
       - { id: kitchen, area_id: kitchen, rect: [6, 0, 4, 8], floor: terrazzo, wall: tile_subway }
       - { id: garden, area_id: garden, kind: outdoor, rect: [0, 8, 10, 6], awning: cover.awning }
     walls:
@@ -141,6 +147,52 @@ levels:
     rooms:
       - { id: bedroom, area_id: bedroom, rect: [0, 0, 10, 8] }
 ```
+
+## The house book
+
+Pieces, rooms and doors/windows can say what the people in the house should know about
+them: where exactly something is and how to handle it, links, facts and tasks. Maintenance
+is one use; guest info, inventory and warranty, safety and renovation notes are others.
+Everyone in the house sees it on the card, except what is `private`.
+
+```yaml
+info:
+  name: Main water shutoff            # pieces and doors/windows (a room has its own name)
+  note: Behind the boiler, left of the pipe. Turn the yellow handles across the pipe to close.
+  photos: [valve-basement.jpg]         # pictures uploaded in the editor, by file name
+  links: [{ title: Manual, url: "https://example.com/valve.pdf" }]
+  facts: { model: X200, serial: "A1B2", installed: "2019-04" }   # any names, a text or number each
+  tasks:
+    - { task: Winterize the spigots, steps: "Close the valve, then open the spigot to drain.", every: "11-01" }
+    - { task: Check for drips, every: 6mo }        # every: 1y, 6mo, 2w, 10d or a day of the year
+    - { task: Warranty ends, date: "2027-05-01" }  # or once, on a day
+  private: true                        # only admins see it (alarm codes and the like)
+```
+
+A `private` entry never leaves Home Assistant for someone who isn't an admin: the card,
+the HTTP API and their AI assistants get the house without it.
+
+`note` and a task's `steps` are Markdown: **bold**, *italic*, lists, headings, links
+(`[manual](https://…)`, `mailto:`, `tel:`) and pictures. Pictures come from Home
+Assistant itself, its `www` folder (`<config>/www/valve.jpg` is `/local/valve.jpg`), so the
+house book stays local:
+
+```yaml
+info:
+  note: |
+    **Main water shutoff**, behind the boiler.
+
+    - Turn the yellow handles across the pipe: closed.
+    - Along the pipe: open.
+
+    ![The valve, closed](/local/house/valve.jpg)
+```
+
+A picture on another site isn't loaded; it shows as a link to it.
+
+In the editor, the inspector of a piece, room or door/window has a *House book* section.
+Quote dates (`"2027-05-01"`): Home Assistant's YAML reads unquoted ones as dates, which
+works too, but quoted ones read the same everywhere.
 
 ## Energy
 

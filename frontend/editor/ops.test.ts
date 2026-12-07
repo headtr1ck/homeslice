@@ -97,6 +97,7 @@ import {
   clearRobotPoints,
   deleteRobot,
   setOpeningLevels,
+  editInfo,
 } from "./ops";
 import { expandHouse } from "../model/expand";
 import { deriveWalls } from "../model/walls";
@@ -1257,3 +1258,12 @@ describe("one wall of several between two rooms", () => {
   });
 });
 
+describe("the house book's info in the editor", () => {
+  it("adds and changes parts, dropping what becomes empty", () => {
+    expect(editInfo(undefined, { name: "Main water shutoff" })).toEqual({ name: "Main water shutoff" });
+    expect(editInfo({ name: "Valve", note: "Behind the boiler" }, { note: "  " })).toEqual({ name: "Valve" });
+    expect(editInfo({ links: [{ url: "https://x.example" }], private: true }, { links: [], private: false })).toBeUndefined();
+    expect(editInfo({ facts: { model: "X200" } }, { facts: {} })).toBeUndefined();
+    expect(editInfo({ tasks: [{ task: "Winterize", every: "11-01" }] }, { name: "Spigot" })).toEqual({ tasks: [{ task: "Winterize", every: "11-01" }], name: "Spigot" });
+  });
+});

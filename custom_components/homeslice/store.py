@@ -26,6 +26,30 @@ HOUSE_ID = re.compile(r"^[a-z0-9_]+$")
 Listener = Callable[[str, dict[str, Any] | None], None]
 
 
+def without_private(value: Any) -> Any:
+    """The house with every private house-book entry (`info` with `private: true`) taken out.
+
+    Walks the whole house rather than a list of places, so wherever `info` may be, a private
+    one never leaves Home Assistant for someone who isn't an admin.
+    """
+    if isinstance(value, dict):
+        return {
+            k: without_private(v)
+            for k, v in value.items()
+            if not (k == "info" and isinstance(v, dict) and v.get("private") is True)
+        }
+    if isinstance(value, list):
+        return [without_private(v) for v in value]
+    return value
+
+
+def for_user(model: Any, user: Any) -> Any:
+    """The house as this user may see it: all of it for admins, without private entries for the others."""
+    if model is None or (user is not None and getattr(user, "is_admin", False)):
+        return model
+    return without_private(model)
+
+
 class ModelError(HomeAssistantError):
     """A model that can't be stored."""
 

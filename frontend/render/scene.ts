@@ -16,7 +16,7 @@ import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
-import type { RoofPart, Room, House, Level, LightType, PieceInput, Section, Side, Vec2, Vertical } from "../model/types";
+import type { InfoInput, RoofPart, Room, House, Level, LightType, PieceInput, Section, Side, Vec2, Vertical } from "../model/types";
 import { innerPolygon, type Wall, type WallOpening } from "../model/walls";
 import { bbox, clipHalfPlane, innermost, labelPoint, nestedIn, overlap, pointInPolygon } from "../model/geometry";
 import { galleryRails, stairStringers, stairFrame, stairHoleOn, stairRail, stairTreads } from "../model/stairs";
@@ -478,6 +478,8 @@ export class HouseRenderer {
   private lampLooks = new Map<string, LightLook | null>();
   /** Pieces linked to an entity, for taps. */
   private linked: THREE.Object3D[] = [];
+  /** Pieces with something to know about them (the house book): found under the mouse like linked ones. */
+  private described: THREE.Object3D[] = [];
   /** Pieces shown only while an entity is on, and what those entities say. */
   private conditional: THREE.Object3D[] = [];
   /** Tall garden pieces that fade when in the way, and their see-through materials. */
@@ -702,6 +704,7 @@ export class HouseRenderer {
     this.planLines = [];
     this.cameraViews.clear();
     this.linked = [];
+    this.described = [];
     this.conditional = [];
     this.occluders = [];
     this.occluderView = "";
@@ -3345,6 +3348,10 @@ export class HouseRenderer {
       g.userData.entity = f.entity;
       this.linked.push(g);
     }
+    if (f.info) {
+      g.userData.info = f.info;
+      this.described.push(g);
+    }
     const condition = conditionKey(f);
     if (condition) {
       g.userData.visibleWhen = condition;
@@ -3609,6 +3616,20 @@ export class HouseRenderer {
    * the floor there.
    */
   pickEntity(x: number, y: number): string | null {
+    return (this.pieceHit(x, y, this.linked)?.userData.entity as string | undefined) ?? null;
+  }
+
+  /**
+   * The piece under a canvas position (CSS px), linked or with something to know about it:
+   * its entity and its info (the house book), if it is in front of the floor there.
+   */
+  pickPiece(x: number, y: number): { entity?: string; info?: InfoInput } | null {
+    const o = this.pieceHit(x, y, [...new Set([...this.linked, ...this.described])]);
+    return o ? { entity: o.userData.entity as string | undefined, info: o.userData.info as InfoInput | undefined } : null;
+  }
+
+  /** The first of these pieces under a canvas position, in front of the floor there; null if none (or a floor). */
+  private pieceHit(x: number, y: number, list: THREE.Object3D[]): THREE.Object3D | null {
     const ndc = new THREE.Vector2((x / this.size.width) * 2 - 1, -(y / this.size.height) * 2 + 1);
     const ray = new THREE.Raycaster();
     ray.setFromCamera(ndc, this.camera);
@@ -3616,7 +3637,7 @@ export class HouseRenderer {
       const level = this.levels.find((l) => l.group === o.parent);
       return !!level && this.pickable(level);
     };
-    const pieces = this.linked.filter(visible);
+    const pieces = list.filter(visible);
     if (!pieces.length) return null;
     const hits = ray.intersectObjects([...pieces, ...[...this.floors.values()].filter(visible)], true).filter((h) => h.object.visible);
     let hit = hits[0]?.object;
@@ -3627,8 +3648,8 @@ export class HouseRenderer {
       if (opening) hit = opening.object;
     }
     let o: THREE.Object3D | null = hit ?? null;
-    while (o && !o.userData.entity && !o.userData.room) o = o.parent;
-    return (o?.userData.entity as string | undefined) ?? null;
+    while (o && !o.userData.entity && !o.userData.info && !o.userData.room) o = o.parent;
+    return o && !o.userData.room ? o : null;
   }
 
   /**

@@ -18,6 +18,7 @@ import { activation, whereIs } from "../ha/follow";
 import { ruleMatches, ruleText, type StateRule } from "../ha/rules";
 import { summaryBadges, summaryOver, summaryShown, type SummaryBadge, type SummaryConfig, type SummaryTexts } from "../ha/summaries";
 import { placedOver } from "./placement";
+import { plainText } from "./markdown";
 import { clockText, isNight } from "../ha/kiosk";
 import { sunPath, sunPosition } from "../ha/sunpath";
 import { HISTORY_DOMAINS, loadHistory, statesAt, type History } from "../ha/history";
@@ -2524,18 +2525,29 @@ export class HomesliceCard extends LitElement {
     });
   }
 
-  /** The tooltip for the linked piece under the mouse: its name, state and since when. */
+  /**
+   * The tooltip for the piece under the mouse: a linked one's name, state and since when; one
+   * with something to know about it (the house book) its name and the start of its note.
+   */
   private showTip(x: number, y: number) {
-    const entity = this.config.tooltips === false || this.transitioning ? null : (this.renderer?.pickEntity(x, y) ?? null);
+    const hit = this.config.tooltips === false || this.transitioning ? null : (this.renderer?.pickPiece(x, y) ?? null);
+    // a private house book entry is for admins only
+    const info = hit?.info && (!hit.info.private || this.hass?.user?.is_admin) ? hit.info : undefined;
+    const entity = hit?.entity;
     const st = entity ? this.hass?.states[entity] : undefined;
-    if (!entity || !st) {
-      if (this._tip) this._tip = null;
-      return;
-    }
-    const format = (this.hass as unknown as { formatEntityState?: (s: unknown) => string }).formatEntityState;
-    const text = `${this.entityName(entity)} · ${format ? format(st) : this.detailText({ entity, name: "" }, "") || st.state}`;
-    const sub = st.last_changed ? this.since(st.last_changed) : "";
-    this._tip = { x, y, text, sub };
+    // the note's first line without its Markdown, short
+    const firstLine = (t: string) => {
+      const line = plainText(t.split("\n").find((l) => l.trim()) ?? "");
+      return line.length > 80 ? `${line.slice(0, 79)}…` : line;
+    };
+    if (entity && st) {
+      const format = (this.hass as unknown as { formatEntityState?: (s: unknown) => string }).formatEntityState;
+      const text = `${info?.name ?? this.entityName(entity)} · ${format ? format(st) : this.detailText({ entity, name: "" }, "") || st.state}`;
+      const sub = st.last_changed ? this.since(st.last_changed) : "";
+      this._tip = { x, y, text, sub };
+    } else if (info?.name || info?.note) {
+      this._tip = { x, y, text: info.name ?? firstLine(info.note!), sub: info.name && info.note ? firstLine(info.note) : "" };
+    } else if (this._tip) this._tip = null;
   }
 
   /** "5 minutes ago", in the HA language. */

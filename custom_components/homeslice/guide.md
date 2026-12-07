@@ -230,6 +230,31 @@ accent, options, entity, readings}]`.
   winter (the last four turn round in the southern hemisphere), or days of the year as
   `"12-01/01-06"`. With `visible_when` too, both must hold. The Seasonal pieces (Christmas
   tree, pumpkin, menorah…) are meant for this.
+- `info: {…}`: what the people in the house should know about the piece (the house book,
+  see below).
+
+### The house book (optional)
+
+Pieces, rooms and openings can have `info`: what the people in the house should know
+about them. Add it when the user tells you such things (where the water shutoff is, how a
+device works, a warranty date); don't invent it.
+
+```yaml
+info:
+  name: Main water shutoff        # pieces and openings (rooms have name)
+  note: Behind the boiler. Turn the yellow handles across the pipe to close.
+  links: [{title: Manual, url: "https://…"}]   # only http(s) addresses
+  facts: {model: X200, installed: "2019-04"}   # any names, a text or number each
+  tasks:
+    - {task: Winterize the spigots, steps: "…", every: "11-01"}   # every: 1y, 6mo, 2w, 10d or MM-DD
+    - {task: Warranty ends, date: "2027-05-01"}                  # or once; never both
+  private: true                   # admins only (codes); default: everyone in the house
+```
+
+`photos: [file.jpg]` names pictures uploaded in the editor; don't add photos yourself. Quote
+dates and days of the year. A task needs `task` and exactly one of `every` or `date`.
+`note` and `steps` are Markdown (bold, lists, links); pictures only from Home Assistant's
+www folder, `![what](/local/file.jpg)`, and only ones the user names.
 
 ### Your own pieces (optional)
 
@@ -273,3 +298,4 @@ line, what lies beyond it in the `look` direction); the line runs across the loo
 - Inventing entity, area or floor ids: use only those in the context.
 - Levels in the wrong order (bottom first) or a level per area instead of per floor.
 - Forgetting `schema: 2`.
+- `on:` instead of `date:` in a task (YAML reads a key `on` as true), or both `every` and `date`.

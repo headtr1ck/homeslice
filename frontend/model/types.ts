@@ -28,6 +28,47 @@ export interface ShapeInput {
   curves?: { edge: number; bulge: number }[];
 }
 
+/**
+ * What there is to know about a piece, a room or a door/window, for the people in the house
+ * (the house book): where exactly it is and how to handle it, photos, links, facts and
+ * tasks. Maintenance is one use; guest info, inventory and warranty, safety are others.
+ */
+export interface InfoInput {
+  /** Pieces and doors/windows: a name of their own, e.g. "Main water shutoff" (rooms have `name`). */
+  name?: string;
+  /**
+   * A note: where exactly, what to do, e.g. "Behind the boiler; turn the yellow handles across
+   * the pipe to close." Markdown (bold, lists, links, pictures from Home Assistant's www
+   * folder: `![valve](/local/valve.jpg)`; pictures on other sites show as links).
+   */
+  note?: string;
+  /** Pictures uploaded in the editor, by file name (.jpg, .png or .webp). */
+  photos?: string[];
+  /** Links, e.g. the manual: `url` (https://…) and an optional `title`. */
+  links?: { title?: string; url: string }[];
+  /** Facts as name: value, e.g. {model: X200, serial: "A1B2", installed: "2019-04"}. */
+  facts?: Record<string, string | number | boolean>;
+  /** Things to do now and then, or once. */
+  tasks?: TaskInput[];
+  /**
+   * Only for admins (alarm codes and the like): Home Assistant sends it to no one else, not
+   * to the card, the API or their assistants. By default everyone in the house sees it.
+   */
+  private?: boolean;
+}
+
+/** A task in a piece's, room's or door's info: either `every` (how often) or `date` (once). */
+export interface TaskInput {
+  /** What to do, e.g. "Winterize the spigots". */
+  task: string;
+  /** How, in short, e.g. "Close the valve, then open the spigot to drain." (Markdown, like `note`). */
+  steps?: string;
+  /** How often: 1y, 6mo, 2w, 10d, or a day of the year like "11-01" (every 1 November). */
+  every?: string;
+  /** Once, on this day: "2027-05-01" (e.g. when a warranty ends). */
+  date?: string;
+}
+
 export interface RoomInput extends ShapeInput {
   id: string;
   area_id?: string;
@@ -63,6 +104,8 @@ export interface RoomInput extends ShapeInput {
   /** Cameras in this room: where they hang and what they see. */
   cameras?: CameraInput[];
   furniture?: FurnitureInput[];
+  /** What there is to know about the room: paint colours, where the key is (see InfoInput). */
+  info?: InfoInput;
 }
 
 export interface BuildingInput {
@@ -189,6 +232,8 @@ export interface FurnitureInput {
    * too, both must hold.
    */
   visible_during?: string;
+  /** What there is to know about the piece: its name, a note, links, facts, tasks (see InfoInput). */
+  info?: InfoInput;
 }
 
 /**
@@ -292,6 +337,8 @@ export interface OpeningInput {
   blind?: string;
   /** How the inside blind looks: a fabric `roller` (default) or `venetian` slats that turn with the tilt. */
   blind_style?: BlindStyle;
+  /** What there is to know about the door or window: where the spare key is, its warranty (see InfoInput). */
+  info?: InfoInput;
 }
 
 export type BlindStyle = "roller" | "venetian";
@@ -369,6 +416,8 @@ export interface FacadeOpeningInput {
   /** Inside blind per level id, and how they look. */
   blinds?: Record<string, string>;
   blind_style?: BlindStyle;
+  /** What there is to know about it, the same on every level (see InfoInput). */
+  info?: InfoInput;
 }
 
 /** `straight`: in flights (they turn by `turns`); `spiral`; `curved`. `l_turn`, `u_turn`: older names for 1 and 2 turns. */
@@ -662,6 +711,7 @@ export interface Room {
   underfloor?: string;
   wall?: string;
   wallSides?: Partial<Record<Side, string>>;
+  info?: InfoInput;
   /** As in the input, with `at` in plan coordinates. */
   /** `piece`: the light of a piece of furniture (placed where the piece is). */
   /** `spots` and `to` in plan coordinates too. */
@@ -669,7 +719,7 @@ export interface Room {
   /** `at` in plan coordinates; defaults filled in. */
   cameras: { entity: string; at: Vec2; direction: number; fov: number; range: number; height: number; motion?: string }[];
   /** `elevation`: bottom above the floor in metres (ceiling pieces: null, they hang from the ceiling). */
-  furniture: { type: FurnitureType; at: Vec2; rotation: number; size: [number, number]; height: number; mount: FurnitureMount; elevation: number | null; mirror: boolean; entity?: string; model?: string; finish?: string; accent?: string; options?: Record<string, string>; readings?: string[]; visibleWhen?: string; visibleDuring?: string }[];
+  furniture: { type: FurnitureType; at: Vec2; rotation: number; size: [number, number]; height: number; mount: FurnitureMount; elevation: number | null; mirror: boolean; entity?: string; model?: string; finish?: string; accent?: string; options?: Record<string, string>; readings?: string[]; visibleWhen?: string; visibleDuring?: string; info?: InfoInput }[];
 }
 
 /** Where an opening is defined: a level's own list, or a façade entry shared by levels. */
@@ -695,6 +745,7 @@ export interface Opening {
   lock?: string;
   blind?: string;
   blindStyle?: BlindStyle;
+  info?: InfoInput;
 }
 
 /** A roof part as drawn: its polygon in plan coordinates and everything filled in. */

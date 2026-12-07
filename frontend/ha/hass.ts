@@ -30,6 +30,8 @@ export interface Hass {
   };
   /** With `returnResponse`, resolves to `{ response }` (services that answer). */
   callService(domain: string, service: string, data?: Record<string, unknown>, target?: Record<string, unknown>, notifyOnError?: boolean, returnResponse?: boolean): Promise<unknown>;
+  /** Who is looking: private parts of the house book are for admins only. */
+  user?: { is_admin?: boolean };
   /** HA's own display name of an entity (its device's name and its own, 2025.11 on). */
   formatEntityName?(stateObj: HassEntityState): string;
 }

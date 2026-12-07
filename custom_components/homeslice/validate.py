@@ -12,6 +12,7 @@ import json
 import math
 import re
 import unicodedata
+from datetime import date
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -170,6 +171,91 @@ def slug(t: str) -> str:
 
 
 
+# ----- the house book's info on a piece, room or door/window (frontend/model/info.ts) -----
+
+PHOTO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*\.(jpe?g|png|webp)$", re.IGNORECASE)
+LINK = re.compile(r"^https?://\S+$")
+
+
+def is_year_day(v: Any) -> bool:
+    """A day of the year, "MM-DD" (11-01: 1 November)."""
+    m = re.fullmatch(r"(\d\d)-(\d\d)", v) if isinstance(v, str) else None
+    if not m:
+        return False
+    mo, da = int(m.group(1)), int(m.group(2))
+    return 1 <= mo <= 12 and 1 <= da <= DAYS_IN_MONTH[mo - 1]
+
+
+def is_every(v: Any) -> bool:
+    """How often: 10d, 2w, 6mo, 1y, or a day of the year."""
+    return (isinstance(v, str) and re.fullmatch(r"[1-9]\d*(d|w|mo|y)", v) is not None) or is_year_day(v)
+
+
+def is_date(v: Any) -> bool:
+    """A calendar day, "YYYY-MM-DD"; YAML's own dates too (Home Assistant reads YAML 1.1)."""
+    if isinstance(v, date):
+        return True
+    m = re.fullmatch(r"(\d{4})-(\d\d)-(\d\d)", v) if isinstance(v, str) else None
+    if not m:
+        return False
+    y, mo, da = (int(x) for x in m.groups())
+    leap = (y % 4 == 0 and y % 100 != 0) or y % 400 == 0
+    return 1 <= mo <= 12 and 1 <= da <= (28 if mo == 2 and not leap else DAYS_IN_MONTH[mo - 1])
+
+
+def info_error(raw: Any, path: str) -> tuple[str, str] | None:
+    """The first thing wrong with a piece's, room's or door's info: (path, message), or None."""
+    if raw is MISSING:
+        return None
+    p = f"{path}.info"
+    if not isinstance(raw, dict):
+        return p, "info must be a mapping: name, note, photos, links, facts, tasks, private."
+    name = get(raw, "name")
+    if name is not MISSING and not isinstance(name, str):
+        return f"{p}.name", "name must be text."
+    note = get(raw, "note")
+    if note is not MISSING and not isinstance(note, str):
+        return f"{p}.note", "note must be text."
+    photos = get(raw, "photos")
+    if photos is not MISSING and not (isinstance(photos, list) and all(isinstance(f, str) and PHOTO.match(f) for f in photos)):
+        return f"{p}.photos", "photos must be a list of picture file names, e.g. [valve.jpg]."
+    links = get(raw, "links")
+    if links is not MISSING:
+        if not isinstance(links, list):
+            return f"{p}.links", "links must be a list of {title, url}."
+        for k, link in enumerate(links):
+            url, title = get(link, "url"), get(link, "title")
+            if not (isinstance(link, dict) and isinstance(url, str) and LINK.match(url) and (title is MISSING or isinstance(title, str))):
+                return f"{p}.links[{k}]", "A link needs url: https://… and may have a title."
+    facts = get(raw, "facts")
+    # (YAML 1.1 reads 2019-04-01 as a date: a fact like any other)
+    if facts is not MISSING and not (isinstance(facts, dict) and all(isinstance(v, (str, int, float, bool, date)) for v in facts.values())):
+        return f"{p}.facts", "facts must give a text or number for each name, e.g. {model: X200, installed: 2019-04}."
+    tasks = get(raw, "tasks")
+    if tasks is not MISSING:
+        if not isinstance(tasks, list):
+            return f"{p}.tasks", "tasks must be a list of {task, steps, every or date}."
+        for k, t in enumerate(tasks):
+            tp = f"{p}.tasks[{k}]"
+            task = get(t, "task")
+            if not (isinstance(t, dict) and isinstance(task, str) and task.strip()):
+                return tp, "A task needs task: what to do."
+            steps = get(t, "steps")
+            if steps is not MISSING and not isinstance(steps, str):
+                return f"{tp}.steps", "steps must be text."
+            every, when = get(t, "every"), get(t, "date")
+            if (every is MISSING) == (when is MISSING):
+                return tp, "A task needs either every (how often) or date (once)."
+            if every is not MISSING and not is_every(every):
+                return f"{tp}.every", "every must be 1y, 6mo, 2w, 10d or a day of the year like 11-01."
+            if when is not MISSING and not is_date(when):
+                return f"{tp}.date", "date must be a day like 2027-05-01."
+    private = get(raw, "private")
+    if private is not MISSING and not isinstance(private, bool):
+        return f"{p}.private", "private must be true or false."
+    return None
+
+
 def _detail_ok(d: Any) -> bool:
     """An energy item's detail: an entity id, or {entity: <id>, name: …}."""
     if isinstance(d, str):
@@ -282,6 +368,12 @@ def validate(house: Any) -> list[dict[str, str]]:
     if facade is not MISSING and not finish_ok(facade, wall_finishes):
         err("facade", f"facade must be {WALL_HINT}, got {stringify(facade)}.")
 
+    def check_info(raw: Any, path: str) -> None:
+        """A broken info is reported, never its owner (expand.ts leaves the info out)."""
+        problem = info_error(raw, path)
+        if problem:
+            err(*problem)
+
     def check_furniture(list_in: Any, rp: str) -> None:
         for j, fi in enumerate(items(list_in)):
             fp = f"{rp}.furniture.{j}"
@@ -341,6 +433,7 @@ def validate(house: Any) -> list[dict[str, str]]:
             if visible_during is not MISSING and not season_spec(visible_during, seasons):
                 err(fp, f'visible_during must be a season ({", ".join(seasons)}) or days of the year like "12-01/01-06".')
                 continue
+            check_info(get(fi, "info"), fp)
 
     def check_dormers(list_in: Any, path: str) -> None:
         for i, d in enumerate(items(list_in)):
@@ -565,6 +658,7 @@ def validate(house: Any) -> list[dict[str, str]]:
                 if contact is not MISSING and not (isinstance(contact, str) and "." in contact):
                     err(f"{wp}.contact", "contact must be an entity id, e.g. binary_sensor.….")
                     break
+            check_info(get(ri, "info"), rp)
 
         for i, oi in enumerate(items(get(li, "openings"))):
             op = f"{lp}.openings[{i}]"
@@ -595,6 +689,7 @@ def validate(house: Any) -> list[dict[str, str]]:
             if blind_style is not MISSING and blind_style not in BLIND_STYLES:
                 err(f"{op}.blind_style", f'blind_style must be one of {", ".join(BLIND_STYLES)}, got "{text(blind_style)}".')
                 continue
+            check_info(get(oi, "info"), op)
 
         for i, wi in enumerate(items(get(li, "walls"))):
             wp = f"{lp}.walls[{i}]"
@@ -718,6 +813,7 @@ def validate(house: Any) -> list[dict[str, str]]:
         if otype not in opening_types:
             err(fp, f'type must be one of {", ".join(opening_types)}, got "{text(otype)}".')
             continue
+        check_info(get(fi, "info"), fp)
         for level_id in items(get(fi, "levels")):
             if isinstance(level_id, (dict, list)) or level_id not in level_index:
                 err(fp, f'Unknown level "{text(level_id)}" (levels: {join(lvl["id"] for lvl in levels)}).')

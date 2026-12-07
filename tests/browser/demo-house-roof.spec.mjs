@@ -148,6 +148,52 @@ test.describe.serial("demo house, roof (1)", () => {
     await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
   });
 
+  test("tooltips: a piece from the house book shows its name and note; a private one only for admins", async () => {
+    const place = (info) =>
+      act(page, async () => {
+        await page.evaluate((info) => {
+          const m = structuredClone(window.__demoModel);
+          m.levels[0].rooms.find((r) => r.id === "living").furniture = [{ type: "item", model: "modern:ac_outdoor", at: [1, 2], info }];
+          window.card.hass.pushModel(m);
+        }, info);
+        await page.evaluate(() => window.card.renderer.modelsReady());
+      });
+    const hover = async () => {
+      const at = await page.evaluate(() => {
+        const f = window.card.house.levels[0].rooms.find((r) => r.id === "living").furniture[0];
+        const p = window.card.renderer.project("ground", f.at, 0.3);
+        const r = window.card.renderer.renderer.domElement.getBoundingClientRect();
+        return [r.left + p.x, r.top + p.y];
+      });
+      await page.mouse.move(at[0] - 3, at[1] - 3);
+      await page.mouse.move(at[0], at[1], { steps: 2 });
+    };
+    const away = async () => {
+      await page.mouse.move(5, 5);
+      await page.waitForFunction(() => !document.querySelector("homeslice-card").shadowRoot.querySelector(".tip"));
+    };
+    const tip = page.locator("homeslice-card .tip");
+    await place({ name: "Main water shutoff", note: "Behind the boiler.\nTurn the yellow handle across the pipe." });
+    await hover();
+    await tip.waitFor({ timeout: 3000 });
+    const text = await tip.textContent();
+    assert(text.includes("Main water shutoff") && text.includes("Behind the boiler.") && !text.includes("yellow handle"), `tooltip: ${text}`);
+    await away();
+    // private: nothing for everyone else, the same for an admin
+    await place({ name: "Alarm panel", note: "Code 1234", private: true });
+    await hover();
+    await page.waitForTimeout(400);
+    assert(!(await tip.count()), "a private entry shows to someone who isn't an admin");
+    await page.evaluate(() => (window.card.hass.user = { is_admin: true }));
+    await page.mouse.move(5, 5);
+    await hover();
+    await tip.waitFor({ timeout: 3000 });
+    assert((await tip.textContent()).includes("Alarm panel"), "a private entry doesn't show to an admin");
+    await away();
+    await page.evaluate(() => delete window.card.hass.user);
+    await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
+  });
+
   test("rules: a ring and a label by a reading, a piece tinted by its state", async () => {
     await act(page, async () => {
       await page.evaluate(() => {

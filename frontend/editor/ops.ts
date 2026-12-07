@@ -6,7 +6,7 @@ import { expandHouse } from "../model/expand";
 import { FURNITURE, mountOf, surfaceUnder } from "../model/furniture";
 import { closedFaces, roomsOutline } from "../model/faces";
 import type {
-  RoofPartInput, CameraInput, Coord, EnergyInput, FacadeOpeningInput, FurnitureInput, HouseInput, LevelInput, LightType, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, RobotInput, RoofInput, Side, Vec2, VerticalInput, WallInput, WallThickness } from "../model/types";
+  RoofPartInput, CameraInput, Coord, EnergyInput, FacadeOpeningInput, FurnitureInput, HouseInput, InfoInput, LevelInput, LightType, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, RobotInput, RoofInput, Side, Vec2, VerticalInput, WallInput, WallThickness } from "../model/types";
 
 /** Points closer than this count as the same corner (shared by neighbouring rooms). */
 export const SAME_POINT = 0.01;
@@ -2415,4 +2415,18 @@ export function transformLevel(model: HouseInput, levelId: string, t: { turn: 0 
     }
   for (const e of m.energy ?? []) if (e.level === levelId && e.at) e.at = at(e.at);
   return m;
+}
+
+/**
+ * A piece's, room's or door's info with a change: what becomes empty (a blank note, the
+ * last link, private off) goes, and an info with nothing left is no info at all, so the
+ * house file stays short.
+ */
+export function editInfo(info: InfoInput | undefined, patch: Partial<InfoInput>): InfoInput | undefined {
+  const next: Record<string, unknown> = { ...info, ...patch };
+  for (const [k, v] of Object.entries(next)) {
+    const empty = v === undefined || v === false || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && !v.length) || (v && typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length);
+    if (empty) delete next[k];
+  }
+  return Object.keys(next).length ? (next as InfoInput) : undefined;
 }

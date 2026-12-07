@@ -18,7 +18,7 @@ from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
 from .llm import async_save_text, guide, parse, to_yaml
-from .store import ModelError
+from .store import ModelError, for_user
 from .validate import validate
 
 
@@ -28,7 +28,7 @@ class GuideView(HomeAssistantView):
 
     async def get(self, request: web.Request) -> web.Response:
         hass = request.app[KEY_HASS]
-        return web.Response(text=guide(hass, request.query.get("house")), content_type="text/markdown")
+        return web.Response(text=guide(hass, request.query.get("house"), request["hass_user"]), content_type="text/markdown")
 
 
 class ValidateView(HomeAssistantView):
@@ -51,7 +51,7 @@ class HouseView(HomeAssistantView):
         model = request.app[KEY_HASS].data[DOMAIN]["store"].get(house_id)
         if model is None:
             return self.json_message(f"No house {house_id!r}", HTTPStatus.NOT_FOUND)
-        return web.Response(text=to_yaml(model), content_type="text/yaml")
+        return web.Response(text=to_yaml(for_user(model, request["hass_user"])), content_type="text/yaml")
 
     async def put(self, request: web.Request, house_id: str) -> web.Response:
         if not request["hass_user"].is_admin:

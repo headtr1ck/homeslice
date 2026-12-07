@@ -8,6 +8,7 @@ import { facadeHalves } from "./walls";
 import { FURNITURE } from "./furniture";
 import { FLOOR_FINISHES, ROOF_FINISHES, WALL_FINISHES } from "./finishes";
 import { isSeasonSpec, SEASONS } from "./seasons";
+import { checkInfo } from "./info";
 
 /** A furniture model reference (see FurnitureInput.model). */
 // kenney:<name> was a bundled model; such pieces now show their type's built-in piece
@@ -89,6 +90,12 @@ export function expandHouse(input: unknown): ExpandResult {
   const issues: Issue[] = [];
   const err = (path: string, message: string) => issues.push({ severity: "error", path, message });
   const warn = (path: string, message: string) => issues.push({ severity: "warning", path, message });
+  // the house book's info on a piece, room or door/window: a broken one is reported and left out, never its owner
+  const info = (raw: unknown, path: string) => {
+    const r = checkInfo(raw, path);
+    if (r.error) err(r.error.path, r.error.message);
+    return r.info;
+  };
 
   if (!input || typeof input !== "object") {
     err("", "The house file is empty or not a mapping.");
@@ -199,6 +206,7 @@ export function expandHouse(input: unknown): ExpandResult {
         return err(fp, "visible_when must be an entity id, e.g. input_boolean.christmas.");
       if (fi.visible_during !== undefined && !isSeasonSpec(fi.visible_during))
         return err(fp, `visible_during must be a season (${SEASONS.join(", ")}) or days of the year like "12-01/01-06".`);
+      const about = info(fi.info, fp);
       furniture.push({
         type: fi.type,
         at: [min[0] + fi.at[0], min[1] + fi.at[1]],
@@ -216,6 +224,7 @@ export function expandHouse(input: unknown): ExpandResult {
         ...(fi.readings?.length ? { readings: fi.readings } : {}),
         ...(fi.visible_when ? { visibleWhen: fi.visible_when } : {}),
         ...(fi.visible_during ? { visibleDuring: fi.visible_during } : {}),
+        ...(about ? { info: about } : {}),
       });
     });
     return furniture;
@@ -392,8 +401,10 @@ export function expandHouse(input: unknown): ExpandResult {
         }
         roofWindows.push({ at: [min[0] + w.at[0], min[1] + w.at[1]], width: w.width ?? 0.78, height: w.height ?? 1.18, ...(w.cover ? { cover: w.cover } : {}), ...(w.contact ? { contact: w.contact } : {}) });
       }
+      const about = info(ri.info, rp);
       const room: Room = { id: ri.id, areaId: ri.area_id, name: ri.name, kind, floor: ri.floor ?? DEFAULTS.floor[kind], polygon, lights, furniture, cameras };
       if (roofWindows.length) room.roofWindows = roofWindows;
+      if (about) room.info = about;
       if (ri.awning) room.awning = ri.awning;
       if (ri.railing && ["glass", "metal", "wood"].includes(ri.railing)) room.railing = ri.railing;
       if (typeof ri.underfloor === "string" && ri.underfloor.includes(".")) room.underfloor = ri.underfloor;
@@ -413,6 +424,7 @@ export function expandHouse(input: unknown): ExpandResult {
       if (oi.lock !== undefined && !(typeof oi.lock === "string" && oi.lock.startsWith("lock."))) return err(`${op}.lock`, "lock must be a lock entity, e.g. lock.….");
       if (oi.blind !== undefined && !(typeof oi.blind === "string" && oi.blind.startsWith("cover."))) return err(`${op}.blind`, "blind must be a cover entity, e.g. cover.….");
       if (oi.blind_style !== undefined && !BLIND_STYLES.includes(oi.blind_style)) return err(`${op}.blind_style`, `blind_style must be one of ${BLIND_STYLES.join(", ")}, got "${oi.blind_style}".`);
+      const about = info(oi.info, op);
       const d = { ...DEFAULTS.opening[type], ...h.opening_defaults?.[type] };
       openings.push({
         id: oi.id ?? `${oi.room}_${oi.side}_${i}`,
@@ -429,6 +441,7 @@ export function expandHouse(input: unknown): ExpandResult {
         contact: oi.contact,
         ...(oi.lock ? { lock: oi.lock } : {}),
         ...(oi.blind ? { blind: oi.blind, blindStyle: oi.blind_style ?? "roller" } : {}),
+        ...(about ? { info: about } : {}),
       });
     });
 
@@ -603,6 +616,7 @@ export function expandHouse(input: unknown): ExpandResult {
     if (!(fi.width > 0)) return err(fp, "width must be positive.");
     const type = fi.type ?? "window";
     if (!OPENING_TYPES.includes(type)) return err(fp, `type must be one of ${OPENING_TYPES.join(", ")}, got "${type}".`);
+    const about = info(fi.info, fp);
     const d = { ...DEFAULTS.opening[type], ...h.opening_defaults?.[type] };
     for (const levelId of fi.levels ?? []) {
       const level = levels.find((l) => l.id === levelId);
@@ -645,6 +659,7 @@ export function expandHouse(input: unknown): ExpandResult {
         contact: fi.contacts?.[levelId],
         ...(fi.locks?.[levelId] ? { lock: fi.locks[levelId] } : {}),
         ...(fi.blinds?.[levelId] ? { blind: fi.blinds[levelId], blindStyle: fi.blind_style ?? "roller" } : {}),
+        ...(about ? { info: about } : {}),
       });
     }
   });

@@ -31,3 +31,32 @@ def test_houses_saved_by_earlier_releases_still_pass(path: Path) -> None:
     import yaml
 
     assert errors(yaml.safe_load(path.read_text(encoding="utf-8"))) == []
+
+
+def test_info_with_dates_as_home_assistant_reads_them() -> None:
+    """Home Assistant reads YAML 1.1: an unquoted 2027-05-01 is a date, not text; the rules still pass."""
+    import yaml
+
+    house = yaml.safe_load(
+        """
+schema: 2
+outline: auto
+levels:
+  - id: g
+    rooms:
+      - id: hall
+        rect: [0, 0, 4, 4]
+        furniture:
+          - type: shelf
+            at: [1, 1]
+            info:
+              name: Main water shutoff
+              facts: {installed: 2019-04-01}
+              tasks:
+                - {task: Warranty ends, date: 2027-05-01}
+                - {task: Winterize the spigots, every: 11-01}
+"""
+    )
+    piece = house["levels"][0]["rooms"][0]["furniture"][0]["info"]
+    assert not isinstance(piece["tasks"][0]["date"], str), "YAML 1.1 should have made it a date"
+    assert errors(house) == []

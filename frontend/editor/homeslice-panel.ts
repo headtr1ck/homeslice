@@ -2,7 +2,7 @@
 // 3D preview and an inspector. Edits work on the short-form model and are saved to
 // Homeslice's storage, where every card picks them up at once.
 
-import { LitElement, css, html, nothing, svg, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { unsafeSVG } from "lit/directives/unsafe-svg.js";
 import { ref } from "lit/directives/ref.js";
 import { type Command, searchCommands } from "./commands";
@@ -17,7 +17,7 @@ import de from "../i18n/de.json";
 import { DEFAULTS, LIGHT_TYPES, expandHouse } from "../model/expand";
 import { bbox, bendEdges, edgeDistance, labelPoint, normalizeOrientation, pointInPolygon, project, signedArea, within } from "../model/geometry";
 import { closedFaces, faceAt } from "../model/faces";
-import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, HouseInput, Issue, LightType, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
+import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, HouseInput, InfoInput, Issue, LightType, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
 import { deriveWalls, innerPolygon, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
 import { pieceReach } from "./reach";
 import { dayRange, SEASONS } from "../model/seasons";
@@ -162,7 +162,10 @@ import {
   removeRoofPart,
   ROOF_PRESETS,
   updateRoofPart,
+  editInfo,
 } from "./ops";
+import { isDate, isEvery } from "../model/info";
+import { markdownCss, renderMarkdown } from "../card/markdown";
 
 /** What a click on the plan does: select and drag, or add something. */
 type Tool = "select" | "rect" | "balcony" | "stairs" | "wall" | "railing" | "divide" | "assign" | "opening" | "furniture" | "devices" | "robots" | "measure" | "section";
@@ -4324,6 +4327,7 @@ export class HomeslicePanel extends LitElement {
       </div>
       ${this.entitySelect(this.t("editor.visible_when"), "input_boolean,binary_sensor,schedule,calendar,switch", undefined, f.visible_when, (visible_when) => set({ visible_when }))}
       ${this.seasonSelect(f.visible_during, (visible_during) => set({ visible_during }))}
+      ${this.renderInfo(f.info, (info) => set({ info }), true)}
       <button @click=${() => this.duplicateFurniture()}>${this.t("editor.furniture_duplicate")}</button>
       ${this.moveToFloor((to) => {
         const moved = movePieceToLevel(m, this._level, r.id, sel.index, to);
@@ -5216,6 +5220,7 @@ export class HomeslicePanel extends LitElement {
       ${this.renderCurves(r, { room: r.id })}
       ${this.renderRoomRoofWindows(r)}
       ${this.renderRoomObjects(r)}
+      ${this.renderInfo(r.info, (info) => set({ info }), false)}
       ${this.moveToFloor((to) => {
         const moved = moveRoomToLevel(m, this._level, r.id, to);
         this.commit(moved.model);
@@ -5613,6 +5618,7 @@ export class HomeslicePanel extends LitElement {
       )}
       ${(o.type ?? "window") === "door" ? this.entitySelect(this.t("editor.opening_lock"), "lock", areaId, o.lock, (lock) => set({ lock })) : nothing}
       ${this.renderOpeningFloors(sel, shared)}
+      ${this.renderInfo(o.info, (info) => set({ info }), true)}
       <button class="danger" @click=${() => {
         this.commit(deleteOpening(m, this._level, sel.src));
         this._opening = null;
@@ -6293,6 +6299,118 @@ export class HomeslicePanel extends LitElement {
         </div>`,
       )}
       <button data-room-roof-window-add @click=${() => save([...list, { at: [Math.round(((max[0] - min[0]) / 2) * 100) / 100, Math.round(((max[1] - min[1]) / 2) * 100) / 100] }])}>${this.t("editor.roof_window_add")}</button>
+    </details>`;
+  }
+
+  /**
+   * The house book: what the people in the house should know about a piece, room or
+   * door/window (its name, a note, links, facts, tasks, private). Fields save when they
+   * change; a new link, fact or task is added from the row at the end of its list.
+   */
+  private renderInfo(info: InfoInput | undefined, save: (info: InfoInput | undefined) => void, named: boolean) {
+    const put = (patch: Partial<InfoInput>) => save(editInfo(info, patch));
+    const value = (e: Event) => (e.target as HTMLInputElement | HTMLTextAreaElement).value;
+    // the inputs of an add row, read when its button is pressed (and cleared once added)
+    const fields = (e: Event) => [...((e.target as HTMLElement).closest(".info-add")?.querySelectorAll("input") ?? [])] as HTMLInputElement[];
+    // one field for when: a day (once) or how often
+    const when = (v: string): { every?: string; date?: string } | null => (isDate(v) ? { date: v } : isEvery(v) ? { every: v } : null);
+    const links = info?.links ?? [];
+    const facts = Object.entries(info?.facts ?? {});
+    const tasks = info?.tasks ?? [];
+    const count = (named && info?.name ? 1 : 0) + (info?.note ? 1 : 0) + links.length + facts.length + tasks.length + (info?.photos?.length ?? 0);
+    return html`<details class="info" ?open=${!!info}>
+      <summary>${this.t("editor.info")}${count ? html` <span class="muted">(${count})</span>` : nothing}</summary>
+      <p class="muted">${this.t("editor.info_hint")}</p>
+      ${named ? html`<label>${this.t("editor.info_name")}<input data-info="name" .value=${info?.name ?? ""} @change=${(e: Event) => put({ name: value(e).trim() || undefined })} /></label>` : nothing}
+      <label>${this.t("editor.info_note")}<textarea data-info="note" rows="4" .value=${info?.note ?? ""} @change=${(e: Event) => put({ note: value(e) || undefined })}></textarea></label>
+      <p class="muted">${this.t("editor.info_note_hint")}</p>
+      ${info?.note ? html`<div class="info-preview" aria-label=${this.t("editor.info_preview")}>${renderMarkdown(info.note)}</div>` : nothing}
+      <h4>${this.t("editor.info_links")}</h4>
+      ${links.map(
+        (l, i) => html`<div class="row info-row" data-info-link=${i}>
+          <input aria-label=${this.t("editor.info_link_title")} placeholder=${this.t("editor.info_link_title")} .value=${l.title ?? ""} @change=${(e: Event) => put({ links: links.map((x, j) => (j === i ? { ...(value(e).trim() ? { title: value(e).trim() } : {}), url: x.url } : x)) })} />
+          <a href=${l.url} target="_blank" rel="noopener noreferrer" title=${l.url}><ha-icon icon="mdi:open-in-new"></ha-icon></a>
+          <button class="icon" title=${this.t("editor.info_remove")} @click=${() => put({ links: links.filter((_, j) => j !== i) })}><ha-icon icon="mdi:close"></ha-icon></button>
+        </div>`,
+      )}
+      <div class="row info-add" data-info-add="link">
+        <input placeholder=${this.t("editor.info_link_title")} aria-label=${this.t("editor.info_link_title")} />
+        <input type="url" placeholder="https://…" aria-label=${this.t("editor.info_link_url")} />
+        <button @click=${(e: Event) => {
+          const [title, url] = fields(e);
+          // only web addresses (the browser takes ftp: and the like as URLs too)
+          const ok = /^https?:\/\/\S+$/.test(url.value.trim());
+          url.setCustomValidity(ok ? "" : this.t("editor.info_link_url"));
+          if (!ok) return url.reportValidity();
+          put({ links: [...links, { ...(title.value.trim() ? { title: title.value.trim() } : {}), url: url.value.trim() }] });
+          title.value = url.value = "";
+        }}>${this.t("editor.info_add")}</button>
+      </div>
+      <h4>${this.t("editor.info_facts")}</h4>
+      ${facts.map(
+        ([k, v]) => html`<div class="row info-row" data-info-fact=${k}>
+          <span class="fact-name">${k}</span>
+          <input aria-label=${k} .value=${String(v)} @change=${(e: Event) => put({ facts: { ...info!.facts, [k]: value(e) } })} />
+          <button class="icon" title=${this.t("editor.info_remove")} @click=${() => {
+            const { [k]: _gone, ...rest } = info!.facts!;
+            put({ facts: rest });
+          }}><ha-icon icon="mdi:close"></ha-icon></button>
+        </div>`,
+      )}
+      <div class="row info-add" data-info-add="fact">
+        <input placeholder=${this.t("editor.info_fact_name")} aria-label=${this.t("editor.info_fact_name")} />
+        <input placeholder=${this.t("editor.info_fact_value")} aria-label=${this.t("editor.info_fact_value")} />
+        <button @click=${(e: Event) => {
+          const [name, v] = fields(e);
+          if (!name.value.trim()) return;
+          put({ facts: { ...info?.facts, [name.value.trim()]: v.value } });
+          name.value = v.value = "";
+        }}>${this.t("editor.info_add")}</button>
+      </div>
+      <h4>${this.t("editor.info_tasks")}</h4>
+      ${tasks.map(
+        (task, i) => html`<div class="info-task" data-info-task=${i}>
+          <div class="row info-row">
+            <input aria-label=${this.t("editor.info_task")} .value=${task.task} @change=${(e: Event) => value(e).trim() && put({ tasks: tasks.map((x, j) => (j === i ? { ...x, task: value(e).trim() } : x)) })} />
+            <input class="when" aria-label=${this.t("editor.info_task_when")} title=${this.t("editor.info_task_when")} .value=${task.every ?? task.date ?? ""} @change=${(e: Event) => {
+              const w = when(value(e).trim());
+              const input = e.target as HTMLInputElement;
+              input.setCustomValidity(w ? "" : this.t("editor.info_task_when"));
+              if (!w) return input.reportValidity();
+              const { every: _e, date: _d, ...rest } = task;
+              put({ tasks: tasks.map((x, j) => (j === i ? { ...rest, ...w } : x)) });
+            }} />
+            <button class="icon" title=${this.t("editor.info_remove")} @click=${() => put({ tasks: tasks.filter((_, j) => j !== i) })}><ha-icon icon="mdi:close"></ha-icon></button>
+          </div>
+          <input class="steps" placeholder=${this.t("editor.info_task_steps")} aria-label=${this.t("editor.info_task_steps")} .value=${task.steps ?? ""} @change=${(e: Event) => {
+            const { steps: _s, ...rest } = task;
+            put({ tasks: tasks.map((x, j) => (j === i ? { ...rest, ...(value(e).trim() ? { steps: value(e).trim() } : {}) } : x)) });
+          }} />
+        </div>`,
+      )}
+      <div class="row info-add" data-info-add="task">
+        <input placeholder=${this.t("editor.info_task")} aria-label=${this.t("editor.info_task")} />
+        <input class="when" placeholder="1y · 11-01 · 2027-05-01" title=${this.t("editor.info_task_when")} aria-label=${this.t("editor.info_task_when")} />
+        <button @click=${(e: Event) => {
+          const [task, w] = fields(e);
+          const at = when(w.value.trim());
+          w.setCustomValidity(at ? "" : this.t("editor.info_task_when"));
+          if (!task.value.trim()) return;
+          if (!at) return w.reportValidity();
+          put({ tasks: [...tasks, { task: task.value.trim(), ...at }] });
+          task.value = w.value = "";
+        }}>${this.t("editor.info_add")}</button>
+      </div>
+      ${info?.photos?.length
+        ? html`<h4>${this.t("editor.info_photos")}</h4>
+            ${info.photos.map(
+              (f, i) => html`<div class="row info-row" data-info-photo=${i}>
+                <span class="fact-name">${f}</span>
+                <button class="icon" title=${this.t("editor.info_remove")} @click=${() => put({ photos: info.photos!.filter((_, j) => j !== i) })}><ha-icon icon="mdi:close"></ha-icon></button>
+              </div>`,
+            )}`
+        : nothing}
+      <label class="check"><input type="checkbox" data-info="private" .checked=${!!info?.private} @change=${(e: Event) => put({ private: (e.target as HTMLInputElement).checked })} /> ${this.t("editor.info_private")}</label>
     </details>`;
   }
 
@@ -9874,6 +9992,73 @@ export class HomeslicePanel extends LitElement {
     .piece-editor summary {
       cursor: pointer;
     }
+    /* the house book: what to know about a piece, room or door/window */
+    details.info {
+      border: 1px solid var(--line, rgba(127, 127, 127, 0.3));
+      border-radius: 8px;
+      padding: 6px 8px;
+      margin: 6px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    details.info summary {
+      cursor: pointer;
+    }
+    details.info h4 {
+      margin: 6px 0 0;
+    }
+    details.info textarea {
+      width: 100%;
+      box-sizing: border-box;
+      font: inherit;
+      color: inherit;
+      background: var(--card-background-color, #1c1c1c);
+      border: 1px solid var(--divider-color, #444);
+      border-radius: 8px;
+      padding: 8px 10px;
+      resize: vertical;
+    }
+    details.info .info-row,
+    details.info .info-add {
+      align-items: center;
+      flex-wrap: nowrap;
+    }
+    details.info .info-row input,
+    details.info .info-add input {
+      flex: 1;
+      min-width: 0;
+    }
+    details.info input.when {
+      flex: 0 0 8.5em;
+    }
+    details.info .fact-name {
+      flex: 0 1 auto;
+      max-width: 45%;
+      overflow-wrap: anywhere;
+      font-size: 13px;
+    }
+    details.info .info-task {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    details.info input.steps {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    details.info .info-row a {
+      display: inline-flex;
+      color: var(--primary-color, #03a9f4);
+    }
+    /* the note as the card will show it */
+    details.info .info-preview {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(127, 127, 127, 0.1);
+      font-size: 14px;
+    }
+    ${unsafeCSS(markdownCss)}
     .piece-part {
       display: flex;
       flex-wrap: wrap;

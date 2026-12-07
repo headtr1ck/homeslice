@@ -5,6 +5,25 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+### House book
+- **What to know about a piece, room or door/window** ([#70](https://github.com/headtr1ck/homeslice/issues/70),
+  the first part of [#67](https://github.com/headtr1ck/homeslice/issues/67)): an `info`
+  block with a name, a note, links, facts, tasks (`every` 1y, 6mo, 2w, 10d or a day of the
+  year, or once on a `date`) and photo file names, and `private` for what only admins
+  should see. For the water shutoff, how a device works, a warranty date, the paint
+  colour of a room. A private entry never leaves Home Assistant for someone who isn't an
+  admin: the card, the HTTP API and their assistants get the house without it.
+- Notes and a task's steps are **Markdown**: bold, lists, headings, links and pictures from
+  Home Assistant's `www` folder (`![valve](/local/valve.jpg)`). Pictures on other sites
+  aren't loaded but shown as a link, so the house book stays local.
+- The editor's inspector has a *House book* section for the selected piece, room or
+  door/window, with a preview of the note as the card shows it; the house file only keeps
+  what's filled in.
+- On the card, hovering a piece shows its house-book name and the start of its note
+  (private entries only for admins). Tapping for the details, reminders, photos and a
+  printable house book follow (#72, #75, #73, #77).
+- AI assistants get the format in their guide, and both validators check it.
+
 ### Card
 - **Hide the icons of an entity type** ([#69](https://github.com/headtr1ck/homeslice/issues/69)):
   `hide: [light]` leaves out every lamp button, so the bulbs no longer cover the house;

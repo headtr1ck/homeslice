@@ -1,0 +1,122 @@
+// editor, the house book: what to know about a piece, a room or a door/window
+import { test } from "@playwright/test";
+import { assert, base, browser, loadFixture, setBrowser, shot } from "./helpers.mjs";
+
+test.describe.serial("editor, the house book", () => {
+  let page, errors;
+  const book = () => page.locator("homeslice-panel .inspector details.info");
+  // a field saves when it changes: typed, then left
+  const type = async (locator, text) => {
+    await locator.fill(text);
+    await locator.press("Tab");
+  };
+  const add = async (kind, ...values) => {
+    const row = book().locator(`[data-info-add="${kind}"]`);
+    for (const [i, v] of values.entries()) await row.locator("input").nth(i).fill(v);
+    await row.locator("button").click();
+  };
+  const level = () => page.evaluate(() => window.panel._model.levels[0]);
+
+  test.beforeAll(async ({ browser: b }) => {
+    setBrowser(b);
+    page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+    errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("dialog", (d) => d.accept());
+    await page.goto(`${base}/dev/harness.html`);
+    await page.waitForFunction(() => window.ready);
+    await page.evaluate((f) => window.setupPanel(f), loadFixture("dev/fixtures/demo-hass.json"));
+  });
+  test.afterAll(async () => {
+    await page?.close();
+  });
+
+  test("a piece: its name, a note, a link, a fact and tasks; private for admins only", async () => {
+    await page.evaluate(() => (window.panel._furn = { room: "garden", index: 0 }));
+    await book().waitFor();
+    if (!(await book().evaluate((d) => d.open))) await book().locator("summary").click();
+    await type(book().locator('[data-info="name"]'), "Outdoor spigot");
+    await type(book().locator('[data-info="note"]'), "Shutoff in the basement, behind the boiler.\nTurn the yellow handle across the pipe to close.");
+    await add("link", "Manual", "https://example.com/spigot.pdf");
+    // a link that isn't on the web isn't added
+    await add("link", "Nowhere", "ftp://example.com");
+    await add("fact", "model", "X200");
+    // "yearly" isn't a when: nothing is added; a day of the year and a date are
+    await add("task", "Winterize", "yearly");
+    assert(!(await level()).rooms.find((r) => r.id === "garden").furniture[0].info.tasks, "a task with an unknown when was added");
+    await add("task", "Winterize", "11-01");
+    await add("task", "Warranty ends", "2027-05-01");
+    await type(book().locator('[data-info-task="0"] input.steps'), "Close the shutoff, then open the spigot to drain.");
+    await book().locator('[data-info="private"]').check();
+    let info = (await level()).rooms.find((r) => r.id === "garden").furniture[0].info;
+    assert(
+      JSON.stringify(info) ===
+        JSON.stringify({
+          name: "Outdoor spigot",
+          note: "Shutoff in the basement, behind the boiler.\nTurn the yellow handle across the pipe to close.",
+          links: [{ title: "Manual", url: "https://example.com/spigot.pdf" }],
+          facts: { model: "X200" },
+          tasks: [
+            { task: "Winterize", every: "11-01", steps: "Close the shutoff, then open the spigot to drain." },
+            { task: "Warranty ends", date: "2027-05-01" },
+          ],
+          private: true,
+        }),
+      `info: ${JSON.stringify(info)}`,
+    );
+    assert((await book().locator("summary").textContent()).includes("(6)"), `summary: ${await book().locator("summary").textContent()}`);
+    await shot(page, "editor-house-book");
+    // taking things away again leaves no empty parts behind
+    await book().locator('[data-info-link="0"] button').click();
+    await book().locator('[data-info-fact="model"] button').click();
+    await book().locator('[data-info="private"]').uncheck();
+    info = (await level()).rooms.find((r) => r.id === "garden").furniture[0].info;
+    assert(!("links" in info) && !("facts" in info) && !("private" in info) && info.tasks.length === 2, `after removing: ${JSON.stringify(info)}`);
+    assert(errors.length === 0, errors.join(" | "));
+  });
+
+  test("a room and a door have one too; an empty one leaves nothing in the house", async () => {
+    await page.evaluate(() => {
+      window.panel._furn = null;
+      window.panel._room = "living";
+    });
+    await book().waitFor();
+    if (!(await book().evaluate((d) => d.open))) await book().locator("summary").click();
+    // a room has its own name already
+    assert(!(await book().locator('[data-info="name"]').count()), "a room's house book asks for a name");
+    await type(book().locator('[data-info="note"]'), "Paint: Farrow & Ball No. 2005");
+    assert((await level()).rooms.find((r) => r.id === "living").info?.note === "Paint: Farrow & Ball No. 2005", "room note not saved");
+    await type(book().locator('[data-info="note"]'), "");
+    assert(!("info" in (await level()).rooms.find((r) => r.id === "living")), "an emptied house book stays in the house");
+    await page.evaluate(() => {
+      window.panel._room = null;
+      window.panel._opening = { src: { kind: "level", index: 0 }, room: "hall" };
+    });
+    await book().waitFor();
+    if (!(await book().evaluate((d) => d.open))) await book().locator("summary").click();
+    await type(book().locator('[data-info="name"]'), "Front door");
+    assert((await level()).openings[0].info?.name === "Front door", `door info: ${JSON.stringify((await level()).openings[0].info)}`);
+    assert(errors.length === 0, errors.join(" | "));
+  });
+
+  test("a note in Markdown: the preview shows it as the card will, pictures only from Home Assistant", async () => {
+    await page.evaluate(() => {
+      window.panel._opening = null;
+      window.panel._furn = { room: "garden", index: 1 };
+    });
+    await book().waitFor();
+    if (!(await book().evaluate((d) => d.open))) await book().locator("summary").click();
+    await type(book().locator('[data-info="note"]'), "**Behind** the boiler.\n\n- Close it\n- Drain\n\n![The valve](/local/valve.jpg)\n\n![Elsewhere](https://example.com/valve.jpg)");
+    const preview = book().locator(".info-preview");
+    await preview.waitFor();
+    assert((await preview.locator("strong").textContent()) === "Behind", "no bold in the preview");
+    assert((await preview.locator("li").count()) === 2, "no list in the preview");
+    assert((await preview.locator('img[src="/local/valve.jpg"]').count()) === 1, "Home Assistant's own picture isn't shown");
+    assert((await preview.locator("figcaption").textContent()) === "The valve", "the picture has no caption");
+    // a picture on another site is a link, never loaded
+    assert(!(await preview.locator('img[src^="https:"]').count()), "a picture from another site was loaded");
+    assert((await preview.locator('a[href="https://example.com/valve.jpg"]').textContent()) === "Elsewhere", "the outside picture isn't a link");
+    await shot(page, "editor-house-book-markdown");
+    assert(errors.length === 0, errors.join(" | "));
+  });
+});

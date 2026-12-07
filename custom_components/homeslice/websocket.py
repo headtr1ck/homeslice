@@ -15,7 +15,7 @@ from .sketchfab import Sketchfab
 from .start import Start, StartError
 from .backup import BackupError, async_backup, async_restore
 from .const import DEFAULT_HOUSE, DOMAIN, SHOW_EVENT
-from .store import HomesliceStore, ModelError
+from .store import HomesliceStore, ModelError, for_user
 from .underlay import MAX_BACKDROPS, UnderlayError, Underlays
 
 
@@ -63,7 +63,7 @@ def ws_get_model(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     if model is None:
         connection.send_error(msg["id"], "not_found", f"No house {msg['house']!r}")
         return
-    connection.send_result(msg["id"], model)
+    connection.send_result(msg["id"], for_user(model, connection.user))
 
 
 @websocket_api.websocket_command(
@@ -78,11 +78,11 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     @callback
     def changed(changed_id: str, model: dict[str, Any] | None) -> None:
         if changed_id == house_id:
-            connection.send_message(websocket_api.event_message(msg["id"], {"model": model}))
+            connection.send_message(websocket_api.event_message(msg["id"], {"model": for_user(model, connection.user)}))
 
     connection.subscriptions[msg["id"]] = store.async_listen(changed)
     connection.send_result(msg["id"])
-    connection.send_message(websocket_api.event_message(msg["id"], {"model": store.get(house_id)}))
+    connection.send_message(websocket_api.event_message(msg["id"], {"model": for_user(store.get(house_id), connection.user)}))
 
 
 @websocket_api.websocket_command({vol.Required("type"): "homeslice/backup"})
@@ -431,7 +431,7 @@ def ws_guide(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
     """The guide for AI assistants, with this Home Assistant's floors, areas and entities."""
     from .llm import guide
 
-    connection.send_result(msg["id"], {"guide": guide(hass, msg.get("house"))})
+    connection.send_result(msg["id"], {"guide": guide(hass, msg.get("house"), connection.user)})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "homeslice/validate", vol.Required("model"): vol.Any(dict, str, list, None)})
