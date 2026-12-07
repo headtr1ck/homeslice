@@ -102,4 +102,4 @@ test in `tests/test_init.py`, and the fake in `dev/fake-hass.js` if the frontend
 
 Don't work from this repository: use the running Home Assistant. Read
 `custom_components/homeslice/guide.md` or, better, `GET /api/homeslice/guide` (or the
-`homeslice_get_guide` tool) which adds that installation's floors, areas and entities.
+`homeslice__get_guide` tool) which adds that installation's floors, areas and entities.

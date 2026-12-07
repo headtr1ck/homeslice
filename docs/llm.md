@@ -18,15 +18,26 @@ plan, paste the answer into *Replace the house with this YAML*, and if it has mi
 
 ## Home Assistant's own assistant (LLM API)
 
-In a conversation agent's settings (OpenAI, Anthropic, Google, Ollama…), add the API
-**Homeslice** next to *Assist*. It gets four tools: `homeslice_get_guide`,
-`homeslice_get_house`, `homeslice_validate_house` and `homeslice_save_house` (saving needs
-an administrator).
+There are four tools: `homeslice__get_guide`, `homeslice__get_house`,
+`homeslice__validate_house` and `homeslice__save_house` (saving needs an administrator).
+A conversation agent (OpenAI, Anthropic, Google, Ollama…) gets them in one of two ways:
+
+- **Home Assistant 2026.11 or later, as an administrator:** they come with Home Assistant's
+  own API **Home Assistant** (for managing Home Assistant), so an agent that has it needs
+  nothing more.
+- **Any version, any user:** add the API **Homeslice** in the agent's settings, next to
+  *Device control* (*Assist* before 2026.11). Users who aren't administrators can read and
+  check houses but not save them.
+
+An agent with both APIs gets each tool once. Home Assistant's *Device control* API, for
+running devices, doesn't get them.
 
 ## External assistants over MCP (Claude Code, Claude Desktop, Cursor…)
 
-Add Home Assistant's **MCP Server** integration and pick the *Homeslice* API there; the
-assistant connects with a long-lived access token and gets the same tools.
+Add Home Assistant's **MCP Server** integration and pick the *Homeslice* API (or, for an
+administrator, *Home Assistant*) there; the assistant connects with a long-lived access
+token and gets the same tools. With MCP Server's *Read-only* option (2026.11+) it gets only
+the three that read: the guide, the house and the check.
 
 ## Scripts and assistants without MCP (HTTP API)
 

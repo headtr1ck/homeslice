@@ -22,7 +22,7 @@ from .assets import ASSETS_URL, Assets
 from .sketchfab import Sketchfab
 from .start import Start
 from .rest_api import async_register_views
-from .llm import async_register_llm_api
+from .llm import _guide_text, async_register_llm_api
 from .const import DOMAIN, FRONTEND_FILE, FRONTEND_URL, PANEL_FILE, SHOW_EVENT
 from .validate import catalog
 from .repairs import async_check_house
@@ -41,6 +41,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     data = hass.data.setdefault(DOMAIN, {})
     # the validator's catalogue, read once here rather than on the event loop at the first save
     await hass.async_add_executor_job(catalog)
+    # the assistant guide, likewise read once off the event loop
+    await hass.async_add_executor_job(_guide_text)
 
     store = HomesliceStore(hass)
     await store.async_load()

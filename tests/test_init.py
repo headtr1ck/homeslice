@@ -548,17 +548,20 @@ async def test_llm_api_tools(hass: HomeAssistant, setup, hass_admin_user) -> Non
     assert "homeslice" in {a.id for a in llm.async_get_apis(hass)}
     api = await HomesliceAPI(hass=hass, id="homeslice", name="Homeslice").async_get_api_instance(context)
     names = [t.name for t in api.tools]
-    assert names == ["homeslice_get_guide", "homeslice_get_house", "homeslice_validate_house", "homeslice_save_house"]
+    assert names == ["homeslice__get_guide", "homeslice__get_house", "homeslice__validate_house", "homeslice__save_house"]
     tools = {t.name: t for t in api.tools}
     # (APIInstance.async_call_tool needs the conversation integration; call the tools themselves)
-    call = lambda name, args: tools[name].async_call(hass, llm.ToolInput(name, args), context)  # noqa: E731
-    result = await call("homeslice_validate_house", {"yaml": "schema: 2\nlevels: []"})
+    async def call(name: str, args: dict) -> dict:
+        result = await tools[name].async_call(hass, llm.ToolInput(name, args), context)
+        return result.data if isinstance(result, llm.ToolResult) else result
+
+    result = await call("homeslice__validate_house", {"yaml": "schema: 2\nlevels: []"})
     assert result["valid"] is False and "at least one level" in result["issues"]
-    saved = await call("homeslice_save_house", {"yaml": VALID_YAML.replace("living_room", "kitchen")})
+    saved = await call("homeslice__save_house", {"yaml": VALID_YAML.replace("living_room", "kitchen")})
     assert saved["saved"] is True and saved["house"] == "home"
     store = hass.data[DOMAIN]["store"]
     assert store.houses["home"]["source"] == "assistant:test"
-    got = await call("homeslice_get_house", {})
+    got = await call("homeslice__get_house", {})
     assert "area_id: kitchen" in got["yaml"]
 
 
@@ -742,3 +745,77 @@ async def test_start_screen_kept_and_a_robot_map_caught_live(hass: HomeAssistant
     assert (await client.receive_json())["success"]
     await client.send_json_auto_id({"type": "homeslice/start"})
     assert (await client.receive_json())["result"] == {"state": None, "captures": {}, "watches": {}}
+
+
+async def test_llm_platform_offers_the_tools_to_the_home_assistant_api(hass: HomeAssistant, setup, hass_admin_user, caplog: pytest.LogCaptureFixture) -> None:
+    """Home Assistant 2026.8+ loads every integration's llm.py as an LLM tools platform (#68)."""
+    from homeassistant.components import llm as llm_component
+    from homeassistant.core import Context
+    from homeassistant.helpers import llm
+    from homeassistant.setup import async_setup_component
+
+    from custom_components.homeslice.llm import API_PROMPT
+
+    assert await async_setup_component(hass, "llm", {})
+    context = llm.LLMContext(platform="test", context=Context(user_id=hass_admin_user.id), language="en", assistant="conversation", device_id=None)
+    # "Device control" runs devices: no Homeslice tools there
+    assist = await llm_component.async_get_tools(hass, context, llm.LLM_API_ASSIST)
+    assert not [t for t in assist.tools if t.integration == DOMAIN]
+    # the admins' "Home Assistant" API (2026.11+) gets the tools and the prompt
+    offered = await llm_component.async_get_tools(hass, context, "homeassistant")
+    ours = [t for t in offered.tools if t.integration == DOMAIN]
+    assert [t.name for t in ours] == ["homeslice__get_guide", "homeslice__get_house", "homeslice__validate_house", "homeslice__save_house"]
+    assert API_PROMPT in offered.prompt
+    # the same objects as in the Homeslice API, so Core's merged APIs list each tool once
+    api = await llm.async_get_api(hass, "homeslice", context)
+    assert all(a is b for a, b in zip(api.tools, ours, strict=True))
+    assert "Error getting tools from LLM platform homeslice" not in caplog.text
+    assert "not prefixed" not in caplog.text
+    # an unloaded Homeslice offers nothing, like its own API, which goes away
+    assert await hass.config_entries.async_unload(setup.entry_id)
+    offered = await llm_component.async_get_tools(hass, context, "homeassistant")
+    assert not [t for t in offered.tools if t.integration == DOMAIN]
+    assert "homeslice" not in {a.id for a in llm.async_get_apis(hass)}
+
+
+async def test_guide_is_not_read_on_the_event_loop(hass: HomeAssistant, setup, hass_ws_client, monkeypatch: pytest.MonkeyPatch) -> None:
+    """guide.md is read once, in the executor at setup; serving the guide reads no file (#68)."""
+    reads: list[Path] = []
+    read_text = Path.read_text
+    monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: reads.append(self) or read_text(self, *a, **k))
+    client = await hass_ws_client(hass)
+    for _ in range(2):
+        await client.send_json_auto_id({"type": "homeslice/guide"})
+        assert "Home Assistant context" in (await client.receive_json())["result"]["guide"]
+    assert not [p for p in reads if p.name == "guide.md"]
+
+
+async def test_llm_tools_return_tool_results_with_annotations(hass: HomeAssistant, setup, hass_admin_user, hass_read_only_user) -> None:
+    """ToolResult (plain dicts stop working after HA 2027.11), titles and annotations (#68)."""
+    from homeassistant.core import Context
+    from homeassistant.helpers import llm
+
+    from custom_components.homeslice.llm import HomesliceAPI
+
+    def context(user) -> llm.LLMContext:
+        return llm.LLMContext(platform="test", context=Context(user_id=user.id), language="en", assistant="conversation", device_id=None)
+
+    api = await HomesliceAPI(hass=hass, id="homeslice", name="Homeslice").async_get_api_instance(context(hass_admin_user))
+    tools = {t.name: t for t in api.tools}
+    for name in ("homeslice__get_guide", "homeslice__get_house", "homeslice__validate_house"):
+        annotations = tools[name].annotations
+        assert tools[name].title and annotations.read_only and not annotations.destructive and not annotations.open_world
+    save = tools["homeslice__save_house"]
+    assert save.title and not save.annotations.read_only and save.annotations.destructive and save.annotations.idempotent
+
+    result = await tools["homeslice__get_guide"].async_call(hass, llm.ToolInput("homeslice__get_guide", {}), context(hass_admin_user))
+    assert isinstance(result, llm.ToolResult) and not result.error
+    # an invalid house is a successful check, but a refused save is an error
+    checked = await tools["homeslice__validate_house"].async_call(hass, llm.ToolInput("homeslice__validate_house", {"yaml": "schema: 2\nlevels: []"}), context(hass_admin_user))
+    assert not checked.error and checked.data["valid"] is False
+    bad = await save.async_call(hass, llm.ToolInput("homeslice__save_house", {"yaml": "schema: 2\nlevels: []"}), context(hass_admin_user))
+    assert bad.error and bad.data["saved"] is False
+    refused = await save.async_call(hass, llm.ToolInput("homeslice__save_house", {"yaml": VALID_YAML}), context(hass_read_only_user))
+    assert refused.error and "administrator" in refused.data["errors"]
+    good = await save.async_call(hass, llm.ToolInput("homeslice__save_house", {"yaml": VALID_YAML}), context(hass_admin_user))
+    assert not good.error and good.data["saved"] is True
