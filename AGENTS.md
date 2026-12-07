@@ -20,6 +20,7 @@ before changing code; `CONTRIBUTING.md` has the setup.
 | `dev/` | Test harness with a fake `hass` (`fake-hass.js`, `harness.html`), fixtures, script entries |
 | `scripts/` | Browser tests, thumbnails, catalogue, library sheet and preview, deploy |
 | `tests/` | Python tests; `validation_cases.json` (generated, shared by both validators) |
+| `CHANGELOG.md` | What changes for users: *Unreleased* for the next release, then every version (the release notes) |
 
 ## Commands
 
@@ -39,6 +40,9 @@ node scripts/clips.mjs   # after a build: the editor guide's clips (assets/clips
 
 ## Rules
 
+- **A line in the changelog for every change users notice**, under *Unreleased* in
+  `CHANGELOG.md`, in the same commit: what's new for users, then what needs their
+  attention (renamed things, changed defaults). Link the issue it closes.
 - **Two copies of the rules.** `expand.ts` (editor, card) and `validate.py` (API, AI
   tools) must agree: same rules, order and messages. Change both, regenerate the cases
   (`UPDATE_CASES=1 …`), and `pytest tests/test_validate.py` proves the Python side.
