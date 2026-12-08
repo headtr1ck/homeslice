@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayRange, easter, inSeason, isSeasonSpec, SEASONS } from "./seasons";
+import { dayRange, easter, inSeason, isSeasonSpec, SEASONS, treeStage } from "./seasons";
 
 const on = (y: number, m: number, d: number) => new Date(y, m - 1, d, 15);
 
@@ -61,5 +61,26 @@ describe("seasons", () => {
     expect(isSeasonSpec("13-01/01-06")).toBe(false);
     expect(isSeasonSpec("xmas")).toBe(false);
     expect(dayRange("02-29/03-01")).toEqual([[2, 29], [3, 1]]);
+  });
+});
+
+describe("trees through the year", () => {
+  const on = (m: number, d: number) => new Date(2026, m - 1, d, 12);
+  it("cherries blossom pink in April, apples in May, both bear fruit in summer", () => {
+    expect(treeStage("cherry", on(4, 10))).toBe("blossom");
+    expect(treeStage("apple", on(4, 10))).toBe("budding");
+    expect(treeStage("apple", on(5, 5))).toBe("blossom");
+    expect(treeStage("cherry", on(7, 1))).toBe("fruit");
+    expect(treeStage("apple", on(9, 15))).toBe("fruit");
+  });
+  it("leaves turn in autumn, fall, and the tree stands bare in winter", () => {
+    expect(treeStage("maple", on(10, 10))).toBe("autumn");
+    expect(treeStage("maple", on(11, 1))).toBe("falling");
+    expect(treeStage("maple", on(1, 15))).toBe("winter");
+    expect(treeStage("oak", on(7, 1))).toBe("summer");
+  });
+  it("turns the year round in the southern hemisphere", () => {
+    expect(treeStage("cherry", on(10, 10), true)).toBe("blossom");
+    expect(treeStage("maple", on(7, 15), true)).toBe("winter");
   });
 });

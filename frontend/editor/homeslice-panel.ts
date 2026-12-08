@@ -3235,6 +3235,7 @@ export class HomeslicePanel extends LitElement {
         return;
       }
     }
+    this.renderer.calendar = { now: new Date(), south: (this._hass?.config?.latitude ?? 0) < 0 };
     const { house, issues } = expandHouse(this._model);
     if (!house) return;
     const walls = new Map<string, Wall[]>();
@@ -4280,12 +4281,17 @@ export class HomeslicePanel extends LitElement {
           </div>`
         : nothing}
       ${kind?.heights
-        ? html`<div class="widths heights" role="radiogroup" aria-label=${this.t("editor.furniture_heights")}>
-            <span class="muted">${this.t("editor.furniture_heights")}</span>
+        ? html`<div class="widths heights" role="radiogroup" aria-label=${this.t(kind.grows ? "editor.furniture_height" : "editor.furniture_heights")}>
+            <span class="muted">${this.t(kind.grows ? "editor.furniture_height" : "editor.furniture_heights")}</span>
             ${kind.heights.map((x) => {
               const on = Math.abs((f.height ?? FURNITURE[f.type].height) - x) < 0.001;
               return html`<button role="radio" class=${on ? "active" : ""} aria-checked=${on} data-height=${x}
-                @click=${() => set({ height: x === FURNITURE[f.type].height ? undefined : x })}>${Math.round(x * 100)}</button>`;
+                @click=${() => {
+                  // a tree grows wider as it grows taller: its width follows the height chosen
+                  const grown = kind.grows ? Math.round(x * kind.grows * 20) / 20 : undefined;
+                  const def = FURNITURE[f.type].size;
+                  set({ height: x === FURNITURE[f.type].height ? undefined : x, ...(grown ? { size: grown === def[0] && grown === def[1] ? undefined : ([grown, grown] as [number, number]) } : {}) });
+                }}>${kind.grows ? `${x} m` : Math.round(x * 100)}</button>`;
             })}
           </div>`
         : nothing}
@@ -4303,7 +4309,7 @@ export class HomeslicePanel extends LitElement {
                 else next[key] = x;
                 // an older name is written as the piece it is now
                 set({ options: Object.keys(next).length ? next : undefined, ...(named !== kindId && f.model ? { model: `modern:${kindId}` } : {}) });
-              }}>${this.t(`option.${key}_${x}` as StringKey)}</button>`,
+              }}>${/^\d+$/.test(x) ? x : this.t(`option.${key}_${x}` as StringKey)}</button>`,
           )}
         </div>`;
       })}

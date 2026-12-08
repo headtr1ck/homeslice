@@ -224,3 +224,39 @@ export function inSeason(spec: string, now: Date, south = false): boolean {
 /** What a conditional piece waits for, as one key: its entity, its season, or both. */
 export const conditionKey = (f: { visibleWhen?: string; visibleDuring?: string }): string | null =>
   f.visibleWhen || f.visibleDuring ? [f.visibleWhen, f.visibleDuring].filter(Boolean).join(" & ") : null;
+
+// ----- trees through the year -----
+
+/** What a broadleaf tree looks like on a day: bare, budding, in blossom, in leaf, in fruit, turning, losing its leaves. */
+export const TREE_STAGES = ["winter", "budding", "blossom", "summer", "fruit", "autumn", "falling"] as const;
+export type TreeStage = (typeof TREE_STAGES)[number];
+
+/**
+ * Each species' year in a temperate northern garden: the day (month, day) each stage starts,
+ * in order from the end of winter. Cherries blossom pink before their leaves, apples a month
+ * later; oaks leaf late and keep their brown leaves long; a ginkgo turns gold and drops them all at once.
+ */
+const TREE_YEAR: Record<string, [number, number, TreeStage][]> = {
+  oak: [[4, 20, "budding"], [5, 15, "summer"], [10, 12, "autumn"], [11, 5, "falling"], [11, 28, "winter"]],
+  maple: [[4, 1, "budding"], [5, 1, "summer"], [10, 1, "autumn"], [10, 25, "falling"], [11, 15, "winter"]],
+  japanese_maple: [[4, 5, "budding"], [5, 1, "summer"], [10, 18, "autumn"], [11, 8, "falling"], [11, 25, "winter"]],
+  linden: [[4, 10, "budding"], [5, 5, "summer"], [10, 1, "autumn"], [10, 22, "falling"], [11, 10, "winter"]],
+  cherry: [[3, 20, "budding"], [4, 1, "blossom"], [4, 25, "summer"], [6, 15, "fruit"], [7, 25, "summer"], [10, 1, "autumn"], [10, 25, "falling"], [11, 15, "winter"]],
+  cherry_white: [[3, 25, "budding"], [4, 5, "blossom"], [4, 28, "summer"], [6, 20, "fruit"], [7, 25, "summer"], [10, 1, "autumn"], [10, 25, "falling"], [11, 15, "winter"]],
+  apple: [[4, 1, "budding"], [4, 25, "blossom"], [5, 18, "summer"], [8, 20, "fruit"], [10, 20, "autumn"], [11, 5, "falling"], [11, 22, "winter"]],
+  birch: [[3, 25, "budding"], [4, 22, "summer"], [9, 25, "autumn"], [10, 20, "falling"], [11, 10, "winter"]],
+  ginkgo: [[4, 10, "budding"], [5, 1, "summer"], [10, 15, "autumn"], [11, 12, "falling"], [11, 22, "winter"]],
+  // flowers on the bare wood first, then the leaves
+  magnolia: [[3, 25, "blossom"], [4, 20, "budding"], [5, 10, "summer"], [10, 10, "autumn"], [10, 30, "falling"], [11, 20, "winter"]],
+  willow: [[3, 15, "budding"], [4, 20, "summer"], [10, 15, "autumn"], [11, 2, "falling"], [11, 25, "winter"]],
+};
+
+/** The stage a broadleaf tree of this species is at on this day (the southern hemisphere half a year on). */
+export function treeStage(species: string, now: Date, south = false): TreeStage {
+  const year = TREE_YEAR[species] ?? TREE_YEAR.oak;
+  const t = south ? new Date(now.getTime() + 182 * 86400000) : now;
+  const md = (t.getMonth() + 1) * 100 + t.getDate();
+  let stage: TreeStage = year[year.length - 1][2];
+  for (const [m, d, s] of year) if (md >= m * 100 + d) stage = s;
+  return stage;
+}

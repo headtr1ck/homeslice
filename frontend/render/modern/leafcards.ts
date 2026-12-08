@@ -1,0 +1,260 @@
+// Leaf cards, the way scanned trees are made: small squares each showing a spray of leaves
+// (painted here on a canvas, per species and colours), transparent around the leaves. Many
+// of them, turned every way, make a crown that reads as leaves; their normals point out of
+// the clump they belong to, so the crown is shaded as one soft volume.
+import * as THREE from "three";
+import { random } from "../modern";
+
+/** The leaf shapes the painter knows. */
+export type LeafShape = "oak" | "maple" | "palmate" | "heart" | "ovate" | "small" | "lance" | "fan" | "blossom" | "magnolia";
+
+const SIZE = 1024;
+const cache = new Map<string, THREE.MeshStandardMaterial | null>();
+
+/** One leaf, its stalk at (0, 0), pointing up (−y on the canvas), `l` long. */
+function leafPath(c: CanvasRenderingContext2D, shape: LeafShape, l: number) {
+  c.beginPath();
+  if (shape === "oak") {
+    // lobed: the outline swells and pinches along the leaf
+    const pts: [number, number][] = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24;
+      const w = l * 0.34 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.05)), 0.8) * (0.72 + 0.28 * Math.cos(t * Math.PI * 9));
+      pts.push([w, -t * l]);
+    }
+    c.moveTo(0, 0);
+    for (const [x, y] of pts) c.lineTo(x, y);
+    for (const [x, y] of [...pts].reverse()) c.lineTo(-x, y);
+  } else if (shape === "maple") {
+    // five pointed lobes round the stalk
+    const tips = [[0, 1], [0.55, 0.82], [-0.55, 0.82], [1.3, 0.62], [-1.3, 0.62]] as const;
+    const at = (a: number, r: number): [number, number] => [Math.sin(a) * r * l, -Math.cos(a) * r * l * 0.55 - l * 0.35];
+    const order = [-1.3, -0.55, 0, 0.55, 1.3];
+    c.moveTo(0, -l * 0.12);
+    for (let i = 0; i < order.length; i++) {
+      const a = order[i];
+      const r = tips.find((t) => t[0] === a)![1];
+      const [tx, ty] = at(a, r);
+      c.lineTo(tx, ty);
+      if (i < order.length - 1) {
+        const [ix, iy] = at((a + order[i + 1]) / 2, 0.42);
+        c.lineTo(ix, iy);
+      }
+    }
+  } else if (shape === "palmate") {
+    // a Japanese maple's: seven slender lobes cut almost to the stalk, fanned like a hand
+    const n = 7;
+    c.moveTo(0, 0);
+    for (let i = 0; i < n; i++) {
+      const a = (i / (n - 1) - 0.5) * 2.6;
+      const r = l * (1 - Math.abs(i / (n - 1) - 0.5) * 0.6);
+      const w = 0.24;
+      c.lineTo(Math.sin(a - w) * r * 0.5, -Math.cos(a - w) * r * 0.5 - l * 0.08);
+      c.lineTo(Math.sin(a) * r, -Math.cos(a) * r - l * 0.08);
+      c.lineTo(Math.sin(a + w) * r * 0.5, -Math.cos(a + w) * r * 0.5 - l * 0.08);
+      c.lineTo(Math.sin(a + 0.22) * l * 0.12, -Math.cos(a + 0.22) * l * 0.12 - l * 0.08);
+    }
+  } else if (shape === "fan") {
+    // a ginkgo's fan, notched in the middle of its edge
+    c.moveTo(0, 0);
+    c.lineTo(-l * 0.5, -l * 0.85);
+    c.quadraticCurveTo(-l * 0.25, -l * 1.05, -l * 0.04, -l * 0.9);
+    c.lineTo(0, -l * 0.78);
+    c.lineTo(l * 0.04, -l * 0.9);
+    c.quadraticCurveTo(l * 0.25, -l * 1.05, l * 0.5, -l * 0.85);
+  } else {
+    const w = shape === "lance" ? 0.12 : shape === "small" ? 0.42 : shape === "heart" ? 0.5 : 0.36;
+    const base = shape === "heart" ? 0.08 : 0;
+    c.moveTo(0, -l * base);
+    c.bezierCurveTo(l * w * (shape === "heart" ? 1.3 : 1), l * 0.05 - l * 0.25, l * w * 0.85, -l * 0.72, 0, -l);
+    c.bezierCurveTo(-l * w * 0.85, -l * 0.72, -l * w * (shape === "heart" ? 1.3 : 1), l * 0.05 - l * 0.25, 0, -l * base);
+  }
+  c.closePath();
+}
+
+/** A five-petalled flower at (0, 0), r across. */
+function flower(c: CanvasRenderingContext2D, r: number, petal: string, rand: () => number) {
+  const turn = rand() * Math.PI;
+  c.fillStyle = petal;
+  for (let k = 0; k < 5; k++) {
+    const a = turn + (k / 5) * Math.PI * 2;
+    c.beginPath();
+    c.ellipse(Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45, r * 0.42, r * 0.3, a, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.fillStyle = "#f2d16b";
+  c.beginPath();
+  c.arc(0, 0, r * 0.14, 0, Math.PI * 2);
+  c.fill();
+}
+
+/** A magnolia's flower at (0, 0): a goblet of long petals, pale at the tips and flushed at the base, r tall. */
+function goblet(c: CanvasRenderingContext2D, r: number, tip: string, base: string, rand: () => number) {
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 4 - 0.5) * 1.1 + (rand() - 0.5) * 0.15;
+    c.save();
+    c.rotate(a);
+    const g = c.createLinearGradient(0, 0, 0, -r);
+    g.addColorStop(0, base);
+    g.addColorStop(0.7, tip);
+    c.fillStyle = g;
+    c.beginPath();
+    c.ellipse(0, -r * 0.5, r * 0.2, r * 0.5, 0, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+}
+
+/** How long one leaf is on a card, as a share of the card's side (the card's size follows from the leaf's real size). */
+export function leafFraction(shape: LeafShape): number {
+  return 0.3 * (shape === "lance" ? 1.3 : shape === "small" || shape === "palmate" ? 0.75 : shape === "fan" ? 0.85 : shape === "blossom" ? 0.85 : shape === "magnolia" ? 1.1 : 1);
+}
+
+/** A colour a little lighter or darker. */
+const vary = (hex: string, k: number) => {
+  const col = new THREE.Color(hex);
+  return "#" + (k > 1 ? col.lerp(new THREE.Color("#ffffff"), k - 1) : col.multiplyScalar(k)).getHexString();
+};
+
+/**
+ * The material of a species' leaf cards in some colours (null where there is no canvas, as in
+ * the tests): twigs spraying up from the bottom, leaves along them. `sparse`: few leaves
+ * (budding, falling). For blossom, `colors` are the petals' and `greens` the young leaves among
+ * them, `greenShare` how many (an apple flowers among its leaves, a cherry mostly on bare twigs).
+ */
+export function leafCards(shape: LeafShape, colors: string[], sparse = false, greens: string[] = [], greenShare = 0.3): THREE.MeshStandardMaterial | null {
+  const key = `${shape}|${colors.join(",")}|${sparse}|${greens.join(",")}|${greenShare}`;
+  if (cache.has(key)) return cache.get(key)!;
+  if (typeof document === "undefined") {
+    cache.set(key, null);
+    return null;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = SIZE;
+  const c = canvas.getContext("2d")!;
+  const rand = random(key.length * 131 + shape.charCodeAt(0));
+  const scale = SIZE / 256;
+  const len = leafFraction(shape) * SIZE;
+  const flowers = shape === "blossom" || shape === "magnolia";
+  // many small leaves: fine at a distance, never a few big blots
+  // a small twig: a few shoots, a handful of leaves each
+  const stems = sparse ? 2 : shape === "blossom" || shape === "magnolia" ? 4 : 3;
+  for (let s = 0; s < stems; s++) {
+    // a twig from near the bottom middle, fanning out
+    const a = -Math.PI / 2 + (s / (stems - 1) - 0.5) * 1.9 + (rand() - 0.5) * 0.25;
+    const x0 = SIZE / 2 + (rand() - 0.5) * 30 * scale;
+    const y0 = SIZE - 6;
+    const reach = SIZE * (0.7 + rand() * 0.22);
+    const x1 = x0 + Math.cos(a) * reach;
+    const y1 = y0 + Math.sin(a) * reach;
+    // the twig (under flowers the wood is the tree's own, not painted)
+    if (!flowers) {
+      c.strokeStyle = "#4f5a2c";
+      c.lineWidth = 1.8 * scale;
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.quadraticCurveTo((x0 + x1) / 2 + (rand() - 0.5) * 30 * scale, (y0 + y1) / 2, x1, y1);
+      c.stroke();
+    }
+    const step = (sparse ? 1.8 : 1) * (shape === "lance" ? len * 0.3 : shape === "palmate" ? len * 0.42 : len * 0.5);
+    for (let d = len * 0.6; d < reach; d += step * (0.8 + rand() * 0.4)) {
+      const t = d / reach;
+      const px = x0 + (x1 - x0) * t;
+      const py = y0 + (y1 - y0) * t;
+      for (const side of [-1, 1]) {
+        if (sparse && rand() < 0.35) continue;
+        c.save();
+        c.translate(px, py);
+        // up the twig, out to its side
+        c.rotate(a + Math.PI / 2 + side * (0.6 + rand() * 0.5));
+        const l = len * (0.75 + rand() * 0.45) * (1 - t * 0.25);
+        if (shape === "magnolia") {
+          // a big flower at the twig's end, on bare wood
+          if (rand() < 0.75) goblet(c, l * 1.35, vary(colors[0], 0.95 + rand() * 0.08), colors[1 + Math.floor(rand() * (colors.length - 1))], rand);
+          if (greens.length && rand() < greenShare) {
+            c.rotate((rand() - 0.5) * 1.2);
+            leafPath(c, "ovate", l * 1.1);
+            c.fillStyle = vary(greens[Math.floor(rand() * greens.length)], 0.9 + rand() * 0.2);
+            c.fill();
+          }
+        } else if (shape === "blossom") {
+          // a dense cluster of flowers (fewer where the species flowers among many leaves)
+          const blooms = Math.max(2, Math.round(5 * (1 - greenShare * 0.6)));
+          for (let k = 0; k < blooms; k++) {
+            c.save();
+            c.translate((rand() - 0.5) * l * 0.8, -l * (0.3 + rand() * 0.6));
+            flower(c, l * 0.5, vary(colors[Math.floor(rand() * colors.length)], 0.92 + rand() * 0.16), rand);
+            c.restore();
+          }
+          // young leaves among the flowers, as many as the species has then
+          for (let k = 0; k < 3; k++) {
+            if (!greens.length || rand() >= greenShare) continue;
+            c.save();
+            c.rotate((rand() - 0.5) * 1.4);
+            leafPath(c, "ovate", l * (0.7 + rand() * 0.3));
+            c.fillStyle = vary(greens[Math.floor(rand() * greens.length)], 0.9 + rand() * 0.2);
+            c.fill();
+            c.restore();
+          }
+        } else {
+          leafPath(c, shape, l);
+          c.fillStyle = vary(colors[Math.floor(rand() * colors.length)], 0.8 + rand() * 0.4);
+          c.fill();
+          // the midrib, a little darker
+          if (l > 20) {
+            c.strokeStyle = "rgba(0, 0, 0, 0.18)";
+            c.lineWidth = scale;
+            c.beginPath();
+            c.moveTo(0, 0);
+            c.lineTo(0, -l * 0.85);
+            c.stroke();
+          }
+        }
+        c.restore();
+      }
+    }
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  // alpha to coverage: the leaves' edges smoothed by the renderer's antialiasing, not cut hard
+  const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.3, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.85 });
+  // blossom glows a little in its own colour: petals in the shade stay bright, as they do
+  if (flowers) {
+    m.emissive = new THREE.Color(colors[shape === "magnolia" ? 0 : 1] ?? colors[0]);
+    m.emissiveIntensity = 0.18;
+  }
+  cache.set(key, m);
+  return m;
+}
+
+/** Cards gathered into one geometry: squares with their texture coordinates, normals out of their clump. */
+export class Cards {
+  private pos: number[] = [];
+  private uv: number[] = [];
+  private nor: number[] = [];
+  /** A card `size` across, centred at p, turned by (rx, ry, rz); its normals from `centre` outwards (and a little up). */
+  add(p: THREE.Vector3, size: number, rx: number, ry: number, rz: number, centre: THREE.Vector3) {
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, "YXZ"));
+    const h = size / 2;
+    const corners = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => new THREE.Vector3(x, y, 0).applyQuaternion(q).add(p));
+    const uvs = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    for (const i of [0, 1, 2, 0, 2, 3]) {
+      const c = corners[i];
+      this.pos.push(c.x, c.y, c.z);
+      this.uv.push(uvs[i][0], uvs[i][1]);
+      const n = c.clone().sub(centre).normalize().add(new THREE.Vector3(0, 0.35, 0)).normalize();
+      this.nor.push(n.x, n.y, n.z);
+    }
+  }
+  get empty() {
+    return this.pos.length === 0;
+  }
+  geometry(): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nor, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
+    return g;
+  }
+}

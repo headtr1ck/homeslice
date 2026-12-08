@@ -216,6 +216,14 @@ accent, options, entity, readings}]`.
   door per half metre, `fronts` `doors`, `drawer_doors`, `drawers_2_doors`, `drawers_3_doors`,
   `door_shelf_door`, `doors_top` (top cupboards), `glass`, `shelves` or `rail` (open, with
   clothes), `mirror` `none` or `doors`, `handle` and `hinge`; put frames side by side.
+  Trees grow from their height (1 m: a sapling with a few twigs; 15 m: a giant; make the
+  size about 0.9 × the height for a broadleaf tree, 0.37 for a conifer, 0.6 for a palm):
+  `modern:tree_deciduous` with `species` `oak`, `maple`, `japanese_maple`, `linden`, `cherry`
+  (pink), `cherry_white`, `apple`, `magnolia`, `birch`, `ginkgo` or `willow` and `season`
+  `auto` (follows the date: blossom, leaves, autumn colours, bare), `budding`, `blossom`,
+  `summer`, `fruit`, `autumn`, `falling` or `winter`; `modern:tree_conifer` with `species`
+  `spruce`, `pine` or `cypress`; `modern:tree_palm` with `species` `coconut`, `date` or `fan`.
+  Each takes `variant` `1`–`9`: the same tree grown another way.
 - `entity`: what the piece is in Home Assistant, and the card shows its state: a lamp's
   `light.…` glows, a TV's `media_player.…` lights its screen, a fireplace's `switch.…`
   burns, a fan's `fan.…` or an air conditioner's `climate.…` turns and shows heating or

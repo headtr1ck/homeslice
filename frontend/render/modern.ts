@@ -22,6 +22,7 @@ import { BUILDERS as BEDROOM_KIDS } from "./modern/bedroom-kids";
 import { BUILDERS as BATHROOM } from "./modern/bathroom";
 import { BUILDERS as PLANTS } from "./modern/plants";
 import { BUILDERS as OUTSIDE } from "./modern/outside";
+import { BUILDERS as TREES } from "./modern/trees";
 import { BUILDERS as GARDEN } from "./modern/garden";
 import { BUILDERS as LIGHTING } from "./modern/lighting";
 import { BUILDERS as OFFICE_SMART } from "./modern/office-smart";
@@ -1581,6 +1582,7 @@ const BUILDERS: Record<string, Build> = {
   ...BATHROOM,
   ...PLANTS,
   ...OUTSIDE,
+  ...TREES,
   ...GARDEN,
   ...LIGHTING,
   ...OFFICE_SMART,

@@ -9585,46 +9585,64 @@
   },
   {
    "model": "modern:tree_deciduous",
-   "name": "Deciduous tree",
+   "name": "Broadleaf tree",
    "group": "landscape",
    "type": "tree",
    "size": [
-    4.5,
-    4.5,
-    6.5
+    6.3,
+    6.3,
+    7
    ],
    "finishes": [
     "green",
     "autumn"
-   ]
-  },
-  {
-   "model": "modern:tree_birch",
-   "name": "Birch",
-   "group": "landscape",
-   "type": "tree_small",
-   "size": [
-    2.4,
-    2.4,
-    6
    ],
-   "finishes": [
-    "green"
-   ]
-  },
-  {
-   "model": "modern:tree_fruit",
-   "name": "Fruit tree",
-   "group": "landscape",
-   "type": "tree_small",
-   "size": [
+   "heights": [
+    1,
+    2,
     3,
-    3,
-    3.6
+    5,
+    7,
+    10,
+    12,
+    15
    ],
-   "finishes": [
-    "green"
-   ]
+   "options": {
+    "species": [
+     "oak",
+     "maple",
+     "japanese_maple",
+     "linden",
+     "cherry",
+     "cherry_white",
+     "apple",
+     "magnolia",
+     "birch",
+     "ginkgo",
+     "willow"
+    ],
+    "season": [
+     "auto",
+     "budding",
+     "blossom",
+     "summer",
+     "fruit",
+     "autumn",
+     "falling",
+     "winter"
+    ],
+    "variant": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ]
+   }
   },
   {
    "model": "modern:tree_palm",
@@ -9638,21 +9656,35 @@
    ],
    "finishes": [
     "green"
-   ]
-  },
-  {
-   "model": "modern:tree_pine",
-   "name": "Pine tree",
-   "group": "landscape",
-   "type": "pine",
-   "size": [
-    3,
-    3,
-    9
    ],
-   "finishes": [
-    "green"
-   ]
+   "heights": [
+    1,
+    2,
+    3,
+    5,
+    7,
+    10,
+    12,
+    15
+   ],
+   "options": {
+    "species": [
+     "coconut",
+     "date",
+     "fan"
+    ],
+    "variant": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ]
+   }
   },
   {
    "model": "modern:tree_conifer",
@@ -9666,7 +9698,35 @@
    ],
    "finishes": [
     "green"
-   ]
+   ],
+   "heights": [
+    1,
+    2,
+    3,
+    5,
+    7,
+    10,
+    12,
+    15
+   ],
+   "options": {
+    "species": [
+     "spruce",
+     "pine",
+     "cypress"
+    ],
+    "variant": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ]
+   }
   },
   {
    "model": "modern:tree_stump",

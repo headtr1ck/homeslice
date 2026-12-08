@@ -46,8 +46,11 @@ describe("Modern pieces", () => {
       for (const [key, values] of Object.entries(k.options ?? {})) {
         expect((en as Record<string, string>)[`option.${key}`], `option.${key}`).toBeDefined();
         for (const value of values) {
-          expect((en as Record<string, string>)[`option.${key}_${value}`], `option.${key}_${value}`).toBeDefined();
-          expect((de as Record<string, string>)[`option.${key}_${value}`], `de option.${key}_${value}`).toBeDefined();
+          // numbers (a tree's variant) are shown as they are
+          if (!/^\d+$/.test(value)) {
+            expect((en as Record<string, string>)[`option.${key}_${value}`], `option.${key}_${value}`).toBeDefined();
+            expect((de as Record<string, string>)[`option.${key}_${value}`], `de option.${key}_${value}`).toBeDefined();
+          }
           const piece = buildModern(k.id, [k.size[0], k.size[1]], k.size[2], undefined, undefined, { [key]: value });
           expect(piece, `${k.id} ${key}=${value}`).not.toBeNull();
           expect(hasNaN(piece!), `${k.id} ${key}=${value}: NaN`).toBe(false);
@@ -124,7 +127,7 @@ describe("furniture types", () => {
       if (t === "item") continue;
       const kind = defaultKind(t);
       expect(kind && MODERN[kind], t).toBeTruthy();
-      expect(MODERN[kind!].type, `${t}: ${kind}`).toBe(t === "bench" || t === "tv" ? MODERN[kind!].type : t);
+      expect(MODERN[kind!].type, `${t}: ${kind}`).toBe(t === "bench" || t === "tv" || t === "tree_small" ? MODERN[kind!].type : t);
     }
     expect(MODERN[defaultKind("tv", "wall")!]).toBeTruthy();
   });

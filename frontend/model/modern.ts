@@ -29,6 +29,11 @@ export interface ModernKind {
   reach?: boolean;
   /** Seasonal decoration: the season it is put up for (model/seasons.ts), set on a new piece as `visible_during`. */
   season?: string;
+  /**
+   * Grows with its height (a tree): choosing one of its heights in the editor makes it this
+   * many metres wide (and deep) per metre of height, so a sapling isn't as wide as an old tree.
+   */
+  grows?: number;
   /** The option that changes how it looks from above (a sink or a hob in a base unit): the plan has a picture per choice. */
   planBy?: string;
 }
@@ -96,6 +101,10 @@ const TALL_FRONTS = ["doors", "drawers_doors", "dishwasher", "oven", "oven_micro
 const WARDROBE_FRONTS = ["doors", "drawer_doors", "drawers_2_doors", "drawers_3_doors", "door_shelf_door", "doors_top", "glass", "shelves", "rail"];
 /** Which side a single door hinges on, seen from the front. */
 const HINGE = { hinge: ["left", "right"] };
+/** Heights a tree is offered in, from a sapling to a giant (its branches follow its height). */
+const TREE_HEIGHTS = [1, 2, 3, 5, 7, 10, 12, 15];
+/** A tree grown another way (its randomness seeded differently): click through until one suits the spot. */
+const VARIANT = { variant: ["1", "2", "3", "4", "5", "6", "7", "8", "9"] };
 const BASE_TOPS = ["none", "sink", "hob_gas", "hob_ceran", "hob_electric", "hob_downdraft"];
 
 /**
@@ -124,6 +133,10 @@ export const FOLDED: Record<string, { kind: string; options: Record<string, stri
   wardrobe_mirror: { kind: "wardrobe", options: { fronts: "doors", mirror: "doors" } },
   wardrobe_drawers: { kind: "wardrobe", options: { fronts: "drawers_2_doors" } },
   wardrobe_top: { kind: "wardrobe", options: { fronts: "doors_top" } },
+  // the trees became two, broadleaf and conifer, their species a choice
+  tree_birch: { kind: "tree_deciduous", options: { species: "birch" } },
+  tree_fruit: { kind: "tree_deciduous", options: { species: "apple" } },
+  tree_pine: { kind: "tree_conifer", options: { species: "pine" } },
 };
 
 /** A built-in piece by its name, older names included: the piece and the options they stand for. */
@@ -643,12 +656,9 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
   {
     id: "landscape",
     kinds: [
-      k("tree_deciduous", "tree", [4.5, 4.5, 6.5], ["green", "autumn"]),
-      k("tree_birch", "tree_small", [2.4, 2.4, 6], ["green"]),
-      k("tree_fruit", "tree_small", [3, 3, 3.6], ["green"]),
-      k("tree_palm", "tree", [3.5, 3.5, 5], ["green"]),
-      k("tree_pine", "pine", [3, 3, 9], ["green"]),
-      k("tree_conifer", "pine", [2.6, 2.6, 7], ["green"]),
+      k("tree_deciduous", "tree", [6.3, 6.3, 7], ["green", "autumn"], { heights: TREE_HEIGHTS, grows: 0.9, options: { species: ["oak", "maple", "japanese_maple", "linden", "cherry", "cherry_white", "apple", "magnolia", "birch", "ginkgo", "willow"], season: ["auto", "budding", "blossom", "summer", "fruit", "autumn", "falling", "winter"], ...VARIANT }, planBy: "species" }),
+      k("tree_palm", "tree", [3.5, 3.5, 5], ["green"], { heights: TREE_HEIGHTS, grows: 0.6, options: { species: ["coconut", "date", "fan"], ...VARIANT }, planBy: "species" }),
+      k("tree_conifer", "pine", [2.6, 2.6, 7], ["green"], { heights: TREE_HEIGHTS, grows: 0.37, options: { species: ["spruce", "pine", "cypress"], ...VARIANT }, planBy: "species" }),
       k("tree_stump", "item", [0.5, 0.5, 0.4], ["oak"]),
       k("shrub", "bush", [1.2, 1.2, 1.0], ["green"]),
       k("rose_bush", "bush", [0.8, 0.8, 1.0], ["green"]),
@@ -883,7 +893,8 @@ export const DEFAULT_KIND: Partial<Record<FurnitureType, string>> = {
   ceiling_lamp: "pendant_dome",
   ceiling_fan: "ceiling_fan",
   tree: "tree_deciduous",
-  tree_small: "tree_fruit",
+  // a small tree is the broadleaf tree at its size (its branches follow its height)
+  tree_small: "tree_deciduous",
   pine: "tree_conifer",
   bush: "shrub",
   hedge: "hedge_leafy",

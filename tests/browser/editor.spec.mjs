@@ -1410,6 +1410,35 @@ test.describe.serial("editor", () => {
     assert((await page.locator('homeslice-panel .inspector .heights button[data-height="2.2"]').getAttribute("aria-checked")) === "true", "220 not shown as picked");
   });
 
+  test("furniture: a tree from a sapling to a giant, growing wider as it grows taller; its species and season", async () => {
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => {
+      const m = structuredClone(window.panel._model);
+      const kitchen = m.levels.find((l) => l.id === window.panel._level).rooms.find((r) => r.id === "kitchen");
+      kitchen.furniture = [{ type: "tree", model: "modern:tree_deciduous", at: [1.5, 1.5] }];
+      window.panel.commit(m);
+      window.panel._furn = { room: "kitchen", index: 0 };
+    });
+    const heights = page.locator("homeslice-panel .inspector .heights button");
+    assert((await heights.allTextContents()).join(",") === "1 m,2 m,3 m,5 m,7 m,10 m,12 m,15 m", `heights: ${await heights.allTextContents()}`);
+    await page.locator('homeslice-panel .inspector .heights button[data-height="1"]').click();
+    let tree = (await room("kitchen")).furniture[0];
+    assert(tree.height === 1 && JSON.stringify(tree.size) === "[0.9,0.9]", `sapling: ${JSON.stringify(tree)}`);
+    await page.locator('homeslice-panel .inspector .heights button[data-height="15"]').click();
+    tree = (await room("kitchen")).furniture[0];
+    assert(tree.height === 15 && JSON.stringify(tree.size) === "[13.5,13.5]", `giant: ${JSON.stringify(tree)}`);
+    // the species and the season it shows (by default the date's)
+    const species = await page.locator('homeslice-panel .inspector [data-option="species"] button').evaluateAll((b) => b.map((x) => x.dataset.value));
+    assert(species.join(",") === "oak,maple,japanese_maple,linden,cherry,cherry_white,apple,magnolia,birch,ginkgo,willow", `species: ${species}`);
+    await page.locator('homeslice-panel .inspector [data-option="species"] button[data-value="cherry"]').click();
+    await page.locator('homeslice-panel .inspector [data-option="season"] button[data-value="blossom"]').click();
+    tree = (await room("kitchen")).furniture[0];
+    assert(tree.options?.species === "cherry" && tree.options.season === "blossom", `options: ${JSON.stringify(tree.options)}`);
+    assert((await page.locator('homeslice-panel .inspector [data-option="season"] button[data-value="auto"]').textContent()).includes("Follows the date"), "auto season label");
+    await shot(page, "editor-tree");
+    assert(errors.length === 0, errors.join(" | "));
+  });
+
   test("furniture: a kitchen unit's widths to pick; a piece without a model still has its colours", async () => {
     await page.keyboard.press("Escape");
     await page.evaluate(() => {
@@ -1468,7 +1497,7 @@ test.describe.serial("editor", () => {
     // searching narrows the library down
     await page.locator("homeslice-panel .inspector input.library-search").fill("birch");
     const found = await page.locator("homeslice-panel .inspector .library button").evaluateAll((b) => b.map((x) => x.dataset.key));
-    assert(JSON.stringify(found) === '["modern:tree_birch"]', `search: ${found}`);
+    assert(JSON.stringify(found) === '["modern:tree_deciduous"]', `search: ${found}`);
     // aliases, in German too, every word somewhere
     await page.locator("homeslice-panel .inspector input.library-search").fill("spülmaschine");
     const dishwasher = await page.locator("homeslice-panel .inspector .library button").evaluateAll((b) => b.map((x) => x.dataset.key));

@@ -21,14 +21,14 @@ const shade = (m: M | string, k: number) => {
 };
 
 /** A tapered round piece from a to c (radius r0 at a, r1 at c), merged with others of its material. */
-function limb(b: Builder, a: THREE.Vector3, c: THREE.Vector3, r0: number, r1: number, m: M, seg = 6, open = false) {
+export function limb(b: Builder, a: THREE.Vector3, c: THREE.Vector3, r0: number, r1: number, m: M, seg = 6, open = false) {
   const len = a.distanceTo(c);
   if (len < 1e-4) return;
   const geo = new THREE.CylinderGeometry(r1, r0, len, seg, 1, open);
   b.batch(geo, m, new THREE.Matrix4().compose(a.clone().add(c).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(UP, c.clone().sub(a).normalize()), v(1, 1, 1)));
 }
 /** A box merged with others of its material (bottom centre at x, y, z), turned by ry. */
-function bbox(b: Builder, w: number, h: number, d: number, x: number, y: number, z: number, m: M, rx = 0, ry = 0, rz = 0) {
+export function bbox(b: Builder, w: number, h: number, d: number, x: number, y: number, z: number, m: M, rx = 0, ry = 0, rz = 0) {
   if (w <= 0 || h <= 0 || d <= 0) return;
   b.batch(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), m, matrix(x, y, z, rx, ry, rz));
 }
@@ -69,7 +69,7 @@ function lumpy(detail: number, seed: number, amp: number): THREE.BufferGeometry 
  * A clump of foliage: a lumpy body in `body` with small leaves standing out of its
  * surface (more on the top and outside), all merged.
  */
-function clump(b: Builder, rand: Rand, x: number, y: number, z: number, rx: number, ry: number, rz: number, body: string, leaves: string[], count: number, leafSize: number, detail = 1, amp = 0.2) {
+export function clump(b: Builder, rand: Rand, x: number, y: number, z: number, rx: number, ry: number, rz: number, body: string, leaves: string[], count: number, leafSize: number, detail = 1, amp = 0.2) {
   // turned before it is stretched: a long clump stays along its axes
   b.batch(lumpy(detail, rand() * 100, amp).rotateY(rand() * 6), mat(body, { roughness: 0.95 }), new THREE.Matrix4().compose(v(x, y, z), new THREE.Quaternion(), v(rx, ry, rz)));
   const leaf = smallLeaf(leafSize);
@@ -85,7 +85,7 @@ function clump(b: Builder, rand: Rand, x: number, y: number, z: number, rx: numb
 
 const barkMats = new Map<string, THREE.MeshStandardMaterial>();
 /** The textured bark (for trunks drawn as their own mesh, with texture coordinates). */
-function barkMat(id: "bark" | "bark_birch"): THREE.MeshStandardMaterial {
+export function barkMat(id: "bark" | "bark_birch"): THREE.MeshStandardMaterial {
   let m = barkMats.get(id);
   if (m) return m;
   const look = finishLook(id);
@@ -95,7 +95,7 @@ function barkMat(id: "bark" | "bark_birch"): THREE.MeshStandardMaterial {
 }
 
 /** A trunk with a root flare (lathe), from the ground up to `top`, r its radius up there. */
-function trunk(b: Builder, base: number, top: number, len: number, m: M, flare = 1.6) {
+export function trunk(b: Builder, base: number, top: number, len: number, m: M, flare = 1.6) {
   const pts: THREE.Vector2[] = [];
   const n = 8;
   for (let i = 0; i <= n; i++) {
@@ -104,91 +104,6 @@ function trunk(b: Builder, base: number, top: number, len: number, m: M, flare =
     pts.push(new THREE.Vector2(r, t * len));
   }
   b.add(new THREE.LatheGeometry(pts, 12), m);
-}
-
-interface TreeKind {
-  seed: number;
-  trunkFrac: number; // where the crown starts, as a share of the height
-  trunkR: number; // the trunk's radius at the bottom, as a share of the smaller side
-  limbs: number; // main limbs out of the trunk
-  bark: "bark" | "bark_birch";
-  wood: string; // the colour of the thin branches
-  body: string[]; // colours of the clumps' bodies (inside to outside)
-  leaves: string[];
-  leafSize: number;
-  leafCount: number; // leaves per outer clump
-  clumps: number; // outer clumps
-  clump: number; // clump radius, as a share of the crown radius
-  leader?: boolean; // the trunk runs on up through the crown (birch)
-  droop?: number; // outer clumps hang lower at the sides
-}
-
-/**
- * A grown tree in an ellipsoid crown that fills the box above the clear trunk: a flared
- * trunk, main limbs forking into branches that end in lumpy clumps of foliage in layers
- * (dark ones deep inside, lighter ones outside), gaps between them where the wood shows.
- */
-function grownTree(b: Builder, w: number, d: number, h: number, o: TreeKind) {
-  const rand = random(o.seed);
-  const R = Math.min(w, d) / 2;
-  const base = h * o.trunkFrac;
-  const ry = (h - base) / 2;
-  const cy = base + ry;
-  const cr = R * o.clump;
-  const r0 = Math.max(0.05, Math.min(w, d) * o.trunkR);
-  const barkM = barkMat(o.bark);
-  const wood = mat(o.wood, { roughness: 1 });
-  const crownBark = o.bark === "bark_birch" ? barkM : barkMat("bark");
-  // the trunk, up to where the limbs leave it (or on through the crown)
-  const forkY = o.leader ? h - ry * 0.5 : base + ry * 0.35;
-  trunk(b, r0, o.leader ? r0 * 0.25 : r0 * 0.55, forkY, barkM);
-  const lead = v(0, forkY, 0);
-  // the outer clumps: on the crown's shell (Fibonacci spiral), not too far down
-  type Clump = { p: THREE.Vector3; s: number };
-  const outer: Clump[] = [];
-  const n = o.clumps;
-  for (let i = 0; i < n; i++) {
-    const yy = 1 - (i + 0.5) / n * 1.55; // 1 … -0.55
-    const rr = Math.sqrt(Math.max(0, 1 - yy * yy));
-    const a = i * 2.39996 + rand() * 0.3;
-    const s = cr * (0.85 + rand() * 0.3);
-    let y = cy + yy * (ry - s * 0.75);
-    if (o.droop) y -= o.droop * rr * ry * 0.4;
-    outer.push({ p: v(Math.cos(a) * rr * (w / 2 - s), y, Math.sin(a) * rr * (d / 2 - s)), s });
-  }
-  // main limbs: out of the fork (and along the leader) towards sectors of the crown
-  const limbEnds: THREE.Vector3[] = [];
-  for (let k = 0; k < o.limbs; k++) {
-    const a = (k / o.limbs) * Math.PI * 2 + rand() * 0.6;
-    const from = o.leader ? v(lead.x * 0.5, base + (forkY - base) * (0.2 + (0.6 * k) / o.limbs), lead.z * 0.5) : lead.clone();
-    const to = v(Math.cos(a) * R * 0.5, from.y + ry * (o.leader ? 0.45 : 0.6), Math.sin(a) * R * 0.5);
-    const mid = from.clone().lerp(to, 0.5).add(v((rand() - 0.5) * 0.2, 0, (rand() - 0.5) * 0.2));
-    const lr = o.leader ? r0 * 0.3 : r0 * 0.42;
-    limb(b, from, mid, lr, lr * 0.8, crownBark, 7);
-    limb(b, mid, to, lr * 0.8, lr * 0.55, lr > 0.05 ? crownBark : wood, 6);
-    limbEnds.push(mid, to);
-  }
-  // each clump on a branch from the nearest limb
-  const near = (p: THREE.Vector3) => limbEnds.reduce((m, q) => (q.distanceToSquared(p) < m.distanceToSquared(p) ? q : m));
-  for (const c of outer) {
-    const from = near(c.p);
-    const to = from.clone().lerp(c.p, 0.85);
-    limb(b, from, to, Math.max(0.012, r0 * 0.18), 0.01, wood, 5);
-  }
-  // inner clumps: darker, a smaller crown inside
-  const inner = Math.max(3, Math.round(n * 0.35));
-  for (let i = 0; i < inner; i++) {
-    const a = i * 2.39996 + 1;
-    const yy = 0.6 - (1.2 * (i + 0.5)) / inner;
-    const s = cr * (0.9 + rand() * 0.2);
-    const p = v(Math.cos(a) * R * 0.35, cy + yy * ry * 0.5, Math.sin(a) * R * 0.35);
-    clump(b, rand, p.x, p.y, p.z, s, s * 0.85, s, o.body[0], o.leaves.slice(0, 2), Math.round(o.leafCount * 0.25), o.leafSize);
-  }
-  for (const c of outer) {
-    const top = c.p.y > cy + ry * 0.2;
-    clump(b, rand, c.p.x, c.p.y, c.p.z, c.s, c.s * 0.85, c.s, o.body[top ? o.body.length - 1 : Math.min(1, o.body.length - 1)], o.leaves, o.leafCount, o.leafSize);
-  }
-  return { rand, outer, cr, base, r0 };
 }
 
 // ----- umbrellas -----
@@ -267,224 +182,6 @@ function tailBeam(b: Builder, len: number, hgt: number, t: number, x: number, y:
 
 export const BUILDERS: Record<string, Build> = {
   // ----- trees -----
-  tree_deciduous: (b, w, d, h, _f, color) => {
-    const autumn = color === "autumn";
-    grownTree(b, w, d, h, {
-      seed: 41,
-      trunkFrac: 0.3,
-      trunkR: 0.042,
-      limbs: 4,
-      bark: "bark",
-      wood: "#5e4635",
-      body: autumn ? ["#7a3f1e", "#a8612c", "#c1843a"] : ["#244624", "#35632e", "#4a7d3c"],
-      leaves: autumn ? ["#c98a3a", "#b5562e", "#d9b04a", "#9a3f22"] : [C.leaf, "#5b9145", "#3f7037", C.leafLight],
-      leafSize: 0.2,
-      leafCount: 64,
-      clumps: 24,
-      clump: 0.25,
-    });
-  },
-  tree_birch: (b, w, d, h) => {
-    const t = grownTree(b, w, d, h, {
-      seed: 47,
-      trunkFrac: 0.3,
-      trunkR: 0.026,
-      limbs: 6,
-      bark: "bark_birch",
-      wood: "#4a3f38",
-      body: ["#41702f", "#5a8a3a", "#78a04a"],
-      leaves: [C.leafLight, C.leafYellow, "#6f9c45", "#8fb556"],
-      leafSize: 0.13,
-      leafCount: 56,
-      clumps: 24,
-      clump: 0.27,
-      leader: true,
-      droop: 0.5,
-    });
-    // dark markings on the white bark
-    const dark = mat("#2f2a27", { roughness: 1 });
-    for (let i = 0; i < 22; i++) {
-      const y = 0.2 + t.rand() * h * 0.6;
-      const a = t.rand() * Math.PI * 2;
-      const r = y < t.base ? t.r0 * (1 - (0.3 * y) / t.base) : t.r0 * (0.7 - (0.3 * (y - t.base)) / (h * 0.5));
-      bbox(b, 0.012 + r * 0.6, 0.014 + t.rand() * 0.014, 0.012, Math.cos(a) * (r - 0.004), y, Math.sin(a) * (r - 0.004), dark, 0, -a + Math.PI / 2);
-    }
-  },
-  tree_fruit: (b, w, d, h) => {
-    const t = grownTree(b, w, d, h, {
-      seed: 43,
-      trunkFrac: 0.26,
-      trunkR: 0.04,
-      limbs: 4,
-      bark: "bark",
-      wood: "#5b4636",
-      body: ["#2a5128", "#3a6a31", "#4b7f3d"],
-      leaves: [C.leaf, C.leafLight, "#3f7037", "#5d9548"],
-      leafSize: 0.15,
-      leafCount: 46,
-      clumps: 20,
-      clump: 0.27,
-    });
-    // apples on the outside of the clumps, mostly their lower half
-    const rand = t.rand;
-    const apple = new THREE.SphereGeometry(0.05, 6, 4);
-    const reds = [mat("#c8382c", { roughness: 0.5 }), mat("#d9572e", { roughness: 0.5 }), mat("#a82a26", { roughness: 0.5 })];
-    for (let i = 0; i < 48; i++) {
-      const c = t.outer[i % t.outer.length];
-      const u = rand() * Math.PI * 2;
-      const cw = -0.7 + rand() * 1.1;
-      const sw = Math.sqrt(1 - cw * cw);
-      const k = c.s * 0.98;
-      b.batch(apple.clone(), reds[i % 3], matrix(c.p.x + Math.cos(u) * sw * k, c.p.y + cw * k * 0.85, c.p.z + Math.sin(u) * sw * k, 0, 0, 0, 0.9 + rand() * 0.3));
-    }
-  },
-  tree_conifer: (b, w, d, h) => {
-    // a spruce: a straight trunk, whorls of drooping, star-shaped skirts, narrowing to a spike
-    const rand = random(53);
-    const R = Math.min(w, d) / 2;
-    trunk(b, Math.max(0.08, R * 0.08), 0.03, h * 0.94, barkMat("bark"), 1.4);
-    const tiers = Math.max(10, Math.round(h / 0.42));
-    const greens = ["#1f4426", "#24502c", "#2c5a31", "#33653a"].map((c) => leafMat(c));
-    const tipsMat = leafMat("#4d7d45");
-    const needle = smallLeaf(0.09);
-    const y0 = h * 0.07;
-    for (let t = 0; t < tiers; t++) {
-      const f = t / (tiers - 1);
-      const y = y0 + f * (h * 0.93 - y0);
-      const reach = R * Math.pow(1 - f, 0.9) * (0.92 + rand() * 0.08) + 0.08;
-      const drop = Math.max(0.12, ((h - y0) / tiers) * 1.9);
-      const n = 16;
-      const points = 7 + Math.round((1 - f) * 3);
-      const geo = new THREE.ConeGeometry(1, 1, n, 2, true);
-      const p = geo.attributes.position;
-      const phase = rand() * 6;
-      for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i);
-        const z = p.getZ(i);
-        const yy = p.getY(i); // -0.5 (rim) … 0.5 (tip)
-        const a = Math.atan2(z, x);
-        const star = 1 + 0.22 * Math.cos(a * points + phase);
-        const rim = 0.5 - yy; // 0 at the tip, 1 at the rim
-        p.setXYZ(i, x * star, yy - rim * rim * 0.25 * (star - 0.8), z * star);
-      }
-      geo.deleteAttribute("normal");
-      geo.deleteAttribute("uv");
-      geo.computeVertexNormals();
-      b.batch(geo, greens[t % greens.length], new THREE.Matrix4().compose(v(0, y + drop * 0.35, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * 6, 0)), v(reach, drop, reach)));
-      // tufts of needles at the branch tips
-      for (let k = 0; k < points; k++) {
-        const a = phase / -points + (k / points) * Math.PI * 2;
-        for (let q = 0; q < 4; q++) {
-          const rr = reach * (0.8 + rand() * 0.45);
-          b.batch(needle.clone(), q % 2 ? tipsMat : greens[(t + 1) % greens.length], matrix(Math.cos(a + (rand() - 0.5) * 0.4) * rr, y + drop * (0.35 - 0.5) - rand() * 0.08, Math.sin(a + (rand() - 0.5) * 0.4) * rr, rand() * 3, rand() * 6, rand() * 3, 1 + rand()));
-        }
-      }
-    }
-    b.batch(new THREE.ConeGeometry(0.05, 0.4, 6), greens[3], matrix(0, h - 0.2, 0));
-  },
-  tree_pine: (b, w, d, h) => {
-    // a Scots pine: a tall bare trunk, grey-brown below and orange above, a few limbs carrying
-    // flat, layered cushions of needles up top
-    const rand = random(269);
-    const R = Math.min(w, d) / 2;
-    const lower = mat("#6b5244", { roughness: 1 });
-    const upper = mat("#b0673d", { roughness: 1 });
-    const pts = [v(0, 0, 0), v(0.06, h * 0.25, 0.02), v(-0.04, h * 0.5, 0.05), v(0.05, h * 0.75, -0.02), v(0, h * 0.97, 0)];
-    const curve = new THREE.CatmullRomCurve3(pts);
-    const n = 10;
-    for (let i = 0; i < n; i++) {
-      const t0 = i / n;
-      const t1 = (i + 1) / n;
-      limb(b, curve.getPoint(t0), curve.getPoint(t1), 0.17 * (1 - t0 * 0.75) + (i === 0 ? 0.04 : 0), 0.17 * (1 - t1 * 0.75), t0 < 0.4 ? lower : upper, 9);
-    }
-    // dead stubs low down
-    for (let i = 0; i < 5; i++) {
-      const p = curve.getPoint(0.3 + rand() * 0.25);
-      const a = rand() * 6;
-      limb(b, p, p.clone().add(v(Math.cos(a) * 0.35, 0.1, Math.sin(a) * 0.35)), 0.025, 0.01, lower, 4);
-    }
-    const crown0 = h * 0.58;
-    const greens = ["#24452c", "#2c5234", "#365f3c"];
-    const limbs = 9;
-    for (let i = 0; i < limbs; i++) {
-      const f = i / (limbs - 1);
-      const a = i * 2.4 + rand() * 0.5;
-      const y = crown0 + f * (h * 0.86 - crown0);
-      const reach = R * (0.92 - f * 0.5) * (0.85 + rand() * 0.15);
-      const start = curve.getPoint(y / h);
-      const end = v(Math.cos(a) * reach * 0.72, y + 0.35 + rand() * 0.25, Math.sin(a) * reach * 0.72);
-      limb(b, start, end, 0.06 * (1 - f * 0.5), 0.025, upper, 6);
-      const s = reach * 0.42 + 0.15;
-      clump(b, rand, end.x, end.y + 0.1, end.z, s, s * 0.32, s * 0.9, greens[i % 3], ["#2f5a33", "#3d6b3a", "#4a7843"], 70, 0.18, 1, 0.25);
-      // a smaller cushion further in
-      const m2 = start.clone().lerp(end, 0.45);
-      clump(b, rand, m2.x, m2.y + 0.15, m2.z, s * 0.7, s * 0.26, s * 0.7, greens[(i + 1) % 3], ["#2f5a33", "#3d6b3a"], 30, 0.16, 1, 0.25);
-    }
-    clump(b, rand, 0, h * 0.94, 0, R * 0.3, R * 0.14, R * 0.3, greens[2], ["#3d6b3a", "#4a7843"], 40, 0.16, 1, 0.25);
-  },
-  tree_palm: (b, w, d, h) => {
-    // a ringed, curving trunk; a crown of arching fronds with leaflets hanging from both sides
-    const rand = random(263);
-    const R = Math.min(w, d) / 2;
-    const top = v(R * 0.18, h * 0.8, R * 0.05);
-    const curve = new THREE.QuadraticBezierCurve3(v(0, 0, 0), v(-R * 0.12, h * 0.42, 0), top);
-    const rings = 20;
-    const ringA = mat("#8a7458", { roughness: 1 });
-    const ringB = mat("#73604a", { roughness: 1 });
-    for (let i = 0; i < rings; i++) {
-      const t0 = i / rings;
-      const t1 = (i + 1) / rings;
-      const r = 0.17 - 0.06 * t0 + (i === 0 ? 0.05 : 0);
-      // each ring a little wider at its top: the old leaf bases
-      limb(b, curve.getPoint(t0), curve.getPoint(t1), r * 0.9, r * 1.04, i % 2 ? ringA : ringB, 10, false);
-    }
-    // the crown shaft and coconuts
-    b.batch(new THREE.SphereGeometry(0.16, 10, 8), mat("#6f6a3c", { roughness: 1 }), new THREE.Matrix4().compose(top.clone().add(v(0, 0.08, 0)), new THREE.Quaternion(), v(1, 1.4, 1)));
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      b.batch(new THREE.SphereGeometry(0.075, 8, 6), mat(i % 2 ? "#6b5a2e" : "#7d6a33", { roughness: 0.8 }), matrix(top.x + Math.cos(a) * 0.15, top.y - 0.05 - (i % 2) * 0.06, top.z + Math.sin(a) * 0.15));
-    }
-    const leafMats = [leafMat("#3f7a34"), leafMat("#4d8a3c"), leafMat("#36692f")];
-    const rachis = mat("#6d7a3c");
-    const fronds = 13;
-    for (let s = 0; s < fronds; s++) {
-      const a = (s / fronds) * Math.PI * 2 + rand() * 0.3;
-      const lift = s % 3 === 0 ? 0.45 : s % 3 === 1 ? 0.1 : -0.25; // some up, some flat, some hanging
-      const out = (R - top.x * 0.3) * (0.85 + rand() * 0.15);
-      const dir = v(Math.cos(a), 0, Math.sin(a));
-      const c1 = top.clone().addScaledVector(dir, out * 0.45).add(v(0, h * (0.1 + lift * 0.15), 0));
-      const c2 = top.clone().addScaledVector(dir, out * (0.95 - Math.max(0, -lift) * 0.15)).add(v(0, h * (-0.12 + lift * 0.12), 0));
-      const fr = new THREE.QuadraticBezierCurve3(top.clone().add(v(0, 0.15, 0)), c1, c2);
-      b.batch(new THREE.TubeGeometry(fr, 8, 0.014, 4, false), rachis);
-      // leaflets: thin quads, two per step, drooping off both sides
-      const pos: number[] = [];
-      const steps = 22;
-      for (let k = 2; k < steps; k++) {
-        const t = k / steps;
-        const p = fr.getPoint(t);
-        const tan = fr.getTangent(t);
-        const side = tan.clone().cross(UP).normalize();
-        const len = 0.55 * Math.sin(Math.PI * Math.min(1, t * 1.1)) * (out / 1.6) + 0.08;
-        for (const sd of [-1, 1]) {
-          const tip = p.clone().addScaledVector(side, sd * len * 0.75).add(v(0, -len * 0.6, 0)).addScaledVector(tan, len * 0.25);
-          const b0 = p;
-          const b1 = p.clone().addScaledVector(tan, 0.05);
-          const t1 = tip.clone().addScaledVector(tan, 0.02);
-          pos.push(b0.x, b0.y, b0.z, b1.x, b1.y, b1.z, t1.x, t1.y, t1.z, b0.x, b0.y, b0.z, t1.x, t1.y, t1.z, tip.x, tip.y, tip.z);
-        }
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      geo.computeVertexNormals();
-      b.batch(geo, leafMats[s % 3]);
-    }
-    // two dead fronds hanging down the trunk
-    for (let i = 0; i < 3; i++) {
-      const a = i * 2.1;
-      const fr = new THREE.QuadraticBezierCurve3(top.clone(), top.clone().add(v(Math.cos(a) * 0.3, -0.1, Math.sin(a) * 0.3)), top.clone().add(v(Math.cos(a) * 0.35, -0.9, Math.sin(a) * 0.35)));
-      b.batch(new THREE.TubeGeometry(fr, 5, 0.03, 4, false), mat("#8a7550", { roughness: 1 }));
-    }
-  },
   tree_stump: (b, w, d, h) => {
     // a sawn stump: bark with buttress roots, pale wood with rings and cracks on top
     const r = Math.min(w, d) / 2;

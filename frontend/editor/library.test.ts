@@ -64,7 +64,7 @@ describe("the library's groups", () => {
     for (const k of ["tv_wall", "soundbar", "projector_screen", "game_console"]) expect(groupOf(k), k).toBe("media");
     for (const k of ["cat_tree", "aquarium", "dog_house"]) expect(groupOf(k), k).toBe("pets");
     for (const k of ["bbq_gas", "pizza_oven", "sun_lounger"]) expect(groupOf(k), k).toBe("patio");
-    for (const k of ["hedge_trimmed", "path_paving", "tree_birch"]) expect(groupOf(k), k).toBe("landscape");
+    for (const k of ["hedge_trimmed", "path_paving", "tree_deciduous", "tree_conifer"]) expect(groupOf(k), k).toBe("landscape");
     for (const k of ["robot_mower", "robot_mower_dock", "pool"]) expect(groupOf(k), k).toBe("garden");
     expect(groupOf("floor_lamp_arc")).toBe("lighting");
     expect(groupOf("rug")).toBe("decor");

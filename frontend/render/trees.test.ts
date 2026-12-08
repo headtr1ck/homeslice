@@ -1,0 +1,58 @@
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { resolveKind } from "../model/modern";
+import { buildModern } from "./modern";
+
+/** A built tree's triangles, and those in leaf-like (double-sided) materials. */
+function count(kind: string, h: number, options: Record<string, string>, wide = 0.9) {
+  const g = buildModern(kind, [h * wide, h * wide], h, undefined, undefined, options)!;
+  let tris = 0;
+  let leaves = 0;
+  g.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const n = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+    tris += n;
+    const m = o.material as THREE.Material;
+    if (m.side === THREE.DoubleSide) leaves += n;
+  });
+  const box = new THREE.Box3().setFromObject(g);
+  return { tris, leaves, height: box.max.y - box.min.y };
+}
+
+describe("trees grown from their height", () => {
+  it("a sapling has a few twigs, a giant a full crown, each its own height", () => {
+    const small = count("tree_deciduous", 1, { season: "summer" });
+    const big = count("tree_deciduous", 15, { season: "summer" });
+    expect(big.tris).toBeGreaterThan(small.tris * 4);
+    expect(small.height).toBeCloseTo(1, 0);
+    expect(big.height).toBeGreaterThan(13);
+  });
+
+  it("each species grows its own way", () => {
+    const sizes = ["oak", "maple", "japanese_maple", "linden", "cherry", "cherry_white", "apple", "magnolia", "birch", "ginkgo", "willow"].map((s) => count("tree_deciduous", 8, { species: s, season: "summer" }).tris);
+    expect(new Set(sizes).size).toBe(sizes.length);
+    const conifers = ["spruce", "pine", "cypress"].map((s) => count("tree_conifer", 8, { species: s }, 0.37).tris);
+    expect(new Set(conifers).size).toBe(3);
+    const palms = ["coconut", "date", "fan"].map((s) => count("tree_palm", 8, { species: s }, 0.6).tris);
+    expect(new Set(palms).size).toBe(3);
+  });
+
+  it("stands bare in winter and fuller in summer than while budding", () => {
+    const winter = count("tree_deciduous", 8, { season: "winter" });
+    const budding = count("tree_deciduous", 8, { season: "budding" });
+    const summer = count("tree_deciduous", 8, { season: "summer" });
+    expect(winter.leaves).toBe(0);
+    expect(summer.leaves).toBeGreaterThan(0);
+    expect(summer.tris).toBeGreaterThan(budding.tris);
+  });
+
+  it("grows another way in each variant", () => {
+    const variants = ["1", "2", "3"].map((x) => count("tree_deciduous", 8, { season: "summer", variant: x }).tris);
+    expect(new Set(variants).size).toBeGreaterThan(1);
+  });
+
+  it("the older trees are species of the two now", () => {
+    expect(resolveKind("tree_birch")).toEqual({ id: "tree_deciduous", options: { species: "birch" } });
+    expect(resolveKind("tree_pine")).toEqual({ id: "tree_conifer", options: { species: "pine" } });
+  });
+});

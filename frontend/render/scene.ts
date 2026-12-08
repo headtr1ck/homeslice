@@ -3,7 +3,8 @@
 // are drawn on request, and during short transitions (focusing a floor) only until the
 // transition ends.
 
-import { conditionKey } from "../model/seasons";
+import { conditionKey, treeStage } from "../model/seasons";
+import { resolveKind } from "../model/modern";
 import { Weather, type WeatherKind } from "./weather";
 import * as THREE from "three";
 import { simplePiece } from "./simple";
@@ -489,6 +490,8 @@ export class HouseRenderer {
   private shownWhen = new Map<string, boolean>();
   /** Shows conditional pieces whatever their entity or season (the editor). */
   showConditional = false;
+  /** The day the trees show (blossom, leaves, bare branches) and whether the house is in the southern hemisphere. */
+  calendar: { now: Date; south: boolean } = { now: new Date(), south: false };
   /** The parts of linked pieces their device drives (screens, flames, fans…), by entity. */
   private devices = new Map<string, DeviceParts[]>();
   private deviceLooks = new Map<string, DeviceLook | null>();
@@ -3378,7 +3381,7 @@ export class HouseRenderer {
       let m = converted.get(source);
       if (!m) {
         const s = source as THREE.MeshStandardMaterial;
-        m = new THREE.MeshLambertMaterial({ color: modelColor(source), map: s.map ?? null, transparent: s.transparent, opacity: s.opacity, side: s.side, emissive: s.emissive ?? 0x000000, emissiveIntensity: s.emissiveIntensity ?? 1, visible: s.visible });
+        m = new THREE.MeshLambertMaterial({ color: modelColor(source), map: s.map ?? null, transparent: s.transparent, opacity: s.opacity, alphaTest: s.alphaTest, alphaToCoverage: s.alphaToCoverage, side: s.side, emissive: s.emissive ?? 0x000000, emissiveIntensity: s.emissiveIntensity ?? 1, visible: s.visible });
         if (source.userData.glow) m.userData.glow = true;
         if (source.userData.part) m.userData.part = source.userData.part;
         // furniture: its own shade in the white and blueprint looks
@@ -3409,8 +3412,14 @@ export class HouseRenderer {
         });
       } else if (mod && "kind" in how) {
         // the same piece again (a row of chairs, kitchen units): built once, the copies share its geometry
-        const key = JSON.stringify([how.kind, f.size, f.height, f.finish, f.accent, f.options]);
-        if (!this.modernBuilt.has(key)) this.modernBuilt.set(key, (mod as typeof import("./modern")).buildModern(how.kind, f.size, f.height, f.finish, f.accent, f.options));
+        // a broadleaf tree that follows the date: as it is today (blossom, leaves, autumn colours, bare)
+        const kind = resolveKind(how.kind, f.options ?? {});
+        const options =
+          kind.id === "tree_deciduous" && (kind.options.season ?? "auto") === "auto" && f.finish !== "autumn"
+            ? { ...kind.options, season: treeStage(kind.options.species ?? "oak", this.calendar.now, this.calendar.south) }
+            : f.options;
+        const key = JSON.stringify([how.kind, f.size, f.height, f.finish, f.accent, options]);
+        if (!this.modernBuilt.has(key)) this.modernBuilt.set(key, (mod as typeof import("./modern")).buildModern(how.kind, f.size, f.height, f.finish, f.accent, options));
         piece = this.modernBuilt.get(key)?.clone() ?? null;
         piece?.traverse((o) => {
           if (o instanceof THREE.Mesh) o.material = Array.isArray(o.material) ? o.material.map(convert) : convert(o.material);

@@ -929,6 +929,8 @@ export class HomesliceCard extends LitElement {
         return;
       }
     }
+    // the trees as they are today, in this hemisphere
+    this.renderer.calendar = { now: new Date(), south: (this._hass?.config?.latitude ?? 0) < 0 };
     this.house = house;
     // what needs doing: placed again on the new house
     this.updateAttention();
