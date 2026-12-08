@@ -350,14 +350,17 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   }
 
   // a branch from a to c, a little crooked if the species grows that way
+  const knuckle = (p: V, r: number, m: THREE.Material) => r > 0.004 && b.batch(new THREE.IcosahedronGeometry(r, 1), m, matrix(p.x, p.y, p.z));
   const seg = (a: V, c: V, ra: number, rc: number) => {
     const m = ra > 0.03 ? crownBark : twig;
     const s = ra > 0.1 ? 8 : ra > 0.03 ? 6 : 4;
+    knuckle(a, ra * 1.02, m);
     const len = a.distanceTo(c);
     if (sp.crook > 0 && len > 0.4) {
       const mid = a.clone().lerp(c, 0.5).add(v((rand() - 0.5) * len * sp.crook * 0.5, (rand() - 0.3) * len * sp.crook * 0.3, (rand() - 0.5) * len * sp.crook * 0.5));
       const rm2 = (ra + rc) / 2;
       limb(b, a, mid, ra, rm2, m, s);
+      knuckle(mid, rm2 * 1.02, m);
       limb(b, mid, c, rm2, rc, m, s);
     } else limb(b, a, c, ra, rc, m, s);
   };

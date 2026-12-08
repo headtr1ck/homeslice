@@ -171,8 +171,15 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
     // a twig from near the bottom middle, fanning out
     const a = -Math.PI / 2 + (s / (stems - 1) - 0.5) * 1.9 + (rand() - 0.5) * 0.25;
     const x0 = SIZE / 2 + (rand() - 0.5) * 30 * scale;
-    const y0 = SIZE - 6;
-    const reach = SIZE * (0.7 + rand() * 0.22);
+    // the twigs start a little above the bottom edge: no stub cut off there either
+    const y0 = SIZE - len * 0.6;
+    // nothing may touch the card's edges (a leaf cut off there shows as a straight line)
+    const margin = len * 1.1;
+    const room = Math.min(
+      Math.cos(a) > 0.01 ? (SIZE - margin - x0) / Math.cos(a) : Math.cos(a) < -0.01 ? (margin - x0) / Math.cos(a) : Infinity,
+      Math.sin(a) < -0.01 ? (margin - y0) / Math.sin(a) : Infinity,
+    );
+    const reach = Math.max(len, Math.min(SIZE * (0.7 + rand() * 0.22), room));
     const x1 = x0 + Math.cos(a) * reach;
     const y1 = y0 + Math.sin(a) * reach;
     // the twig (under flowers the wood is the tree's own, not painted)
@@ -191,6 +198,7 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
       const py = y0 + (y1 - y0) * t;
       for (const side of [-1, 1]) {
         if (sparse && rand() < 0.35) continue;
+        if (px < margin || px > SIZE - margin || py < margin || py > SIZE - margin * 0.4) continue;
         c.save();
         c.translate(px, py);
         // up the twig, out to its side
