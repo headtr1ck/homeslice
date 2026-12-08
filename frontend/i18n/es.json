@@ -1850,6 +1850,7 @@
   "editor.furniture_reading_add": "Mostrar un valor encima",
   "cardeditor.weather": "Tiempo",
   "cardeditor.weather_effects": "Lluvia, nieve y niebla alrededor de la casa",
+  "cardeditor.snow_depth": "Nieve sobre la casa y el jardín (un sensor de espesor de nieve)",
   "cardeditor.sun_path": "La trayectoria del sol de hoy, con amanecer y atardecer",
   "card.time_travel": "Reproducir el último día",
   "card.play": "Reproducir",

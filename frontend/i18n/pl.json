@@ -1850,6 +1850,7 @@
   "editor.furniture_reading_add": "Pokaż odczyt nad nim",
   "cardeditor.weather": "Pogoda",
   "cardeditor.weather_effects": "Deszcz, śnieg i mgła wokół domu",
+  "cardeditor.snow_depth": "Śnieg na domu i w ogrodzie (czujnik grubości śniegu)",
   "cardeditor.sun_path": "Dzisiejsza droga słońca wokół domu, ze wschodem i zachodem",
   "card.time_travel": "Odtwórz ostatni dzień",
   "card.play": "Odtwórz",

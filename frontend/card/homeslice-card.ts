@@ -11,6 +11,7 @@ import { deriveWalls, innerPolygon, type Wall } from "../model/walls";
 import { sideDrawing, sideLayout, type SideDrawing } from "../model/sideview";
 import { stairTreads } from "../model/stairs";
 import { conditionKey, inSeason } from "../model/seasons";
+import { snowMetres } from "../ha/snow";
 import { formatPower, readEnergy, type EnergyPrefs, type EnergyReading } from "../ha/energy";
 import { pollPosition, polledPositions, readRobot, robotAlerts, robotStatus, type RobotReading, type RobotStatus } from "../ha/robots";
 import { deviceLook } from "../ha/devices";
@@ -213,6 +214,12 @@ export interface HomesliceCardConfig {
   sun_path?: boolean;
   /** Rain, snow and fog around the house from that weather (default true). */
   weather_effects?: boolean;
+  /**
+   * A sensor of how deep the snow lies (cm, mm, m, in or ft, by its unit; cm if it names none),
+   * e.g. from Open-Meteo, a ski resort's integration or a gauge in the garden: that much snow on
+   * the roofs, the garden and what stands in it.
+   */
+  snow_depth?: string;
   /** Show underfloor heating loops glowing in the floor while they heat (default false). */
   heating?: boolean;
   /** `smooth`: the heatmap blends across the floors between the readings; `rooms` (default): one colour per room. */
@@ -1911,7 +1918,7 @@ export class HomesliceCard extends LitElement {
     );
     const ruleHits = (this.config.rules ?? []).map((r) => ruleMatches(hass, r));
     const ruleTexts = (this.config.rules ?? []).map((r, i) => (ruleHits[i] ? ruleText(hass, r) : ""));
-    const signature = JSON.stringify([look, this.config.accent, lux, heat, fields, ruleHits, ruleTexts, shownWhen, lights, lamps, covers, blinds, contacts, doorNotes, values, sensors, awnings, devices, roofWindows, underfloor, badges, energyDetails, weather, this.placedPeople(hass).map((p) => [p.key, p.levelId, p.at]), this.config.weather ? hass.states[this.config.weather]?.attributes.temperature : null, cameras, this.energyReadings, this.robotReadings, this.robotNeeds, robotMaps, sunAt]);
+    const signature = JSON.stringify([look, this.config.accent, lux, heat, fields, ruleHits, ruleTexts, shownWhen, lights, lamps, covers, blinds, contacts, doorNotes, values, sensors, awnings, devices, roofWindows, underfloor, badges, energyDetails, weather, this.placedPeople(hass).map((p) => [p.key, p.levelId, p.at]), this.config.weather ? hass.states[this.config.weather]?.attributes.temperature : null, cameras, this.energyReadings, this.robotReadings, this.robotNeeds, robotMaps, sunAt, this.config.snow_depth ? hass.states[this.config.snow_depth]?.state : null]);
     if (signature === this.stateSignature) return;
     this.stateSignature = signature;
     this.lamps.forEach((l, i) => this.renderer!.setLamp(l.entity, lamps[i]));
@@ -1929,6 +1936,7 @@ export class HomesliceCard extends LitElement {
     for (const [entity, moving] of cameras) this.renderer.setCameraMotion(entity, moving);
     this.renderer.setLook(look, this.config.accent || undefined);
     this.renderer.setWeather(weather);
+    this.renderer.setSnow(this.config.snow_depth ? snowMetres(hass.states[this.config.snow_depth]) : null);
     this.renderer.setPeople(this.placedPeople(hass));
     this.renderer.setSun(sunAt?.[0] ?? null, sunAt?.[1] ?? null);
     this.house.robots.forEach((r, i) => this.renderer!.setRobotState(`robot-${r.index}`, this.robotReadings[i].at, ROBOT_COLORS[this.robotReadings[i].status], this.robotReadings[i].unsure));

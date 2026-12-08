@@ -1850,6 +1850,7 @@
   "editor.furniture_reading_add": "Een waarde erboven tonen",
   "cardeditor.weather": "Weer",
   "cardeditor.weather_effects": "Regen, sneeuw en mist rond het huis",
+  "cardeditor.snow_depth": "Sneeuw op huis en tuin (een sneeuwhoogtesensor)",
   "cardeditor.sun_path": "De zonnebaan van vandaag rond het huis, met zonsopkomst en -ondergang",
   "card.time_travel": "De afgelopen dag afspelen",
   "card.play": "Afspelen",

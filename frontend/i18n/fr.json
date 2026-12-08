@@ -1850,6 +1850,7 @@
   "editor.furniture_reading_add": "Afficher une valeur au-dessus",
   "cardeditor.weather": "Météo",
   "cardeditor.weather_effects": "Pluie, neige et brouillard autour de la maison",
+  "cardeditor.snow_depth": "Neige sur la maison et le jardin (un capteur d'épaisseur de neige)",
   "cardeditor.sun_path": "La course du soleil aujourd'hui, avec lever et coucher",
   "card.time_travel": "Rejouer la dernière journée",
   "card.play": "Lecture",

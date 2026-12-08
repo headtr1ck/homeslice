@@ -523,6 +523,7 @@ export class HouseRenderer {
   private modernBuilt = new Map<string, THREE.Group | null>();
   /** Detailed furniture models' materials turned into the level's, per level being built. */
   private modelMaterials = new Map<THREE.Material, THREE.MeshLambertMaterial>();
+  private modelMaterialsOutside = new Map<THREE.Material, THREE.MeshLambertMaterial>();
   /** Bumped on every rebuild, so models that arrive late skip a house that is gone. */
   private generation = 0;
   private pendingModels: Promise<void>[] = [];
@@ -600,6 +601,70 @@ export class HouseRenderer {
   private stopFinishes: () => void;
 
   // ----- building -----
+
+  /** How much snow lies (0 none … 1 deep): every snowy material reads it, so a change only redraws. */
+  private snow = { value: 0 };
+
+  /**
+   * Lets snow settle on a material outside: wherever its surface faces up it whitens, a thin
+   * veil under a little snow, solid under deep snow, less on steep slopes, none on walls. `cards`: leaf cards, whose normals are their clump's (not flipped behind).
+   */
+  private snowy<M extends THREE.Material>(m: M, cards = false): M {
+    if (m.userData.snowy) return m;
+    m.userData.snowy = true;
+    const snow = this.snow;
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.snowAmount = snow;
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vSnowN;\nvarying vec3 vSnowP;")
+        .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nvSnowN = normalize(mat3(modelMatrix) * objectNormal);")
+        .replace("#include <project_vertex>", "#include <project_vertex>\nvSnowP = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          `#include <common>
+uniform float snowAmount;
+varying vec3 vSnowN;
+varying vec3 vSnowP;
+float snowHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float snowNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(snowHash(i), snowHash(i + vec2(1.0, 0.0)), u.x), mix(snowHash(i + vec2(0.0, 1.0)), snowHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}`,
+        )
+        .replace(
+          "#include <map_fragment>",
+          `#include <map_fragment>
+if (snowAmount > 0.001) {
+  vec3 sn = normalize(vSnowN)${cards ? "" : " * (gl_FrontFacing ? 1.0 : -1.0)"};
+  float slope = smoothstep(0.3, 0.8, sn.y);
+  // a dusting is a thin, even veil the surface shows through (only a fine grain in it); it
+  // thickens to solid white as the snow deepens
+  float thick = clamp(snowAmount * 2.2, 0.0, 1.0);
+  float grain = snowNoise(vSnowP.xz * 14.0) * 0.5 + snowNoise(vSnowP.xz * 37.0) * 0.5;
+  float cover = slope * thick * mix(0.7 + 0.3 * grain, 1.0, thick);
+  // snow isn't flat paint: a faint unevenness in its white
+  vec3 white = vec3(0.93, 0.95, 0.98) * (0.94 + 0.06 * snowNoise(vSnowP.xz * 23.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb, white, cover);
+}`,
+        );
+    };
+    m.customProgramCacheKey = () => (cards ? "snow-cards" : "snow");
+    return m;
+  }
+
+  /**
+   * Snow lying on the roofs, the garden and what stands in it, `metres` deep (null: none). A
+   * dusting under a few centimetres, full cover from about 15 cm.
+   */
+  setSnow(metres: number | null) {
+    const value = metres && metres > 0.005 ? Math.min(1, metres / 0.15) : 0;
+    if (value === this.snow.value) return;
+    this.snow.value = value;
+    this.onChange?.();
+  }
 
   /** A material owned by the level being built (levels fade independently). */
   private lambert(color: string, extra: THREE.MeshLambertMaterialParameters = {}): THREE.MeshLambertMaterial {
@@ -748,6 +813,7 @@ export class HouseRenderer {
     const g = new THREE.Group();
     this.furnitureMaterials.clear();
     this.modelMaterials = new Map();
+    this.modelMaterialsOutside = new Map();
     g.name = level.id;
     const holes = holesFor(level, vertical);
 
@@ -847,6 +913,7 @@ export class HouseRenderer {
       const floor = this.mesh(geo, material, false);
       floor.userData.room = `${level.id}/${room.id}`;
       floor.userData.outdoor = room.kind === "outdoor";
+      if (room.kind === "outdoor") this.snowy(material);
       this.floors.set(`${level.id}/${room.id}`, floor);
       g.add(floor);
     }
@@ -856,7 +923,7 @@ export class HouseRenderer {
     for (const room of level.rooms)
       for (const f of room.furniture) {
         // (under a sloped roof a pendant hangs from the slope)
-        const piece = this.furniture(f, f.mount === "ceiling" ? this.ceilingUnderRoof(level, f.at) : level.height);
+        const piece = this.furniture(f, f.mount === "ceiling" ? this.ceilingUnderRoof(level, f.at) : level.height, room.kind === "outdoor");
         // in a garden: on the ground, a slab lower than the house's floor (what hangs on a wall stays)
         if (f.mount !== "wall" && f.mount !== "ceiling") piece.position.y += this.groundY(level, f.at);
         g.add(piece);
@@ -1937,7 +2004,7 @@ export class HouseRenderer {
     geo.translate(0, 0, depth / 2); // pivot on the wall
     // seen from above (plan, 2.5D) it would hide the doors under it: faint there
     const faint = !!this.view.lowWalls;
-    const mesh = this.mesh(geo, this.lambert(COLORS.awning, { side: THREE.DoubleSide, transparent: true, opacity: faint ? 0.3 : 0.85, ...(faint ? { depthWrite: false } : {}) }));
+    const mesh = this.mesh(geo, this.snowy(this.lambert(COLORS.awning, { side: THREE.DoubleSide, transparent: true, opacity: faint ? 0.3 : 0.85, ...(faint ? { depthWrite: false } : {}) })));
     const mid: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     mesh.position.set(mid[0], level.height - 0.25, mid[1]);
     // local z → n in the plan (world x/z), tilted down by the drop
@@ -2486,7 +2553,7 @@ export class HouseRenderer {
     const { P, r0, r1, u0, u1, t } = f;
     const o = part.overhang;
     const covering = this.finish(part.finish);
-    const mat = new THREE.MeshLambertMaterial({ color: covering.color, map: covering.map, side: THREE.DoubleSide });
+    const mat = this.snowy(new THREE.MeshLambertMaterial({ color: covering.color, map: covering.map, side: THREE.DoubleSide }));
     const ends = new THREE.MeshLambertMaterial({ color: COLORS.wall, side: THREE.DoubleSide });
     for (const m of [mat, ends]) this.building ? this.building.add(m) : this.levels[this.levels.length - 1]?.materials.add(m);
     const faces: { pts: THREE.Vector3[]; along: THREE.Vector3; origin?: THREE.Vector3 }[] = [];
@@ -3369,13 +3436,14 @@ export class HouseRenderer {
    * A piece of furniture from a few boxes: centred on its spot, its back to the north
    * before turning (clockwise, seen from above).
    */
-  private furniture(f: Level["rooms"][number]["furniture"][number], ceiling: number): THREE.Group {
-    // one material per colour and level (they fade with the level)
+  private furniture(f: Level["rooms"][number]["furniture"][number], ceiling: number, outdoors = false): THREE.Group {
+    // one material per colour and level (they fade with the level); outside their own, snow settles on them
     const m = (color: string, extra: THREE.MeshLambertMaterialParameters = {}) => {
-      const key = `${color}${extra.opacity ?? ""}`;
+      const key = `${color}${extra.opacity ?? ""}${outdoors ? "/out" : ""}`;
       let mat = this.furnitureMaterials.get(key);
       if (!mat) {
         mat = this.lambert(color, extra);
+        if (outdoors) this.snowy(mat);
         this.furnitureMaterials.set(key, mat);
       }
       return mat;
@@ -3402,15 +3470,16 @@ export class HouseRenderer {
       g.visible = this.showConditional || (this.shownWhen.get(condition) ?? false);
       this.conditional.push(g);
     }
-    if (this.view.furniture === "detailed" && detailFor(f)) this.detail(g, f);
+    if (this.view.furniture === "detailed" && detailFor(f)) this.detail(g, f, outdoors);
     return g;
   }
 
   /** Swaps a piece's simple shapes for the detailed model once it has loaded. */
-  private detail(g: THREE.Group, f: Level["rooms"][number]["furniture"][number]) {
+  private detail(g: THREE.Group, f: Level["rooms"][number]["furniture"][number], outdoors = false) {
     const generation = this.generation;
     const materials = this.building!;
-    const converted = this.modelMaterials;
+    // a piece outside has its own copies of the shared materials: snow settles on those only
+    const converted = outdoors ? this.modelMaterialsOutside : this.modelMaterials;
     const convert = (source: THREE.Material) => {
       let m = converted.get(source);
       if (!m) {
@@ -3418,6 +3487,8 @@ export class HouseRenderer {
         m = new THREE.MeshLambertMaterial({ color: modelColor(source), map: s.map ?? null, transparent: s.transparent, opacity: s.opacity, alphaTest: s.alphaTest, alphaToCoverage: s.alphaToCoverage, side: s.side, emissive: s.emissive ?? 0x000000, emissiveMap: s.emissiveMap ?? null, emissiveIntensity: s.emissiveIntensity ?? 1, visible: s.visible });
         if (source.userData.glow) m.userData.glow = true;
         if (source.userData.part) m.userData.part = source.userData.part;
+        // outside, snow settles on it (on leaf cards along their clump's normals)
+        if (outdoors) this.snowy(m, s.alphaTest > 0);
         // furniture: its own shade in the white and blueprint looks
         m.userData.piece = true;
         converted.set(source, m);

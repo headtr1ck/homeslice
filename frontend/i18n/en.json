@@ -1850,6 +1850,7 @@
   "editor.furniture_reading_add": "Show a reading above it",
   "cardeditor.weather": "Weather",
   "cardeditor.weather_effects": "Rain, snow and fog around the house",
+  "cardeditor.snow_depth": "Snow lying on the house and garden (a snow depth sensor)",
   "cardeditor.sun_path": "Today's sun path around the house, with sunrise and sunset",
   "card.time_travel": "Replay the last day",
   "card.play": "Play",

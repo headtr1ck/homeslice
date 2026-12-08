@@ -53,6 +53,12 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   1024 pixels, without its metadata) and choose how it is framed: behind glass with a
   mount, a painting in a wide frame, a canvas, acrylic or a poster, each with its own
   shine. New in the house format: a piece's `picture`.
+- **Snow on the house and garden** (card option *Snow lying on the house and garden*, or
+  `snow_depth: sensor.…`): as deep as a snow-depth sensor says (from Open-Meteo, a ski
+  resort's integration or a gauge in the garden; cm, mm, m or in), snow settles where it
+  would: on the roofs, the garden's ground, the tops of hedges, trees, furniture and cars
+  outside. A dusting is a thin white veil, deep snow covers everything that faces up, steep
+  roofs hold less; nothing changes indoors.
 - **Kitchen units with one door hinge left or right** (*Hinges* in the inspector): base,
   tall and wall units.
 

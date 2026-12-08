@@ -1,0 +1,56 @@
+// card: snow lying on the house and garden, as deep as a snow-depth sensor says
+import { test } from "@playwright/test";
+import { act, assert, browser, open, setBrowser, shot } from "./helpers.mjs";
+
+test.describe.serial("card, snow", () => {
+  let page, errors;
+  const depth = (cm) =>
+    act(page, () =>
+      page.evaluate((cm) => {
+        window.card.hass.setState("sensor.snow_depth", String(cm), { unit_of_measurement: "cm", friendly_name: "Snow depth" });
+      }, cm),
+    );
+  const lying = () => page.evaluate(() => window.card.renderer.snow.value);
+
+  test.beforeAll(async ({ browser: b }) => {
+    setBrowser(b);
+    ({ page, errors } = await open("dev/fixtures/demo-hass.json", { feedback: false, snow_depth: "sensor.snow_depth", view: { azimuth: 200, elevation: 45, roof: true } }, undefined, (f) => ({
+      ...f,
+      states: { ...f.states, "sensor.snow_depth": { entity_id: "sensor.snow_depth", state: "0", attributes: { unit_of_measurement: "cm", friendly_name: "Snow depth" } } },
+    })));
+    await page.evaluate(() => window.card.renderer.modelsReady());
+  });
+  test.afterAll(async () => {
+    await page?.close();
+  });
+
+  test("no snow while the sensor says none", async () => {
+    assert((await lying()) === 0, `snow: ${await lying()}`);
+  });
+
+  test("a dusting, then deep snow on the roofs and the garden, as the sensor reports it", async () => {
+    await depth(3);
+    const dusting = await lying();
+    assert(dusting > 0 && dusting < 0.5, `3 cm: ${dusting}`);
+    await shot(page, "card-snow-dusting");
+    await depth(30);
+    assert((await lying()) === 1, `30 cm: ${await lying()}`);
+    // what snow settles on: the roofs, the garden's ground (not the floors inside)
+    const snowy = await page.evaluate(() => {
+      let roofs = 0;
+      let inside = 0;
+      window.card.renderer.scene.traverse((o) => {
+        if (!o.isMesh || !o.material?.userData?.snowy) return;
+        if (o.userData.outdoor === false) inside++;
+        else roofs++;
+      });
+      return { roofs, inside };
+    });
+    assert(snowy.roofs > 0 && snowy.inside === 0, `snowy meshes: ${JSON.stringify(snowy)}`);
+    assert(await page.evaluate(() => window.card.renderer.roofVisible()), "roof not shown");
+    await shot(page, "card-snow");
+    await depth("unavailable");
+    assert((await lying()) === 0, "snow stays when the sensor is unavailable");
+    assert(errors.length === 0, errors.join(" | "));
+  });
+});

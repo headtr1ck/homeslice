@@ -599,6 +599,15 @@ export class HomesliceCardEditor extends LitElement {
             ${this.t("cardeditor.weather_effects")}</label
           >`
         : nothing}
+      <label
+        >${this.t("cardeditor.snow_depth")}
+        <select data-snow-depth @change=${(e: Event) => this.change({ snow_depth: (e.target as HTMLSelectElement).value || undefined })}>
+          <option value="" ?selected=${!this._config.snow_depth}>${this.t("cardeditor.heatmap_none")}</option>
+          ${Object.keys(this._hass?.states ?? {})
+            .filter((id) => id.startsWith("sensor.") && (/snow/i.test(id) || this._hass!.states[id].attributes.device_class === "precipitation" || id === this._config.snow_depth))
+            .map((id) => html`<option value=${id} ?selected=${this._config.snow_depth === id}>${entityName(this._hass, this._hass!.states[id]) ?? id}</option>`)}
+        </select>
+      </label>
       <label class="check"
         ><input type="checkbox" .checked=${this._config.sun_path === true} @change=${(e: Event) => this.change({ sun_path: (e.target as HTMLInputElement).checked || undefined })} />
         ${this.t("cardeditor.sun_path")}</label

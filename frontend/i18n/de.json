@@ -1850,6 +1850,7 @@
   "editor.furniture_reading_add": "Wert darüber anzeigen",
   "cardeditor.weather": "Wetter",
   "cardeditor.weather_effects": "Regen, Schnee und Nebel ums Haus",
+  "cardeditor.snow_depth": "Schnee auf Haus und Garten (ein Schneehöhen-Sensor)",
   "cardeditor.sun_path": "Heutige Sonnenbahn ums Haus, mit Sonnenauf- und -untergang",
   "card.time_travel": "Den letzten Tag abspielen",
   "card.play": "Abspielen",

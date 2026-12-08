@@ -1850,6 +1850,7 @@
   "editor.furniture_reading_add": "Mostra un valore sopra",
   "cardeditor.weather": "Meteo",
   "cardeditor.weather_effects": "Pioggia, neve e nebbia intorno alla casa",
+  "cardeditor.snow_depth": "Neve sulla casa e sul giardino (un sensore di altezza della neve)",
   "cardeditor.sun_path": "Il percorso del sole di oggi, con alba e tramonto",
   "card.time_travel": "Riproduci l'ultimo giorno",
   "card.play": "Riproduci",
