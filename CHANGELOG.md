@@ -40,8 +40,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   to a 15 m giant, picked from the tree's heights (it grows wider with them). A broadleaf
   tree is an oak, maple, Japanese maple, linden, pink or white cherry, apple, magnolia,
   birch, ginkgo or willow, each with its own crown, bark and leaves, drawn leaf by leaf
-  as scanned trees are; conifers are a spruce, pine or cypress; palms a coconut, date or
-  fan palm. *Season* follows the date by default, for each species its own way (pink
+  as scanned trees are; conifers are a spruce, pine or cypress, drawn needle by needle
+  the same way; palms a coconut, date or fan palm, their trunks scarred and grown unevenly
+  as real ones are (a date palm's covered in the stubs of old leaves, set in a spiral). *Season* follows the date by default, for each species its own way (pink
   cherry blossom in April, magnolias flowering on bare wood, cherries and apples in summer,
   maples red and ginkgos gold in October, leaves on the ground, bare branches in winter;
   in the southern hemisphere half a year on), or is fixed. *Variant* 1–9 grows the same

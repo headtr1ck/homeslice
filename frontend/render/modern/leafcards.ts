@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { random } from "../modern";
 
 /** The leaf shapes the painter knows. */
-export type LeafShape = "oak" | "maple" | "palmate" | "heart" | "ovate" | "small" | "lance" | "fan" | "blossom" | "magnolia";
+export type LeafShape = "oak" | "maple" | "palmate" | "heart" | "ovate" | "small" | "lance" | "fan" | "blossom" | "magnolia" | "needles" | "pine" | "scale";
 
 const SIZE = 1024;
 const cache = new Map<string, THREE.MeshStandardMaterial | null>();
@@ -107,6 +107,9 @@ function goblet(c: CanvasRenderingContext2D, r: number, tip: string, base: strin
 
 /** How long one leaf is on a card, as a share of the card's side (the card's size follows from the leaf's real size). */
 export function leafFraction(shape: LeafShape): number {
+  if (shape === "needles") return 0.16;
+  if (shape === "pine") return 0.3;
+  if (shape === "scale") return 0.18;
   return 0.3 * (shape === "lance" ? 1.3 : shape === "small" || shape === "palmate" ? 0.75 : shape === "fan" ? 0.85 : shape === "blossom" ? 0.85 : shape === "magnolia" ? 1.1 : 1);
 }
 
@@ -136,9 +139,10 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
   const scale = SIZE / 256;
   const len = leafFraction(shape) * SIZE;
   const flowers = shape === "blossom" || shape === "magnolia";
+  const conifer = shape === "needles" || shape === "pine" || shape === "scale";
   // many small leaves: fine at a distance, never a few big blots
   // a small twig: a few shoots, a handful of leaves each
-  const stems = sparse ? 2 : shape === "blossom" || shape === "magnolia" ? 4 : 3;
+  const stems = sparse ? 2 : shape === "blossom" || shape === "magnolia" ? 4 : conifer ? 5 : 3;
   for (let s = 0; s < stems; s++) {
     // a twig from near the bottom middle, fanning out
     const a = -Math.PI / 2 + (s / (stems - 1) - 0.5) * 1.9 + (rand() - 0.5) * 0.25;
@@ -149,14 +153,14 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
     const y1 = y0 + Math.sin(a) * reach;
     // the twig (under flowers the wood is the tree's own, not painted)
     if (!flowers) {
-      c.strokeStyle = "#4f5a2c";
+      c.strokeStyle = conifer ? "#4a3a28" : "#4f5a2c";
       c.lineWidth = 1.8 * scale;
       c.beginPath();
       c.moveTo(x0, y0);
       c.quadraticCurveTo((x0 + x1) / 2 + (rand() - 0.5) * 30 * scale, (y0 + y1) / 2, x1, y1);
       c.stroke();
     }
-    const step = (sparse ? 1.8 : 1) * (shape === "lance" ? len * 0.3 : shape === "palmate" ? len * 0.42 : len * 0.5);
+    const step = (sparse ? 1.8 : 1) * (shape === "lance" ? len * 0.3 : shape === "palmate" ? len * 0.42 : shape === "needles" ? len * 0.2 : shape === "pine" ? len * 0.45 : shape === "scale" ? len * 0.35 : len * 0.5);
     for (let d = len * 0.6; d < reach; d += step * (0.8 + rand() * 0.4)) {
       const t = d / reach;
       const px = x0 + (x1 - x0) * t;
@@ -168,7 +172,42 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
         // up the twig, out to its side
         c.rotate(a + Math.PI / 2 + side * (0.6 + rand() * 0.5));
         const l = len * (0.75 + rand() * 0.45) * (1 - t * 0.25);
-        if (shape === "magnolia") {
+        if (conifer) {
+          const col = () => vary(colors[Math.floor(rand() * colors.length)], 0.8 + rand() * 0.4);
+          if (shape === "needles") {
+            // a spruce's short needles all round the shoot, pointing forward
+            for (let k = 0; k < 7; k++) {
+              c.strokeStyle = col();
+              c.lineWidth = 1.5 * scale;
+              const a = -Math.PI / 2 + (rand() - 0.5) * 1.6;
+              const l2 = l * (0.35 + rand() * 0.2);
+              c.beginPath();
+              c.moveTo(0, 0);
+              c.lineTo(Math.cos(a) * l2, Math.sin(a) * l2);
+              c.stroke();
+            }
+          } else if (shape === "pine") {
+            // a pine's long needles in a brush at the shoot's end
+            for (let k = 0; k < 16; k++) {
+              c.strokeStyle = col();
+              c.lineWidth = 1.1 * scale;
+              const a = -Math.PI / 2 + (rand() - 0.5) * 1.3;
+              const l2 = l * (0.7 + rand() * 0.35);
+              c.beginPath();
+              c.moveTo(0, 0);
+              c.quadraticCurveTo(Math.cos(a) * l2 * 0.5 + (rand() - 0.5) * 4 * scale, Math.sin(a) * l2 * 0.5, Math.cos(a) * l2, Math.sin(a) * l2);
+              c.stroke();
+            }
+          } else {
+            // a cypress's flat, feathery spray of tiny overlapping scales
+            for (let k = 0; k < 6; k++) {
+              c.fillStyle = col();
+              c.beginPath();
+              c.ellipse((rand() - 0.5) * l * 0.25, -k * l * 0.14, l * 0.09, l * 0.14, (rand() - 0.5) * 0.6, 0, Math.PI * 2);
+              c.fill();
+            }
+          }
+        } else if (shape === "magnolia") {
           // a big flower at the twig's end, on bare wood
           if (rand() < 0.75) goblet(c, l * 1.35, vary(colors[0], 0.95 + rand() * 0.08), colors[1 + Math.floor(rand() * (colors.length - 1))], rand);
           if (greens.length && rand() < greenShare) {

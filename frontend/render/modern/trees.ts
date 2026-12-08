@@ -8,6 +8,7 @@ import type { Build, Builder } from "../modern";
 import { barkMat, bbox, clump, limb, trunk } from "./outside";
 import { TREE_STAGES, type TreeStage } from "../../model/seasons";
 import { Cards, leafCards, leafFraction, type LeafShape } from "./leafcards";
+import { palmTrunk } from "./palmbark";
 
 type V = THREE.Vector3;
 
@@ -693,18 +694,16 @@ function coconutPalm(b: Builder, w: number, d: number, h: number, variant: numbe
   // a ringed, curving trunk; a crown of arching fronds with leaflets hanging from both sides
   const rand = random(263 + variant);
   const R = Math.min(w, d) / 2;
-  const top = v(R * 0.18, h * 0.8, R * 0.05);
-  const curve = new THREE.QuadraticBezierCurve3(v(0, 0, 0), v(-R * 0.12, h * 0.42, 0), top);
-  const rings = 20;
-  const ringA = mat("#8a7458", { roughness: 1 });
-  const ringB = mat("#73604a", { roughness: 1 });
-  for (let i = 0; i < rings; i++) {
-    const t0 = i / rings;
-    const t1 = (i + 1) / rings;
-    const r = 0.17 - 0.06 * t0 + (i === 0 ? 0.05 : 0);
-    // each ring a little wider at its top: the old leaf bases
-    limb(b, curve.getPoint(t0), curve.getPoint(t1), r * 0.9, r * 1.04, i % 2 ? ringA : ringB, 10, false);
-  }
+  // a slender trunk leaning its own way (as far as it likes, towards the light) and swaying on its way up
+  const lean = rand() * Math.PI * 2;
+  const how = 0.1 + rand() * 0.25;
+  const dir = v(Math.cos(lean), 0, Math.sin(lean));
+  // one gentle bow, leaning more the higher it gets, and only the slightest sway
+  const sway = () => v((rand() - 0.5) * R * 0.03, 0, (rand() - 0.5) * R * 0.03);
+  const top = dir.clone().multiplyScalar(R * how).add(v(0, h * 0.8, 0));
+  const curve = new THREE.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map((t) => dir.clone().multiplyScalar(R * how * Math.pow(t, 1.7)).add(v(0, h * 0.8 * t, 0)).add(t > 0 && t < 1 ? sway() : v(0, 0, 0))));
+  const r0 = Math.max(0.07, Math.min(0.24, 0.022 * h + 0.05));
+  palmTrunk(b, curve, r0, r0 * 0.66, "coconut", 263 + variant, 1.5);
   // the crown shaft and coconuts
   b.batch(new THREE.SphereGeometry(0.16, 10, 8), mat("#6f6a3c", { roughness: 1 }), new THREE.Matrix4().compose(top.clone().add(v(0, 0.08, 0)), new THREE.Quaternion(), v(1, 1.4, 1)));
   for (let i = 0; i < 6; i++) {
@@ -745,11 +744,39 @@ function coconutPalm(b: Builder, w: number, d: number, h: number, variant: numbe
     geo.computeVertexNormals();
     b.batch(geo, leafMats[s % 3]);
   }
-  // two dead fronds hanging down the trunk
-  for (let i = 0; i < 3; i++) {
-    const a = i * 2.1;
-    const fr = new THREE.QuadraticBezierCurve3(top.clone(), top.clone().add(v(Math.cos(a) * 0.3, -0.1, Math.sin(a) * 0.3)), top.clone().add(v(Math.cos(a) * 0.35, -0.9, Math.sin(a) * 0.35)));
-    b.batch(new THREE.TubeGeometry(fr, 5, 0.03, 4, false), mat("#8a7550", { roughness: 1 }));
+  // a few dead fronds: bent out at the base, then hanging down the trunk, their dry leaflets drooping
+  const k = Math.min(1, h / 7);
+  const dry = ["#8a7550", "#9c8660", "#7a6444", "#a8946a"].map((c) => mat(c, { roughness: 1, side: THREE.DoubleSide }));
+  for (let i = 0; i < 3 + Math.floor(rand() * 3); i++) {
+    const a = i * 2.1 + rand() * 0.8;
+    const out = v(Math.cos(a), 0, Math.sin(a));
+    const len = (1.2 + rand() * 0.8) * k;
+    const fr = new THREE.CatmullRomCurve3([
+      top.clone(),
+      top.clone().addScaledVector(out, 0.28 * k).add(v(0, -0.05 * k, 0)),
+      top.clone().addScaledVector(out, 0.36 * k).add(v(0, -len * 0.45, 0)).add(v((rand() - 0.5) * 0.1 * k, 0, (rand() - 0.5) * 0.1 * k)),
+      top.clone().addScaledVector(out, (0.3 + rand() * 0.15) * k).add(v(0, -len, 0)),
+    ]);
+    b.batch(new THREE.TubeGeometry(fr, 8, 0.022 * Math.max(0.4, k), 4, false), dry[0]);
+    const pos: number[] = [];
+    for (let s2 = 2; s2 < 18; s2++) {
+      const t = s2 / 18;
+      const p = fr.getPoint(t);
+      const side = fr.getTangent(t).cross(UP).normalize();
+      if (side.lengthSq() < 0.01) side.set(-out.z, 0, out.x);
+      const ll = (0.3 + rand() * 0.15) * k * Math.sin(Math.PI * Math.min(1, t * 1.1));
+      for (const sd of [-1, 1]) {
+        if (rand() < 0.2) continue;
+        // a dry leaflet hangs, curled, a little out to its side
+        const tip = p.clone().addScaledVector(side, sd * ll * 0.35).addScaledVector(out, ll * 0.15).add(v(0, -ll, 0));
+        const b1 = p.clone().add(v(0, -0.03 * k, 0));
+        pos.push(p.x, p.y, p.z, b1.x, b1.y, b1.z, tip.x, tip.y, tip.z);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    b.batch(geo, dry[1 + (i % 3)]);
   }
 }
 
@@ -762,17 +789,28 @@ function datePalm(b: Builder, w: number, d: number, h: number, variant: number) 
   const R = Math.min(w, d) / 2;
   const top = v(0, h * 0.72, 0);
   const r0 = Math.max(0.08, Math.min(0.42, 0.035 * h + 0.06));
-  // the trunk: rows of leaf bases, each a little diamond, turned against the row below
-  const rows = Math.max(6, Math.round(top.y / 0.12));
-  const stub = [mat("#8a7556", { roughness: 1 }), mat("#77654a", { roughness: 1 }), mat("#9a8564", { roughness: 1 })];
-  for (let i = 0; i < rows; i++) {
-    const y = (i / rows) * top.y;
-    const r = r0 * (1 - 0.15 * (i / rows)) + (i === 0 ? r0 * 0.25 : 0);
-    limb(b, v(0, y, 0), v(0, y + top.y / rows, 0), r, r * 0.92, stub[i % 3], 10);
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2 + (i % 2) * (Math.PI / 8);
-      b.batch(new THREE.OctahedronGeometry(1, 0), stub[(i + k) % 3], new THREE.Matrix4().compose(v(Math.cos(a) * r, y + top.y / rows / 2, Math.sin(a) * r), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a, 0)), v(0.03, (top.y / rows) * 0.55, r * 0.4)));
-    }
+  // the trunk: a dark fibrous core, covered in the bases of old leaves set in a spiral (as
+  // the leaves grew, each turned by the golden angle), each its own size, tilt and colour,
+  // some broken off; under the crown they are fresher and paler
+  const core = new THREE.CatmullRomCurve3([v(0, 0, 0), v((rand() - 0.5) * 0.08, top.y * 0.5, (rand() - 0.5) * 0.08), top.clone()]);
+  palmTrunk(b, core, r0 * 0.85, r0 * 0.72, "fibre", 277 + variant, 1.3);
+  const stubs = ["#8a7556", "#77654a", "#9a8564", "#6e5c44", "#a08b6a", "#83704f"].map((c) => mat(c, { roughness: 1 }));
+  const fresh = ["#a8966f", "#b5a37c", "#9c8a62"].map((c) => mat(c, { roughness: 1 }));
+  const step = 0.035 + r0 * 0.05;
+  const count = Math.floor(top.y / step);
+  const wedge = new THREE.ConeGeometry(1, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0);
+  for (let i = 0; i < count; i++) {
+    if (rand() < 0.07) continue;
+    const t = i / count;
+    const y = t * top.y + (rand() - 0.5) * step;
+    const a = i * 2.39996 + (rand() - 0.5) * 0.25;
+    const p = core.getPoint(Math.min(1, Math.max(0, y / top.y)));
+    const r = r0 * (0.85 - 0.13 * t) + (t < 0.05 ? r0 * 0.2 : 0);
+    const size = (0.75 + rand() * 0.5) * r0;
+    const m = t > 0.85 ? fresh[Math.floor(rand() * fresh.length)] : stubs[Math.floor(rand() * stubs.length)];
+    // a stub pointing up and out from the trunk, flattened, tilted its own way
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5 + rand() * 0.5, -a + Math.PI / 2, (rand() - 0.5) * 0.3, "YXZ"));
+    b.batch(wedge.clone(), m, new THREE.Matrix4().compose(v(p.x + Math.cos(a) * r * 0.8, y, p.z + Math.sin(a) * r * 0.8), q, v(size * 0.55, size * (0.8 + rand() * 0.6), size * 0.22)));
   }
   const greens = [leafMat("#5f7f5a"), leafMat("#6d8c63"), leafMat("#526f4e")];
   const rachis = mat("#8a8a5a");
@@ -831,7 +869,8 @@ function fanPalm(b: Builder, w: number, d: number, h: number, variant: number) {
   const R = Math.min(w, d) / 2;
   const top = v(0, h * 0.8, 0);
   const r0 = Math.max(0.06, Math.min(0.32, 0.022 * h + 0.06));
-  trunk(b, r0, r0 * 0.72, top.y, mat("#7d6a52", { roughness: 1 }), 1.35);
+  const stem = new THREE.CatmullRomCurve3([v(0, 0, 0), v((rand() - 0.5) * 0.1, top.y * 0.45, (rand() - 0.5) * 0.1), v((rand() - 0.5) * 0.12, top.y * 0.8, (rand() - 0.5) * 0.12), top.clone()]);
+  palmTrunk(b, stem, r0, r0 * 0.7, "fan", 281 + variant, 1.45);
   // the skirt of dead leaves, straw coloured
   const skirt = Math.min(top.y * 0.45, 0.6 + h * 0.08);
   const straws = ["#a68a5a", "#937649", "#b89c6a", "#7f6640"].map((c) => mat(c, { roughness: 1, side: THREE.DoubleSide }));
@@ -843,7 +882,29 @@ function fanPalm(b: Builder, w: number, d: number, h: number, variant: number) {
     const lean = 0.12 + rand() * 0.18;
     const x = Math.cos(a) * (r0 * 1.3 + Math.sin(lean) * len * 0.5);
     const z = Math.sin(a) * (r0 * 1.3 + Math.sin(lean) * len * 0.5);
-    b.batch(new THREE.BoxGeometry(0.09 + rand() * 0.06, len, 0.01), straws[k % 4], matrix(x, top.y - len / 2 - 0.02, z, -lean, -a + Math.PI / 2, 0));
+    // a strip down from under the crown, bending out and curling at its end, twisting a little, narrowing
+    const out = v(Math.cos(a), 0, Math.sin(a));
+    const side0 = v(-out.z, 0, out.x);
+    const width = 0.1 + rand() * 0.07;
+    const curl = len * (0.15 + rand() * 0.25);
+    const twist = (rand() - 0.5) * 1.2;
+    const pos: number[] = [];
+    const segs = 7;
+    const at = (t: number) => v(x, top.y - 0.02, z).add(v(0, -len * t, 0)).addScaledVector(out, Math.sin(lean) * len * t * 0.5 + curl * t * t * t);
+    for (let i = 0; i < segs; i++) {
+      const ta = i / segs;
+      const tb = (i + 1) / segs;
+      const ea = side0.clone().applyAxisAngle(UP, twist * ta).multiplyScalar((width * (1 - 0.55 * ta)) / 2);
+      const eb = side0.clone().applyAxisAngle(UP, twist * tb).multiplyScalar((width * (1 - 0.55 * tb)) / 2);
+      const pa = at(ta);
+      const pb = at(tb);
+      const [a0, a1, b0, b1] = [pa.clone().sub(ea), pa.clone().add(ea), pb.clone().sub(eb), pb.clone().add(eb)];
+      pos.push(a0.x, a0.y, a0.z, b0.x, b0.y, b0.z, b1.x, b1.y, b1.z, a0.x, a0.y, a0.z, b1.x, b1.y, b1.z, a1.x, a1.y, a1.z);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    b.batch(geo, straws[k % 4]);
   }
   const greens = [leafMat("#4f7a3c"), leafMat("#5c8a46"), leafMat("#456c35")];
   const stalk = mat("#6f7a42");
@@ -884,6 +945,181 @@ function fanPalm(b: Builder, w: number, d: number, h: number, variant: number) {
   }
 }
 
+
+// ----- conifers on leaf cards (in a browser; the shapes above where there is no canvas) -----
+
+const CONIFER_GREENS = {
+  spruce: ["#1f4426", "#24502c", "#2c5a31", "#3a6a3a", "#2f5e36"],
+  pine: ["#2f5a33", "#3d6b3a", "#4a7843", "#36633a", "#557f48"],
+  cypress: ["#1d3a22", "#24452a", "#2b5031", "#335a37", "#20402a"],
+};
+
+/** A card's turn so it lies flat (tilted by `tilt`) with its shoot pointing along azimuth a. */
+const flatAlong = (a: number) => Math.atan2(-Math.cos(a), -Math.sin(a));
+
+/**
+ * A spruce: a straight trunk, whorls of branches drooping and turning up at their tips,
+ * shorter towards the top; flat sprays of short needles along every branch, a dark cone
+ * inside for depth.
+ */
+function spruceCards(b: Builder, w: number, d: number, h: number, m: THREE.Material) {
+  const rand = random(53 + variantOf(b));
+  const R = Math.min(w, d) / 2;
+  const age = ageOf(h);
+  const r0 = Math.max(0.015, 0.014 * h);
+  trunk(b, r0, 0.008, h * 0.97, barkMat("bark"), h > 4 ? 1.4 : 1.1);
+  const wood = mat("#4a3a2a", { roughness: 1 });
+  const card = 0.035 / leafFraction("needles");
+  const base = h * (0.03 + 0.08 * age);
+  // a dark, lumpy core along the trunk, so the crown has depth between its branches
+  const cores = Math.max(3, Math.round((h - base) / 0.7));
+  for (let i = 0; i < cores; i++) {
+    const f = (i + 0.5) / cores;
+    const r = Math.max(0.04, R * Math.pow(1 - f, 0.95) * 0.32);
+    b.batch(new THREE.IcosahedronGeometry(1, 1), mat("#1c3a22", { roughness: 1 }), new THREE.Matrix4().compose(v(0, base + f * (h * 0.95 - base), 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * 6, 0)), v(r, ((h - base) / cores) * 0.7, r)));
+  }
+  const cards = new Cards();
+  // whorls closer together on a young tree, as they grow
+  const tiers = Math.max(6, Math.min(44, Math.round((h - base) / Math.min(0.3, h * 0.07))));
+  // within the piece's triangle budget: a big spruce's needles thinned evenly
+  const asked = tiers * 6.5 * ((R * 0.5) / card) * 10;
+  const thin = Math.min(1, 11500 / Math.max(1, asked));
+  for (let t = 0; t < tiers; t++) {
+    const f = t / Math.max(1, tiers - 1);
+    const y = base + f * (h * 0.95 - base);
+    const reach = R * Math.pow(1 - f, 0.95) * (0.85 + rand() * 0.15) + Math.min(0.06, R * 0.1);
+    const n = 5 + Math.round((1 - f) * 3);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + t * 0.7 + rand() * 0.35;
+      const dir = v(Math.cos(a), 0, Math.sin(a));
+      const from = dir.clone().multiplyScalar(r0 * (1 - f) * 0.8).add(v(0, y, 0));
+      const mid = from.clone().addScaledVector(dir, reach * 0.55).add(v(0, -reach * 0.14, 0));
+      const tip = from.clone().addScaledVector(dir, reach).add(v(0, -reach * 0.06, 0));
+      const rb = Math.max(0.004, r0 * 0.25 * (1 - f));
+      limb(b, from, mid, rb, rb * 0.6, wood, 4);
+      limb(b, mid, tip, rb * 0.6, 0.003, wood, 3);
+      const curve = new THREE.QuadraticBezierCurve3(from, mid, tip);
+      // the branch's side shoots fan out widest near its middle, all of them covered in needles
+      const count = Math.max(3, Math.round((reach / card) * 10 * thin));
+      for (let i = 0; i < count; i++) {
+        const t = 0.1 + 0.9 * (i / count) + (rand() - 0.5) * 0.05;
+        const p = curve.getPoint(Math.min(1, t));
+        const spread = Math.max(card * 0.4, reach * 0.32 * Math.sin(Math.PI * Math.min(1, t)));
+        const side = v(-dir.z, 0, dir.x).multiplyScalar((rand() - 0.5) * 2 * spread);
+        p.add(side).add(v(0, (rand() - 0.5) * card * 0.25, 0));
+        cards.add(p, card * (0.8 + rand() * 0.45), -Math.PI / 2 + (rand() - 0.5) * 0.7, flatAlong(a) + (rand() - 0.5) * 0.7, (rand() - 0.5) * 0.4, v(0, y, 0));
+      }
+    }
+  }
+  // the leader at the top
+  for (let i = 0; i < 6; i++) cards.add(v((rand() - 0.5) * 0.05, h * 0.93 + i * 0.012, (rand() - 0.5) * 0.05), card * 0.7, (rand() - 0.5) * 0.6, rand() * 6, 0, v(0, h * 0.9, 0));
+  b.add(cards.geometry(), m);
+}
+
+/**
+ * A Scots pine on cards: young, whorls of branches ending in brushes of long needles in a
+ * loose cone; grown, a tall bare trunk (grey-brown below, orange above) and limbs carrying
+ * flat cushions of needles up top.
+ */
+function pineCards(b: Builder, w: number, d: number, h: number, m: THREE.Material) {
+  const rand = random(269 + variantOf(b));
+  const R = Math.min(w, d) / 2;
+  const age = ageOf(h);
+  const card = 0.1 / leafFraction("pine");
+  const cards = new Cards();
+  const lower = mat("#6b5244", { roughness: 1 });
+  const upper = mat("#b0673d", { roughness: 1 });
+  const r0 = Math.max(0.015, 0.019 * h);
+  // a cushion of needles: cards lying mostly flat in a flattened ball, a dark middle
+  const cushion = (c: THREE.Vector3, sx: number, sy: number) => {
+    b.batch(new THREE.IcosahedronGeometry(1, 1), mat("#1e3a22", { roughness: 1 }), new THREE.Matrix4().compose(c, new THREE.Quaternion(), v(sx * 0.5, sy * 0.45, sx * 0.5)));
+    const n = Math.max(6, Math.round(((Math.PI * sx * sx) / (card * card)) * 2.4));
+    for (let i = 0; i < n; i++) {
+      const u = rand() * Math.PI * 2;
+      const k = Math.sqrt(rand());
+      const p = v(c.x + Math.cos(u) * sx * k, c.y + (rand() - 0.3) * sy, c.z + Math.sin(u) * sx * k);
+      cards.add(p, card * (0.8 + rand() * 0.4), -Math.PI / 2 + (rand() - 0.5) * 1.1, flatAlong(u) + (rand() - 0.5) * 0.8, (rand() - 0.5) * 0.5, c.clone().add(v(0, -sy, 0)));
+    }
+  };
+  if (h < 4.5) {
+    trunk(b, r0, r0 * 0.3, h * 0.95, barkMat("bark"), 1.1);
+    const tiers = Math.max(2, Math.round(h / 0.55));
+    for (let t = 0; t < tiers; t++) {
+      const f = t / tiers;
+      const y = h * (0.2 + 0.72 * f);
+      const reach = R * (1 - f) * 0.85 + 0.05;
+      const n = 5;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + t * 0.7 + rand() * 0.3;
+        const end = v(Math.cos(a) * reach, y + reach * 0.45, Math.sin(a) * reach);
+        limb(b, v(0, y, 0), end, Math.max(0.006, r0 * 0.3), 0.005, upper, 4);
+        cushion(end, Math.max(0.12, reach * 0.45), Math.max(0.08, reach * 0.3));
+      }
+    }
+    cushion(v(0, h * 0.94, 0), Math.max(0.1, R * 0.2), Math.max(0.1, R * 0.2));
+    b.add(cards.geometry(), m);
+    return;
+  }
+  const pts = [v(0, 0, 0), v(0.06, h * 0.25, 0.02), v(-0.04, h * 0.5, 0.05), v(0.05, h * 0.75, -0.02), v(0, h * 0.97, 0)];
+  const curve = new THREE.CatmullRomCurve3(pts);
+  for (let i = 0; i < 10; i++) {
+    const t0 = i / 10;
+    const t1 = (i + 1) / 10;
+    limb(b, curve.getPoint(t0), curve.getPoint(t1), r0 * (1 - t0 * 0.75) + (i === 0 ? r0 * 0.25 : 0), r0 * (1 - t1 * 0.75), t0 < 0.4 ? lower : upper, 9);
+  }
+  for (let i = 0; i < 5; i++) {
+    const p = curve.getPoint(0.3 + rand() * 0.25);
+    const a = rand() * 6;
+    limb(b, p, p.clone().add(v(Math.cos(a) * 0.35, 0.1, Math.sin(a) * 0.35)), 0.025, 0.01, lower, 4);
+  }
+  const crown0 = h * (0.42 + 0.18 * age);
+  const limbs = Math.round(6 + 4 * age);
+  for (let i = 0; i < limbs; i++) {
+    const f = i / (limbs - 1);
+    const a = i * 2.4 + rand() * 0.5;
+    const y = crown0 + f * (h * 0.86 - crown0);
+    const reach = R * (0.92 - f * 0.5) * (0.85 + rand() * 0.15);
+    const start = curve.getPoint(y / h);
+    const end = v(Math.cos(a) * reach * 0.72, y + 0.35 + rand() * 0.25, Math.sin(a) * reach * 0.72);
+    limb(b, start, end, r0 * 0.35 * (1 - f * 0.5), 0.025, upper, 6);
+    const s = reach * 0.42 + 0.15;
+    cushion(end.clone().add(v(0, 0.1, 0)), s, s * 0.3);
+    const m2 = start.clone().lerp(end, 0.45);
+    cushion(m2.add(v(0, 0.15, 0)), s * 0.65, s * 0.24);
+  }
+  cushion(v(0, h * 0.94, 0), R * 0.3, R * 0.14);
+  b.add(cards.geometry(), m);
+}
+
+/** An Italian cypress on cards: a narrow, dense column of upright scaly sprays round a dark core, a flame-like tip. */
+function cypressCards(b: Builder, w: number, d: number, h: number, m: THREE.Material) {
+  const rand = random(311 + variantOf(b));
+  const R = (Math.min(w, d) / 2) * 0.55;
+  trunk(b, Math.max(0.012, 0.012 * h), 0.01, h * 0.5, barkMat("bark"), 1.2);
+  const profile: [number, number][] = [[0, 0.55], [0.22, 1], [0.6, 0.85], [0.88, 0.42], [1, 0.05]];
+  const card = 0.05 / leafFraction("scale");
+  const y0 = Math.min(0.3, h * 0.08);
+  // the dark core: a tall lumpy body following the outline
+  const steps = Math.max(3, Math.round(h / 0.6));
+  for (let i = 0; i < steps; i++) {
+    const f = (i + 0.5) / steps;
+    const r = Math.max(0.04, R * outline(profile, f) * 0.62);
+    b.batch(new THREE.IcosahedronGeometry(1, 1), mat("#14281a", { roughness: 1 }), new THREE.Matrix4().compose(v(0, y0 + f * (h - y0), 0), new THREE.Quaternion(), v(r, ((h - y0) / steps) * 0.75, r)));
+  }
+  const cards = new Cards();
+  const area = 2 * Math.PI * R * 0.75 * (h - y0);
+  const n = Math.min(9000, Math.round((area / (card * card)) * 3));
+  for (let i = 0; i < n; i++) {
+    const f = rand();
+    const y = y0 + f * (h - y0);
+    const a = rand() * Math.PI * 2;
+    const r = Math.max(0.03, R * outline(profile, f)) * (0.55 + Math.sqrt(rand()) * 0.45);
+    // upright sprays, a little out from the column
+    cards.add(v(Math.cos(a) * r, y, Math.sin(a) * r), card * (0.8 + rand() * 0.4), (rand() - 0.5) * 0.5 - 0.15, -a + Math.PI / 2 + (rand() - 0.5) * 0.8, (rand() - 0.5) * 0.5, v(0, y, 0));
+  }
+  b.add(cards.geometry(), m);
+}
+
 export const BUILDERS: Record<string, Build> = {
   tree_palm: (b, w, d, h) => {
     const variant = variantOf(b);
@@ -900,9 +1136,12 @@ export const BUILDERS: Record<string, Build> = {
   },
   tree_conifer: (b, w, d, h) => {
     const species = b.options.species ?? "spruce";
-    if (species === "pine") pine(b, w, d, h);
-    else if (species === "cypress") cypress(b, w, d, h);
-    else spruce(b, w, d, h);
+    // needles on leaf cards where there is a canvas, the solid shapes where there isn't
+    const kind = species === "pine" ? "pine" : species === "cypress" ? "cypress" : "spruce";
+    const cards = leafCards(kind === "spruce" ? "needles" : kind === "pine" ? "pine" : "scale", CONIFER_GREENS[kind]);
+    if (kind === "pine") (cards ? pineCards(b, w, d, h, cards) : pine(b, w, d, h));
+    else if (kind === "cypress") (cards ? cypressCards(b, w, d, h, cards) : cypress(b, w, d, h));
+    else cards ? spruceCards(b, w, d, h, cards) : spruce(b, w, d, h);
   },
 };
 
