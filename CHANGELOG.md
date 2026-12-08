@@ -14,6 +14,30 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   coordinates as small integers are simplified too (they used to be kept whole).
 - **Needs your attention:** new models keep about 10,000 triangles unless you choose more
   (before: 50,000). Models you already have stay as they are.
+- **The library, sorted better:** kitchen helpers (stand mixer, air fryer, knife block,
+  dish rack…) are in *Kitchen*; new groups *TV & sound*, *Pets*, *Terrace & barbecue* and
+  *Trees, hedges & paths* take what crowded *Living* and *Outside*; floor lamps are in
+  *Lighting*, rugs, mirrors and pictures in *Decor*, the ceiling fan in *Heating &
+  cooling*, every robot mower in *Garden & play*; each group keeps like pieces together.
+  Poly Haven's models no longer put barrels, cleaners and toolboxes in *Kitchen* or tools
+  and weapons in *Decoration*: new groups *Utility*, *Hobby & sport*, *Office* and *Other*,
+  and wild roots and branches go *Outside*, not to the house plants.
+- **Wall cabinets come as one unit** (0.6 m, wider from the size choices) instead of four
+  side by side. Wall cabinets already placed stay as they are.
+- **The dishwasher is a base unit's front:** *Dishwasher, fully integrated*, *semi-integrated*
+  (the machine's control panel above a front like the others) or *freestanding* (its own
+  steel door down to the floor). The separate *Dishwasher, integrated* piece is gone from the
+  library; dishwashers already placed become base units with the integrated front and look
+  as before (`modern:kitchen_dishwasher` keeps working in YAML).
+- **Wardrobes are modular, like the kitchen:** one *Wardrobe* frame, 0.4, 0.5, 0.75 or 1 m
+  wide and 2.0, 2.2 or 2.4 m tall, with the fronts you choose: doors; one, two or three
+  drawers under doors; door, open shelf, door; doors with top cupboards; glass doors; open
+  shelves; or an open clothes rail. Mirrors on the doors if you like, any handle, and the
+  side a single door hinges on. Put frames side by side for a long wardrobe. The one-, two-,
+  three- and four-door, mirrored, drawer and top-cupboard wardrobes became this frame
+  (placed ones keep their size and turn into it; the three-door one loses its single mirror).
+- **Kitchen units with one door hinge left or right** (*Hinges* in the inspector): base,
+  tall and wall units.
 
 ## [0.3.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.3.0) – 2026-12-07
 

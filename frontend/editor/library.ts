@@ -188,13 +188,17 @@ export function modernGroups(): LibraryGroup[] {
   }));
 }
 
-const has = (a: PolyhavenAsset, re: RegExp) => re.test(`${a.id} ${a.name} ${a.tags.join(" ")}`.toLowerCase());
+// Poly Haven's tags are generous (an armchair is tagged "couch", a gamepad "tv"), so what a
+// model is goes by its name first and by its tags only where the name says nothing.
+const named = (a: PolyhavenAsset, re: RegExp) => re.test(`${a.id} ${a.name}`.toLowerCase().replace(/_/g, " "));
+const has = (a: PolyhavenAsset, re: RegExp) => named(a, re) || re.test(a.tags.join(" ").toLowerCase());
 
 /** The furniture type a Poly Haven model is (from its categories, name and tags). */
 export function polyhavenType(a: PolyhavenAsset): FurnitureType {
   const c = new Set(a.categories);
   if (c.has("lighting")) {
-    if (has(a, /street|security|searchlight|torch|flashlight|bulb|socket|candle|lantern|fluorescent/)) return "item";
+    if (has(a, /street|security|searchlight|torch|flashlight|bulb|socket|candle|lantern|fluorescent|flood/)) return "item";
+    if (named(a, /oil lamp/)) return "table_lamp";
     if (has(a, /chandelier|ceiling|hanging|pendant/)) return "ceiling_lamp";
     if (has(a, /wall|sconce/)) return "wall_lamp";
     if (has(a, /desk|table/)) return "table_lamp";
@@ -202,10 +206,11 @@ export function polyhavenType(a: PolyhavenAsset): FurnitureType {
   }
   if (c.has("bed")) return "bed";
   if (c.has("seating")) {
-    if (has(a, /sofa|couch|day.?bed/)) return "sofa";
+    if (named(a, /arm.?chair|lounge|rocking/)) return "armchair";
+    if (named(a, /sofa|couch|day.?bed/)) return "sofa";
     if (has(a, /bench|picnic/)) return "bench";
     if (has(a, /stool|ottoman/)) return "stool";
-    if (has(a, /arm.?chair|lounge|rocking/)) return "armchair";
+    if (has(a, /sofa|couch/)) return "sofa";
     return "chair";
   }
   if (c.has("table")) {
@@ -215,32 +220,64 @@ export function polyhavenType(a: PolyhavenAsset): FurnitureType {
     if (has(a, /side|console|drawer|cabinet|cart/)) return "side_table";
     return "table";
   }
-  if (c.has("shelves") || has(a, /cabinet|commode|shelf|shelves|bookcase|bookshelf|drawer/)) return "shelf";
+  if (c.has("shelves") || (c.has("furniture") && named(a, /cabinet|commode|shelf|shelves|bookcase|bookshelf|drawer/))) return "shelf";
+  // furniture Poly Haven files under nothing more
+  if (c.has("furniture") && named(a, /desk/)) return "desk";
+  if (c.has("furniture") && named(a, /table/)) return "table";
   if (c.has("trees")) return has(a, /pine|fir/) ? "pine" : has(a, /sapling|small/) ? "tree_small" : "tree";
-  if (c.has("potted plants") || has(a, /potted|planter/)) return "plant";
+  if (named(a, /hose|watering|sprinkler/)) return "item";
+  if (c.has("potted plants") || named(a, /potted|planter/)) return "plant";
   if (c.has("flowers")) return "flower_bed";
   if (c.has("plants")) return has(a, /shrub|bush/) ? "bush" : "plant";
-  if (has(a, /ceiling.?fan/)) return "ceiling_fan";
-  if (has(a, /television|\btv\b/)) return "tv";
+  if (named(a, /ceiling.?fan/)) return "ceiling_fan";
+  if (named(a, /television|\btv\b/)) return "tv";
   return "item";
 }
 
-/** The library group of a Poly Haven model. */
+/** Things for the garden and its care, whatever Poly Haven files them under. */
+const GARDEN = /garden|gnome|spade|trowel|rake|hose|watering|compost|seeding|sprinkler|wheelbarrow|lawn|fire pit|street|security light|flood/;
+/** Cleaning and the toolshed's odds and ends. */
+const UTILITY = /clean|bleach|broom|dustpan|plunger|drain|trash|bucket|wet ?floor|spray|lubricant|oil can|oil tin|ladder|tool ?box|tool chest|extinguisher|fire alarm|jerry ?can|medical|mousetrap|\baxe\b|hatchet|flashlight|torch|generator/;
+/** For cooking and eating, whatever Poly Haven files it under (a kettle is an appliance there). */
+const KITCHEN = /cheese|thermos|wine bottle|jug\b|cutting board|knife|microwave|kettle|stove|coffee|toaster/;
+/** Small things of one's own that lie about: decoration more than tools. */
+const PERSONAL = /clock|watch|cigarette|lighter|spectacles|suitcase|binocular|magnifying|compass|spinning wheel/;
+/** Games, sport and music. */
+const HOBBY = /ball\b|baseball|football|\bbat\b|chess|dart|gamepad|sungka|ukulele|guitar|violin|drum/;
+/** Props from far outside a home: weapons, ships, laboratories, the army. */
+const OTHER = /barrel stove|cannon|crane|buoy|sea marker|payphone|gas mask|ammo|military|spacecraft|welding|chemistry|bunsen|microscope|covered car|shield|dagger|mace|war hammer|estoc|saber|machete|katana(?! stand)|life ?jacket|lifebuoy|wheelchair|crutches|lpg|propane tank|cement/;
+
+/** The library group of a Poly Haven model: by type, then by what Poly Haven files it under, then by name. */
 function polyhavenGroup(type: FurnitureType, a: PolyhavenAsset): string {
+  const c = new Set(a.categories);
   if (["sofa", "sofa_corner", "armchair", "stool", "chair", "bench"].includes(type)) return type === "bench" ? "outside" : "seating";
   if (["table", "coffee_table", "side_table", "desk", "nightstand"].includes(type)) return "tables";
   if (type === "bed") return "bedroom";
   if (type === "shelf") return "storage";
   if (["floor_lamp", "table_lamp", "wall_lamp", "ceiling_lamp", "ceiling_fan"].includes(type)) return "lighting";
-  if (type === "plant") return "plants";
+  // indoor plants; wild ones (roots, branches, wild flowers) grow outside
+  if (type === "plant") return c.has("potted plants") || c.has("containers") || c.has("decorative") || !c.has("nature") ? "plants" : "outside";
   if (["tree", "tree_small", "pine", "bush", "flower_bed"].includes(type)) return "outside";
-  if (a.categories.some((c) => ["rocks", "ground cover", "grass"].includes(c))) return "outside";
-  if (a.categories.some((c) => ["dishes", "food", "containers"].includes(c))) return "kitchen";
-  if (a.categories.some((c) => ["appliances", "electronics", "office"].includes(c))) return "appliances";
+  if (c.has("weapons") || c.has("firearms") || named(a, OTHER)) return "other";
+  if (["rocks", "ground cover", "grass"].some((x) => c.has(x)) || (c.has("nature") && !c.has("food") && !c.has("decorative"))) return "outside";
+  if (named(a, GARDEN)) return "outside";
+  if (c.has("vases")) return "decoration";
+  if (c.has("food") || c.has("dishes") || named(a, KITCHEN)) return "kitchen";
+  if (named(a, PERSONAL)) return "decoration";
+  // bulbs and work lights with the lamps; candles and lanterns are decoration
+  if (c.has("lighting") && !named(a, UTILITY)) return named(a, /candle|lantern|diya/) ? "decoration" : "lighting";
+  if (named(a, UTILITY)) return "utility";
+  if (named(a, HOBBY)) return "hobby";
+  if (c.has("office") && !c.has("industrial") && !c.has("electronics") && !c.has("appliances")) return "office";
+  if (c.has("tools") && (c.has("industrial") || !c.has("appliances"))) return "utility";
+  if (c.has("appliances") || c.has("electronics")) return "appliances";
+  if (c.has("decorative") || c.has("wall decoration") || c.has("books")) return "decoration";
+  if (c.has("containers")) return "storage";
+  if (c.has("industrial")) return "utility";
   return "decoration";
 }
 
-const POLYHAVEN_GROUPS = ["seating", "tables", "storage", "bedroom", "lighting", "plants", "decoration", "kitchen", "appliances", "outside"];
+const POLYHAVEN_GROUPS = ["seating", "tables", "storage", "bedroom", "lighting", "plants", "decoration", "kitchen", "appliances", "office", "hobby", "utility", "outside", "other"];
 
 export function polyhavenGroups(catalog: PolyhavenAsset[]): LibraryGroup[] {
   const groups = new Map<string, LibraryItem[]>(POLYHAVEN_GROUPS.map((g) => [g, []]));

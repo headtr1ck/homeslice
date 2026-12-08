@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { FINISHES } from "../../model/modern";
 import type { Build, Builder } from "../modern";
-import { C, mat, matrix, random, v } from "../modern";
+import { C, glass, mat, matrix, random, v } from "../modern";
 
 // ----- small helpers -----
 
@@ -279,6 +279,146 @@ interface Cupboard {
   legH?: number;
 }
 
+/** A part of a wardrobe's front, from the bottom up: what it is and how tall (0: what is left). */
+type Section = { kind: "door" | "top" | "drawer" | "open" | "glass" | "rail"; h: number };
+/** The fronts of a modular wardrobe (options.fronts): model/modern.ts WARDROBE_FRONTS. */
+const WARDROBE_LAYOUTS: Record<string, Section[]> = {
+  doors: [{ kind: "door", h: 0 }],
+  drawer_doors: [{ kind: "drawer", h: 0.25 }, { kind: "door", h: 0 }],
+  drawers_2_doors: [{ kind: "drawer", h: 0.22 }, { kind: "drawer", h: 0.22 }, { kind: "door", h: 0 }],
+  drawers_3_doors: [{ kind: "drawer", h: 0.2 }, { kind: "drawer", h: 0.2 }, { kind: "drawer", h: 0.2 }, { kind: "door", h: 0 }],
+  door_shelf_door: [{ kind: "door", h: 0.8 }, { kind: "open", h: 0.42 }, { kind: "door", h: 0 }],
+  doors_top: [{ kind: "door", h: 0 }, { kind: "top", h: 0.4 }],
+  glass: [{ kind: "glass", h: 0 }],
+  shelves: [{ kind: "open", h: 0 }],
+  rail: [{ kind: "open", h: 0.5 }, { kind: "rail", h: 0 }],
+};
+
+/**
+ * A modular wardrobe frame (like PAX and its kind): a carcass on a plinth with a cornice, and
+ * from the bottom up drawers, doors (one per half metre, mirrored if chosen), open shelves
+ * with folded clothes, a rail with clothes, glass doors, a top cupboard. A single door
+ * hinges on the left unless options.hinge says right; pairs meet in the middle.
+ */
+function wardrobeUnit(b: Builder, w: number, d: number, h: number, f: THREE.Material, a: THREE.Material, color: string) {
+  const layout = WARDROBE_LAYOUTS[b.options.fronts ?? "doors"] ?? WARDROBE_LAYOUTS.doors;
+  const mirrored = b.options.mirror === "doors";
+  const hingeRight = b.options.hinge === "right";
+  const handle = handleOf(b, "bar");
+  const plinth = Math.min(0.08, h * 0.04);
+  const capH = Math.min(0.035, h * 0.03);
+  const t = 0.018;
+  const zf = d / 2 - 0.022;
+  const zb = -d / 2;
+  const y0 = plinth;
+  const y1 = h - capH;
+  // the carcass, hollow: sides, back, bottom, the cornice on top; inside a shade lighter
+  b.box(w - 0.04, plinth, d - 0.07, 0, 0, zb + (d - 0.07) / 2, mat(shade(color, 0.42), { roughness: 0.9 }));
+  for (const sx of [-1, 1]) rbox(b, t, y1 - y0, zf - zb, sx * (w / 2 - t / 2), y0, (zb + zf) / 2, f, 0.002, 1);
+  const inside = mat(shade(color, 1.08), { roughness: 0.8 });
+  b.box(w - 2 * t, y1 - y0, 0.01, 0, y0, zb + 0.005, inside);
+  b.box(w - 2 * t, t, zf - zb, 0, y0, (zb + zf) / 2, inside);
+  rbox(b, w + 0.012, capH, d + 0.006, 0, y1, 0.003, f, 0.004, 1);
+  b.box(w - 0.004, 0.004, 0.004, 0, y1 - 0.004, d / 2 - 0.001, joint());
+  const g = 0.004;
+  const z = zf + 0.004;
+  const iw = w - 2 * t;
+  const id = zf - zb - 0.02;
+  const iz = zb + 0.01 + id / 2;
+  const fy0 = y0 + 0.003;
+  const fy1 = y1 - 0.003;
+  // the sections' heights: fixed ones as given (shrunk to fit a low frame), the rest share what is left
+  const fixed = layout.reduce((s, x) => s + x.h, 0);
+  const k = Math.min(1, ((fy1 - fy0) * 0.7) / Math.max(fixed, 1e-6));
+  const free = layout.filter((x) => !x.h).length;
+  const rest = (fy1 - fy0 - fixed * k) / Math.max(1, free);
+  const doors = Math.max(1, Math.round(w / 0.5));
+  const cw = w / doors;
+  const panel = (x0: number, x1: number, ya: number, yb: number, m = f) => rbox(b, x1 - x0 - g, yb - ya - g, 0.018, (x0 + x1) / 2, ya + g / 2, z + 0.009, m, 0.003, 1);
+  const shelf = (y: number) => b.box(iw, t, id, 0, y, iz, inside);
+  // a door's handle on its opening side: a single door opens away from its hinges, pairs meet in the middle
+  const opening = (i: number) => (doors === 1 ? !hingeRight : i % 2 === 0 && i < doors - 1);
+  let y = fy0;
+  layout.forEach((s, si) => {
+    const sh = s.h ? s.h * k : rest;
+    const ya = y;
+    const yb = y + sh;
+    y = yb;
+    if (s.kind === "drawer") {
+      panel(-w / 2, w / 2, ya, yb);
+      if (handle === "knob") knob(b, 0, (ya + yb) / 2, z + 0.018, a);
+      else if (handle === "bar") barHandle(b, 0, ya + sh * 0.55, z + 0.018, Math.min(0.32, w * 0.4), a, false);
+      else if (handle === "handleless") gripRail(b, 0, yb - g, z + 0.018, w - g - 0.02, false);
+      return;
+    }
+    if (s.kind === "open" || s.kind === "rail") {
+      // what an open part holds: shelves of folded clothes, or a rail with clothes and a shelf above
+      if (s.kind === "rail") {
+        const yr = yb - 0.08;
+        hcyl(b, 0.012, iw, 0, yr, iz, mat(C.chrome, { metalness: 0.75, roughness: 0.25 }), "x", 12);
+        hangingClothes(b, -iw / 2 + 0.06, iw / 2 - 0.05, yr, Math.min(0.46, id - 0.04), yr - ya - 0.1, Math.round(w * 100) + 31);
+        return;
+      }
+      const n = Math.max(1, Math.round(sh / 0.38));
+      for (let r = 0; r < n; r++) {
+        const sy = ya + (sh * r) / n;
+        if (r > 0 || si > 0) shelf(sy - t / 2);
+        foldedStacks(b, -iw / 2, iw / 2, sy + (r > 0 || si > 0 ? t / 2 : 0.002), sh / n - t, iz, id, Math.round(w * 100) + r * 7 + si * 13);
+      }
+      if (si < layout.length - 1) shelf(yb - t / 2);
+      return;
+    }
+    if (s.kind === "glass") {
+      // shelves with folded clothes behind glass in a frame of the fronts' finish
+      const n = Math.max(2, Math.round(sh / 0.4));
+      for (let r = 1; r < n; r++) shelf(ya + (sh * r) / n - t / 2);
+      for (let r = 0; r < n; r++) foldedStacks(b, -iw / 2, iw / 2, ya + (sh * r) / n + (r ? t / 2 : 0.002), sh / n - t, iz - 0.02, id * 0.8, Math.round(w * 100) + r * 5);
+      const fr = 0.05;
+      for (let i = 0; i < doors; i++) {
+        const x0 = -w / 2 + cw * i;
+        const cx = x0 + cw / 2;
+        for (const sx of [-1, 1]) b.box(fr, sh - g, 0.02, cx + sx * (cw / 2 - g / 2 - fr / 2), ya + g / 2, z + 0.01, f);
+        for (const yy of [ya + g / 2, yb - g / 2 - fr]) b.box(cw - g - 2 * fr, fr, 0.02, cx, yy, z + 0.01, f);
+        b.box(cw - g - 2 * fr, sh - g - 2 * fr, 0.006, cx, ya + g / 2 + fr, z + 0.01, glass());
+        const right = opening(i);
+        const hx = right ? x0 + cw - 0.03 : x0 + 0.03;
+        if (handle === "knob") knob(b, hx, Math.min(yb - 0.3, 1.05), z + 0.02, a);
+        else if (handle === "bar") barHandle(b, hx, Math.min(yb - 0.25, 1.15), z + 0.02, Math.min(0.32, sh * 0.2), a, true);
+      }
+      return;
+    }
+    // doors: the main ones tall, with a handle at hand height; a top cupboard's at its bottom,
+    // a door above an open part at its bottom, one below it at its top
+    const above = si > 0 && layout[si - 1].kind === "open";
+    const below = si < layout.length - 1 && layout[si + 1].kind !== "top";
+    for (let i = 0; i < doors; i++) {
+      const x0 = -w / 2 + cw * i;
+      panel(x0, x0 + cw, ya, yb);
+      const right = opening(i);
+      if (s.kind === "top") {
+        const hy = ya + 0.05;
+        if (handle === "knob") knob(b, x0 + cw / 2, hy, z + 0.018, a);
+        else if (handle === "bar") barHandle(b, x0 + cw / 2, hy, z + 0.018, Math.min(0.14, cw * 0.3), a, false);
+        else if (handle === "handleless") gripRail(b, x0 + cw / 2, ya + 0.03, z + 0.018, cw - g - 0.02, false);
+        continue;
+      }
+      const hl = Math.min(0.32, sh * 0.22);
+      const hy = above ? ya + hl + 0.06 : below ? yb - 0.08 : Math.max(ya + 0.3, Math.min(yb - 0.25, 1.05));
+      const hx = right ? x0 + cw - 0.045 : x0 + 0.045;
+      if (handle === "knob") knob(b, hx, hy - hl / 2, z + 0.018, a);
+      else if (handle === "bar") barHandle(b, hx, hy, z + 0.018, hl, a, true);
+      else if (handle === "handleless") gripRail(b, right ? x0 + cw - g / 2 - 0.013 : x0 + g / 2 + 0.013, yb - 0.05, z + 0.018, sh - 0.1, true);
+      // a mirror set into each tall door
+      if (mirrored && sh > 0.9) {
+        const mw = cw - 0.11;
+        const mx = x0 + cw / 2 + (right ? -0.012 : 0.012);
+        b.box(mw + 0.012, sh - 0.2 + 0.012, 0.003, mx, ya + 0.094, z + 0.0185, mat(shade(color, 0.75)));
+        b.box(mw, sh - 0.2, 0.004, mx, ya + 0.1, z + 0.019, mirrorMat());
+      }
+    }
+  });
+}
+
 /**
  * A cabinet: carcass on a recessed plinth (or legs), a cornice, doors and drawers with
  * dark gaps between them, bar handles on standoffs, mirrors set into doors.
@@ -368,6 +508,58 @@ function cabinet(b: Builder, w: number, d: number, h: number, f: THREE.Material,
 
 
 // ----- more helpers -----
+
+/** Clothes on hangers along a rail at yr, from x to x1: shirts, jackets, dresses, none longer than `room`. */
+function hangingClothes(b: Builder, x: number, x1: number, yr: number, gd: number, room: number, seed: number) {
+  const rand = random(seed);
+  const wire = mat("#8e9398", { metalness: 0.6, roughness: 0.35 });
+  const hangerWood = mat("#b68b5e", { roughness: 0.7 });
+  while (x < x1) {
+    const kind = rand();
+    const len = kind < 0.3 ? 0.62 + rand() * 0.12 : kind < 0.7 ? 0.85 + rand() * 0.15 : 1.0 + rand() * 0.25;
+    const len2 = Math.min(len, room);
+    const th = 0.025 + rand() * 0.03;
+    const geo = new THREE.BoxGeometry(th, len2, gd, 1, 2, 1);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i) / len2 + 0.5; // 0 at the hem
+      const z = pos.getZ(i);
+      // sloping shoulders, a dress flares towards the hem
+      if (y > 0.99) pos.setY(i, pos.getY(i) - Math.abs(z) * 0.32);
+      const flare = kind > 0.7 ? 1 + 0.12 * (1 - y) : 1;
+      pos.setZ(i, z * (y > 0.99 ? 0.92 : flare));
+    }
+    geo.computeVertexNormals();
+    const yTop = yr - 0.045;
+    const ry = (rand() - 0.5) * 0.12;
+    b.batch(geo, mat(C.clothes[Math.floor(rand() * C.clothes.length)], { roughness: 1 }), matrix(x, yTop - len2 / 2, 0, 0, ry, 0));
+    // the hanger: a hook over the rail, a bar across the shoulders
+    const hook = new THREE.TorusGeometry(0.016, 0.0025, 3, 6, Math.PI * 1.3);
+    hook.rotateY(Math.PI / 2);
+    b.batch(hook, wire, matrix(x, yr, 0, 0, 0, 0));
+    b.batch(new THREE.CylinderGeometry(0.0025, 0.0025, 0.04, 4), wire, matrix(x, yr - 0.03, 0));
+    b.batch(new THREE.BoxGeometry(0.012, 0.02, gd * 0.9), hangerWood, matrix(x, yTop + 0.005, 0, 0, ry, 0));
+    x += th + 0.03 + rand() * 0.03;
+  }
+}
+
+/** Folded clothes and boxes on a shelf at y, from x0 to x1: stacks of jumpers, towels, a box. */
+function foldedStacks(b: Builder, x0: number, x1: number, y: number, room: number, z: number, d: number, seed: number) {
+  const rand = random(seed);
+  let x = x0 + 0.02;
+  while (x < x1 - 0.2) {
+    const sw = 0.26 + rand() * 0.08;
+    if (x + sw > x1 - 0.02) break;
+    if (rand() < 0.25) {
+      const bh = Math.min(room - 0.04, 0.16 + rand() * 0.08);
+      rbox(b, sw, bh, d * 0.8, x + sw / 2, y, z, mat(["#d9d4c7", "#c9a47c", "#8d9299", "#b9c4b0"][Math.floor(rand() * 4)], { roughness: 0.9 }), 0.008, 1);
+    } else {
+      const n = Math.max(1, Math.min(Math.floor((room - 0.04) / 0.05), 2 + Math.floor(rand() * 4)));
+      for (let i = 0; i < n; i++) rbox(b, sw - rand() * 0.02, 0.045, d * 0.7, x + sw / 2, y + i * 0.047, z, mat(C.clothes[Math.floor(rand() * C.clothes.length)], { roughness: 1 }), 0.012, 1);
+    }
+    x += sw + 0.03;
+  }
+}
 
 /** A capsule from p to q (limbs, necks, rolls). */
 function limb(b: Builder, p: THREE.Vector3, q: THREE.Vector3, r: number, m: THREE.Material, seg = 10) {
@@ -570,14 +762,7 @@ export const BUILDERS: Record<string, Build> = {
       }
     bedLinen(b, { w: w - 0.08, zBack: zb + hd + 0.04, zFront: d / 2 - 0.04, y: 0.38, drop: 0.26, color: c });
   },
-  wardrobe: (b, w, d, h, f, c, a) => cabinet(b, w, d, h, f, a, c, {}),
-  wardrobe_1door: (b, w, d, h, f, c, a) => cabinet(b, w, d, h, f, a, c, { doors: 1 }),
-  wardrobe_2door: (b, w, d, h, f, c, a) => cabinet(b, w, d, h, f, a, c, { doors: 2 }),
-  wardrobe_3door: (b, w, d, h, f, c, a) => cabinet(b, w, d, h, f, a, c, { doors: 3, mirror: [1] }),
-  wardrobe_4door: (b, w, d, h, f, c, a) => cabinet(b, w, d, h, f, a, c, { doors: 4 }),
-  wardrobe_drawers: (b, w, d, h, f, c, a) => cabinet(b, w, d, h, f, a, c, { doors: 2, drawers: 2 }),
-  wardrobe_mirror: (b, w, d, h, f, c, a) => cabinet(b, w, d, h, f, a, c, { doors: 2, mirror: [0, 1] }),
-  wardrobe_top: (b, w, d, h, f, c, a) => cabinet(b, w, d, h, f, a, c, { top: true }),
+  wardrobe: (b, w, d, h, f, c, a) => wardrobeUnit(b, w, d, h, f, a, c),
   wardrobe_legs: (b, w, d, h, f, c, a) => cabinet(b, w, d, h, f, a, c, { doors: 2, legs: true, drawers: 1 }),
   chest_tall: (b, w, d, h, f, c, a) => cabinet(b, w, d, h, f, a, c, { doors: 0, drawers: Math.max(3, Math.round(h / 0.2)), legs: true, slab: true }),
   chest_low: (b, w, d, h, f, c, a) => cabinet(b, w, d, h, f, a, c, { doors: 0, drawers: 3, columns: Math.max(1, Math.round(w / 0.8)), slab: true }),
@@ -684,38 +869,7 @@ export const BUILDERS: Record<string, Build> = {
     hcyl(b, 0.012, w - 2 * t, 0, yr, 0, chrome, "x", 12);
     for (const sx of [-1, 1]) b.box(0.03, 0.07, 0.02, sx * (w / 2 - t - 0.015), yr - 0.01, 0, chrome);
     // clothes: shirts, jackets, dresses, each on a hanger
-    const rand = random(Math.round(w * 100) + 11);
-    const wire = mat("#8e9398", { metalness: 0.6, roughness: 0.35 });
-    const hangerWood = mat("#b68b5e", { roughness: 0.7 });
-    let x = -w / 2 + t + 0.07;
-    const gd = Math.min(0.46, d - 0.08);
-    while (x < w / 2 - t - 0.06) {
-      const kind = rand();
-      const len = kind < 0.3 ? 0.62 + rand() * 0.12 : kind < 0.7 ? 0.85 + rand() * 0.15 : 1.0 + rand() * 0.25;
-      const len2 = Math.min(len, yr - 0.2 - 0.14);
-      const th = 0.025 + rand() * 0.03;
-      const geo = new THREE.BoxGeometry(th, len2, gd, 1, 2, 1);
-      const pos = geo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const y = pos.getY(i) / len2 + 0.5; // 0 at the hem
-        const z = pos.getZ(i);
-        // sloping shoulders, a dress flares towards the hem
-        if (y > 0.99) pos.setY(i, pos.getY(i) - Math.abs(z) * 0.32);
-        const flare = kind > 0.7 ? 1 + 0.12 * (1 - y) : 1;
-        pos.setZ(i, z * (y > 0.99 ? 0.92 : flare));
-      }
-      geo.computeVertexNormals();
-      const yTop = yr - 0.045;
-      const ry = (rand() - 0.5) * 0.12;
-      b.batch(geo, mat(C.clothes[Math.floor(rand() * C.clothes.length)], { roughness: 1 }), matrix(x, yTop - len2 / 2, 0, 0, ry, 0));
-      // the hanger: a hook over the rail, a bar across the shoulders
-      const hook = new THREE.TorusGeometry(0.016, 0.0025, 3, 6, Math.PI * 1.3);
-      hook.rotateY(Math.PI / 2);
-      b.batch(hook, wire, matrix(x, yr, 0, 0, 0, 0));
-      b.batch(new THREE.CylinderGeometry(0.0025, 0.0025, 0.04, 4), wire, matrix(x, yr - 0.03, 0));
-      b.batch(new THREE.BoxGeometry(0.012, 0.02, gd * 0.9), hangerWood, matrix(x, yTop + 0.005, 0, 0, ry, 0));
-      x += th + 0.03 + rand() * 0.03;
-    }
+    hangingClothes(b, -w / 2 + t + 0.07, w / 2 - t - 0.06, yr, Math.min(0.46, d - 0.08), yr - 0.2 - 0.14, Math.round(w * 100) + 11);
     // shoes in pairs
     const pairs = Math.max(1, Math.floor((w - 2 * t - 0.04) / 0.24));
     for (let i = 0; i < pairs; i++) {

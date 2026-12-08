@@ -122,7 +122,8 @@ levels:
           - { type: sofa, at: [3, 4], model: polyhaven:Sofa_01, size: [1.57, 0.66], height: 0.8 }
           - { type: wardrobe, at: [5, 0.4], model: modern:wardrobe_sliding, finish: walnut, accent: black, size: [2, 0.65], height: 2.2 }
           - { type: kitchen, at: [7, 0.3], model: modern:kitchen_base, size: [0.8, 0.62], options: { top: sink, fronts: panel_drawer, handle: handleless } }
-          # base units: top none|sink|hob_gas|hob_ceran|hob_electric|hob_downdraft; fronts drawer_door|door|drawers_2|drawers_3|panel_drawer|oven|shelves
+          # base units: top none|sink|hob_gas|hob_ceran|hob_electric|hob_downdraft; fronts drawer_door|door|drawers_2|drawers_3|panel_drawer|oven|dishwasher_integrated|dishwasher_semi|dishwasher_free|shelves
+          # wardrobe frames (modern:wardrobe): fronts doors|drawer_doors|drawers_2_doors|drawers_3_doors|door_shelf_door|doors_top|glass|shelves|rail; mirror none|doors; hinge left|right (single doors, kitchen units too)
           # tall units (modern:kitchen_tall): fronts doors|drawers_doors|dishwasher|oven|oven_microwave|oven_steam|coffee|fridge|fridge_freezer|apothecary|niche
           - { type: car, at: [2, 3], model: modern:car_estate, entity: device_tracker.car, readings: [sensor.car_battery, sensor.car_range] }  # only while home
           # model: modern:<kind> | polyhaven:<id> | custom:<id> | builtin (default: the card's style)

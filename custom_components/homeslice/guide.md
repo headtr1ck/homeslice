@@ -204,13 +204,18 @@ accent, options, entity, readings}]`.
   first value is its own and need not be written). A kitchen's base units are all
   `modern:kitchen_base`: `top` is `none`, `sink`, `hob_gas`, `hob_ceran`, `hob_electric` or
   `hob_downdraft`; `fronts` is `drawer_door`, `door`, `drawers_2`, `drawers_3`,
-  `panel_drawer`, `oven` or `shelves`; `handle` is `bar`, `knob`, `handleless` or `push`,
+  `panel_drawer`, `oven`, `dishwasher_integrated`, `dishwasher_semi`, `dishwasher_free` or
+  `shelves`; `handle` is `bar`, `knob`, `handleless` or `push`,
   e.g. `options: {top: sink, fronts: panel_drawer, handle: handleless}`. Tall units are all
   `modern:kitchen_tall`, `fronts` `doors`, `drawers_doors`, `dishwasher` (raised), `oven`,
   `oven_microwave`, `oven_steam`, `coffee`, `fridge`, `fridge_freezer`, `apothecary` (a pull-out
   larder) or `niche`. A kind's `widths` and `heights` are the
   sizes it is made in; any size still works. `modern:kitchen_panel` is a side panel (2 cm)
-  for a unit's open side, in its own colour.
+  for a unit's open side, in its own colour. Kitchen units with one door take `hinge` `left`
+  (the default) or `right`. A wardrobe is a frame like a kitchen unit: `modern:wardrobe`, one
+  door per half metre, `fronts` `doors`, `drawer_doors`, `drawers_2_doors`, `drawers_3_doors`,
+  `door_shelf_door`, `doors_top` (top cupboards), `glass`, `shelves` or `rail` (open, with
+  clothes), `mirror` `none` or `doors`, `handle` and `hinge`; put frames side by side.
 - `entity`: what the piece is in Home Assistant, and the card shows its state: a lamp's
   `light.…` glows, a TV's `media_player.…` lights its screen, a fireplace's `switch.…`
   burns, a fan's `fan.…` or an air conditioner's `climate.…` turns and shows heating or

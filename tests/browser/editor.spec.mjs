@@ -1472,7 +1472,7 @@ test.describe.serial("editor", () => {
     // aliases, in German too, every word somewhere
     await page.locator("homeslice-panel .inspector input.library-search").fill("spülmaschine");
     const dishwasher = await page.locator("homeslice-panel .inspector .library button").evaluateAll((b) => b.map((x) => x.dataset.key));
-    assert(JSON.stringify(dishwasher) === '["modern:kitchen_dishwasher"]', `alias search: ${dishwasher}`);
+    assert(JSON.stringify(dishwasher) === '["modern:kitchen_base"]', `alias search: ${dishwasher}`);
     await page.locator("homeslice-panel .inspector input.library-search").fill("shower glass");
     const showers = await page.locator("homeslice-panel .inspector .library button").evaluateAll((b) => b.map((x) => x.dataset.key));
     assert(showers.includes("modern:shower_walk_in") && !showers.includes("modern:bathtub"), `two words: ${showers}`);

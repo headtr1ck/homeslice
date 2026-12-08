@@ -239,7 +239,8 @@ function kFronts(b: Builder, x0: number, w: number, y0: number, h: number, z: nu
       b.box(cw - 0.004, rh - 0.004 - rail, 0.018, x, y0 + rh * r + 0.002, z + 0.009, m);
       if (handle === "bar") {
         if (drawers) barHandle(b, x, y0 + rh * r + rh - Math.min(0.06, rh * 0.3), z + 0.018, Math.min(0.2, cw * 0.4), false, handleM);
-        else barHandle(b, x + (i % 2 ? -1 : 1) * (cw / 2 - 0.05), y0 + rh * (r + 0.5), z + 0.018, Math.min(0.3, rh * 0.25), true, handleM);
+        // pairs meet in the middle; a single door opens away from its hinges (options.hinge, left by default)
+        else barHandle(b, x + (n === 1 && b.options.hinge === "right" ? -1 : i % 2 ? -1 : 1) * (cw / 2 - 0.05), y0 + rh * (r + 0.5), z + 0.018, Math.min(0.3, rh * 0.25), true, handleM);
       }
       if (handle === "knob") knob(b, x, y0 + rh * (r + 0.5), z + 0.018, handleM);
     }
@@ -485,6 +486,35 @@ function oven(b: Builder, w: number, u: { y0: number; y1: number; fz: number }, 
   kFronts(b, -w / 2, w, u.y0, u.y1 - oh - 0.01 - u.y0, u.fz, 1, f, 1, "bar", undefined, true);
 }
 
+/**
+ * A dishwasher under the worktop. Fully integrated: a front like the others, its controls on
+ * the door's top edge (only a strip and a light show in the gap). Semi-integrated: a front
+ * like the others under the machine's own steel control panel. Freestanding: the machine's
+ * own steel door down to the floor, with its panel and a recessed grip.
+ */
+function dishwasher(b: Builder, w: number, u: { y0: number; y1: number; fz: number }, f: THREE.Material, kind: "integrated" | "semi" | "free") {
+  const green = () => ledOf("#3fd27a", { emissive: "#3fd27a", emissiveIntensity: 0.6 });
+  if (kind === "integrated") {
+    kFronts(b, -w / 2, w, u.y0, u.y1 - u.y0, u.fz, 1, f, 1, "bar", undefined, true);
+    b.box(w - 0.04, 0.004, 0.012, 0, u.y1 - 0.004, u.fz + 0.004, mat("#3a3d42", { metalness: 0.5, roughness: 0.4 }));
+    b.box(0.006, 0.003, 0.002, w / 2 - 0.06, u.y1 - 0.0035, u.fz + 0.011, green());
+    return;
+  }
+  const ph = 0.09;
+  const free = kind === "free";
+  const y0 = free ? 0.005 : u.y0;
+  if (free) b.box(w - 0.006, u.y1 - ph - y0 - 0.004, 0.02, 0, y0 + 0.002, u.fz + 0.01, mat("#cfd3d7", { metalness: 0.45, roughness: 0.35 }));
+  else kFronts(b, -w / 2, w, y0, u.y1 - ph - y0, u.fz, 1, f, 1, "bar", undefined, true);
+  // the control panel: a display, buttons and the light that shows while it runs
+  const py = u.y1 - ph;
+  b.box(w - 0.006, ph - 0.004, 0.022, 0, py + 0.002, u.fz + 0.011, steel());
+  b.box(w * 0.22, 0.026, 0.003, -w * 0.18, py + ph / 2 - 0.013, u.fz + 0.0225, screenOf());
+  for (let i = 0; i < 4; i++) b.cyl(0.007, 0.007, 0.004, w * 0.04 + i * 0.03, py + ph / 2, u.fz + 0.0225, mat("#c9cdd1"), 10).rotation.x = Math.PI / 2;
+  b.box(0.006, 0.006, 0.002, w / 2 - 0.05, py + ph / 2 - 0.003, u.fz + 0.023, green());
+  // a freestanding one's grip: a dark recess under the panel
+  if (free) b.box(w * 0.5, 0.018, 0.004, 0, py - 0.03, u.fz + 0.021, mat("#2c2e31", { roughness: 0.8 }));
+}
+
 /** A built-in coffee machine in a tall unit: a steel strip with its display, the dark bay with spout, grille and cup. */
 function builtInCoffee(b: Builder, w: number, y: number, h: number, z: number) {
   const st = steel();
@@ -653,18 +683,12 @@ export const BUILDERS: Record<string, Build> = {
       panel(false, 1);
       kFronts(b, -w / 2, w, u.y0, tall - 0.17, u.fz, drawers, f, 1, "bar", undefined, true);
     } else if (layout === "oven") oven(b, w, u, f, top === "hob_electric" || top === "hob_gas");
+    else if (layout.startsWith("dishwasher_")) dishwasher(b, w, u, f, layout.slice(11) as "integrated" | "semi" | "free");
     else {
       panel(top !== "sink", doors);
       kFronts(b, -w / 2, w, u.y0, tall - 0.17, u.fz, doors, f, 1, "bar");
     }
     TOPS[top]?.(b, w, d, h);
-  },
-  kitchen_dishwasher: (b, w, d, h, f, _c, a) => {
-    const u = body(b, w, d, h, f, a);
-    kFronts(b, -w / 2, w, u.y0, u.y1 - u.y0, u.fz, 1, f, 1, "bar");
-    // its control strip and a status light show in the gap under the worktop
-    b.box(w - 0.04, 0.004, 0.012, 0, u.y1 - 0.004, u.fz + 0.004, mat("#3a3d42", { metalness: 0.5, roughness: 0.4 }));
-    b.box(0.006, 0.003, 0.002, w / 2 - 0.06, u.y1 - 0.0035, u.fz + 0.011, ledOf("#3fd27a", { emissive: "#3fd27a", emissiveIntensity: 0.6 }));
   },
   kitchen_corner: (b, w, d, h, f, _c, a) => {
     // the blind corner of an L: the worktop runs on, a door on the open part
