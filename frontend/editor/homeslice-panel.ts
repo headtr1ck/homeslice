@@ -4313,6 +4313,27 @@ export class HomeslicePanel extends LitElement {
           )}
         </div>`;
       })}
+      ${kindId === "picture_frame"
+        ? html`<div class="frame-picture" data-frame-picture>
+            <span class="muted">${this.t("editor.picture")}</span>
+            ${f.picture ? html`<img src=${photoUrl(f.picture)} alt=${f.picture} />` : nothing}
+            <label class="info-upload">
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                @change=${(e: Event) => {
+                  const input = e.target as HTMLInputElement;
+                  // a frame on a wall needs no more than 1024 pixels
+                  void this.uploadPhotos([...(input.files ?? [])].slice(0, 1), ([file]) => file && set({ picture: file }), 1024);
+                  input.value = "";
+                }}
+              />
+              <span class="button"><ha-icon icon="mdi:image-plus-outline"></ha-icon>${this._photoBusy ? this.t("editor.info_photo_uploading") : this.t(f.picture ? "editor.picture_replace" : "editor.picture_upload")}</span>
+            </label>
+            ${f.picture ? html`<button data-picture-remove @click=${() => set({ picture: undefined })}>${this.t("editor.picture_remove")}</button>` : nothing}
+            <p class="muted">${this._photoError ?? this.t("editor.picture_hint")}</p>
+          </div>`
+        : nothing}
       ${f.model ? html`<p class="muted">${this.t("editor.furniture_model")}: ${this.modelName(f.model)}</p>` : nothing}
       ${kind
         ? html`<div class="finishes" role="radiogroup" aria-label=${this.t("editor.furniture_finish")}>
@@ -6590,7 +6611,7 @@ export class HomeslicePanel extends LitElement {
   }
 
   /** Uploads photos for the house book (Home Assistant shrinks them and drops their metadata); then hands over their file names. */
-  private async uploadPhotos(files: File[], added: (names: string[]) => void) {
+  private async uploadPhotos(files: File[], added: (names: string[]) => void, px?: number) {
     if (!files.length || !this._hass) return;
     this._photoBusy = true;
     this._photoError = null;
@@ -6603,7 +6624,7 @@ export class HomeslicePanel extends LitElement {
           reader.onerror = () => fail(reader.error);
           reader.readAsDataURL(file);
         });
-        const r = await this._hass.callWS<{ file: string }>({ type: "homeslice/assets/photo/upload", name: file.name, data });
+        const r = await this._hass.callWS<{ file: string }>({ type: "homeslice/assets/photo/upload", name: file.name, data, ...(px ? { px } : {}) });
         names.push(r.file);
       }
     } catch (e) {
@@ -9330,6 +9351,13 @@ export class HomeslicePanel extends LitElement {
     }
     .library .piece:hover {
       border-color: var(--accent);
+    }
+    .frame-picture img {
+      display: block;
+      max-width: 100%;
+      max-height: 140px;
+      margin: 4px 0;
+      border-radius: 4px;
     }
     .widths,
     .choices {

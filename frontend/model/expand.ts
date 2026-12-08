@@ -8,7 +8,7 @@ import { facadeHalves } from "./walls";
 import { FURNITURE } from "./furniture";
 import { FLOOR_FINISHES, ROOF_FINISHES, WALL_FINISHES } from "./finishes";
 import { isSeasonSpec, SEASONS } from "./seasons";
-import { checkInfo } from "./info";
+import { checkInfo, PHOTO } from "./info";
 
 /** A furniture model reference (see FurnitureInput.model). */
 // kenney:<name> was a bundled model; such pieces now show their type's built-in piece
@@ -206,6 +206,7 @@ export function expandHouse(input: unknown): ExpandResult {
         return err(fp, "visible_when must be an entity id, e.g. input_boolean.christmas.");
       if (fi.visible_during !== undefined && !isSeasonSpec(fi.visible_during))
         return err(fp, `visible_during must be a season (${SEASONS.join(", ")}) or days of the year like "12-01/01-06".`);
+      if (fi.picture !== undefined && !(typeof fi.picture === "string" && PHOTO.test(fi.picture))) return err(fp, "picture must be a picture file name, e.g. holiday.jpg.");
       const about = info(fi.info, fp);
       furniture.push({
         type: fi.type,
@@ -224,6 +225,7 @@ export function expandHouse(input: unknown): ExpandResult {
         ...(fi.readings?.length ? { readings: fi.readings } : {}),
         ...(fi.visible_when ? { visibleWhen: fi.visible_when } : {}),
         ...(fi.visible_during ? { visibleDuring: fi.visible_during } : {}),
+        ...(fi.picture ? { picture: fi.picture } : {}),
         ...(about ? { info: about } : {}),
       });
     });

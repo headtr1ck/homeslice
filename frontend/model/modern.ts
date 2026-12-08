@@ -417,7 +417,7 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
       k("magazine_rack", "item", [0.4, 0.3, 0.4], ["oak", "black", "white", "brass"]),
       k("terrarium", "plant", [0.25, 0.25, 0.32], ["brass", "black"]),
       k("photo_frames", "item", [0.5, 0.15, 0.2], ["black", "oak", "white", "brass"]),
-      k("picture_frame", "item", [0.6, 0.025, 0.8], ["terracotta", "blue", "green", "sand", "pink"], { mount: "wall", elevation: 1.3, accents: ["black", "oak", "white", "brass"] }),
+      k("picture_frame", "item", [0.6, 0.025, 0.8], ["terracotta", "blue", "green", "sand", "pink"], { mount: "wall", elevation: 1.3, accents: ["black", "oak", "white", "brass"], options: { frame: ["glass", "painting", "canvas", "acrylic", "poster"] } }),
       k("picture_set", "item", [1.4, 0.025, 0.6], ["terracotta", "blue", "green", "sand"], { mount: "wall", elevation: 1.4, accents: ["black", "oak", "white", "brass"] }),
       k("wall_clock", "item", [0.35, 0.04, 0.35], ["white", "black", "oak"], { mount: "wall", elevation: 1.8, accents: ["black", "brass", "white"] }),
       k("mirror_wall", "mirror", [0.5, 0.03, 1.1], ["black", "oak", "white", "sand"], { mount: "wall", elevation: 0.9 }),

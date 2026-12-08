@@ -5,6 +5,7 @@
 
 import { conditionKey, treeStage } from "../model/seasons";
 import { resolveKind } from "../model/modern";
+import { PHOTOS_URL } from "../model/info";
 import { Weather, type WeatherKind } from "./weather";
 import * as THREE from "three";
 import { simplePiece } from "./simple";
@@ -2202,6 +2203,39 @@ export class HouseRenderer {
     }
   }
 
+  /**
+   * A picture frame's own picture on its photo part: filling it (cut on the longer side), with
+   * the shine its frame gives (glass and acrylic gleam, canvas and paper don't); shown once loaded.
+   */
+  private ownPicture(piece: THREE.Object3D, url: string, materials: Set<THREE.Material>) {
+    piece.traverse((o) => {
+      if (!(o instanceof THREE.Mesh) || Array.isArray(o.material) || o.material.userData.part !== "photo") return;
+      o.geometry.computeBoundingBox();
+      const size = o.geometry.boundingBox!.getSize(new THREE.Vector3());
+      const shine = (o.material.userData.shine as number | undefined) ?? 60;
+      const m = new THREE.MeshPhongMaterial({ color: "#ffffff", shininess: shine, specular: new THREE.Color().setScalar(shine > 50 ? 0.45 : shine > 10 ? 0.15 : 0.02), visible: false });
+      m.userData = { ...o.material.userData, own: true, piece: true };
+      o.material = m;
+      materials.add(m);
+      new THREE.TextureLoader().load(url, (t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        const a = t.image.width / t.image.height;
+        const frame = size.x / Math.max(1e-6, size.y);
+        if (a > frame) {
+          t.repeat.set(frame / a, 1);
+          t.offset.set((1 - frame / a) / 2, 0);
+        } else {
+          t.repeat.set(1, a / frame);
+          t.offset.set(0, (1 - a / frame) / 2);
+        }
+        m.map = t;
+        m.visible = true;
+        m.needsUpdate = true;
+        this.onChange?.();
+      });
+    });
+  }
+
   private pictures = new Map<string, THREE.Texture | null>();
 
   /** A screen's picture (cover art, loaded once; cropped to a 16:9 screen), or null while it loads. */
@@ -3434,6 +3468,8 @@ export class HouseRenderer {
       piece.userData.detailed = true;
       if (f.entity?.startsWith("light.")) this.linkGlow(f.entity, piece, materials);
       else if (f.entity) this.linkDevice(f.entity, piece, materials);
+      // its own picture (a picture frame's) wins over a linked image entity's
+      if (f.picture) this.ownPicture(piece, `${PHOTOS_URL}/${f.picture}`, materials);
       g.add(piece);
       // a faded tree's new model fades too (checked again on the next frame)
       if (g.userData.faded) this.refreshOccluders();

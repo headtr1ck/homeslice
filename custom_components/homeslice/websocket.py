@@ -10,7 +10,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import Event, HomeAssistant, callback
 
-from .assets import MAX_DETAIL, AssetError, Assets
+from .assets import MAX_DETAIL, PHOTO_PX, AssetError, Assets
 from .sketchfab import Sketchfab
 from .start import Start, StartError
 from .backup import BackupError, async_backup, async_restore
@@ -336,14 +336,20 @@ async def ws_draft_discard(hass: HomeAssistant, connection: websocket_api.Active
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): "homeslice/assets/photo/upload", vol.Required("name"): str, vol.Required("data"): str}
+    {
+        vol.Required("type"): "homeslice/assets/photo/upload",
+        vol.Required("name"): str,
+        vol.Required("data"): str,
+        # the longest side kept: a picture frame's picture asks for less than the house book's photos
+        vol.Optional("px", default=PHOTO_PX): vol.All(int, vol.Range(min=256, max=PHOTO_PX)),
+    }
 )
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_photo_upload(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Keeps a photo for the house book, cleaned of its metadata and shrunk (admins only)."""
     try:
-        connection.send_result(msg["id"], await _assets(hass).async_photo_upload(msg["name"], msg["data"]))
+        connection.send_result(msg["id"], await _assets(hass).async_photo_upload(msg["name"], msg["data"], msg["px"]))
     except AssetError as err:
         connection.send_error(msg["id"], "invalid_photo", str(err))
 

@@ -652,12 +652,49 @@ const BASE_BUILDERS: Record<string, Build> = {
     for (let i = 0; i < 6; i++) b.sphere(0.02, (rand() - 0.5) * w * 0.8, cab + 0.15 + rand() * th * 0.5, (rand() - 0.5) * d * 0.6, mat(["#ff7a2e", "#f2d14b", "#3f8fe0"][i % 3]), 1.6, 1, 0.6, 8);
   },
   picture_frame: (b, w, d, h, _f, c, a) => {
-    // an abstract print behind glass in a thin frame (frame in the accent)
-    b.box(w, h, d, 0, 0, 0, a, 0.004);
-    b.box(w - 0.04, h - 0.04, 0.004, 0, 0.02, d / 2, mat("#f4f1ea"));
-    art(b, w - 0.14, h - 0.14, 0.07, d / 2 + 0.003, c);
-    // linked to an image entity: its picture over the print
-    b.box(w - 0.14, h - 0.14, 0.002, 0, 0.07, d / 2 + 0.006, part(new THREE.MeshStandardMaterial({ color: "#000000", visible: false }), "photo"));
+    // how it is framed (options.frame): the picture's area, and how much its surface shines
+    // (the scene gives the photo part that shine when the piece has its own picture)
+    const frame = b.options.frame ?? "glass";
+    const clear = mat("#dfe9ec", { transparent: true, opacity: 0.16, roughness: 0.04, metalness: 0.2 });
+    let pw = w - 0.14;
+    let ph = h - 0.14;
+    let py = 0.07;
+    let z = d / 2 + 0.003;
+    if (frame === "painting") {
+      // a wide moulded frame stepping in to the painting, varnished, no glass
+      const m = Math.min(0.1, Math.min(w, h) * 0.13);
+      b.box(w, h, d, 0, 0, 0, a, 0.008);
+      b.box(w - m * 0.9, h - m * 0.9, d + 0.012, 0, m * 0.45, 0.006, a, 0.004);
+      pw = w - m * 1.6;
+      ph = h - m * 1.6;
+      py = m * 0.8;
+      z = d / 2 + 0.013;
+    } else if (frame === "canvas") {
+      // stretched canvas: deep edges, the picture running to them
+      b.box(w, h, d, 0, 0, 0, mat("#e9e3d6", { roughness: 1 }), 0.002);
+      [pw, ph, py, z] = [w - 0.004, h - 0.004, 0.002, d / 2 + 0.001];
+    } else if (frame === "acrylic") {
+      // frameless, the print behind a thick clear block with polished edges
+      b.box(w, h, d * 0.4, 0, 0, -d * 0.3, mat("#f4f1ea"));
+      b.box(w, h, d * 0.6, 0, 0, d * 0.2, clear);
+      [pw, ph, py, z] = [w, h, 0, d * 0.1 + 0.001];
+    } else if (frame === "poster") {
+      // paper on the wall, held by four clips
+      b.box(w, h, 0.002, 0, 0, -d / 2 + 0.001, mat("#f4f1ea", { roughness: 1 }));
+      for (const sx of [-1, 1]) for (const sy of [0, 1]) b.box(0.025, 0.025, 0.006, sx * (w / 2 - 0.03), sy * (h - 0.055) + 0.015, -d / 2 + 0.004, mat(C.black));
+      [pw, ph, py, z] = [w, h, 0, -d / 2 + 0.003];
+    } else {
+      // a print with a white mount behind glass in a thin frame (frame in the accent)
+      b.box(w, h, d, 0, 0, 0, a, 0.004);
+      b.box(w - 0.04, h - 0.04, 0.004, 0, 0.02, d / 2, mat("#f4f1ea"));
+      b.box(w - 0.04, h - 0.04, 0.002, 0, 0.02, d / 2 + 0.008, clear);
+    }
+    art(b, pw, ph, py, z, c);
+    // its own picture (or a linked image entity's) over the print
+    const photo = part(new THREE.MeshStandardMaterial({ color: "#000000", visible: false }), "photo");
+    photo.userData.shine = ({ glass: 80, acrylic: 120, painting: 30, canvas: 4, poster: 2 } as Record<string, number>)[frame] ?? 80;
+    // a hair larger and in front of the print, so none of it shows round the picture
+    b.box(pw + 0.004, ph + 0.004, 0.004, 0, py - 0.002, z + 0.008, photo);
   },
   picture_set: (b, w, d, h, _f, c, a) => {
     // a gallery wall: frames of different sizes on a common centre line

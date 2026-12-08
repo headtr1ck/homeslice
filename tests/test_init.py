@@ -1021,6 +1021,11 @@ async def test_photo_upload_is_shrunk_turned_upright_and_without_metadata(hass: 
     # served to every device, like models (the name can't be guessed)
     resp = await (await hass_client()).get(result["url"])
     assert resp.status == 200 and await resp.read() == kept.read_bytes()
+    # a picture frame's picture: at most 1024 px
+    await client.send_json_auto_id({"type": "homeslice/assets/photo/upload", "name": "Holiday.jpg", "data": photo, "px": 1024})
+    framed = (await client.receive_json())["result"]
+    with Image.open(tmp_path / "homeslice" / "assets" / "photos" / framed["file"]) as img:
+        assert img.size == (768, 1024)
 
     async def refused(data: str, token: str | None = None) -> dict:
         c = await hass_ws_client(hass, token) if token else client

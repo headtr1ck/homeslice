@@ -1439,6 +1439,36 @@ test.describe.serial("editor", () => {
     assert(errors.length === 0, errors.join(" | "));
   });
 
+  test("furniture: a picture frame shows a picture of one's own, framed as chosen", async () => {
+    await page.keyboard.press("Escape");
+    await page.route("**/homeslice_assets/photos/**", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
+    await page.evaluate(() => {
+      const m = structuredClone(window.panel._model);
+      const kitchen = m.levels.find((l) => l.id === window.panel._level).rooms.find((r) => r.id === "kitchen");
+      kitchen.furniture = [{ type: "item", model: "modern:picture_frame", at: [1, 0.02], mount: "wall" }];
+      window.panel.commit(m);
+      window.panel._furn = { room: "kitchen", index: 0 };
+    });
+    const frame = page.locator("homeslice-panel .inspector [data-frame-picture]");
+    await frame.locator("input[type=file]").setInputFiles({ name: "Holiday.png", mimeType: "image/png", buffer: readFileSync("assets/thumbs/sofa.png") });
+    await page.waitForFunction(() => window.panel._model.levels.flatMap((l) => l.rooms).find((r) => r.id === "kitchen").furniture[0].picture);
+    const piece = (await room("kitchen")).furniture[0];
+    assert(/^holiday-\d+\.jpg$/.test(piece.picture), `picture: ${piece.picture}`);
+    assert(await frame.locator("img").count(), "no preview of the picture");
+    // how it is framed: canvas, written down; the 3D view shows the picture on the frame
+    await page.locator('homeslice-panel .inspector [data-option="frame"] button[data-value="canvas"]').click();
+    assert((await room("kitchen")).furniture[0].options?.frame === "canvas", "frame not written");
+    await page.evaluate(() => window.panel.renderer.modelsReady());
+    await page.waitForFunction(() => {
+      let shown = false;
+      window.panel.renderer.scene.traverse((o) => o.material?.userData?.own && o.material.map && (shown = true));
+      return shown;
+    });
+    await frame.locator("button[data-picture-remove]").click();
+    assert(!(await room("kitchen")).furniture[0].picture, "picture not removed");
+    assert(errors.length === 0, errors.join(" | "));
+  });
+
   test("furniture: a kitchen unit's widths to pick; a piece without a model still has its colours", async () => {
     await page.keyboard.press("Escape");
     await page.evaluate(() => {

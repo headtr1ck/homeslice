@@ -5574,6 +5574,15 @@
     "white",
     "brass"
    ],
+   "options": {
+    "frame": [
+     "glass",
+     "painting",
+     "canvas",
+     "acrylic",
+     "poster"
+    ]
+   },
    "mount": "wall",
    "elevation": 1.3
   },

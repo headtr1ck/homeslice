@@ -82,6 +82,8 @@ ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 # the house book's photos: shown in a panel, so 1600 px is plenty; pictures from phones are
 # large, so the upload may be too (as a data URL)
 PHOTO_PX = 1600
+# a picture frame's picture: plenty for a frame on a wall, light to load in the card
+PICTURE_PX = 1024
 MAX_PHOTO_CHARS = 20_000_000
 # a picture claiming more pixels than this is refused before it is decoded
 MAX_PHOTO_PIXELS = 60_000_000
@@ -137,9 +139,9 @@ def check_links(gltf: Any, files: bool = False) -> None:
                 raise AssetError("The model loads files from elsewhere; only self-contained models are allowed")
 
 
-def clean_photo(blob: bytes) -> tuple[bytes, str]:
+def clean_photo(blob: bytes, px: int = PHOTO_PX) -> tuple[bytes, str]:
     """A picture made fit to keep and show (blocking): a JPEG, PNG or WebP only; upright as
-    the camera was held; at most PHOTO_PX; and saved again without its metadata, so a phone's
+    the camera was held; at most `px` (PHOTO_PX for the house book); and saved again without its metadata, so a phone's
     GPS position of the house is never kept. Returns the bytes and their type (jpg or png)."""
     from PIL import Image, ImageOps  # part of Home Assistant
 
@@ -151,7 +153,7 @@ def clean_photo(blob: bytes) -> tuple[bytes, str]:
             if width * height > MAX_PHOTO_PIXELS:
                 raise AssetError("The picture has too many pixels")
             img = ImageOps.exif_transpose(opened)
-            img.thumbnail((PHOTO_PX, PHOTO_PX))
+            img.thumbnail((px, px))
             see_through = img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info)
             out = io.BytesIO()
             if see_through:
@@ -554,8 +556,8 @@ class Assets:
 
     # ----- the house book's photos -----
 
-    async def async_photo_upload(self, name: str, data: str) -> dict[str, Any]:
-        """Keeps an uploaded picture, cleaned (see clean_photo), under a new file name."""
+    async def async_photo_upload(self, name: str, data: str, px: int = PHOTO_PX) -> dict[str, Any]:
+        """Keeps an uploaded picture, cleaned (see clean_photo) and at most px, under a new file name."""
         if not isinstance(data, str) or not data.startswith("data:image/") or "," not in data:
             raise AssetError("Upload a JPEG, PNG or WebP picture")
         if len(data) > MAX_PHOTO_CHARS:
@@ -566,7 +568,7 @@ class Assets:
             raise AssetError("The upload is broken") from err
 
         def keep() -> dict[str, Any]:
-            small, ext = clean_photo(blob)
+            small, ext = clean_photo(blob, px)
             file = photo_file_name(name, ext)
             folder = self.folder("photos")
             folder.mkdir(parents=True, exist_ok=True)

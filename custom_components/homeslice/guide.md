@@ -223,7 +223,9 @@ accent, options, entity, readings}]`.
   `auto` (follows the date: blossom, leaves, autumn colours, bare), `budding`, `blossom`,
   `summer`, `fruit`, `autumn`, `falling` or `winter`; `modern:tree_conifer` with `species`
   `spruce`, `pine` or `cypress`; `modern:tree_palm` with `species` `coconut`, `date` or `fan`.
-  Each takes `variant` `1`–`9`: the same tree grown another way.
+  Each takes `variant` `1`–`9`: the same tree grown another way. A `modern:picture_frame`
+  takes `picture` (a photo's file name, uploaded in the editor) and `options.frame` `glass`,
+  `painting`, `canvas`, `acrylic` or `poster`.
 - `entity`: what the piece is in Home Assistant, and the card shows its state: a lamp's
   `light.…` glows, a TV's `media_player.…` lights its screen, a fireplace's `switch.…`
   burns, a fan's `fan.…` or an air conditioner's `climate.…` turns and shows heating or

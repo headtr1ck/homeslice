@@ -252,6 +252,12 @@ export interface FurnitureInput {
    * too, both must hold.
    */
   visible_during?: string;
+  /**
+   * A picture frame's own picture: a photo uploaded in the editor (its file name, as the house
+   * book's photos), e.g. holiday.jpg. Shown filling the frame; `options.frame` says how it is
+   * framed (glass, canvas, painting, acrylic, poster).
+   */
+  picture?: string;
   /** What there is to know about the piece: its name, a note, links, facts, tasks (see InfoInput). */
   info?: InfoInput;
 }
@@ -739,7 +745,7 @@ export interface Room {
   /** `at` in plan coordinates; defaults filled in. */
   cameras: { entity: string; at: Vec2; direction: number; fov: number; range: number; height: number; motion?: string }[];
   /** `elevation`: bottom above the floor in metres (ceiling pieces: null, they hang from the ceiling). */
-  furniture: { type: FurnitureType; at: Vec2; rotation: number; size: [number, number]; height: number; mount: FurnitureMount; elevation: number | null; mirror: boolean; entity?: string; model?: string; finish?: string; accent?: string; options?: Record<string, string>; readings?: string[]; visibleWhen?: string; visibleDuring?: string; info?: InfoInput }[];
+  furniture: { type: FurnitureType; at: Vec2; rotation: number; size: [number, number]; height: number; mount: FurnitureMount; elevation: number | null; mirror: boolean; entity?: string; model?: string; finish?: string; accent?: string; options?: Record<string, string>; readings?: string[]; visibleWhen?: string; visibleDuring?: string; picture?: string; info?: InfoInput }[];
 }
 
 /** Where an opening is defined: a level's own list, or a façade entry shared by levels. */

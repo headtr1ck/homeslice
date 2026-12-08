@@ -219,6 +219,8 @@ const MUTATIONS: [string, (h: House) => unknown][] = [
   ["piece visible_during unknown season", (h) => ((h.levels[0].rooms[0].furniture[0].visible_during = "xmas"), h)],
   ["piece visible_during impossible day", (h) => ((h.levels[0].rooms[0].furniture[0].visible_during = "02-30/03-05"), h)],
   ["valid: a piece shown at Christmas", (h) => ((h.levels[0].rooms[0].furniture[0].visible_during = "christmas"), h)],
+  ["piece picture not a picture file", (h) => ((h.levels[0].rooms[0].furniture[0].picture = "../secret.txt"), h)],
+  ["valid: a picture frame's own picture", (h) => ((h.levels[0].rooms[0].furniture[0].picture = "holiday-0000000000000001.jpg"), h)],
   ["valid: a piece shown on days of the year while a helper is on", (h) => (Object.assign(h.levels[0].rooms[0].furniture[0], { visible_during: "12-20/01-06", visible_when: "input_boolean.guests" }), h)],
   // the house book's info on pieces, rooms and doors/windows
   ["piece info not a mapping", (h) => ((h.levels[0].rooms[0].furniture[0].info = "the valve"), h)],

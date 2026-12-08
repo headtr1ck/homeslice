@@ -47,6 +47,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   in the southern hemisphere half a year on), or is fixed. *Variant* 1–9 grows the same
   tree another way until one suits the spot. The birch, fruit tree and Scots pine became
   species of these (placed ones look much like before); trees in houses now look different.
+- **A picture of your own in a picture frame:** upload it in the inspector (kept at most
+  1024 pixels, without its metadata) and choose how it is framed: behind glass with a
+  mount, a painting in a wide frame, a canvas, acrylic or a poster, each with its own
+  shine. New in the house format: a piece's `picture`.
 - **Kitchen units with one door hinge left or right** (*Hinges* in the inspector): base,
   tall and wall units.
 

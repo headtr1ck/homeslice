@@ -454,6 +454,10 @@ def validate(house: Any) -> list[dict[str, str]]:
             if visible_during is not MISSING and not season_spec(visible_during, seasons):
                 err(fp, f'visible_during must be a season ({", ".join(seasons)}) or days of the year like "12-01/01-06".')
                 continue
+            picture = get(fi, "picture")
+            if picture is not MISSING and not (isinstance(picture, str) and PHOTO.match(picture)):
+                err(fp, "picture must be a picture file name, e.g. holiday.jpg.")
+                continue
             check_info(get(fi, "info"), fp)
 
     def check_dormers(list_in: Any, path: str) -> None:
