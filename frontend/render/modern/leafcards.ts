@@ -124,9 +124,10 @@ const vary = (hex: string, k: number) => {
  * the tests): twigs spraying up from the bottom, leaves along them. `sparse`: few leaves
  * (budding, falling). For blossom, `colors` are the petals' and `greens` the young leaves among
  * them, `greenShare` how many (an apple flowers among its leaves, a cherry mostly on bare twigs).
+ * `variant`: another painting of the same (several mixed on one tree, so no spray repeats).
  */
-export function leafCards(shape: LeafShape, colors: string[], sparse = false, greens: string[] = [], greenShare = 0.3): THREE.MeshStandardMaterial | null {
-  const key = `${shape}|${colors.join(",")}|${sparse}|${greens.join(",")}|${greenShare}`;
+export function leafCards(shape: LeafShape, colors: string[], sparse = false, greens: string[] = [], greenShare = 0.3, variant = 0): THREE.MeshStandardMaterial | null {
+  const key = `${shape}|${colors.join(",")}|${sparse}|${greens.join(",")}|${greenShare}|${variant}`;
   if (cache.has(key)) return cache.get(key)!;
   if (typeof document === "undefined") {
     cache.set(key, null);
@@ -135,7 +136,7 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = SIZE;
   const c = canvas.getContext("2d")!;
-  const rand = random(key.length * 131 + shape.charCodeAt(0));
+  const rand = random(key.length * 131 + shape.charCodeAt(0) + variant * 7919);
   const scale = SIZE / 256;
   const len = leafFraction(shape) * SIZE;
   const flowers = shape === "blossom" || shape === "magnolia";
@@ -273,11 +274,11 @@ export class Cards {
   private uv: number[] = [];
   private nor: number[] = [];
   /** A card `size` across, centred at p, turned by (rx, ry, rz); its normals from `centre` outwards (and a little up). */
-  add(p: THREE.Vector3, size: number, rx: number, ry: number, rz: number, centre: THREE.Vector3) {
+  add(p: THREE.Vector3, size: number, rx: number, ry: number, rz: number, centre: THREE.Vector3, mirror = false) {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, "YXZ"));
     const h = size / 2;
     const corners = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => new THREE.Vector3(x, y, 0).applyQuaternion(q).add(p));
-    const uvs = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const uvs = mirror ? [[1, 0], [0, 0], [0, 1], [1, 1]] : [[0, 0], [1, 0], [1, 1], [0, 1]];
     for (const i of [0, 1, 2, 0, 2, 3]) {
       const c = corners[i];
       this.pos.push(c.x, c.y, c.z);
