@@ -58,7 +58,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   resort's integration or a gauge in the garden; cm, mm, m or in), snow settles where it
   would: on the roofs, the garden's ground, the tops of hedges, trees, furniture and cars
   outside. A dusting is a thin white veil, deep snow covers everything that faces up, steep
-  roofs hold less; nothing changes indoors.
+  roofs hold less, and the snow glitters (crystals catching the light shift as the house
+  turns); nothing changes indoors.
 - **Kitchen units with one door hinge left or right** (*Hinges* in the inspector): base,
   tall and wall units.
 

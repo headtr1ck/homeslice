@@ -637,6 +637,7 @@ float snowNoise(vec2 p) {
         .replace(
           "#include <map_fragment>",
           `#include <map_fragment>
+float snowCover = 0.0;
 if (snowAmount > 0.001) {
   vec3 sn = normalize(vSnowN)${cards ? "" : " * (gl_FrontFacing ? 1.0 : -1.0)"};
   float slope = smoothstep(0.3, 0.8, sn.y);
@@ -646,8 +647,25 @@ if (snowAmount > 0.001) {
   float grain = snowNoise(vSnowP.xz * 14.0) * 0.5 + snowNoise(vSnowP.xz * 37.0) * 0.5;
   float cover = slope * thick * mix(0.7 + 0.3 * grain, 1.0, thick);
   // snow isn't flat paint: a faint unevenness in its white
-  vec3 white = vec3(0.93, 0.95, 0.98) * (0.94 + 0.06 * snowNoise(vSnowP.xz * 23.0));
+  vec3 white = vec3(0.86, 0.88, 0.92) * (0.94 + 0.06 * snowNoise(vSnowP.xz * 23.0));
   diffuseColor.rgb = mix(diffuseColor.rgb, white, cover);
+  snowCover = cover;
+}`,
+        )
+        .replace(
+          "#include <emissivemap_fragment>",
+          `#include <emissivemap_fragment>
+// glitter: in each few centimetres of snow one ice crystal facing its own way; the rare ones
+// lined up between the eye and the sky flash bright (others as the view turns)
+if (snowCover > 0.05) {
+  vec3 cell = floor(vSnowP * 22.0);
+  float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  if (h > 0.95) {
+    vec3 facet = normalize(vec3(fract(h * 17.0) - 0.5, 1.1, fract(h * 31.0) - 0.5));
+    vec3 eye = normalize(cameraPosition - vSnowP);
+    float glint = pow(max(dot(facet, normalize(eye + vec3(0.3, 0.9, 0.3))), 0.0), 60.0);
+    totalEmissiveRadiance += vec3(3.2, 3.4, 4.0) * glint * snowCover;
+  }
 }`,
         );
     };
