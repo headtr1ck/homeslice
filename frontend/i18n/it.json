@@ -1851,6 +1851,8 @@
   "cardeditor.weather": "Meteo",
   "cardeditor.weather_effects": "Pioggia, neve e nebbia intorno alla casa",
   "cardeditor.snow_depth": "Neve sulla casa e sul giardino (un sensore di altezza della neve)",
+  "cardeditor.snow_depth_hint": "Nessun sensore? Open-Meteo fornisce gratis l'altezza della neve a casa tua: un sensore REST da incollare in configuration.yaml.",
+  "cardeditor.snow_depth_how": "Come aggiungerlo",
   "cardeditor.sun_path": "Il percorso del sole di oggi, con alba e tramonto",
   "card.time_travel": "Riproduci l'ultimo giorno",
   "card.play": "Riproduci",

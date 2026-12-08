@@ -1851,6 +1851,8 @@
   "cardeditor.weather": "Météo",
   "cardeditor.weather_effects": "Pluie, neige et brouillard autour de la maison",
   "cardeditor.snow_depth": "Neige sur la maison et le jardin (un capteur d'épaisseur de neige)",
+  "cardeditor.snow_depth_hint": "Pas de capteur ? Open-Meteo donne gratuitement l'épaisseur de neige chez vous : un capteur REST à coller dans configuration.yaml.",
+  "cardeditor.snow_depth_how": "Comment l'ajouter",
   "cardeditor.sun_path": "La course du soleil aujourd'hui, avec lever et coucher",
   "card.time_travel": "Rejouer la dernière journée",
   "card.play": "Lecture",

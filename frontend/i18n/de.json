@@ -1851,6 +1851,8 @@
   "cardeditor.weather": "Wetter",
   "cardeditor.weather_effects": "Regen, Schnee und Nebel ums Haus",
   "cardeditor.snow_depth": "Schnee auf Haus und Garten (ein Schneehöhen-Sensor)",
+  "cardeditor.snow_depth_hint": "Kein Sensor? Open-Meteo liefert die Schneehöhe bei dir kostenlos: ein REST-Sensor zum Einfügen in configuration.yaml.",
+  "cardeditor.snow_depth_how": "So geht's",
   "cardeditor.sun_path": "Heutige Sonnenbahn ums Haus, mit Sonnenauf- und -untergang",
   "card.time_travel": "Den letzten Tag abspielen",
   "card.play": "Abspielen",

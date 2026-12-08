@@ -1851,6 +1851,8 @@
   "cardeditor.weather": "Tiempo",
   "cardeditor.weather_effects": "Lluvia, nieve y niebla alrededor de la casa",
   "cardeditor.snow_depth": "Nieve sobre la casa y el jardín (un sensor de espesor de nieve)",
+  "cardeditor.snow_depth_hint": "¿Sin sensor? Open-Meteo da gratis el espesor de nieve en tu casa: un sensor REST para pegar en configuration.yaml.",
+  "cardeditor.snow_depth_how": "Cómo añadirlo",
   "cardeditor.sun_path": "La trayectoria del sol de hoy, con amanecer y atardecer",
   "card.time_travel": "Reproducir el último día",
   "card.play": "Reproducir",

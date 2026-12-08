@@ -251,6 +251,34 @@ calendar, e.g. Local Calendar: "Winterize: close the main water shutoff", every 
 November. Named like that, it shows on the shutoff valve on the day, and the automation
 above reminds everyone a week before.
 
+## Snow
+
+With `snow_depth: sensor.…` the card lays that much snow on the house: a thin veil under a
+dusting, white roofs and garden from about 15 cm, and deeper a layer that buries what is
+lower (up to a metre). Any sensor reporting the depth works (cm, mm, m or in, by its unit):
+a ski resort's integration, a gauge in the garden.
+
+No sensor yet? [Open-Meteo](https://open-meteo.com) gives the snow depth at your home for
+free, without an account. Add this to `configuration.yaml` and restart Home Assistant; it
+uses your home's location from Home Assistant and asks every half hour:
+
+```yaml
+rest:
+  - resource_template: >-
+      https://api.open-meteo.com/v1/forecast?latitude={{ state_attr('zone.home', 'latitude') }}&longitude={{ state_attr('zone.home', 'longitude') }}&current=snow_depth
+    scan_interval: 1800
+    sensor:
+      - name: Snow depth
+        unique_id: open_meteo_snow_depth
+        value_template: "{{ (value_json.current.snow_depth * 100) | round(0) }}"
+        unit_of_measurement: cm
+        device_class: distance
+        state_class: measurement
+```
+
+Then pick *Snow depth* under *Snow lying on the house and garden* in the card's settings
+(or `snow_depth: sensor.snow_depth`).
+
 ## Energy
 
 With `energy: true` (or `energy` in `layers:`) the card shows solar, battery, grid and

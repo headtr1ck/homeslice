@@ -608,6 +608,12 @@ export class HomesliceCardEditor extends LitElement {
             .map((id) => html`<option value=${id} ?selected=${this._config.snow_depth === id}>${entityName(this._hass, this._hass!.states[id]) ?? id}</option>`)}
         </select>
       </label>
+      ${this._config.snow_depth
+        ? nothing
+        : html`<p class="hint" data-snow-hint>
+            ${this.t("cardeditor.snow_depth_hint")}
+            <a href="https://github.com/headtr1ck/homeslice/blob/main/docs/card.md#snow" target="_blank" rel="noreferrer">${this.t("cardeditor.snow_depth_how")}</a>
+          </p>`}
       <label class="check"
         ><input type="checkbox" .checked=${this._config.sun_path === true} @change=${(e: Event) => this.change({ sun_path: (e.target as HTMLInputElement).checked || undefined })} />
         ${this.t("cardeditor.sun_path")}</label

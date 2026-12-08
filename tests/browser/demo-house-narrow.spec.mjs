@@ -49,6 +49,14 @@ test.describe.serial("demo house, narrow card", () => {
     assert(errors.length === 0, errors.join(" | "));
   });
 
+  test("card editor: snow on the house, and where to get a snow depth without a sensor", async () => {
+    const hint = page.locator("homeslice-card-editor [data-snow-hint]");
+    assert((await hint.textContent()).includes("Open-Meteo"), "no hint at Open-Meteo");
+    assert((await hint.locator("a").getAttribute("href")).endsWith("docs/card.md#snow"), "the hint doesn't link to the guide");
+    assert(await page.locator("homeslice-card-editor select[data-snow-depth]").count(), "no snow depth choice");
+    assert(errors.length === 0, errors.join(" | "));
+  });
+
   test("card editor: hiding the icons of a type, and showing them again", async () => {
     const box = (domain) => page.locator(`homeslice-card-editor input[data-hide="${domain}"]`);
     await box("light").check();

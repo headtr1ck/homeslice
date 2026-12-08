@@ -1851,6 +1851,8 @@
   "cardeditor.weather": "Weather",
   "cardeditor.weather_effects": "Rain, snow and fog around the house",
   "cardeditor.snow_depth": "Snow lying on the house and garden (a snow depth sensor)",
+  "cardeditor.snow_depth_hint": "No sensor? Open-Meteo gives the snow depth at your home for free: a REST sensor to paste into configuration.yaml.",
+  "cardeditor.snow_depth_how": "How to add it",
   "cardeditor.sun_path": "Today's sun path around the house, with sunrise and sunset",
   "card.time_travel": "Replay the last day",
   "card.play": "Play",

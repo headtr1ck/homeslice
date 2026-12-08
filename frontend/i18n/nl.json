@@ -1851,6 +1851,8 @@
   "cardeditor.weather": "Weer",
   "cardeditor.weather_effects": "Regen, sneeuw en mist rond het huis",
   "cardeditor.snow_depth": "Sneeuw op huis en tuin (een sneeuwhoogtesensor)",
+  "cardeditor.snow_depth_hint": "Geen sensor? Open-Meteo geeft gratis de sneeuwhoogte bij je thuis: een REST-sensor om in configuration.yaml te plakken.",
+  "cardeditor.snow_depth_how": "Zo voeg je hem toe",
   "cardeditor.sun_path": "De zonnebaan van vandaag rond het huis, met zonsopkomst en -ondergang",
   "card.time_travel": "De afgelopen dag afspelen",
   "card.play": "Afspelen",
