@@ -157,7 +157,7 @@ export const BROADLEAF: Record<string, Broadleaf> = {
     leaf: 0.07,
     fruit: { colors: ["#6e0f1e", "#8f1a2a", "#b0202f"], size: 0.04 },
     // clouds of pink blossom before the leaves
-    blossom: { body: ["#e07fa6", "#ea93b6", "#f2a9c6"], leaves: ["#f590b9", "#f9a9ca", "#ffc4dc", "#ffe1ed", "#ef7cae"], greens: 0.08 },
+    blossom: { body: ["#e07fa6", "#ea93b6", "#f2a9c6"], leaves: ["#f7a8c7", "#f8afcb", "#f6a2c3"], greens: 0.06 },
   },
   // the wild cherry: taller, an oval crown, clouds of white blossom; red cherries
   cherry_white: {
@@ -203,7 +203,7 @@ export const BROADLEAF: Record<string, Broadleaf> = {
     leaf: 0.06,
     fruit: { colors: ["#c8382c", "#d9572e", "#a82a26"], size: 0.045 },
     // white blossom flushed pink, among the first small leaves
-    blossom: { body: ["#7d9a52", "#93ad62", "#c9d6b0"], leaves: ["#ffffff", "#f7dfe4", "#efc4cf", "#fbeef1"], greens: 0.65 },
+    blossom: { body: ["#7d9a52", "#93ad62", "#c9d6b0"], leaves: ["#ffffff", "#f7dfe4", "#efc4cf", "#fbeef1"], greens: 0.7 },
   },
   // a narrow oval on a white trunk running up through it, its twigs hanging at the ends
   birch: {

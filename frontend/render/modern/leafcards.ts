@@ -242,7 +242,7 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
           }
         } else if (shape === "blossom") {
           // a round cluster of small flowers on short stalks (fewer where the species flowers among many leaves)
-          const blooms = Math.max(3, Math.round(7 * (1 - greenShare * 0.6)));
+          const blooms = Math.max(2, Math.round(7 * (1 - greenShare * 0.65)));
           const cx = 0;
           const cy = -l * 0.45;
           for (let k = 0; k < blooms; k++) {
@@ -258,15 +258,15 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
             c.stroke();
             c.save();
             c.translate(fx, fy);
-            flower(c, l * (0.3 + rand() * 0.08), vary(colors[Math.floor(rand() * colors.length)], 0.95 + rand() * 0.1), rand);
+            flower(c, l * (0.3 + rand() * 0.06), vary(colors[Math.floor(rand() * colors.length)], 0.98 + rand() * 0.04), rand);
             c.restore();
           }
           // young leaves among the flowers, as many as the species has then
           for (let k = 0; k < 3; k++) {
-            if (!greens.length || rand() >= greenShare) continue;
+            if (!greens.length || rand() >= greenShare * (k < 2 ? 1 : 0.5)) continue;
             c.save();
-            c.rotate((rand() - 0.5) * 1.4);
-            leafPath(c, "ovate", l * (0.7 + rand() * 0.3));
+            c.rotate((rand() - 0.5) * 1.8);
+            leafPath(c, "ovate", l * (0.6 + rand() * 0.25));
             c.fillStyle = vary(greens[Math.floor(rand() * greens.length)], 0.9 + rand() * 0.2);
             c.fill();
             c.restore();
@@ -323,10 +323,12 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
   map.anisotropy = 4;
   // alpha to coverage: the leaves' edges smoothed by the renderer's antialiasing, not cut hard
   const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.3, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.85 });
-  // blossom glows a little in its own colour: petals in the shade stay bright, as they do
+  // blossom glows a little in its own colours (pink pink, the leaves among it green): petals
+  // in the shade stay bright, as light shining through them keeps them
   if (flowers) {
-    m.emissive = new THREE.Color(colors[shape === "magnolia" ? 0 : 1] ?? colors[0]);
-    m.emissiveIntensity = 0.4;
+    m.emissive = new THREE.Color("#ffffff");
+    m.emissiveMap = map;
+    m.emissiveIntensity = 0.3;
   }
   cache.set(key, m);
   return m;

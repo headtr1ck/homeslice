@@ -3415,7 +3415,7 @@ export class HouseRenderer {
       let m = converted.get(source);
       if (!m) {
         const s = source as THREE.MeshStandardMaterial;
-        m = new THREE.MeshLambertMaterial({ color: modelColor(source), map: s.map ?? null, transparent: s.transparent, opacity: s.opacity, alphaTest: s.alphaTest, alphaToCoverage: s.alphaToCoverage, side: s.side, emissive: s.emissive ?? 0x000000, emissiveIntensity: s.emissiveIntensity ?? 1, visible: s.visible });
+        m = new THREE.MeshLambertMaterial({ color: modelColor(source), map: s.map ?? null, transparent: s.transparent, opacity: s.opacity, alphaTest: s.alphaTest, alphaToCoverage: s.alphaToCoverage, side: s.side, emissive: s.emissive ?? 0x000000, emissiveMap: s.emissiveMap ?? null, emissiveIntensity: s.emissiveIntensity ?? 1, visible: s.visible });
         if (source.userData.glow) m.userData.glow = true;
         if (source.userData.part) m.userData.part = source.userData.part;
         // furniture: its own shade in the white and blueprint looks
