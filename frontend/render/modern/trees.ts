@@ -429,7 +429,7 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   const cardMat = grown > 0 ? (blossom ? leafCards(blossom.shape ?? "blossom", blossom.leaves.slice(0, 5), false, ["#7fae48", "#94bf55", "#6f9e3e"], blossom.greens ?? 0.2) : leafCards(sp.shape, leaves, sparse)) : null;
   const cards = new Cards();
   const card = sp.leaf / leafFraction(blossom?.shape ?? (blossom ? "blossom" : sp.shape));
-  const want = (s: number, ry: number) => (2.2 * 4 * Math.PI * s * ((s + ry) / 2)) / (card * card) * (blossom ? 1.2 : sparse ? 0.8 : 1);
+  const want = (s: number, ry: number) => (2.75 * 4 * Math.PI * s * ((s + ry) / 2)) / (card * card) * (blossom ? 1.2 : sparse ? 0.8 : 1);
   // within the piece's triangle budget: thinned evenly where a big tree would ask for more
   const asked = outer.reduce((t, c) => t + want(c.s * grown, c.s * 0.85 * grown), 0) * (1 + 0.4 * sp.density) * (sp.weep === 1 ? 2 : 1);
   const thin = Math.min(1, 13000 / Math.max(1, asked));
@@ -445,9 +445,7 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
         limb(b, centre, tip, Math.max(0.004, s * 0.02), 0.002, twig, 3);
       }
     }
-    // a dark core gives the clump depth, the cards stand out of it all round (not in a hanging
-    // strand, nor among flowers on bare wood)
-    if (!hang && !sparse) clump(b, rand, x, y, z, s * 0.38, ry * 0.38, s * 0.38, body[0], leaves, 0, leafSize, 1, 0.25);
+    // only leaves: the clump's depth comes from cards reaching into its middle, shaded darker there
     const n = hang ? Math.max(6, Math.round(((ry * 2) / (card * 0.3)) * Math.max(thin, 0.4))) : cardsFor(s, ry);
     for (let i = 0; i < n; i++) {
       if (hang) {
@@ -460,7 +458,7 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
       const cw = Math.min(1, 2 * rand() - 0.7);
       const sw = Math.sqrt(1 - cw * cw);
       // denser in the middle, thinning out to a ragged edge
-      const k = 0.2 + Math.pow(rand(), 0.8) * 0.95;
+      const k = 0.08 + Math.pow(rand(), 0.75) * 1.05;
       const p = v(x + sw * Math.cos(u) * s * k, y + cw * ry * k, z + sw * Math.sin(u) * s * k);
       cards.add(p, card * (0.8 + rand() * 0.4), (rand() - 0.5) * 1.6, rand() * Math.PI * 2, (rand() - 0.5) * 1.2, centre);
     }
@@ -974,13 +972,6 @@ function spruceCards(b: Builder, w: number, d: number, h: number, mats: THREE.Ma
   const card = 0.035 / leafFraction("needles");
   const base = h * (0.03 + 0.08 * age);
   const top = h * 0.95;
-  // a dark, lumpy core along the trunk, so the crown has depth between its branches
-  const cores = Math.max(3, Math.round((h - base) / 0.7));
-  for (let i = 0; i < cores; i++) {
-    const f = (i + 0.5) / cores;
-    const r = Math.max(0.03, R * Math.pow(1 - f, 0.95) * 0.2);
-    b.batch(new THREE.IcosahedronGeometry(1, 1), mat("#22422a", { roughness: 1 }), new THREE.Matrix4().compose(v(0, base + f * (top - base), 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rand() * 6, 0)), v(r * (0.8 + rand() * 0.4), ((h - base) / cores) * 0.9, r * (0.8 + rand() * 0.4))));
-  }
   // whorls at uneven heights (closer on a young tree), between them smaller branches
   const gap = Math.min(0.3, h * 0.07);
   const ys: { y: number; whorl: boolean }[] = [];
@@ -1023,6 +1014,15 @@ function spruceCards(b: Builder, w: number, d: number, h: number, mats: THREE.Ma
       }
     }
   }
+  // short shoots of needles close round the trunk: the crown's depth, only leaves
+  const inner = Math.round(((top - base) / card) * 14 * thin);
+  for (let i = 0; i < inner; i++) {
+    const y = base + rand() * (top - base);
+    const f = (y - base) / (top - base);
+    const a = rand() * Math.PI * 2;
+    const r = (r0 + R * Math.pow(1 - f, 0.95) * 0.35 * Math.sqrt(rand())) ;
+    sets[Math.floor(rand() * sets.length)].add(v(Math.cos(a) * r, y, Math.sin(a) * r), card * (0.7 + rand() * 0.5), -Math.PI / 2 + (rand() - 0.5) * 1.4, flatAlong(a) + (rand() - 0.5) * 1.5, (rand() - 0.5), v(0, y, 0), rand() < 0.5);
+  }
   // the leader at the top
   for (let i = 0; i < 6; i++) sets[i % sets.length].add(v((rand() - 0.5) * 0.05, h * 0.93 + i * 0.012, (rand() - 0.5) * 0.05), card * 0.7, (rand() - 0.5) * 0.6, rand() * 6, 0, v(0, h * 0.9, 0), rand() < 0.5);
   sets.forEach((set, i) => !set.empty && b.add(set.geometry(), mats[i]));
@@ -1042,10 +1042,9 @@ function pineCards(b: Builder, w: number, d: number, h: number, m: THREE.Materia
   const lower = mat("#6b5244", { roughness: 1 });
   const upper = mat("#b0673d", { roughness: 1 });
   const r0 = Math.max(0.015, 0.019 * h);
-  // a cushion of needles: cards lying mostly flat in a flattened ball, a dark middle
+  // a cushion of needles: cards lying mostly flat in a flattened ball
   const cushion = (c: THREE.Vector3, sx: number, sy: number) => {
-    b.batch(new THREE.IcosahedronGeometry(1, 1), mat("#1e3a22", { roughness: 1 }), new THREE.Matrix4().compose(c, new THREE.Quaternion(), v(sx * 0.5, sy * 0.45, sx * 0.5)));
-    const n = Math.max(6, Math.round(((Math.PI * sx * sx) / (card * card)) * 2.4));
+    const n = Math.max(10, Math.round(((Math.PI * sx * sx) / (card * card)) * 6));
     for (let i = 0; i < n; i++) {
       const u = rand() * Math.PI * 2;
       const k = Math.sqrt(rand());
@@ -1111,21 +1110,15 @@ function cypressCards(b: Builder, w: number, d: number, h: number, m: THREE.Mate
   const profile: [number, number][] = [[0, 0.55], [0.22, 1], [0.6, 0.85], [0.88, 0.42], [1, 0.05]];
   const card = 0.05 / leafFraction("scale");
   const y0 = Math.min(0.3, h * 0.08);
-  // the dark core: a tall lumpy body following the outline
-  const steps = Math.max(3, Math.round(h / 0.6));
-  for (let i = 0; i < steps; i++) {
-    const f = (i + 0.5) / steps;
-    const r = Math.max(0.04, R * outline(profile, f) * 0.62);
-    b.batch(new THREE.IcosahedronGeometry(1, 1), mat("#14281a", { roughness: 1 }), new THREE.Matrix4().compose(v(0, y0 + f * (h - y0), 0), new THREE.Quaternion(), v(r, ((h - y0) / steps) * 0.75, r)));
-  }
   const cards = new Cards();
   const area = 2 * Math.PI * R * 0.75 * (h - y0);
-  const n = Math.min(9000, Math.round((area / (card * card)) * 3));
+  // only leaves, from the middle out: as many as fill the column
+  const n = Math.min(12500, Math.round((area / (card * card)) * 4.2));
   for (let i = 0; i < n; i++) {
     const f = rand();
     const y = y0 + f * (h - y0);
     const a = rand() * Math.PI * 2;
-    const r = Math.max(0.03, R * outline(profile, f)) * (0.55 + Math.sqrt(rand()) * 0.45);
+    const r = Math.max(0.03, R * outline(profile, f)) * (0.15 + Math.sqrt(rand()) * 0.85);
     // upright sprays, a little out from the column
     cards.add(v(Math.cos(a) * r, y, Math.sin(a) * r), card * (0.8 + rand() * 0.4), (rand() - 0.5) * 0.5 - 0.15, -a + Math.PI / 2 + (rand() - 0.5) * 0.8, (rand() - 0.5) * 0.5, v(0, y, 0));
   }

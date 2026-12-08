@@ -46,7 +46,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   cherry blossom in April, magnolias flowering on bare wood, cherries and apples in summer,
   maples red and ginkgos gold in October, leaves on the ground, bare branches in winter;
   in the southern hemisphere half a year on), or is fixed. *Variant* 1–9 grows the same
-  tree another way until one suits the spot. The birch, fruit tree and Scots pine became
+  tree another way until one suits the spot. Crowns are leaves (or needles) only, no solid
+  shapes inside. The birch, fruit tree and Scots pine became
   species of these (placed ones look much like before); trees in houses now look different.
 - **A picture of your own in a picture frame:** upload it in the inspector (kept at most
   1024 pixels, without its metadata) and choose how it is framed: behind glass with a
