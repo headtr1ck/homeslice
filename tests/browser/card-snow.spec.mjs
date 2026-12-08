@@ -51,14 +51,16 @@ test.describe.serial("card, snow", () => {
     await shot(page, "card-snow");
     // deep snow: a layer that thick on the garden and the roofs
     await depth(50);
-    const layers = await page.evaluate(() => window.card.renderer.snowLayers.filter((l) => l.mesh.visible).map((l) => l.mesh.scale.z));
+    const layers = await page.evaluate(() => window.card.renderer.snowLayers.filter((l) => l.mesh.visible).map((l) => Math.round(l.built * 1000) / 1000));
     assert(layers.length > 0 && Math.max(...layers) === 0.5, `layers at 50 cm: ${JSON.stringify(layers)}`);
+    // a mound over what the snow buries (the raised beds)
+    assert(await page.evaluate(() => window.card.renderer.snowMounds.some((m) => m.mesh.visible)), "no mound over anything buried");
     await shot(page, "card-snow-50cm");
     await depth(100);
     await shot(page, "card-snow-1m");
     // at most a metre
     await depth(250);
-    assert((await page.evaluate(() => Math.max(...window.card.renderer.snowLayers.map((l) => l.mesh.scale.z)))) === 1, "deeper than a metre");
+    assert((await page.evaluate(() => Math.max(...window.card.renderer.snowLayers.map((l) => l.built)))) === 1, "deeper than a metre");
     await depth("unavailable");
     assert((await lying()) === 0, "snow stays when the sensor is unavailable");
     assert(errors.length === 0, errors.join(" | "));

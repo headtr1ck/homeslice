@@ -314,6 +314,68 @@ export function serpentine(poly: Vec2[], spacing: number, inset: number): [Vec2,
 }
 
 /**
+ * A slab of snow `t` thick over a flat outline (counter-clockwise, in its own plane, raised
+ * along z): straight sides up to where its outer edges round off (by about half the
+ * thickness), a flat top; edges marked `shared` (meeting another face) stay square, so
+ * neighbouring slabs join without a gap.
+ */
+export function snowSlabGeometry(flat: THREE.Vector2[], shared: boolean[], t: number): THREE.BufferGeometry {
+  const r = Math.min(t * 0.5, 0.3);
+  const steps = 4;
+  const nrm = flat.map((p, i) => {
+    const q = flat[(i + 1) % flat.length];
+    return new THREE.Vector2(q.y - p.y, p.x - q.x).normalize(); // outward for a counter-clockwise outline
+  });
+  // the outline with each outer edge moved in by d (shared ones stay): corners where the moved edges meet
+  const inset = (d: number) =>
+    flat.map((p, i) => {
+      const j = (i - 1 + flat.length) % flat.length;
+      const a = nrm[j].clone().multiplyScalar(shared[j] ? 0 : -d);
+      const b = nrm[i].clone().multiplyScalar(shared[i] ? 0 : -d);
+      const p1 = flat[j].clone().add(a);
+      const d1 = p.clone().sub(flat[j]);
+      const p2 = p.clone().add(b);
+      const d2 = flat[(i + 1) % flat.length].clone().sub(p);
+      const den = d1.x * d2.y - d1.y * d2.x;
+      if (Math.abs(den) < 1e-9) return p.clone().add(b);
+      const k = ((p2.x - p1.x) * d2.y - (p2.y - p1.y) * d2.x) / den;
+      return p1.clone().add(d1.multiplyScalar(k));
+    });
+  // rings from the foot up: the foot, where the rounding starts, round to the top
+  const rings: { pts: THREE.Vector2[]; z: number }[] = [{ pts: inset(0), z: 0 }];
+  for (let k = 0; k <= steps; k++) {
+    const a = (k / steps) * (Math.PI / 2);
+    rings.push({ pts: inset(r * (1 - Math.cos(a))), z: t - r + r * Math.sin(a) });
+  }
+  const pos: number[] = [];
+  for (let k = 0; k + 1 < rings.length; k++) {
+    const [lo, hi] = [rings[k], rings[k + 1]];
+    for (let i = 0; i < flat.length; i++) {
+      const j = (i + 1) % flat.length;
+      const q = [
+        [lo.pts[i], lo.z],
+        [lo.pts[j], lo.z],
+        [hi.pts[j], hi.z],
+        [hi.pts[i], hi.z],
+      ] as [THREE.Vector2, number][];
+      for (const n of [0, 1, 2, 0, 2, 3]) pos.push(q[n][0].x, q[n][0].y, q[n][1]);
+    }
+  }
+  // the flat top
+  const top = rings[rings.length - 1];
+  for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(top.pts, [])) {
+    // facing up, whichever way the triangulation turned it
+    const [pa, pb, pc] = [top.pts[a], top.pts[b], top.pts[c]];
+    const up = (pb.x - pa.x) * (pc.y - pa.y) - (pb.y - pa.y) * (pc.x - pa.x) > 0;
+    for (const q of up ? [pa, pb, pc] : [pa, pc, pb]) pos.push(q.x, q.y, top.z);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
  * Flat faces (convex, in order) as one geometry, textured in metres: u along `along`
  * (the eave), v up the face.
  */
@@ -691,48 +753,77 @@ if (snowCover > 0.05) {
 
   /** How deep the snow lies (metres); the layers on roofs and gardens follow it. */
   private snowDepth = 0;
-  private snowLayers: { mesh: THREE.Mesh; factor: number }[] = [];
+  /** The layers of snow: each a face's outline (in its own plane), which edges meet another face, how much its slope holds. */
+  private snowLayers: { mesh: THREE.Mesh; flat: THREE.Vector2[]; shared: boolean[]; factor: number; built: number }[] = [];
+  /** What stands in the garden low enough to be buried: a mound of snow lies over it. */
+  private snowMounds: { mesh: THREE.Mesh; height: number; size: [number, number] }[] = [];
 
-  /** The snow layers as thick as the snow lies (on a roof as much as its slope holds), hidden under 3 cm. */
+  /**
+   * The snow layers as thick as the snow lies (on a roof as much as its slope holds), hidden
+   * under 3 cm; rebuilt when the depth changes (their edges round off by the thickness). The
+   * mounds over buried things as high as what they cover, once the snow is that deep.
+   */
   private laySnow() {
-    for (const { mesh, factor } of this.snowLayers) {
-      const t = this.snowDepth * factor;
-      mesh.visible = t > 0.03;
-      mesh.scale.z = Math.max(0.001, t);
+    for (const layer of this.snowLayers) {
+      const t = this.snowDepth * layer.factor;
+      layer.mesh.visible = t > 0.03;
+      if (!layer.mesh.visible || Math.abs(t - layer.built) < 0.005) continue;
+      layer.mesh.geometry.dispose();
+      layer.mesh.geometry = snowSlabGeometry(layer.flat, layer.shared, t);
+      layer.built = t;
+    }
+    for (const m of this.snowMounds) {
+      // buried: the snow over it rises as high as it is, a little wider than it
+      const d = this.snowDepth;
+      m.mesh.visible = d > 0.05 && m.height < d;
+      if (!m.mesh.visible) continue;
+      m.mesh.scale.set(m.size[0] / 2 + d * 0.35, m.height * 0.9, m.size[1] / 2 + d * 0.35);
+      m.mesh.position.y = m.mesh.userData.ground + d - 0.02;
     }
   }
 
   /**
-   * A layer of snow on a flat face (a roof's, a garden's): its outline drawn in a little,
-   * raised a metre straight up (snow's depth is measured upright, and two slopes' layers then
-   * meet exactly at the ridge) and scaled to the snow's depth, so a change needs no
-   * rebuilding; on a roof as much as its slope holds.
+   * A layer of snow on a flat face (a roof's, a garden's): raised straight up from its outline
+   * (snow's depth is measured upright, and two slopes' layers then meet exactly at the ridge),
+   * its outer edges rounded off, the edges `shared` with another face (a ridge, a hip) left
+   * square so the layers join; on a roof as much as its slope holds.
    */
-  private snowLayer(pts: THREE.Vector3[], roof: boolean): THREE.Object3D | null {
+  private snowLayer(pts: THREE.Vector3[], roof: boolean, shared: boolean[] = pts.map(() => false)): THREE.Object3D | null {
     if (pts.length < 3) return null;
     const n = new THREE.Vector3().subVectors(pts[1], pts[0]).cross(new THREE.Vector3().subVectors(pts[2], pts[0])).normalize();
     if (n.y < 0) n.negate();
     if (n.y < 0.2) return null;
     const u = new THREE.Vector3().subVectors(pts[1], pts[0]).normalize();
     const v = new THREE.Vector3().crossVectors(n, u).normalize();
-    const flat = pts.map((p) => new THREE.Vector2(p.clone().sub(pts[0]).dot(u), p.clone().sub(pts[0]).dot(v)));
-    // drawn in a little, so it doesn't stick out past the face's edges
-    const c = flat.reduce((a, p) => a.add(p), new THREE.Vector2()).multiplyScalar(1 / flat.length);
-    // (a roof's runs to the face's edges, so neighbouring slopes meet; a garden's drawn in a little)
-    const shape = new THREE.Shape(roof ? flat : flat.map((p) => p.clone().sub(c).multiplyScalar(0.985).add(c)));
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 1 });
-    const mesh = this.mesh(geo, this.snowSlab ?? (this.snowSlab = this.snowy(this.lambert("#e6ebf1"))), false);
+    let flat = pts.map((p) => new THREE.Vector2(p.clone().sub(pts[0]).dot(u), p.clone().sub(pts[0]).dot(v)));
+    let edges = shared;
+    // counter-clockwise, so the outer normals point out
+    if (THREE.ShapeUtils.isClockWise(flat)) {
+      flat = [...flat].reverse();
+      edges = [...shared.slice(0, -1)].reverse().concat(shared.slice(-1));
+    }
+    const factor = roof ? THREE.MathUtils.smoothstep(n.y, 0.35, 0.85) : 1;
+    const t = this.snowDepth * factor;
+    const mesh = this.mesh(snowSlabGeometry(flat, edges, Math.max(0.03, t)), this.snowSlab ?? (this.snowSlab = this.snowy(this.lambert("#e6ebf1"))), false);
     mesh.userData.outdoor = true; // not a tap target
+    mesh.visible = t > 0.03;
     const holder = new THREE.Group();
     holder.matrixAutoUpdate = false;
     holder.matrix.makeBasis(u, v, new THREE.Vector3(0, 1, 0)).setPosition(pts[0].clone().add(new THREE.Vector3(0, 0.004, 0)));
     holder.add(mesh);
-    const factor = roof ? THREE.MathUtils.smoothstep(n.y, 0.35, 0.85) : 1;
-    this.snowLayers.push({ mesh, factor });
-    const t = this.snowDepth * factor;
-    mesh.visible = t > 0.03;
-    mesh.scale.z = Math.max(0.001, t);
+    this.snowLayers.push({ mesh, flat, shared: edges, factor, built: Math.max(0.03, t) });
     return holder;
+  }
+
+  /** A mound of snow over something low in the garden (shown once the snow buries it). */
+  private snowMound(g: THREE.Group, at: Vec2, ground: number, size: [number, number], height: number, rotation: number) {
+    const mesh = this.mesh(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), this.snowSlab ?? (this.snowSlab = this.snowy(this.lambert("#e6ebf1"))), false);
+    mesh.userData.outdoor = true;
+    mesh.userData.ground = ground;
+    mesh.position.set(at[0], ground, at[1]);
+    mesh.rotation.y = -(rotation * Math.PI) / 180;
+    g.add(mesh);
+    this.snowMounds.push({ mesh, height, size });
   }
   private snowSlab: THREE.MeshLambertMaterial | null = null;
 
@@ -826,6 +917,7 @@ if (snowCover > 0.05) {
     for (const l of this.levels) for (const m of l.materials) m.dispose();
     this.root.clear();
     this.snowLayers = [];
+    this.snowMounds = [];
     this.snowSlab = null;
     this.levels = [];
     this.levelIds = [];
@@ -1009,6 +1101,8 @@ if (snowCover > 0.05) {
         g.add(piece);
         // tall things in the garden (trees, a shed) fade when they stand in front of the house
         if (room.kind === "outdoor" && f.height >= 1.8) this.occluders.push(piece);
+        // under deep snow, a mound over what stands low in the garden
+        if (room.kind === "outdoor" && f.mount !== "wall" && f.mount !== "ceiling" && f.height < 1) this.snowMound(g, f.at, this.groundY(level, f.at), f.size, f.height, f.rotation);
       }
 
     for (const room of level.rooms) if (room.awning && (room.kind !== "outdoor" || this.view.showOutdoor)) this.awning(g, level, room);
@@ -2721,9 +2815,13 @@ if (snowCover > 0.05) {
     }
     const tiles = this.mesh(roofGeometry(faces), mat);
     g.add(tiles);
-    // snow lying on it (as deep as the snow, less on steep faces), part of the covering
+    // snow lying on it (as deep as the snow, less on steep faces), part of the covering; square
+    // where two faces meet (a ridge, a hip), rounded off at the eaves and gables
+    const key = (a: THREE.Vector3, b: THREE.Vector3) => [a, b].map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)}`).sort().join("|");
+    const count = new Map<string, number>();
+    for (const { pts } of faces) pts.forEach((p, i) => count.set(key(p, pts[(i + 1) % pts.length]), (count.get(key(p, pts[(i + 1) % pts.length])) ?? 0) + 1));
     for (const face of faces) {
-      const layer = this.snowLayer(face.pts, true);
+      const layer = this.snowLayer(face.pts, true, face.pts.map((p, i) => (count.get(key(p, face.pts[(i + 1) % face.pts.length])) ?? 0) > 1));
       if (layer) tiles.add(layer);
     }
     if (walls.length) g.add(this.mesh(roofGeometry(walls.map((pts) => ({ pts, along: pts[1].clone().sub(pts[0]).normalize() }))), ends));

@@ -58,8 +58,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   resort's integration or a gauge in the garden; cm, mm, m or in), snow settles where it
   would: on the roofs, the garden's ground, the tops of hedges, trees, furniture and cars
   outside. A dusting is a thin white veil, deep snow covers everything that faces up and lies
-  as a layer on the garden (burying what is lower) and the roofs (up to a metre), steep
-  roofs hold less, and the snow glitters (crystals catching the light shift as the house
+  as a soft layer with rounded edges on the garden (with mounds over what it buries) and the
+  roofs (up to a metre, seamless at the ridge), steep roofs hold less, and the snow glitters (crystals catching the light shift as the house
   turns); nothing changes indoors. No sensor? The card guide's *Snow* section has a
   ready-to-paste REST sensor for Open-Meteo's free snow depth at your home.
 - **Kitchen units with one door hinge left or right** (*Hinges* in the inspector): base,
