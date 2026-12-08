@@ -72,20 +72,43 @@ function leafPath(c: CanvasRenderingContext2D, shape: LeafShape, l: number) {
   c.closePath();
 }
 
-/** A five-petalled flower at (0, 0), r across. */
+/**
+ * A five-petalled flower at (0, 0), r across: rounded petals with a notch at the tip, pale at
+ * their edge and flushed towards the middle, a darker eye with stamens.
+ */
 function flower(c: CanvasRenderingContext2D, r: number, petal: string, rand: () => number) {
   const turn = rand() * Math.PI;
-  c.fillStyle = petal;
+  const deep = vary(petal, 0.82);
   for (let k = 0; k < 5; k++) {
-    const a = turn + (k / 5) * Math.PI * 2;
+    const a = turn + (k / 5) * Math.PI * 2 + (rand() - 0.5) * 0.2;
+    c.save();
+    c.rotate(a);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, r * 0.55);
+    g.addColorStop(0, deep);
+    g.addColorStop(0.55, petal);
+    g.addColorStop(1, vary(petal, 1.12));
+    c.fillStyle = g;
+    // a rounded petal out along +x, a small notch in its tip
     c.beginPath();
-    c.ellipse(Math.cos(a) * r * 0.45, Math.sin(a) * r * 0.45, r * 0.42, r * 0.3, a, 0, Math.PI * 2);
+    c.moveTo(0, 0);
+    c.bezierCurveTo(r * 0.2, -r * 0.3, r * 0.5, -r * 0.26, r * 0.52, -r * 0.06);
+    c.lineTo(r * 0.45, 0);
+    c.lineTo(r * 0.52, r * 0.06);
+    c.bezierCurveTo(r * 0.5, r * 0.26, r * 0.2, r * 0.3, 0, 0);
+    c.fill();
+    c.restore();
+  }
+  c.fillStyle = vary(petal, 0.62);
+  c.beginPath();
+  c.arc(0, 0, r * 0.1, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#e9c75a";
+  for (let k = 0; k < 7; k++) {
+    const a = rand() * Math.PI * 2;
+    c.beginPath();
+    c.arc(Math.cos(a) * r * 0.13, Math.sin(a) * r * 0.13, Math.max(0.6, r * 0.025), 0, Math.PI * 2);
     c.fill();
   }
-  c.fillStyle = "#f2d16b";
-  c.beginPath();
-  c.arc(0, 0, r * 0.14, 0, Math.PI * 2);
-  c.fill();
 }
 
 /** A magnolia's flower at (0, 0): a goblet of long petals, pale at the tips and flushed at the base, r tall. */
@@ -218,12 +241,24 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
             c.fill();
           }
         } else if (shape === "blossom") {
-          // a dense cluster of flowers (fewer where the species flowers among many leaves)
-          const blooms = Math.max(2, Math.round(5 * (1 - greenShare * 0.6)));
+          // a round cluster of small flowers on short stalks (fewer where the species flowers among many leaves)
+          const blooms = Math.max(3, Math.round(7 * (1 - greenShare * 0.6)));
+          const cx = 0;
+          const cy = -l * 0.45;
           for (let k = 0; k < blooms; k++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.sqrt(rand()) * l * 0.42;
+            const fx = cx + Math.cos(a) * d;
+            const fy = cy + Math.sin(a) * d;
+            c.strokeStyle = "rgba(90, 70, 50, 0.6)";
+            c.lineWidth = Math.max(1, l * 0.02);
+            c.beginPath();
+            c.moveTo(0, 0);
+            c.lineTo(fx, fy);
+            c.stroke();
             c.save();
-            c.translate((rand() - 0.5) * l * 0.8, -l * (0.3 + rand() * 0.6));
-            flower(c, l * 0.5, vary(colors[Math.floor(rand() * colors.length)], 0.92 + rand() * 0.16), rand);
+            c.translate(fx, fy);
+            flower(c, l * (0.3 + rand() * 0.08), vary(colors[Math.floor(rand() * colors.length)], 0.95 + rand() * 0.1), rand);
             c.restore();
           }
           // young leaves among the flowers, as many as the species has then
@@ -254,7 +289,36 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
       }
     }
   }
-  const map = new THREE.CanvasTexture(canvas);
+  // the see-through pixels take the card's average colour (a canvas keeps them black): a card
+  // seen small blends towards its leaves' colour, not towards black, so no grey fringes
+  const img = c.getImageData(0, 0, SIZE, SIZE).data;
+  let [mr, mg, mb, n] = [0, 0, 0, 0];
+  for (let i = 0; i < img.length; i += 4)
+    if (img[i + 3] > 128) {
+      mr += img[i];
+      mg += img[i + 1];
+      mb += img[i + 2];
+      n++;
+    }
+  if (n) [mr, mg, mb] = [mr / n, mg / n, mb / n];
+  // rows turned over: the canvas's top is the texture's top, as a canvas texture has it
+  const data = new Uint8Array(img.length);
+  const row = SIZE * 4;
+  for (let y = 0; y < SIZE; y++)
+    for (let x = 0; x < row; x += 4) {
+      const from = y * row + x;
+      const to = (SIZE - 1 - y) * row + x;
+      const clear = img[from + 3] === 0;
+      data[to] = clear ? mr : img[from];
+      data[to + 1] = clear ? mg : img[from + 1];
+      data[to + 2] = clear ? mb : img[from + 2];
+      data[to + 3] = img[from + 3];
+    }
+  const map = new THREE.DataTexture(data, SIZE, SIZE, THREE.RGBAFormat);
+  map.generateMipmaps = true;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
   // alpha to coverage: the leaves' edges smoothed by the renderer's antialiasing, not cut hard
@@ -262,7 +326,7 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
   // blossom glows a little in its own colour: petals in the shade stay bright, as they do
   if (flowers) {
     m.emissive = new THREE.Color(colors[shape === "magnolia" ? 0 : 1] ?? colors[0]);
-    m.emissiveIntensity = 0.18;
+    m.emissiveIntensity = 0.4;
   }
   cache.set(key, m);
   return m;
@@ -270,6 +334,8 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
 
 /** Cards gathered into one geometry: squares with their texture coordinates, normals out of their clump. */
 export class Cards {
+  /** How far the normals lean up from the clump's outward: more for thin petals light shines through. */
+  constructor(private up = 0.5) {}
   private pos: number[] = [];
   private uv: number[] = [];
   private nor: number[] = [];
@@ -283,7 +349,7 @@ export class Cards {
       const c = corners[i];
       this.pos.push(c.x, c.y, c.z);
       this.uv.push(uvs[i][0], uvs[i][1]);
-      const n = c.clone().sub(centre).normalize().add(new THREE.Vector3(0, 0.35, 0)).normalize();
+      const n = c.clone().sub(centre).normalize().add(new THREE.Vector3(0, this.up, 0)).normalize();
       this.nor.push(n.x, n.y, n.z);
     }
   }

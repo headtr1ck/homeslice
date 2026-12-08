@@ -157,7 +157,7 @@ export const BROADLEAF: Record<string, Broadleaf> = {
     leaf: 0.07,
     fruit: { colors: ["#6e0f1e", "#8f1a2a", "#b0202f"], size: 0.04 },
     // clouds of pink blossom before the leaves
-    blossom: { body: ["#e07fa6", "#ea93b6", "#f2a9c6"], leaves: ["#f59ac0", "#ffb9d4", "#ffd0e2", "#ffffff", "#ee7fac"], greens: 0.12 },
+    blossom: { body: ["#e07fa6", "#ea93b6", "#f2a9c6"], leaves: ["#f590b9", "#f9a9ca", "#ffc4dc", "#ffe1ed", "#ef7cae"], greens: 0.08 },
   },
   // the wild cherry: taller, an oval crown, clouds of white blossom; red cherries
   cherry_white: {
@@ -427,9 +427,10 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   // leaf cards (in a browser): the leaves painted on squares, many of them round a dark core
   const sparse = grown < 1;
   const cardMat = grown > 0 ? (blossom ? leafCards(blossom.shape ?? "blossom", blossom.leaves.slice(0, 5), false, ["#7fae48", "#94bf55", "#6f9e3e"], blossom.greens ?? 0.2) : leafCards(sp.shape, leaves, sparse)) : null;
-  const cards = new Cards();
+  // blossom lit softly (light shines through petals), leaves a little less
+  const cards = new Cards(blossom ? 1.4 : 0.5);
   const card = sp.leaf / leafFraction(blossom?.shape ?? (blossom ? "blossom" : sp.shape));
-  const want = (s: number, ry: number) => (2.75 * 4 * Math.PI * s * ((s + ry) / 2)) / (card * card) * (blossom ? 1.2 : sparse ? 0.8 : 1);
+  const want = (s: number, ry: number) => (2.75 * 4 * Math.PI * s * ((s + ry) / 2)) / (card * card) * (blossom ? 1.6 : sparse ? 0.8 : 1);
   // within the piece's triangle budget: thinned evenly where a big tree would ask for more
   const asked = outer.reduce((t, c) => t + want(c.s * grown, c.s * 0.85 * grown), 0) * (1 + 0.4 * sp.density) * (sp.weep === 1 ? 2 : 1);
   const thin = Math.min(1, 13000 / Math.max(1, asked));
