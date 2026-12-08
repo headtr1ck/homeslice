@@ -49,6 +49,16 @@ test.describe.serial("card, snow", () => {
     assert(snowy.roofs > 0 && snowy.inside === 0, `snowy meshes: ${JSON.stringify(snowy)}`);
     assert(await page.evaluate(() => window.card.renderer.roofVisible()), "roof not shown");
     await shot(page, "card-snow");
+    // deep snow: a layer that thick on the garden and the roofs
+    await depth(50);
+    const layers = await page.evaluate(() => window.card.renderer.snowLayers.filter((l) => l.mesh.visible).map((l) => l.mesh.scale.z));
+    assert(layers.length > 0 && Math.max(...layers) === 0.5, `layers at 50 cm: ${JSON.stringify(layers)}`);
+    await shot(page, "card-snow-50cm");
+    await depth(100);
+    await shot(page, "card-snow-1m");
+    // at most a metre
+    await depth(250);
+    assert((await page.evaluate(() => Math.max(...window.card.renderer.snowLayers.map((l) => l.mesh.scale.z)))) === 1, "deeper than a metre");
     await depth("unavailable");
     assert((await lying()) === 0, "snow stays when the sensor is unavailable");
     assert(errors.length === 0, errors.join(" | "));

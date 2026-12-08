@@ -675,14 +675,66 @@ if (snowCover > 0.05) {
 
   /**
    * Snow lying on the roofs, the garden and what stands in it, `metres` deep (null: none). A
-   * dusting under a few centimetres, full cover from about 15 cm.
+   * dusting under a few centimetres, full cover from about 15 cm; deeper, a layer that thick
+   * lies on the garden (burying what is lower) and on the roofs (less on steep ones).
    */
   setSnow(metres: number | null) {
-    const value = metres && metres > 0.005 ? Math.min(1, metres / 0.15) : 0;
-    if (value === this.snow.value) return;
+    // (at most a metre: deeper looks no different from the card's height)
+    const depth = metres && metres > 0.005 ? Math.min(1, metres) : 0;
+    const value = Math.min(1, depth / 0.15);
+    if (value === this.snow.value && depth === this.snowDepth) return;
     this.snow.value = value;
+    this.snowDepth = depth;
+    this.laySnow();
     this.onChange?.();
   }
+
+  /** How deep the snow lies (metres); the layers on roofs and gardens follow it. */
+  private snowDepth = 0;
+  private snowLayers: { mesh: THREE.Mesh; factor: number }[] = [];
+
+  /** The snow layers as thick as the snow lies (on a roof as much as its slope holds), hidden under 3 cm. */
+  private laySnow() {
+    for (const { mesh, factor } of this.snowLayers) {
+      const t = this.snowDepth * factor;
+      mesh.visible = t > 0.03;
+      mesh.scale.z = Math.max(0.001, t);
+    }
+  }
+
+  /**
+   * A layer of snow on a flat face (a roof's, a garden's): its outline drawn in a little,
+   * raised a metre straight up (snow's depth is measured upright, and two slopes' layers then
+   * meet exactly at the ridge) and scaled to the snow's depth, so a change needs no
+   * rebuilding; on a roof as much as its slope holds.
+   */
+  private snowLayer(pts: THREE.Vector3[], roof: boolean): THREE.Object3D | null {
+    if (pts.length < 3) return null;
+    const n = new THREE.Vector3().subVectors(pts[1], pts[0]).cross(new THREE.Vector3().subVectors(pts[2], pts[0])).normalize();
+    if (n.y < 0) n.negate();
+    if (n.y < 0.2) return null;
+    const u = new THREE.Vector3().subVectors(pts[1], pts[0]).normalize();
+    const v = new THREE.Vector3().crossVectors(n, u).normalize();
+    const flat = pts.map((p) => new THREE.Vector2(p.clone().sub(pts[0]).dot(u), p.clone().sub(pts[0]).dot(v)));
+    // drawn in a little, so it doesn't stick out past the face's edges
+    const c = flat.reduce((a, p) => a.add(p), new THREE.Vector2()).multiplyScalar(1 / flat.length);
+    // (a roof's runs to the face's edges, so neighbouring slopes meet; a garden's drawn in a little)
+    const shape = new THREE.Shape(roof ? flat : flat.map((p) => p.clone().sub(c).multiplyScalar(0.985).add(c)));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 1 });
+    const mesh = this.mesh(geo, this.snowSlab ?? (this.snowSlab = this.snowy(this.lambert("#e6ebf1"))), false);
+    mesh.userData.outdoor = true; // not a tap target
+    const holder = new THREE.Group();
+    holder.matrixAutoUpdate = false;
+    holder.matrix.makeBasis(u, v, new THREE.Vector3(0, 1, 0)).setPosition(pts[0].clone().add(new THREE.Vector3(0, 0.004, 0)));
+    holder.add(mesh);
+    const factor = roof ? THREE.MathUtils.smoothstep(n.y, 0.35, 0.85) : 1;
+    this.snowLayers.push({ mesh, factor });
+    const t = this.snowDepth * factor;
+    mesh.visible = t > 0.03;
+    mesh.scale.z = Math.max(0.001, t);
+    return holder;
+  }
+  private snowSlab: THREE.MeshLambertMaterial | null = null;
 
   /** A material owned by the level being built (levels fade independently). */
   private lambert(color: string, extra: THREE.MeshLambertMaterialParameters = {}): THREE.MeshLambertMaterial {
@@ -773,6 +825,8 @@ if (snowCover > 0.05) {
     });
     for (const l of this.levels) for (const m of l.materials) m.dispose();
     this.root.clear();
+    this.snowLayers = [];
+    this.snowSlab = null;
     this.levels = [];
     this.levelIds = [];
     this.floors.clear();
@@ -830,6 +884,8 @@ if (snowCover > 0.05) {
   private buildLevel(level: Level, walls: Wall[], vertical: Vertical[]): THREE.Group {
     const g = new THREE.Group();
     this.furnitureMaterials.clear();
+    // the snow's own material per floor too (floors fade on their own)
+    this.snowSlab = null;
     this.modelMaterials = new Map();
     this.modelMaterialsOutside = new Map();
     g.name = level.id;
@@ -931,7 +987,13 @@ if (snowCover > 0.05) {
       const floor = this.mesh(geo, material, false);
       floor.userData.room = `${level.id}/${room.id}`;
       floor.userData.outdoor = room.kind === "outdoor";
-      if (room.kind === "outdoor") this.snowy(material);
+      if (room.kind === "outdoor") {
+        this.snowy(material);
+        // deep snow lies on it as a layer, burying what is lower than the snow
+        const gy = !terrace ? -level.slab + 0.01 : 0.004;
+        const layer = this.snowLayer(room.polygon.map(([x, z]) => new THREE.Vector3(x, gy, z)), false);
+        if (layer) g.add(layer);
+      }
       this.floors.set(`${level.id}/${room.id}`, floor);
       g.add(floor);
     }
@@ -2657,7 +2719,13 @@ if (snowCover > 0.05) {
         for (const a of [r0, r1]) walls.push([P(a, u0, base), P(a, u1, base), P(a, Cm, base + (Cm - u0) * t)]);
       }
     }
-    g.add(this.mesh(roofGeometry(faces), mat));
+    const tiles = this.mesh(roofGeometry(faces), mat);
+    g.add(tiles);
+    // snow lying on it (as deep as the snow, less on steep faces), part of the covering
+    for (const face of faces) {
+      const layer = this.snowLayer(face.pts, true);
+      if (layer) tiles.add(layer);
+    }
     if (walls.length) g.add(this.mesh(roofGeometry(walls.map((pts) => ({ pts, along: pts[1].clone().sub(pts[0]).normalize() }))), ends));
     if (part.shape === "gable" || part.shape === "hip") for (const d of part.dormers) this.dormer(g, d, f, mat);
     if (part.shape !== "flat") part.windows.forEach((w, i) => this.roofWindow(g, w, partIndex * 100 + i, part, f));

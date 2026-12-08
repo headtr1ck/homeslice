@@ -143,7 +143,7 @@ climate_hints: true            # humid rooms: "air the room" (when the air outsi
 badges: true                   # notes above linked pieces: bin pickup today/tomorrow, thirsty plants, post, time left
 weather: weather.home          # its condition and temperature in a corner (tap: forecast); rain, snow and fog
 weather_effects: true          #   around the house (false: only the badge)
-snow_depth: sensor.snow_depth  # that much snow on the roofs, the garden and what stands in it (cm, mm, m, in by its unit)
+snow_depth: sensor.snow_depth  # that much snow (up to 1 m) on the roofs, the garden and what stands in it (cm, mm, m, in by its unit)
 sun_path: true                 # today's sun path as an arc around the house, sunrise and sunset times
 time_travel: true              # a button to replay the last day from HA's history (lights, doors, blinds, devices)
 walk: true                     # a button to walk through the house at eye level (keys, touch stick, drag to look)

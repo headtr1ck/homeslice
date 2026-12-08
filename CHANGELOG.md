@@ -57,7 +57,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   `snow_depth: sensor.…`): as deep as a snow-depth sensor says (from Open-Meteo, a ski
   resort's integration or a gauge in the garden; cm, mm, m or in), snow settles where it
   would: on the roofs, the garden's ground, the tops of hedges, trees, furniture and cars
-  outside. A dusting is a thin white veil, deep snow covers everything that faces up, steep
+  outside. A dusting is a thin white veil, deep snow covers everything that faces up and lies
+  as a layer on the garden (burying what is lower) and the roofs (up to a metre), steep
   roofs hold less, and the snow glitters (crystals catching the light shift as the house
   turns); nothing changes indoors.
 - **Kitchen units with one door hinge left or right** (*Hinges* in the inspector): base,
