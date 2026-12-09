@@ -57,7 +57,7 @@
   await customElements.whenDefined("homeslice-card");
   let card;
   let hass;
-  const base = { type: "custom:homeslice-card", interactive: true, weather: "weather.home", view: { azimuth: 200, elevation: 38, furniture: "detailed" } };
+  const base = { type: "custom:homeslice-card", interactive: true, weather: "weather.home", snow_depth: "sensor.snow_depth", view: { azimuth: 200, elevation: 38, furniture: "detailed" } };
   let config = { ...base, view: { ...base.view, ...houses[house][2] } };
   const mount = () => {
     const el = document.createElement("homeslice-card");
@@ -86,9 +86,10 @@
       ["Blueprint", () => (config = { ...config, look: "blueprint" })],
     ] },
     { name: "Weather", items: [
-      ["Sunny", () => setState("weather.home", "sunny")],
-      ["Rain", () => setState("weather.home", "pouring")],
-      ["Snow", () => setState("weather.home", "snowy")],
+      // snow falls and 10 cm of it lie on the roofs and the garden (a snow depth sensor's); it melts again in sun or rain
+      ["Sunny", () => { setState("weather.home", "sunny", { temperature: 18 }); setState("sensor.snow_depth", "0", { unit_of_measurement: "cm" }); }],
+      ["Rain", () => { setState("weather.home", "pouring", { temperature: 12 }); setState("sensor.snow_depth", "0", { unit_of_measurement: "cm" }); }],
+      ["Snow", () => { setState("weather.home", "snowy", { temperature: -2 }); setState("sensor.snow_depth", "10", { unit_of_measurement: "cm" }); }],
     ] },
   ];
   // the house picker: a new pretend Home Assistant with that house, the look and view kept
