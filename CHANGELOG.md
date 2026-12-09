@@ -7,6 +7,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## [0.3.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.3.2) – 2026-12-09
 
+Windows that tilt: Homeslice now tells a tilted window from an open one (with a tilt sensor,
+a sensor that says so, or a motorised window), draws outside venetian blinds whose slats
+turn, and lets you tilt shutters and windows from the card. Also fixed: mounds of snow
+standing over the garden without any snow, and library pictures kept from before an update.
+
 - **Fixed: mounds of snow without snow** over the garden's lamps and beds (they showed until
   the first snow fell and melted again).
 - **The library after an update:** its pictures (the new trees, bushes and flower beds) come
@@ -25,6 +30,13 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   of every cover that has one.
 
 ## [0.3.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.3.1) – 2026-12-09
+
+A garden that lives through the year: trees grow from their height in 36 species, bushes in
+23 (canes, grasses, big flowers) and flower beds in 13, each budding, flowering, fruiting,
+turning and standing bare as the date says; snow lies on the house and garden as deep as a
+snow sensor reports. Indoors: modular wardrobes, the dishwasher as a kitchen unit's front,
+door hinges left or right, a picture of your own in a picture frame, a better sorted library,
+and choosing how much detail an uploaded model keeps.
 
 - **How much detail a model keeps, chosen by looking** ([#64](https://github.com/headtr1ck/homeslice/issues/64)):
   uploading a model or downloading one from Sketchfab shows it as it came beside it as it

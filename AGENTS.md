@@ -97,7 +97,8 @@ in `homeslice-card-editor.ts`, `cardeditor.*` texts, `docs/card.md`.
 **A release.** Bump `version` in `package.json` and `custom_components/homeslice/manifest.json`, keep its houses (`node scripts/freeze.mjs X.Y.Z`: `tests/frozen/X.Y.Z`),
 let CI pass, then publish a GitHub release with tag `vX.Y.Z` and title `Homeslice X.Y.Z`
 (notes: *Unreleased* from `CHANGELOG.md`, which then gets the version as its heading).
-`release.yml` attaches `homeslice.zip`.
+Both start with a short summary of the version's major changes: a few plain sentences on
+what is new for users, before the list. `release.yml` attaches `homeslice.zip`.
 
 **A change users notice.** A line under *Unreleased* in `CHANGELOG.md`: what's new for
 users, then what needs their attention (renamed things, changed defaults).
