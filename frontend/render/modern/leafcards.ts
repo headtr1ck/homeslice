@@ -130,10 +130,11 @@ function goblet(c: CanvasRenderingContext2D, r: number, tip: string, base: strin
 
 /** How long one leaf is on a card, as a share of the card's side (the card's size follows from the leaf's real size). */
 export function leafFraction(shape: LeafShape): number {
-  if (shape === "needles") return 0.16;
-  if (shape === "pine") return 0.3;
-  if (shape === "scale") return 0.18;
-  return 0.3 * (shape === "lance" ? 1.3 : shape === "small" || shape === "palmate" ? 0.75 : shape === "fan" ? 0.85 : shape === "blossom" ? 0.85 : shape === "magnolia" ? 1.1 : 1);
+  if (shape === "needles") return 0.12;
+  if (shape === "pine") return 0.2;
+  if (shape === "scale") return 0.15;
+  if (shape === "lance") return 0.22;
+  return 0.3 * (shape === "small" || shape === "palmate" ? 0.75 : shape === "fan" ? 0.85 : shape === "blossom" ? 0.85 : shape === "magnolia" ? 1.1 : 1);
 }
 
 /** A colour a little lighter or darker. */
@@ -166,15 +167,31 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
   const conifer = shape === "needles" || shape === "pine" || shape === "scale";
   // many small leaves: fine at a distance, never a few big blots
   // a small twig: a few shoots, a handful of leaves each
-  const stems = sparse ? 2 : shape === "blossom" || shape === "magnolia" ? 4 : conifer ? 5 : 3;
+  // twigs until the card is about as full as a spray of that tree is (judged on a tiny copy):
+  // long leaves and needles take more room, so a fixed number of twigs would leave cards bare
+  const full = sparse ? 0.16 : flowers ? 0.45 : 0.4;
+  const probe = document.createElement("canvas");
+  probe.width = probe.height = 32;
+  const pc = probe.getContext("2d", { willReadFrequently: true })!;
+  const filled = () => {
+    pc.clearRect(0, 0, 32, 32);
+    pc.drawImage(canvas, 0, 0, 32, 32);
+    const d = pc.getImageData(0, 0, 32, 32).data;
+    let sum = 0;
+    for (let i = 3; i < d.length; i += 4) sum += d[i];
+    return sum / (255 * 1024);
+  };
+  const stems = 40;
   for (let s = 0; s < stems; s++) {
+    if (s >= 2 && filled() >= full) break;
     // a twig from near the bottom middle, fanning out
-    const a = -Math.PI / 2 + (s / (stems - 1) - 0.5) * 1.9 + (rand() - 0.5) * 0.25;
+    // fanning out from the bottom middle, each twig its own way
+    const a = -Math.PI / 2 + (rand() - 0.5) * 1.9;
     const x0 = SIZE / 2 + (rand() - 0.5) * 30 * scale;
     // the twigs start a little above the bottom edge: no stub cut off there either
     const y0 = SIZE - len * 0.6;
     // nothing may touch the card's edges (a leaf cut off there shows as a straight line)
-    const margin = len * 1.1;
+    const margin = len * 0.35;
     const room = Math.min(
       Math.cos(a) > 0.01 ? (SIZE - margin - x0) / Math.cos(a) : Math.cos(a) < -0.01 ? (margin - x0) / Math.cos(a) : Infinity,
       Math.sin(a) < -0.01 ? (margin - y0) / Math.sin(a) : Infinity,
@@ -198,12 +215,18 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
       const py = y0 + (y1 - y0) * t;
       for (const side of [-1, 1]) {
         if (sparse && rand() < 0.35) continue;
-        if (px < margin || px > SIZE - margin || py < margin || py > SIZE - margin * 0.4) continue;
+        // up the twig, out to its side
+        const turn = a + Math.PI / 2 + side * (0.6 + rand() * 0.5);
+        const l = len * (0.75 + rand() * 0.45) * (1 - t * 0.25);
+        // only where the whole leaf (or flower cluster) stays inside the card: a leaf cut off at its
+        // edge would show as a straight line
+        const w = l * (flowers ? 0.55 : 0.4);
+        const tipX = px + Math.sin(turn) * l;
+        const tipY = py - Math.cos(turn) * l;
+        if ([px, tipX].some((x) => x < w || x > SIZE - w) || [py, tipY].some((y) => y < w || y > SIZE - w)) continue;
         c.save();
         c.translate(px, py);
-        // up the twig, out to its side
-        c.rotate(a + Math.PI / 2 + side * (0.6 + rand() * 0.5));
-        const l = len * (0.75 + rand() * 0.45) * (1 - t * 0.25);
+        c.rotate(turn);
         if (conifer) {
           const col = () => vary(colors[Math.floor(rand() * colors.length)], 0.8 + rand() * 0.4);
           if (shape === "needles") {
@@ -323,7 +346,10 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
       data[to + 3] = img[from + 3];
     }
   const map = new THREE.DataTexture(data, SIZE, SIZE, THREE.RGBAFormat);
-  map.generateMipmaps = true;
+  // its smaller versions (for cards seen from afar) made here, keeping as much leaf: a graphics
+  // card's own would let thin leaves and needles fade below the cut-out and vanish at a distance
+  map.mipmaps = coverageMipmaps(data, SIZE, [mr, mg, mb]);
+  map.generateMipmaps = false;
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.magFilter = THREE.LinearFilter;
   map.needsUpdate = true;
@@ -340,6 +366,58 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
   }
   cache.set(key, m);
   return m;
+}
+
+/** The share of a texture's pixels solid enough to show (alpha over the cut-out). */
+const CUT = 0.3 * 255;
+function coverage(d: Uint8Array, scale = 1): number {
+  let n = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] * scale > CUT) n++;
+  return n / (d.length / 4);
+}
+
+/**
+ * Mipmaps that keep a leaf texture's coverage: each level averages the one above (colour
+ * weighted by alpha, so see-through pixels don't tint it), then its alpha is scaled until as
+ * large a share shows through the cut-out as in the full texture.
+ */
+function coverageMipmaps(base: Uint8Array, size: number, fill: [number, number, number]): { data: Uint8Array; width: number; height: number }[] {
+  const target = coverage(base);
+  const levels = [{ data: base, width: size, height: size }];
+  let prev = base;
+  for (let w = size >> 1; w >= 1; w >>= 1) {
+    const pw = w * 2;
+    const next = new Uint8Array(w * w * 4);
+    for (let y = 0; y < w; y++)
+      for (let x = 0; x < w; x++) {
+        let [r, g, b, a] = [0, 0, 0, 0];
+        for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+          const i = ((y * 2 + dy) * pw + x * 2 + dx) * 4;
+          const al = prev[i + 3];
+          r += prev[i] * al;
+          g += prev[i + 1] * al;
+          b += prev[i + 2] * al;
+          a += al;
+        }
+        const o = (y * w + x) * 4;
+        if (a > 0) [next[o], next[o + 1], next[o + 2]] = [r / a, g / a, b / a];
+        else [next[o], next[o + 1], next[o + 2]] = fill;
+        next[o + 3] = a / 4;
+      }
+    // as much leaf as the full texture: the alpha scale found by halving the range
+    let [lo, hi] = [1, 16];
+    if (coverage(next) < target) {
+      for (let k = 0; k < 12; k++) {
+        const mid = (lo + hi) / 2;
+        if (coverage(next, mid) < target) lo = mid;
+        else hi = mid;
+      }
+      for (let i = 3; i < next.length; i += 4) next[i] = Math.min(255, next[i] * hi);
+    }
+    levels.push({ data: next, width: w, height: w });
+    prev = next;
+  }
+  return levels;
 }
 
 /** Cards gathered into one geometry: squares with their texture coordinates, normals out of their clump. */
