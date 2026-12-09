@@ -13,7 +13,7 @@ import { palmTrunk } from "./palmbark";
 type V = THREE.Vector3;
 
 /** What makes a broadleaf species look like itself. */
-interface Broadleaf {
+export interface Broadleaf {
   seed: number;
   /** The crown's outline from its bottom (0) to its top (1): its radius there, a share of the widest. */
   profile: [number, number][];
@@ -57,6 +57,8 @@ interface Broadleaf {
   barkTint?: string;
   /** A massive, gnarled trunk of several twisting strands grown together (an old olive). */
   gnarled?: boolean;
+  /** A bush: this many stems from the ground instead of a trunk (grown at its own scale: 2.5 m is old). */
+  stems?: number;
   /** Its young leaves' colours in spring (a red maple's are red), if not the usual fresh green. */
   spring?: { body: string[]; leaves: string[] };
   /** Its blossom in spring: clumps of petals in place of leaves (big goblets on bare wood for a magnolia). */
@@ -648,7 +650,8 @@ const ageOf = (h: number) => Math.max(0, Math.min(1, (h - 1) / 14));
 /** A broadleaf tree of species sp, h tall, its crown filling w × d, as it looks at a stage of its year. */
 export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: Broadleaf, stage: TreeStage = "summer") {
   const rand = random(sp.seed + variantOf(b));
-  const age = ageOf(h);
+  // a bush is grown at 2.5 m; a tree at 15 m
+  const age = sp.stems ? Math.min(1, h / 2.5) : ageOf(h);
   // a young tree is slimmer and starts its crown lower
   const slim = sp.width * (0.75 + 0.25 * age);
   const rx = (w / 2) * slim;
@@ -656,8 +659,8 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   const rm = Math.min(rx, rz);
   const base = h * sp.clear * (0.75 + 0.25 * age);
   const span = h - base;
-  const r0 = Math.max(0.012, sp.stout * h);
-  const levels = h < 1.6 ? 1 : h < 3.5 ? 2 : h < 8 ? 3 : 4;
+  const r0 = Math.max(sp.stems ? 0.006 : 0.012, sp.stout * h);
+  const levels = sp.stems ? (h < 0.6 ? 1 : h < 1.5 ? 2 : 3) : h < 1.6 ? 1 : h < 3.5 ? 2 : h < 8 ? 3 : 4;
   // an evergreen keeps its leaves: never bare, turning or budding
   if (sp.evergreen && stage !== "blossom" && stage !== "fruit") stage = "summer";
   // the stage's colours and how much of the foliage there is
@@ -673,7 +676,7 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
 
   // the foliage: clumps on the outline (a golden-angle spiral down the crown), as many as the tree's age gives
   // distinct clumps with gaps between them where the branches show: a quarter of the crown's radius each
-  const n = h < 1.6 ? 3 : Math.max(4, Math.round((10 + 22 * age) * sp.density));
+  const n = sp.stems ? Math.max(5, Math.round((7 + 14 * age) * sp.density)) : h < 1.6 ? 3 : Math.max(4, Math.round((10 + 22 * age) * sp.density));
   const cs = Math.max(0.06, rm * (n <= 3 ? 0.34 : 0.25 + 0.08 * (1 - age)));
   type Tip = { p: V; s: number };
   const outer: Tip[] = [];
@@ -731,7 +734,20 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
     }
   };
 
-  if (sp.leader && levels > 1) {
+  if (sp.stems) {
+    // a bush: stems from the ground, each to the clumps on its side, branching on the way
+    const k = Math.min(outer.length, Math.max(2, Math.round(sp.stems * (0.5 + 0.5 * age))));
+    const turn = rand() * Math.PI * 2;
+    const az = (t: Tip) => (Math.atan2(t.p.z, t.p.x) + turn + Math.PI * 4) % (Math.PI * 2);
+    const sorted = [...outer].sort((p, q) => az(p) - az(q));
+    for (let i = 0; i < k; i++) {
+      const group = sorted.slice(Math.floor((i * sorted.length) / k), Math.floor(((i + 1) * sorted.length) / k));
+      if (!group.length) continue;
+      const c = group.reduce((s2, t) => s2.add(t.p), v(0, 0, 0)).multiplyScalar(1 / group.length);
+      const foot = v(c.x, 0, c.z).normalize().multiplyScalar(r0 * 3 * rand());
+      branch(foot, r0, group, levels > 1 ? 1 : 0);
+    }
+  } else if (sp.leader && levels > 1) {
     // the trunk on up through the crown; limbs from it in tiers, each to the clumps beside it
     const topY = h - cs * 0.6;
     trunk(b, r0, Math.max(0.006, r0 * 0.18), topY, bark, h > 4 ? 1.5 : 1.15);

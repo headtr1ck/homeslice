@@ -87,6 +87,12 @@ describe("trees through the year", () => {
     expect(treeStage("larch", on(1, 15))).toBe("winter");
     expect(treeStage("larch", on(10, 20))).toBe("autumn");
   });
+  it("bushes: forsythia on bare wood in March, hibiscus all summer, holly berries in winter", () => {
+    expect(treeStage("forsythia", on(3, 20))).toBe("blossom");
+    expect(treeStage("hibiscus", on(7, 20))).toBe("blossom");
+    expect(treeStage("holly", on(12, 20))).toBe("fruit");
+    expect(treeStage("boxwood", on(1, 20))).toBe("summer");
+  });
   it("turns the year round in the southern hemisphere", () => {
     expect(treeStage("cherry", on(10, 10), true)).toBe("blossom");
     expect(treeStage("maple", on(7, 15), true)).toBe("winter");

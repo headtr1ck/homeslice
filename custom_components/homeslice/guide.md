@@ -226,6 +226,10 @@ accent, options, entity, readings}]`.
   `summer`, `fruit`, `autumn`, `falling` or `winter`; `modern:tree_conifer` with `species`
   `spruce`, `fir`, `pine`, `black_pine`, `stone_pine`, `cedar`, `larch` (follows the seasons too) or
   `cypress`; `modern:tree_palm` with `species` `coconut`, `date` or `fan`.
+  Bushes grow the same way (0.3–4 m, about as wide as tall): `modern:shrub` with `species`
+  `cherry_laurel`, `boxwood`, `hibiscus`, `rose`, `hydrangea`, `rhododendron`, `lilac`, `forsythia`,
+  `camellia`, `oleander`, `bougainvillea`, `buddleia`, `holly`, `juniper`, `yew`, `smoke_bush`,
+  `blueberry` or `redcurrant`, and `season` as a broadleaf tree's.
   Each takes `variant` `1`–`9`: the same tree grown another way. A `modern:picture_frame`
   takes `picture` (a photo's file name, uploaded in the editor) and `options.frame` `glass`,
   `painting`, `canvas`, `acrylic` or `poster`.

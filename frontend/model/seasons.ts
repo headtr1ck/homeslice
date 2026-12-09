@@ -266,6 +266,25 @@ const TREE_YEAR: Record<string, [number, number, TreeStage][]> = {
   eucalyptus: [[1, 1, "summer"]],
   // a conifer that turns gold and drops its needles
   larch: [[4, 5, "budding"], [5, 1, "summer"], [10, 10, "autumn"], [11, 1, "falling"], [11, 20, "winter"]],
+  // bushes
+  cherry_laurel: [[1, 1, "summer"]],
+  boxwood: [[1, 1, "summer"]],
+  hibiscus: [[1, 1, "summer"], [6, 1, "blossom"], [10, 1, "summer"]],
+  rose: [[4, 1, "budding"], [5, 1, "summer"], [6, 5, "blossom"], [9, 1, "fruit"], [10, 15, "autumn"], [11, 1, "falling"], [11, 25, "winter"]],
+  hydrangea: [[4, 10, "budding"], [5, 15, "summer"], [7, 1, "blossom"], [9, 15, "summer"], [10, 1, "autumn"], [10, 25, "falling"], [11, 15, "winter"]],
+  rhododendron: [[1, 1, "summer"], [5, 1, "blossom"], [6, 5, "summer"]],
+  lilac: [[4, 1, "budding"], [5, 1, "blossom"], [6, 1, "summer"], [10, 10, "autumn"], [10, 30, "falling"], [11, 15, "winter"]],
+  forsythia: [[3, 10, "blossom"], [4, 10, "budding"], [5, 1, "summer"], [10, 10, "autumn"], [10, 30, "falling"], [11, 15, "winter"]],
+  camellia: [[1, 1, "summer"], [2, 15, "blossom"], [4, 15, "summer"]],
+  oleander: [[1, 1, "summer"], [6, 1, "blossom"], [10, 1, "summer"]],
+  bougainvillea: [[1, 1, "summer"], [5, 1, "blossom"], [11, 1, "summer"]],
+  buddleia: [[4, 15, "budding"], [5, 15, "summer"], [7, 1, "blossom"], [9, 15, "summer"], [10, 15, "autumn"], [11, 1, "falling"], [11, 20, "winter"]],
+  holly: [[1, 1, "fruit"], [3, 1, "summer"], [11, 1, "fruit"]],
+  juniper: [[1, 1, "summer"]],
+  yew: [[1, 1, "summer"], [9, 1, "fruit"], [11, 1, "summer"]],
+  smoke_bush: [[4, 15, "budding"], [5, 15, "summer"], [10, 5, "autumn"], [10, 28, "falling"], [11, 15, "winter"]],
+  blueberry: [[4, 10, "budding"], [5, 1, "blossom"], [6, 1, "summer"], [7, 10, "fruit"], [8, 25, "summer"], [10, 1, "autumn"], [10, 28, "falling"], [11, 15, "winter"]],
+  redcurrant: [[4, 1, "budding"], [5, 1, "summer"], [6, 20, "fruit"], [7, 31, "summer"], [10, 5, "autumn"], [10, 28, "falling"], [11, 15, "winter"]],
   willow: [[3, 15, "budding"], [4, 20, "summer"], [10, 15, "autumn"], [11, 2, "falling"], [11, 25, "winter"]],
 };
 

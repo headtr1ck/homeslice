@@ -137,6 +137,9 @@ export const FOLDED: Record<string, { kind: string; options: Record<string, stri
   tree_birch: { kind: "tree_deciduous", options: { species: "birch" } },
   tree_fruit: { kind: "tree_deciduous", options: { species: "apple" } },
   tree_pine: { kind: "tree_conifer", options: { species: "pine" } },
+  // the bushes became one, their species a choice
+  rose_bush: { kind: "shrub", options: { species: "rose" } },
+  hydrangea: { kind: "shrub", options: { species: "hydrangea" } },
 };
 
 /** A built-in piece by its name, older names included: the piece and the options they stand for. */
@@ -660,9 +663,7 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
       k("tree_palm", "tree", [3.5, 3.5, 5], ["green"], { heights: TREE_HEIGHTS, grows: 0.6, options: { species: ["coconut", "date", "fan"], ...VARIANT }, planBy: "species" }),
       k("tree_conifer", "pine", [2.6, 2.6, 7], ["green"], { heights: TREE_HEIGHTS, grows: 0.37, options: { species: ["spruce", "fir", "pine", "black_pine", "stone_pine", "cedar", "larch", "cypress"], season: ["auto", "budding", "summer", "autumn", "falling", "winter"], ...VARIANT }, planBy: "species" }),
       k("tree_stump", "item", [0.5, 0.5, 0.4], ["oak"]),
-      k("shrub", "bush", [1.2, 1.2, 1.0], ["green"]),
-      k("rose_bush", "bush", [0.8, 0.8, 1.0], ["green"]),
-      k("hydrangea", "bush", [1.0, 1.0, 1.0], ["green"]),
+      k("shrub", "bush", [1.2, 1.2, 1.2], ["green"], { heights: [0.3, 0.5, 1, 1.5, 2, 3, 4], grows: 1, options: { species: ["cherry_laurel", "boxwood", "hibiscus", "rose", "hydrangea", "rhododendron", "lilac", "forsythia", "camellia", "oleander", "bougainvillea", "buddleia", "holly", "juniper", "yew", "smoke_bush", "blueberry", "redcurrant"], season: ["auto", "budding", "blossom", "summer", "fruit", "autumn", "falling", "winter"], ...VARIANT }, planBy: "species" }),
       k("bamboo", "bush", [1.2, 0.6, 2.6], ["green"]),
       k("ornamental_grass", "bush", [0.8, 0.8, 0.9], ["green", "sand"]),
       k("lavender", "flower_bed", [1.6, 0.5, 0.5], ["blue"]),

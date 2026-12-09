@@ -9786,39 +9786,63 @@
    "size": [
     1.2,
     1.2,
-    1
+    1.2
    ],
    "finishes": [
     "green"
-   ]
-  },
-  {
-   "model": "modern:rose_bush",
-   "name": "Rose bush",
-   "group": "landscape",
-   "type": "bush",
-   "size": [
-    0.8,
-    0.8,
-    1
    ],
-   "finishes": [
-    "green"
-   ]
-  },
-  {
-   "model": "modern:hydrangea",
-   "name": "Hydrangea",
-   "group": "landscape",
-   "type": "bush",
-   "size": [
+   "heights": [
+    0.3,
+    0.5,
     1,
-    1,
-    1
+    1.5,
+    2,
+    3,
+    4
    ],
-   "finishes": [
-    "green"
-   ]
+   "options": {
+    "species": [
+     "cherry_laurel",
+     "boxwood",
+     "hibiscus",
+     "rose",
+     "hydrangea",
+     "rhododendron",
+     "lilac",
+     "forsythia",
+     "camellia",
+     "oleander",
+     "bougainvillea",
+     "buddleia",
+     "holly",
+     "juniper",
+     "yew",
+     "smoke_bush",
+     "blueberry",
+     "redcurrant"
+    ],
+    "season": [
+     "auto",
+     "budding",
+     "blossom",
+     "summer",
+     "fruit",
+     "autumn",
+     "falling",
+     "winter"
+    ],
+    "variant": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ]
+   }
   },
   {
    "model": "modern:bamboo",

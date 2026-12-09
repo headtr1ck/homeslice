@@ -46,6 +46,16 @@ describe("trees grown from their height", () => {
     expect(summer.tris).toBeGreaterThan(budding.tris);
   });
 
+  it("bushes: each species its own, from several stems, flowering in season", () => {
+    const species = ["cherry_laurel", "boxwood", "hibiscus", "rose", "hydrangea", "rhododendron", "lilac", "forsythia", "camellia", "oleander", "bougainvillea", "buddleia", "holly", "juniper", "yew", "smoke_bush", "blueberry", "redcurrant"];
+    const sizes = species.map((s) => count("shrub", 1.5, { species: s, season: "summer" }, 1).tris);
+    // (without a canvas, two may come out alike: drawn with plain leaves, not their own)
+    expect(new Set(sizes).size).toBeGreaterThan(species.length - 3);
+    expect(count("shrub", 0.3, { species: "rose" }, 1).height).toBeLessThan(0.4);
+    expect(count("shrub", 1.5, { species: "forsythia", season: "winter" }, 1).leaves).toBe(0);
+    expect(resolveKind("rose_bush")).toEqual({ id: "shrub", options: { species: "rose" } });
+  });
+
   it("grows another way in each variant", () => {
     const variants = ["1", "2", "3"].map((x) => count("tree_deciduous", 8, { season: "summer", variant: x }).tris);
     expect(new Set(variants).size).toBeGreaterThan(1);

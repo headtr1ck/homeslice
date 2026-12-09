@@ -6,7 +6,13 @@ import * as THREE from "three";
 import { random } from "../modern";
 
 /** The leaf shapes the painter knows. */
-export type LeafShape = "oak" | "maple" | "palmate" | "heart" | "ovate" | "small" | "lance" | "fan" | "blossom" | "magnolia" | "candle" | "needles" | "pine" | "scale" | "compound" | "pinnate";
+export type LeafShape = "oak" | "maple" | "palmate" | "heart" | "ovate" | "small" | "lance" | "fan" | "blossom" | "magnolia" | "candle" | "needles" | "pine" | "scale" | "compound" | "pinnate" | "holly" | Bloom;
+
+/** The flowers of bushes, each painted its own way. */
+export type Bloom = "hibiscus" | "rose" | "hydrangea" | "truss" | "panicle" | "forsythia" | "bract";
+const BLOOMS: string[] = ["hibiscus", "rose", "hydrangea", "truss", "panicle", "forsythia", "bract"];
+/** How often a twig ends in a flower (or cluster): a hibiscus has a big one here and there, a bougainvillea is smothered. */
+const BLOOM_SHARE: Record<Bloom, number> = { hibiscus: 0.09, rose: 0.2, hydrangea: 0.13, truss: 0.28, panicle: 0.24, forsythia: 1, bract: 0.4 };
 
 /** Fruit painted among a card's leaves: its colours, its size beside a leaf, how often, how many hang together. */
 export interface CardFruit {
@@ -95,6 +101,17 @@ function leafPath(c: CanvasRenderingContext2D, shape: LeafShape, l: number) {
         c.quadraticCurveTo(ex * 0.5 - nx, y + (ey - y) * 0.5 - ny, 0, y);
       }
     }
+  } else if (shape === "holly") {
+    // a holly's: glossy, its edge waved into sharp spines
+    const pts: [number, number][] = [];
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      const w = l * 0.32 * Math.sin(Math.PI * Math.min(1, t * 1.05)) * (i % 2 ? 1.25 : 0.7);
+      pts.push([w, -t * l]);
+    }
+    c.moveTo(0, 0);
+    for (const [x, y] of pts) c.lineTo(x, y);
+    for (const [x, y] of [...pts].reverse()) c.lineTo(-x, y);
   } else if (shape === "fan") {
     // a ginkgo's fan, notched in the middle of its edge
     c.moveTo(0, 0);
@@ -176,6 +193,8 @@ export function leafFraction(shape: LeafShape): number {
   if (shape === "scale") return 0.15;
   if (shape === "lance") return 0.22;
   if (shape === "compound" || shape === "candle") return 0.3;
+  if (BLOOMS.includes(shape)) return shape === "forsythia" ? 0.22 : 0.3;
+  if (shape === "holly") return 0.26;
   if (shape === "pinnate") return 0.28;
   return 0.3 * (shape === "small" || shape === "palmate" ? 0.75 : shape === "fan" ? 0.85 : shape === "blossom" ? 0.85 : shape === "magnolia" ? 1.1 : 1);
 }
@@ -206,6 +225,147 @@ function hangFruit(c: CanvasRenderingContext2D, x: number, y: number, r: number,
   }
 }
 
+/** A bush's flower at the twig's end (the canvas turned along the twig; `up` turns back to upright). */
+function bloom(c: CanvasRenderingContext2D, kind: Bloom, l: number, colors: string[], rand: () => number, up: number) {
+  const col = () => vary(colors[Math.floor(rand() * colors.length)], 0.92 + rand() * 0.14);
+  c.save();
+  c.translate(0, -l * 0.55);
+  if (kind === "hibiscus") {
+    // five broad, ruffled petals, a dark eye, a long column of stamens with a yellow tip
+    const r = l * 0.5;
+    const base = col();
+    const turn = rand() * Math.PI;
+    for (let k = 0; k < 5; k++) {
+      const a = turn + (k / 5) * Math.PI * 2;
+      const g = c.createRadialGradient(0, 0, r * 0.05, 0, 0, r);
+      g.addColorStop(0, vary(base, 0.45));
+      g.addColorStop(0.25, vary(base, 0.85));
+      g.addColorStop(1, vary(base, 1.08));
+      c.fillStyle = g;
+      c.beginPath();
+      c.ellipse(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * 0.55, r * 0.42, a, 0, Math.PI * 2);
+      c.fill();
+    }
+    const s = rand() * Math.PI * 2;
+    c.strokeStyle = vary(base, 1.1);
+    c.lineWidth = Math.max(1, r * 0.05);
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(Math.cos(s) * r * 0.85, Math.sin(s) * r * 0.85);
+    c.stroke();
+    c.fillStyle = "#f2c84a";
+    for (let k = 0; k < 6; k++) {
+      c.beginPath();
+      c.arc(Math.cos(s) * r * 0.85 + (rand() - 0.5) * r * 0.12, Math.sin(s) * r * 0.85 + (rand() - 0.5) * r * 0.12, r * 0.035, 0, Math.PI * 2);
+      c.fill();
+    }
+  } else if (kind === "rose") {
+    // rings of curved petals, smaller and darker towards the heart
+    const r = l * 0.32;
+    const base = col();
+    for (let ring = 0; ring < 4; ring++) {
+      const n = 5 + ring;
+      const rr = r * (1 - ring * 0.22);
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2 + ring * 0.6 + rand() * 0.2;
+        c.fillStyle = vary(base, 1.08 - ring * 0.12);
+        c.beginPath();
+        c.ellipse(Math.cos(a) * rr * 0.45, Math.sin(a) * rr * 0.45, rr * 0.5, rr * 0.36, a, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.fillStyle = vary(base, 0.6);
+    c.beginPath();
+    c.arc(0, 0, r * 0.12, 0, Math.PI * 2);
+    c.fill();
+  } else if (kind === "hydrangea") {
+    // a big round head of small four-petalled florets, shaded darker underneath
+    const r = l * 0.55;
+    for (let k = 0; k < 70; k++) {
+      const a = rand() * Math.PI * 2;
+      const d = Math.sqrt(rand()) * r;
+      const x = Math.cos(a) * d;
+      const y = Math.sin(a) * d;
+      const shade = 1.08 - (y / r) * 0.18;
+      c.fillStyle = vary(colors[Math.floor(rand() * colors.length)], shade * (0.92 + rand() * 0.12));
+      const f = r * 0.11;
+      const t = rand() * Math.PI;
+      for (let q = 0; q < 4; q++) {
+        const b = t + (q / 4) * Math.PI * 2;
+        c.beginPath();
+        c.ellipse(x + Math.cos(b) * f * 0.55, y + Math.sin(b) * f * 0.55, f * 0.55, f * 0.42, b, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+  } else if (kind === "truss") {
+    // a rhododendron's truss: a dome of funnel flowers, each a five-lobed star with a darker throat
+    const r = l * 0.45;
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * Math.PI * 2 + rand() * 0.4;
+      const d = k === 0 ? 0 : r * (0.45 + rand() * 0.25);
+      const [x, y] = [Math.cos(a) * d, Math.sin(a) * d * 0.8];
+      const base = col();
+      const f = r * 0.34;
+      for (let q = 0; q < 5; q++) {
+        const b = rand() * 0.3 + (q / 5) * Math.PI * 2;
+        c.fillStyle = vary(base, 1.05);
+        c.beginPath();
+        c.ellipse(x + Math.cos(b) * f * 0.5, y + Math.sin(b) * f * 0.5, f * 0.52, f * 0.38, b, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.fillStyle = vary(base, 0.65);
+      c.beginPath();
+      c.arc(x, y, f * 0.16, 0, Math.PI * 2);
+      c.fill();
+    }
+  } else if (kind === "panicle") {
+    // a lilac's or a butterfly bush's spike: a long, tapering cone of tiny florets, arching a little
+    c.rotate(up * 0.6);
+    const len = l * 1.1;
+    for (let k = 0; k < 80; k++) {
+      const f = rand();
+      const wv = (1 - f) * len * 0.2 + len * 0.03;
+      const bend = f * f * len * 0.15;
+      c.fillStyle = col();
+      c.beginPath();
+      c.arc((rand() - 0.5) * 2 * wv + bend, -f * len, len * 0.035, 0, Math.PI * 2);
+      c.fill();
+    }
+  } else if (kind === "forsythia") {
+    // small four-petalled yellow stars along the bare twig
+    for (let k = 0; k < 3; k++) {
+      const y = -k * l * 0.28;
+      const f = l * 0.11;
+      c.fillStyle = col();
+      for (let q = 0; q < 4; q++) {
+        const b = rand() * 0.4 + (q / 4) * Math.PI * 2;
+        c.beginPath();
+        c.ellipse((rand() - 0.5) * l * 0.15 + Math.cos(b) * f * 0.55, y + Math.sin(b) * f * 0.55, f * 0.6, f * 0.28, b, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+  } else {
+    // a bougainvillea's bracts: papery, three to a cluster, a tiny white flower in each
+    for (let k = 0; k < 4; k++) {
+      const [x, y] = [(rand() - 0.5) * l * 0.6, -rand() * l * 0.5];
+      const f = l * 0.16;
+      const base = col();
+      for (let q = 0; q < 3; q++) {
+        const b = rand() * 0.5 + (q / 3) * Math.PI * 2;
+        c.fillStyle = vary(base, 0.95 + rand() * 0.12);
+        c.beginPath();
+        c.ellipse(x + Math.cos(b) * f * 0.5, y + Math.sin(b) * f * 0.5, f * 0.55, f * 0.45, b, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.fillStyle = "#fff8ec";
+      c.beginPath();
+      c.arc(x, y, f * 0.1, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  c.restore();
+}
+
 /** A colour a little lighter or darker. */
 const vary = (hex: string, k: number) => {
   const col = new THREE.Color(hex);
@@ -233,7 +393,7 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
   const rand = random(key.length * 131 + shape.charCodeAt(0) + variant * 7919);
   const scale = SIZE / 256;
   const len = leafFraction(shape) * SIZE;
-  const flowers = shape === "blossom" || shape === "magnolia" || shape === "candle";
+  const flowers = shape === "blossom" || shape === "magnolia" || shape === "candle" || BLOOMS.includes(shape);
   const conifer = shape === "needles" || shape === "pine" || shape === "scale";
   // many small leaves: fine at a distance, never a few big blots
   // a small twig: a few shoots, a handful of leaves each
@@ -254,6 +414,8 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
   const stems = 40;
   // where fruit hangs: painted after all the leaves, so it shows in front of them
   const hanging: [number, number, number][] = [];
+  // bushes' flowers, likewise painted last
+  const blooms: (() => void)[] = [];
   for (let s = 0; s < stems; s++) {
     if (s >= 2 && filled() >= full) break;
     // a twig from near the bottom middle, fanning out
@@ -299,7 +461,31 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
         c.save();
         c.translate(px, py);
         c.rotate(turn);
-        if (shape === "candle") {
+        if (BLOOMS.includes(shape)) {
+          // a bush's flower (or a cluster of them) at the twig's end, its leaves round it
+          for (let k = 0; k < 3; k++) {
+            if (!greens.length || rand() >= greenShare * (k < 2 ? 1 : 0.5)) continue;
+            c.save();
+            c.rotate((rand() - 0.5) * 2);
+            leafPath(c, "ovate", l * (0.55 + rand() * 0.25));
+            c.fillStyle = vary(greens[Math.floor(rand() * greens.length)], 0.85 + rand() * 0.3);
+            c.fill();
+            c.restore();
+          }
+          // fewer flowers where the species shows more leaf among them (a hibiscus: big flowers here and there)
+          if (rand() < BLOOM_SHARE[shape as Bloom]) {
+            // painted after all the leaves, in front of them (a flower hidden under leaves doesn't show)
+            const m = c.getTransform();
+            const seed = rand();
+            blooms.push(() => {
+              c.save();
+              c.setTransform(m);
+              const r2 = random(Math.floor(seed * 1e6));
+              bloom(c, shape as Bloom, l, colors, r2, -turn);
+              c.restore();
+            });
+          }
+        } else if (shape === "candle") {
           // a horse chestnut's candle: an upright cone of small white flowers among big leaves
           if (greens.length && rand() < greenShare) {
             c.save();
@@ -439,6 +625,7 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
       }
     }
   }
+  for (const paint of blooms) paint();
   for (const [x, y, r] of hanging) hangFruit(c, x, y, r, fruit!, rand);
   // the see-through pixels take the card's average colour (a canvas keeps them black): a card
   // seen small blends towards its leaves' colour, not towards black, so no grey fringes
