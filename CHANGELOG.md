@@ -5,6 +5,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.3.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.3.2) – 2026-12-09
+
 - **The library after an update:** its pictures (the new trees, bushes and flower beds) come
   fresh with every new version, not as the browser kept them from before; and the lone *small
   tree* shape in a group of its own (*Outside*) is gone: the broadleaf tree stands for it.
