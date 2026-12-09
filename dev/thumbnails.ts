@@ -116,7 +116,9 @@ async function render() {
       for (const value of (pick && k.options?.[pick]) || []) {
         const year = TREE_YEAR[value]?.map(([, , s]) => s) ?? [];
         const season = k.options?.season ? (["blossom", "fruit"] as const).find((s) => year.includes(s)) : undefined;
-        thumbs[`modern/${k.id}-${value}`] = shoot(modern(k.id, [k.size[0], k.size[1]], k.size[2], { [pick!]: value, ...(season ? { season } : {}) }), [k.size[0], k.size[1]], CHOICE_SIZE).thumb;
+        // at its own height, where the choice has one (crocuses low, sunflowers tall)
+        const tall = k.heightBy?.option === pick ? (k.heightBy.heights[value] ?? k.size[2]) : k.size[2];
+        thumbs[`modern/${k.id}-${value}`] = shoot(modern(k.id, [k.size[0], k.size[1]], tall, { [pick!]: value, ...(season ? { season } : {}) }), [k.size[0], k.size[1]], CHOICE_SIZE).thumb;
       }
     }
   return { thumbs, plans };
