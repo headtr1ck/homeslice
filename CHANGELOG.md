@@ -65,6 +65,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   Big flowers are real flowers, not painted on the leaves: hibiscus trumpets with their
   stamens, round hydrangea heads at the canes' ends, roses, camellias, rhododendron trusses.
   The rose bush and hydrangea became species of it.
+- **Pictures of the species in the inspector:** a tree's, a palm's, a conifer's and a bush's
+  species each show a small picture (in flower or fruit where it has them), so you can tell
+  them apart without trying each. Trees and bushes in the library look as they do on the card
+  (their leaves cut out, their blossom in its colours).
 - **A picture of your own in a picture frame:** upload it in the inspector (kept at most
   1024 pixels, without its metadata) and choose how it is framed: behind glass with a
   mount, a painting in a wide frame, a canvas, acrylic or a poster, each with its own

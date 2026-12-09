@@ -36,6 +36,8 @@ export interface ModernKind {
   grows?: number;
   /** The option that changes how it looks from above (a sink or a hob in a base unit): the plan has a picture per choice. */
   planBy?: string;
+  /** The option whose choices look most unlike each other (a tree's species): the inspector shows a small picture of each. */
+  pictures?: string;
 }
 
 /** Colours of the finishes (wood, lacquer, fabric, stone). */
@@ -659,11 +661,11 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
   {
     id: "landscape",
     kinds: [
-      k("tree_deciduous", "tree", [6.3, 6.3, 7], ["green", "autumn"], { heights: TREE_HEIGHTS, grows: 0.9, options: { species: ["oak", "beech", "maple", "japanese_maple", "linden", "horse_chestnut", "birch", "poplar", "willow", "rowan", "ginkgo", "magnolia", "cherry", "cherry_white", "apple", "pear", "fig", "persimmon", "olive", "holm_oak", "lemon", "orange", "crape_myrtle", "jacaranda", "eucalyptus"], season: ["auto", "budding", "blossom", "summer", "fruit", "autumn", "falling", "winter"], ...VARIANT }, planBy: "species" }),
-      k("tree_palm", "tree", [3.5, 3.5, 5], ["green"], { heights: TREE_HEIGHTS, grows: 0.6, options: { species: ["coconut", "date", "fan"], ...VARIANT }, planBy: "species" }),
-      k("tree_conifer", "pine", [2.6, 2.6, 7], ["green"], { heights: TREE_HEIGHTS, grows: 0.37, options: { species: ["spruce", "fir", "pine", "black_pine", "stone_pine", "cedar", "larch", "cypress"], season: ["auto", "budding", "summer", "autumn", "falling", "winter"], ...VARIANT }, planBy: "species" }),
+      k("tree_deciduous", "tree", [6.3, 6.3, 7], ["green", "autumn"], { heights: TREE_HEIGHTS, grows: 0.9, options: { species: ["oak", "beech", "maple", "japanese_maple", "linden", "horse_chestnut", "birch", "poplar", "willow", "rowan", "ginkgo", "magnolia", "cherry", "cherry_white", "apple", "pear", "fig", "persimmon", "olive", "holm_oak", "lemon", "orange", "crape_myrtle", "jacaranda", "eucalyptus"], season: ["auto", "budding", "blossom", "summer", "fruit", "autumn", "falling", "winter"], ...VARIANT }, planBy: "species", pictures: "species" }),
+      k("tree_palm", "tree", [3.5, 3.5, 5], ["green"], { heights: TREE_HEIGHTS, grows: 0.6, options: { species: ["coconut", "date", "fan"], ...VARIANT }, planBy: "species", pictures: "species" }),
+      k("tree_conifer", "pine", [2.6, 2.6, 7], ["green"], { heights: TREE_HEIGHTS, grows: 0.37, options: { species: ["spruce", "fir", "pine", "black_pine", "stone_pine", "cedar", "larch", "cypress"], season: ["auto", "budding", "summer", "autumn", "falling", "winter"], ...VARIANT }, planBy: "species", pictures: "species" }),
       k("tree_stump", "item", [0.5, 0.5, 0.4], ["oak"]),
-      k("shrub", "bush", [1.2, 1.2, 1.2], ["green"], { heights: [0.3, 0.5, 1, 1.5, 2, 3, 4], grows: 1, options: { species: ["cherry_laurel", "boxwood", "hibiscus", "rose", "hydrangea", "rhododendron", "lilac", "forsythia", "camellia", "oleander", "bougainvillea", "buddleia", "holly", "juniper", "yew", "smoke_bush", "blueberry", "redcurrant", "raspberry", "pampas_grass", "miscanthus", "flax", "bamboo"], season: ["auto", "budding", "blossom", "summer", "fruit", "autumn", "falling", "winter"], ...VARIANT }, planBy: "species" }),
+      k("shrub", "bush", [1.2, 1.2, 1.2], ["green"], { heights: [0.3, 0.5, 1, 1.5, 2, 3, 4], grows: 1, options: { species: ["cherry_laurel", "boxwood", "hibiscus", "rose", "hydrangea", "rhododendron", "lilac", "forsythia", "camellia", "oleander", "bougainvillea", "buddleia", "holly", "juniper", "yew", "smoke_bush", "blueberry", "redcurrant", "raspberry", "pampas_grass", "miscanthus", "flax", "bamboo"], season: ["auto", "budding", "blossom", "summer", "fruit", "autumn", "falling", "winter"], ...VARIANT }, planBy: "species", pictures: "species" }),
       k("bamboo", "bush", [1.2, 0.6, 2.6], ["green"]),
       k("ornamental_grass", "bush", [0.8, 0.8, 0.9], ["green", "sand"]),
       k("lavender", "flower_bed", [1.6, 0.5, 0.5], ["blue"]),

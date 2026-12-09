@@ -37,6 +37,7 @@ import {
   filterGroups,
   humanize,
   planPicture,
+  choicePicture,
   polyhavenGroups,
   credit,
   type SketchfabHit,
@@ -4298,7 +4299,9 @@ export class HomeslicePanel extends LitElement {
       ${Object.entries(kind?.options ?? {}).map(([key, values]) => {
         const have = resolved?.options ?? {};
         const current = have[key] && values.includes(have[key]) ? have[key] : values[0];
-        return html`<div class="choices" role="radiogroup" aria-label=${this.t(`option.${key}` as StringKey)} data-option=${key}>
+        // a tree's species and the like with a small picture each: told apart at a glance
+        const pictured = kind?.pictures === key;
+        return html`<div class="choices ${pictured ? "pictured" : ""}" role="radiogroup" aria-label=${this.t(`option.${key}` as StringKey)} data-option=${key}>
           <span class="muted">${this.t(`option.${key}` as StringKey)}</span>
           ${values.map(
             (x, i) => html`<button role="radio" class=${current === x ? "active" : ""} aria-checked=${current === x} data-value=${x}
@@ -4309,7 +4312,7 @@ export class HomeslicePanel extends LitElement {
                 else next[key] = x;
                 // an older name is written as the piece it is now
                 set({ options: Object.keys(next).length ? next : undefined, ...(named !== kindId && f.model ? { model: `modern:${kindId}` } : {}) });
-              }}>${/^\d+$/.test(x) ? x : this.t(`option.${key}_${x}` as StringKey)}</button>`,
+              }}>${pictured ? html`<img src=${choicePicture(kindId!, x)} alt="" loading="lazy" />` : nothing}${/^\d+$/.test(x) ? x : this.t(`option.${key}_${x}` as StringKey)}</button>`,
           )}
         </div>`;
       })}
@@ -9371,6 +9374,30 @@ export class HomeslicePanel extends LitElement {
     .choices button {
       min-width: 36px;
       padding: 2px 6px;
+    }
+    .choices.pictured {
+      align-items: stretch;
+    }
+    .choices.pictured > span {
+      flex-basis: 100%;
+    }
+    .choices.pictured button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 3px;
+      width: 76px;
+      padding: 3px 2px 4px;
+      font-size: 11px;
+      line-height: 1.2;
+    }
+    /* on a light tile: a dark evergreen shows in the dark theme too */
+    .choices.pictured img {
+      width: 56px;
+      height: 56px;
+      border-radius: 4px;
+      background: #e9ecef;
     }
     .widths button.active,
     .choices button.active {

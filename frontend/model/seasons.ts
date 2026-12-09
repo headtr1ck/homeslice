@@ -236,7 +236,7 @@ export type TreeStage = (typeof TREE_STAGES)[number];
  * in order from the end of winter. Cherries blossom pink before their leaves, apples a month
  * later; oaks leaf late and keep their brown leaves long; a ginkgo turns gold and drops them all at once.
  */
-const TREE_YEAR: Record<string, [number, number, TreeStage][]> = {
+export const TREE_YEAR: Record<string, [number, number, TreeStage][]> = {
   oak: [[4, 20, "budding"], [5, 15, "summer"], [10, 12, "autumn"], [11, 5, "falling"], [11, 28, "winter"]],
   maple: [[4, 1, "budding"], [5, 1, "summer"], [10, 1, "autumn"], [10, 25, "falling"], [11, 15, "winter"]],
   japanese_maple: [[4, 5, "budding"], [5, 1, "summer"], [10, 18, "autumn"], [11, 8, "falling"], [11, 25, "winter"]],

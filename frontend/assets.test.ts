@@ -104,6 +104,8 @@ describe("Modern pieces", () => {
       expect((de as Record<string, string>)[`modern.${k.id}`], k.id).toBeTruthy();
       expect(picture(`thumbs/modern/${k.id}`), `thumbs/modern/${k.id}.png: run node scripts/thumbnails.mjs`).toBe(true);
       expect(picture(`plan/modern/${k.id}`), `plan/modern/${k.id}.png`).toBe(true);
+      // the inspector's picture of each choice
+      for (const value of (k.pictures && k.options?.[k.pictures]) || []) expect(picture(`thumbs/modern/${k.id}-${value}`), `thumbs/modern/${k.id}-${value}.png`).toBe(true);
     }
     for (const f of Object.keys(FINISHES)) expect((en as Record<string, string>)[`finish.${f}`], f).toBeTruthy();
   });

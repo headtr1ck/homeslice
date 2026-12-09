@@ -1430,6 +1430,16 @@ test.describe.serial("editor", () => {
     // the species and the season it shows (by default the date's)
     const species = await page.locator('homeslice-panel .inspector [data-option="species"] button').evaluateAll((b) => b.map((x) => x.dataset.value));
     assert(species.join(",") === "oak,beech,maple,japanese_maple,linden,horse_chestnut,birch,poplar,willow,rowan,ginkgo,magnolia,cherry,cherry_white,apple,pear,fig,persimmon,olive,holm_oak,lemon,orange,crape_myrtle,jacaranda,eucalyptus", `species: ${species}`);
+    // each with a small picture of the tree, loaded
+    const pictures = page.locator('homeslice-panel .inspector [data-option="species"].pictured button img');
+    assert((await pictures.count()) === 25, "a picture on every species");
+    await pictures.first().scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => {
+      const img = window.panel.shadowRoot.querySelector('.inspector [data-option="species"] button img');
+      return img?.complete && img.naturalWidth > 0;
+    });
+    assert((await pictures.first().getAttribute("src")).endsWith("tree_deciduous-oak.png"), "the oak's picture");
+    await page.locator('homeslice-panel .inspector [data-option="species"]').screenshot({ path: join(out, "editor-tree-species.png") });
     await page.locator('homeslice-panel .inspector [data-option="species"] button[data-value="cherry"]').click();
     await page.locator('homeslice-panel .inspector [data-option="season"] button[data-value="blossom"]').click();
     tree = (await room("kitchen")).furniture[0];

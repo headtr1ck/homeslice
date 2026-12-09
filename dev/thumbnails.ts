@@ -7,8 +7,12 @@ import { modelColor } from "../frontend/render/models";
 import { simplePiece } from "../frontend/render/simple";
 import { buildModern } from "../frontend/render/modern";
 import { MODERN_GROUPS, defaultKind } from "../frontend/model/modern";
+import { TREE_YEAR } from "../frontend/model/seasons";
 
 const SIZE = 160;
+
+/** The inspector's small pictures of a piece's choices (a tree's species). */
+const CHOICE_SIZE = 96;
 
 /** Pixels per metre of the top-down pictures the editor's plan draws pieces with. */
 const PLAN_PX = 64;
@@ -21,7 +25,20 @@ const convert = (src: THREE.Material) => {
   let m = lambert.get(src);
   if (!m) {
     const s = src as THREE.MeshStandardMaterial;
-    m = new THREE.MeshLambertMaterial({ color: modelColor(src), map: s.map ?? null, transparent: s.transparent, opacity: s.opacity, side: s.side, emissive: s.emissive ?? 0x000000, emissiveIntensity: s.emissiveIntensity ?? 1, visible: s.visible });
+    // leaf cards keep their cut-out and their blossom its glow in its own colours, as the card's scene has them
+    m = new THREE.MeshLambertMaterial({
+      color: modelColor(src),
+      map: s.map ?? null,
+      transparent: s.transparent,
+      opacity: s.opacity,
+      side: s.side,
+      emissive: s.emissive ?? 0x000000,
+      emissiveMap: s.emissiveMap ?? null,
+      emissiveIntensity: s.emissiveIntensity ?? 1,
+      alphaTest: s.alphaTest,
+      alphaToCoverage: s.alphaToCoverage,
+      visible: s.visible,
+    });
     lambert.set(src, m);
   }
   return m;
@@ -35,7 +52,7 @@ const simpleMaterial = (color: string, extra: THREE.MeshLambertMaterialParameter
 };
 
 /** A picture from the front right and above, and one from straight above at the piece's size. */
-function shoot(piece: THREE.Object3D, size: [number, number]): { thumb: string; plan: string } {
+function shoot(piece: THREE.Object3D, size: [number, number], px = SIZE): { thumb: string; plan: string } {
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x50555c, 1.6));
   const sun = new THREE.DirectionalLight(0xffffff, 1.8);
@@ -48,7 +65,7 @@ function shoot(piece: THREE.Object3D, size: [number, number]): { thumb: string; 
   const dir = new THREE.Vector3(0.55, 0.6, 1).normalize();
   camera.position.copy(centre).addScaledVector(dir, (radius / Math.sin((15 * Math.PI) / 180)) * 1.02);
   camera.lookAt(centre);
-  renderer.setSize(SIZE, SIZE);
+  renderer.setSize(px, px);
   renderer.render(scene, camera);
   const thumb = renderer.domElement.toDataURL("image/png");
   // straight from above, framed on the footprint: north (the back) at the top
@@ -94,8 +111,16 @@ async function render() {
       // pieces that look different from above per choice: a plan picture for each other choice
       const by = k.planBy;
       for (const value of (by && k.options?.[by]?.slice(1)) || []) plans[`modern/${k.id}-${value}`] = shoot(modern(k.id, [k.size[0], k.size[1]], k.size[2], { [by!]: value }), [k.size[0], k.size[1]]).plan;
+      // a small picture of each choice for the inspector, a tree or bush at its showiest (in flower, in fruit)
+      const pick = k.pictures;
+      for (const value of (pick && k.options?.[pick]) || []) {
+        const year = TREE_YEAR[value]?.map(([, , s]) => s) ?? [];
+        const season = k.options?.season ? (["blossom", "fruit"] as const).find((s) => year.includes(s)) : undefined;
+        thumbs[`modern/${k.id}-${value}`] = shoot(modern(k.id, [k.size[0], k.size[1]], k.size[2], { [pick!]: value, ...(season ? { season } : {}) }), [k.size[0], k.size[1]], CHOICE_SIZE).thumb;
+      }
     }
   return { thumbs, plans };
 }
 
-(window as unknown as { thumbnails: Promise<unknown> }).thumbnails = render();
+// after the page has loaded: the pictures take longer than the browser waits for a load
+(window as unknown as { thumbnails: Promise<unknown> }).thumbnails = new Promise((done) => setTimeout(() => done(render()), 0));
