@@ -285,6 +285,12 @@ const TREE_YEAR: Record<string, [number, number, TreeStage][]> = {
   smoke_bush: [[4, 15, "budding"], [5, 15, "summer"], [10, 5, "autumn"], [10, 28, "falling"], [11, 15, "winter"]],
   blueberry: [[4, 10, "budding"], [5, 1, "blossom"], [6, 1, "summer"], [7, 10, "fruit"], [8, 25, "summer"], [10, 1, "autumn"], [10, 28, "falling"], [11, 15, "winter"]],
   redcurrant: [[4, 1, "budding"], [5, 1, "summer"], [6, 20, "fruit"], [7, 31, "summer"], [10, 5, "autumn"], [10, 28, "falling"], [11, 15, "winter"]],
+  // grasses: plumes from late summer, standing through the winter (a miscanthus all straw by then); a flax always the same
+  pampas_grass: [[1, 1, "winter"], [3, 1, "summer"], [9, 1, "blossom"], [11, 1, "winter"]],
+  miscanthus: [[1, 1, "winter"], [3, 20, "budding"], [5, 15, "summer"], [8, 20, "blossom"], [10, 10, "autumn"], [12, 1, "winter"]],
+  flax: [[1, 1, "summer"]],
+  bamboo: [[1, 1, "summer"]],
+  raspberry: [[4, 5, "budding"], [5, 1, "summer"], [7, 1, "fruit"], [8, 20, "summer"], [10, 5, "autumn"], [10, 28, "falling"], [11, 15, "winter"]],
   willow: [[3, 15, "budding"], [4, 20, "summer"], [10, 15, "autumn"], [11, 2, "falling"], [11, 25, "winter"]],
 };
 

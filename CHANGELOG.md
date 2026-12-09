@@ -55,12 +55,16 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   shapes inside. The birch, fruit tree and Scots pine became
   species of these (placed ones look much like before); trees in houses now look different.
 - **Bushes grow like the trees:** one *Bush* (0.3–4 m, growing wider as it grows taller)
-  with 18 species from gardens around the world: cherry laurel, boxwood, hibiscus, rose,
+  with 23 species from gardens around the world: cherry laurel, boxwood, hibiscus, rose,
   hydrangea, rhododendron, lilac, forsythia, camellia, oleander, bougainvillea, butterfly
-  bush, holly, juniper, yew, smoke bush, blueberry and redcurrant, each flowering, fruiting
-  and turning in its season (big red hibiscus flowers all summer, forsythia gold on bare
-  twigs in March, holly berries in winter), with *Variant* 1–9. The rose bush and hydrangea
-  became species of it.
+  bush, holly, juniper, yew, smoke bush, blueberry, redcurrant, raspberry, pampas grass,
+  silver grass (miscanthus), New Zealand flax and bamboo, each flowering, fruiting and turning in its
+  season, with *Variant* 1–9. Each grows its own way: a hydrangea, rose, raspberry or
+  forsythia from thin canes all from the ground, a hibiscus open with few leaves, laurel and
+  box dense and green, a bamboo jointed green culms with airy sprays, the grasses only long blades with plumes standing into the winter.
+  Big flowers are real flowers, not painted on the leaves: hibiscus trumpets with their
+  stamens, round hydrangea heads at the canes' ends, roses, camellias, rhododendron trusses.
+  The rose bush and hydrangea became species of it.
 - **A picture of your own in a picture frame:** upload it in the inspector (kept at most
   1024 pixels, without its metadata) and choose how it is framed: behind glass with a
   mount, a painting in a wide frame, a canvas, acrylic or a poster, each with its own

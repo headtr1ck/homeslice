@@ -92,6 +92,10 @@ describe("trees through the year", () => {
     expect(treeStage("hibiscus", on(7, 20))).toBe("blossom");
     expect(treeStage("holly", on(12, 20))).toBe("fruit");
     expect(treeStage("boxwood", on(1, 20))).toBe("summer");
+    expect(treeStage("raspberry", on(7, 20))).toBe("fruit");
+    expect(treeStage("miscanthus", on(1, 20))).toBe("winter");
+    expect(treeStage("miscanthus", on(9, 5))).toBe("blossom");
+    expect(treeStage("pampas_grass", on(10, 5))).toBe("blossom");
   });
   it("turns the year round in the southern hemisphere", () => {
     expect(treeStage("cherry", on(10, 10), true)).toBe("blossom");

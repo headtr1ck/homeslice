@@ -47,13 +47,33 @@ describe("trees grown from their height", () => {
   });
 
   it("bushes: each species its own, from several stems, flowering in season", () => {
-    const species = ["cherry_laurel", "boxwood", "hibiscus", "rose", "hydrangea", "rhododendron", "lilac", "forsythia", "camellia", "oleander", "bougainvillea", "buddleia", "holly", "juniper", "yew", "smoke_bush", "blueberry", "redcurrant"];
+    const species = ["cherry_laurel", "boxwood", "hibiscus", "rose", "hydrangea", "rhododendron", "lilac", "forsythia", "camellia", "oleander", "bougainvillea", "buddleia", "holly", "juniper", "yew", "smoke_bush", "blueberry", "redcurrant", "raspberry"];
     const sizes = species.map((s) => count("shrub", 1.5, { species: s, season: "summer" }, 1).tris);
     // (without a canvas, two may come out alike: drawn with plain leaves, not their own)
     expect(new Set(sizes).size).toBeGreaterThan(species.length - 3);
     expect(count("shrub", 0.3, { species: "rose" }, 1).height).toBeLessThan(0.4);
     expect(count("shrub", 1.5, { species: "forsythia", season: "winter" }, 1).leaves).toBe(0);
     expect(resolveKind("rose_bush")).toEqual({ id: "shrub", options: { species: "rose" } });
+  });
+
+  it("bushes: big flowers drawn as flowers, canes from the ground", () => {
+    // a hibiscus's and a hydrangea's flowers come on top of their leaves
+    for (const s of ["hibiscus", "hydrangea", "rose", "camellia", "rhododendron"])
+      expect(count("shrub", 1.5, { species: s, season: "blossom" }, 1).tris, s).toBeGreaterThan(count("shrub", 1.5, { species: s, season: "summer" }, 1).tris);
+    // a hydrangea's canes stand bare in winter, many of them
+    const winter = count("shrub", 1.5, { species: "hydrangea", season: "winter" }, 1);
+    expect(winter.leaves).toBe(0);
+    expect(winter.tris).toBeGreaterThan(count("shrub", 1.5, { species: "lilac", season: "winter" }, 1).tris / 3);
+  });
+
+  it("grasses: only long leaves, plumes from late summer", () => {
+    const flax = count("shrub", 1.2, { species: "flax", season: "winter" }, 1);
+    expect(flax.leaves).toBe(flax.tris);
+    expect(flax.tris).toBe(count("shrub", 1.2, { species: "flax", season: "summer" }, 1).tris);
+    expect(count("shrub", 2, { species: "pampas_grass", season: "winter" }, 1).tris).toBeGreaterThan(count("shrub", 2, { species: "pampas_grass", season: "summer" }, 1).tris);
+    // cut back in spring: the new blades short
+    expect(count("shrub", 1.5, { species: "miscanthus", season: "budding" }, 1).height).toBeLessThan(count("shrub", 1.5, { species: "miscanthus", season: "summer" }, 1).height * 0.7);
+    expect(count("shrub", 1.5, { species: "miscanthus", season: "blossom" }, 1).height).toBeCloseTo(1.5, 0);
   });
 
   it("grows another way in each variant", () => {

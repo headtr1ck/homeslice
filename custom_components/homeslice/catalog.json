@@ -9819,7 +9819,12 @@
      "yew",
      "smoke_bush",
      "blueberry",
-     "redcurrant"
+     "redcurrant",
+     "raspberry",
+     "pampas_grass",
+     "miscanthus",
+     "flax",
+     "bamboo"
     ],
     "season": [
      "auto",

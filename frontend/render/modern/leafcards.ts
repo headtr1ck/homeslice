@@ -367,7 +367,7 @@ function bloom(c: CanvasRenderingContext2D, kind: Bloom, l: number, colors: stri
 }
 
 /** A colour a little lighter or darker. */
-const vary = (hex: string, k: number) => {
+export const vary = (hex: string, k: number) => {
   const col = new THREE.Color(hex);
   return "#" + (k > 1 ? col.lerp(new THREE.Color("#ffffff"), k - 1) : col.multiplyScalar(k)).getHexString();
 };
@@ -627,9 +627,19 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
   }
   for (const paint of blooms) paint();
   for (const [x, y, r] of hanging) hangFruit(c, x, y, r, fruit!, rand);
+  const m = cardMaterial(c, SIZE, flowers);
+  cache.set(key, m);
+  return m;
+}
+
+/**
+ * A card's material from its painted canvas: see-through pixels in the mean colour, mipmaps
+ * that keep the leaves (or petals), cut out with alpha to coverage; flowers glow a little.
+ */
+export function cardMaterial(c: CanvasRenderingContext2D, size: number, flowers: boolean): THREE.MeshStandardMaterial {
   // the see-through pixels take the card's average colour (a canvas keeps them black): a card
   // seen small blends towards its leaves' colour, not towards black, so no grey fringes
-  const img = c.getImageData(0, 0, SIZE, SIZE).data;
+  const img = c.getImageData(0, 0, size, size).data;
   let [mr, mg, mb, n] = [0, 0, 0, 0];
   for (let i = 0; i < img.length; i += 4)
     if (img[i + 3] > 128) {
@@ -641,21 +651,21 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
   if (n) [mr, mg, mb] = [mr / n, mg / n, mb / n];
   // rows turned over: the canvas's top is the texture's top, as a canvas texture has it
   const data = new Uint8Array(img.length);
-  const row = SIZE * 4;
-  for (let y = 0; y < SIZE; y++)
+  const row = size * 4;
+  for (let y = 0; y < size; y++)
     for (let x = 0; x < row; x += 4) {
       const from = y * row + x;
-      const to = (SIZE - 1 - y) * row + x;
+      const to = (size - 1 - y) * row + x;
       const clear = img[from + 3] === 0;
       data[to] = clear ? mr : img[from];
       data[to + 1] = clear ? mg : img[from + 1];
       data[to + 2] = clear ? mb : img[from + 2];
       data[to + 3] = img[from + 3];
     }
-  const map = new THREE.DataTexture(data, SIZE, SIZE, THREE.RGBAFormat);
+  const map = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   // its smaller versions (for cards seen from afar) made here, keeping as much leaf: a graphics
   // card's own would let thin leaves and needles fade below the cut-out and vanish at a distance
-  map.mipmaps = coverageMipmaps(data, SIZE, [mr, mg, mb]);
+  map.mipmaps = coverageMipmaps(data, size, [mr, mg, mb]);
   map.generateMipmaps = false;
   map.minFilter = THREE.LinearMipmapLinearFilter;
   map.magFilter = THREE.LinearFilter;
@@ -671,7 +681,6 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
     m.emissiveMap = map;
     m.emissiveIntensity = 0.3;
   }
-  cache.set(key, m);
   return m;
 }
 
