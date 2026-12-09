@@ -5,6 +5,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.3.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.3.1) – 2026-12-09
+
 - **How much detail a model keeps, chosen by looking** ([#64](https://github.com/headtr1ck/homeslice/issues/64)):
   uploading a model or downloading one from Sketchfab shows it as it came beside it as it
   would be kept, turned together, with triangles and size, and *Show the triangles*. Pick
