@@ -100,10 +100,14 @@
        "furniture": [
         {
          "type": "tree",
+         "model": "modern:tree_deciduous",
          "at": [
           6.6,
           3.4
-         ]
+         ],
+         "options": {
+          "season": "summer"
+         }
         },
         {
          "type": "hedge",
@@ -118,10 +122,14 @@
         },
         {
          "type": "flower_bed",
+         "model": "modern:flower_bed",
          "at": [
           1.5,
           3.6
-         ]
+         ],
+         "options": {
+          "season": "blossom"
+         }
         },
         {
          "type": "bench",

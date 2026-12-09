@@ -783,14 +783,17 @@ if (snowCover > 0.05) {
       layer.mesh.geometry = snowSlabGeometry(layer.flat, layer.shared, t);
       layer.built = t;
     }
-    for (const m of this.snowMounds) {
-      // buried: the snow over it rises as high as it is, a little wider than it
-      const d = this.snowDepth;
-      m.mesh.visible = d > 0.05 && m.height < d;
-      if (!m.mesh.visible) continue;
-      m.mesh.scale.set(m.size[0] / 2 + d * 0.35, m.height * 0.9, m.size[1] / 2 + d * 0.35);
-      m.mesh.position.y = m.mesh.userData.ground + d - 0.02;
-    }
+    for (const m of this.snowMounds) this.placeMound(m);
+  }
+
+  /** A mound as the snow lies now: hidden until it buries what is under it. */
+  private placeMound(m: { mesh: THREE.Mesh; height: number; size: [number, number] }) {
+    // buried: the snow over it rises as high as it is, a little wider than it
+    const d = this.snowDepth;
+    m.mesh.visible = d > 0.05 && m.height < d;
+    if (!m.mesh.visible) return;
+    m.mesh.scale.set(m.size[0] / 2 + d * 0.35, m.height * 0.9, m.size[1] / 2 + d * 0.35);
+    m.mesh.position.y = m.mesh.userData.ground + d - 0.02;
   }
 
   /**
@@ -834,7 +837,10 @@ if (snowCover > 0.05) {
     mesh.position.set(at[0], ground, at[1]);
     mesh.rotation.y = -(rotation * Math.PI) / 180;
     g.add(mesh);
-    this.snowMounds.push({ mesh, height, size });
+    // (as the snow lies when the house is drawn: none, most of the year)
+    const mound = { mesh, height, size };
+    this.snowMounds.push(mound);
+    this.placeMound(mound);
   }
   private snowSlab: THREE.MeshLambertMaterial | null = null;
 

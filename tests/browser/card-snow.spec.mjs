@@ -26,6 +26,8 @@ test.describe.serial("card, snow", () => {
 
   test("no snow while the sensor says none", async () => {
     assert((await lying()) === 0, `snow: ${await lying()}`);
+    // no mounds over the garden's lamps and beds either
+    assert(await page.evaluate(() => window.card.renderer.snowMounds.length > 0 && window.card.renderer.snowMounds.every((m) => !m.mesh.visible)), "a mound of snow without snow");
   });
 
   test("a dusting, then deep snow on the roofs and the garden, as the sensor reports it", async () => {

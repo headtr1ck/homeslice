@@ -7,6 +7,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## [0.3.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.3.2) – 2026-12-09
 
+- **Fixed: mounds of snow without snow** over the garden's lamps and beds (they showed until
+  the first snow fell and melted again).
 - **The library after an update:** its pictures (the new trees, bushes and flower beds) come
   fresh with every new version, not as the browser kept them from before; and the lone *small
   tree* shape in a group of its own (*Outside*) is gone: the broadleaf tree stands for it.

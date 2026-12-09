@@ -21,9 +21,10 @@ levels:
         rect: [0, 10, 8, 5]
         awning: cover.awning
         furniture:
-          - { type: tree, at: [6.6, 3.4] }
+          # in leaf all year (season: auto would follow the date: bare in winter)
+          - { type: tree, model: modern:tree_deciduous, at: [6.6, 3.4], options: { season: summer } }
           - { type: hedge, at: [4, 4.6], size: [7.6, 0.7] }
-          - { type: flower_bed, at: [1.5, 3.6] }
+          - { type: flower_bed, model: modern:flower_bed, at: [1.5, 3.6], options: { season: blossom } }
           - { type: bench, at: [4.2, 3.7], rotation: 180 }
     openings:
       - { room: hall, side: north, at: 1, width: 1, type: door }
