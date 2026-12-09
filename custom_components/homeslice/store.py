@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.yaml import load_yaml
 
 from .const import DOMAIN, MODEL_DIR
-from .validate import describe, errors
+from .validate import catalog, describe, errors
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -51,6 +51,41 @@ def for_user(model: Any, user: Any) -> Any:
     return without_private(model)
 
 
+def migrate(model: Any) -> Any:
+    """The house with pieces under older names named as the piece they are now, with the
+    options those names stood for (`modern:tree_birch` becomes `modern:tree_deciduous`,
+    species birch); the piece's own options are kept (renamed where their values were).
+
+    The table is the editor's (catalog.json `folded`), so the card, the editor and stored
+    houses agree on what an older name means.
+    """
+    folded = catalog().get("folded", {})
+
+    def piece(item: Any) -> Any:
+        if not isinstance(item, dict):
+            return item
+        name = item.get("model")
+        old = folded.get(name[7:]) if isinstance(name, str) and name.startswith("modern:") else None
+        if not old:
+            return item
+        own = item.get("options") if isinstance(item.get("options"), dict) else {}
+        renamed = old.get("renamed", {})
+        options = {**old["options"], **{k: renamed.get(k, {}).get(v, v) for k, v in own.items()}}
+        return {**item, "model": f"modern:{old['kind']}", **({"options": options} if options else {})}
+
+    def walk(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {
+                k: [piece(walk(v)) for v in val] if k == "furniture" and isinstance(val, list) else walk(val)
+                for k, val in value.items()
+            }
+        if isinstance(value, list):
+            return [walk(v) for v in value]
+        return value
+
+    return walk(model)
+
+
 class ModelError(HomeAssistantError):
     """A model that can't be stored."""
 
@@ -81,6 +116,15 @@ class HomesliceStore:
         """Load stored houses."""
         data = await self.store.async_load() or {}
         self.houses = data.get("houses", {})
+        # pieces under older names (the trees and bushes before they had species) as they are now
+        changed = False
+        for house in self.houses.values():
+            for version in (house, house.get("previous")):
+                if version and (model := migrate(version["model"])) != version["model"]:
+                    version["model"] = model
+                    changed = True
+        if changed:
+            await self.store.async_save(self._data())
 
     def _data(self) -> dict[str, Any]:
         return {"houses": self.houses}
@@ -117,6 +161,8 @@ class HomesliceStore:
         """Store a model and notify listeners; the version it replaces is kept for a restore."""
         if not HOUSE_ID.match(house_id):
             raise ModelError(f"Invalid house id {house_id!r}: use lower-case letters, digits and _")
+        # pieces under older names (from an assistant, a file) as they are now
+        model = migrate(model)
         check_model(model)
         current = self.houses.get(house_id)
         previous = current.get("previous") if current else None

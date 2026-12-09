@@ -4310,8 +4310,11 @@ export class HomeslicePanel extends LitElement {
                 const next = { ...have };
                 if (i === 0) delete next[key];
                 else next[key] = x;
+                // a flower that grows to its own height (sunflowers, crocuses): the bed takes it
+                const grows = kind?.heightBy?.option === key ? kind.heightBy.heights[x] : undefined;
+                const height = grows === undefined ? {} : { height: grows === FURNITURE[f.type].height ? undefined : grows };
                 // an older name is written as the piece it is now
-                set({ options: Object.keys(next).length ? next : undefined, ...(named !== kindId && f.model ? { model: `modern:${kindId}` } : {}) });
+                set({ options: Object.keys(next).length ? next : undefined, ...height, ...(named !== kindId && f.model ? { model: `modern:${kindId}` } : {}) });
               }}>${pictured ? html`<img src=${choicePicture(kindId!, x)} alt="" loading="lazy" />` : nothing}${/^\d+$/.test(x) ? x : this.t(`option.${key}_${x}` as StringKey)}</button>`,
           )}
         </div>`;

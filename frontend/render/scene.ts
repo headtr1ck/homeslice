@@ -3704,8 +3704,8 @@ if (snowCover > 0.05) {
         // a broadleaf tree that follows the date: as it is today (blossom, leaves, autumn colours, bare)
         const kind = resolveKind(how.kind, f.options ?? {});
         const options =
-          (kind.id === "tree_deciduous" || kind.id === "shrub" || (kind.id === "tree_conifer" && kind.options.species === "larch")) && (kind.options.season ?? "auto") === "auto" && f.finish !== "autumn"
-            ? { ...kind.options, season: treeStage(kind.options.species ?? (kind.id === "shrub" ? "cherry_laurel" : "oak"), this.calendar.now, this.calendar.south) }
+          (kind.id === "tree_deciduous" || kind.id === "shrub" || kind.id === "flower_bed" || (kind.id === "tree_conifer" && kind.options.species === "larch")) && (kind.options.season ?? "auto") === "auto" && f.finish !== "autumn"
+            ? { ...kind.options, season: treeStage(kind.options.species ?? ({ shrub: "cherry_laurel", flower_bed: "mixed" } as Record<string, string>)[kind.id] ?? "oak", this.calendar.now, this.calendar.south) }
             : f.options;
         const key = JSON.stringify([how.kind, f.size, f.height, f.finish, f.accent, options]);
         if (!this.modernBuilt.has(key)) this.modernBuilt.set(key, (mod as typeof import("./modern")).buildModern(how.kind, f.size, f.height, f.finish, f.accent, options));

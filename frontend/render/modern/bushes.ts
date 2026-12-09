@@ -335,7 +335,7 @@ export const GRASSES: Record<string, Grass> = {
  * `arch` says; folded along its midrib so it has a little depth from every side. Fitted to reach
  * `high` and lean `out` from where it grows.
  */
-function blade(base: THREE.Vector3, a: number, high: number, out: number, arch: number, width: number, fold: number, spread: number): THREE.BufferGeometry {
+export function blade(base: THREE.Vector3, a: number, high: number, out: number, arch: number, width: number, fold: number, spread: number): THREE.BufferGeometry {
   const n = 9;
   const dir = v(Math.cos(a), 0, Math.sin(a));
   // a curve rising, then bowing over: fitted to its height and lean afterwards

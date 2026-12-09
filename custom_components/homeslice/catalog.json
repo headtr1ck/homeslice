@@ -9850,49 +9850,6 @@
    }
   },
   {
-   "model": "modern:bamboo",
-   "name": "Bamboo",
-   "group": "landscape",
-   "type": "bush",
-   "size": [
-    1.2,
-    0.6,
-    2.6
-   ],
-   "finishes": [
-    "green"
-   ]
-  },
-  {
-   "model": "modern:ornamental_grass",
-   "name": "Ornamental grass",
-   "group": "landscape",
-   "type": "bush",
-   "size": [
-    0.8,
-    0.8,
-    0.9
-   ],
-   "finishes": [
-    "green",
-    "sand"
-   ]
-  },
-  {
-   "model": "modern:lavender",
-   "name": "Lavender",
-   "group": "landscape",
-   "type": "flower_bed",
-   "size": [
-    1.6,
-    0.5,
-    0.5
-   ],
-   "finishes": [
-    "blue"
-   ]
-  },
-  {
    "model": "modern:flower_bed",
    "name": "Flower bed",
    "group": "landscape",
@@ -9900,14 +9857,63 @@
    "size": [
     2,
     0.8,
-    0.45
+    0.8
    ],
    "finishes": [
     "terracotta",
     "pink",
     "white",
     "blue"
-   ]
+   ],
+   "heights": [
+    0.15,
+    0.3,
+    0.5,
+    0.8,
+    1.2,
+    1.8
+   ],
+   "options": {
+    "species": [
+     "mixed",
+     "tulip",
+     "daffodil",
+     "crocus",
+     "iris",
+     "allium",
+     "peony",
+     "poppy",
+     "foxglove",
+     "lavender",
+     "coneflower",
+     "sunflower",
+     "dahlia"
+    ],
+    "season": [
+     "auto",
+     "budding",
+     "blossom",
+     "summer",
+     "autumn",
+     "winter"
+    ],
+    "edging": [
+     "timber",
+     "stone",
+     "none"
+    ],
+    "variant": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ]
+   }
   },
   {
    "model": "modern:flower_pots",
@@ -11797,6 +11803,183 @@
    "season": "lunar_new_year"
   }
  ],
+ "folded": {
+  "kitchen_drawers": {
+   "kind": "kitchen_base",
+   "options": {
+    "fronts": "drawers_3"
+   }
+  },
+  "kitchen_oven": {
+   "kind": "kitchen_base",
+   "options": {
+    "fronts": "oven"
+   }
+  },
+  "kitchen_dishwasher": {
+   "kind": "kitchen_base",
+   "options": {
+    "fronts": "dishwasher_integrated"
+   }
+  },
+  "kitchen_sink_unit": {
+   "kind": "kitchen_base",
+   "options": {
+    "top": "sink",
+    "fronts": "door"
+   },
+   "renamed": {
+    "fronts": {
+     "doors": "door",
+     "drawer": "panel_drawer"
+    }
+   }
+  },
+  "kitchen_hob_gas": {
+   "kind": "kitchen_base",
+   "options": {
+    "top": "hob_gas",
+    "fronts": "oven"
+   }
+  },
+  "kitchen_hob_ceran": {
+   "kind": "kitchen_base",
+   "options": {
+    "top": "hob_ceran",
+    "fronts": "oven"
+   }
+  },
+  "kitchen_hob_electric": {
+   "kind": "kitchen_base",
+   "options": {
+    "top": "hob_electric",
+    "fronts": "oven"
+   }
+  },
+  "kitchen_hob_downdraft": {
+   "kind": "kitchen_base",
+   "options": {
+    "top": "hob_downdraft",
+    "fronts": "drawers_2"
+   }
+  },
+  "kitchen_pantry": {
+   "kind": "kitchen_tall",
+   "options": {
+    "fronts": "doors"
+   }
+  },
+  "kitchen_pantry_mid": {
+   "kind": "kitchen_tall",
+   "options": {
+    "fronts": "doors"
+   }
+  },
+  "kitchen_tall_fridge": {
+   "kind": "kitchen_tall",
+   "options": {
+    "fronts": "fridge_freezer"
+   }
+  },
+  "kitchen_tall_oven": {
+   "kind": "kitchen_tall",
+   "options": {
+    "fronts": "oven_microwave"
+   }
+  },
+  "wardrobe_1door": {
+   "kind": "wardrobe",
+   "options": {
+    "fronts": "doors"
+   }
+  },
+  "wardrobe_2door": {
+   "kind": "wardrobe",
+   "options": {
+    "fronts": "doors"
+   }
+  },
+  "wardrobe_3door": {
+   "kind": "wardrobe",
+   "options": {
+    "fronts": "doors"
+   }
+  },
+  "wardrobe_4door": {
+   "kind": "wardrobe",
+   "options": {
+    "fronts": "doors"
+   }
+  },
+  "wardrobe_mirror": {
+   "kind": "wardrobe",
+   "options": {
+    "fronts": "doors",
+    "mirror": "doors"
+   }
+  },
+  "wardrobe_drawers": {
+   "kind": "wardrobe",
+   "options": {
+    "fronts": "drawers_2_doors"
+   }
+  },
+  "wardrobe_top": {
+   "kind": "wardrobe",
+   "options": {
+    "fronts": "doors_top"
+   }
+  },
+  "tree_birch": {
+   "kind": "tree_deciduous",
+   "options": {
+    "species": "birch"
+   }
+  },
+  "tree_fruit": {
+   "kind": "tree_deciduous",
+   "options": {
+    "species": "apple"
+   }
+  },
+  "tree_pine": {
+   "kind": "tree_conifer",
+   "options": {
+    "species": "pine"
+   }
+  },
+  "rose_bush": {
+   "kind": "shrub",
+   "options": {
+    "species": "rose"
+   }
+  },
+  "hydrangea": {
+   "kind": "shrub",
+   "options": {
+    "species": "hydrangea"
+   }
+  },
+  "bamboo": {
+   "kind": "shrub",
+   "options": {
+    "species": "bamboo"
+   }
+  },
+  "ornamental_grass": {
+   "kind": "shrub",
+   "options": {
+    "species": "miscanthus"
+   }
+  },
+  "lavender": {
+   "kind": "flower_bed",
+   "options": {
+    "species": "lavender",
+    "edging": "none"
+   }
+  }
+ },
  "finishes": [
   "white",
   "oak",

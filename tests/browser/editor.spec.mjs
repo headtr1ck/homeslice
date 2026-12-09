@@ -1449,6 +1449,28 @@ test.describe.serial("editor", () => {
     assert(errors.length === 0, errors.join(" | "));
   });
 
+  test("furniture: a flower bed planted with a flower grows to that flower's height", async () => {
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => {
+      const m = structuredClone(window.panel._model);
+      const kitchen = m.levels.find((l) => l.id === window.panel._level).rooms.find((r) => r.id === "kitchen");
+      kitchen.furniture = [{ type: "flower_bed", model: "modern:flower_bed", at: [1.5, 1.5] }];
+      window.panel.commit(m);
+      window.panel._furn = { room: "kitchen", index: 0 };
+    });
+    const flowers = await page.locator('homeslice-panel .inspector [data-option="species"] button').evaluateAll((b) => b.map((x) => x.dataset.value));
+    assert(flowers[0] === "mixed" && flowers.includes("sunflower") && flowers.includes("tulip"), `flowers: ${flowers}`);
+    assert((await page.locator('homeslice-panel .inspector [data-option="species"].pictured button img').count()) === flowers.length, "a picture on every flower");
+    await page.locator('homeslice-panel .inspector [data-option="species"] button[data-value="sunflower"]').click();
+    let bed = (await room("kitchen")).furniture[0];
+    assert(bed.options?.species === "sunflower" && bed.height === 1.8, `sunflowers: ${JSON.stringify(bed)}`);
+    await page.locator('homeslice-panel .inspector [data-option="species"] button[data-value="crocus"]').click();
+    await page.locator('homeslice-panel .inspector [data-option="edging"] button[data-value="stone"]').click();
+    bed = (await room("kitchen")).furniture[0];
+    assert(bed.options?.species === "crocus" && bed.options.edging === "stone" && bed.height === 0.15, `crocuses: ${JSON.stringify(bed)}`);
+    assert(errors.length === 0, errors.join(" | "));
+  });
+
   test("furniture: a picture frame shows a picture of one's own, framed as chosen", async () => {
     await page.keyboard.press("Escape");
     await page.route("**/homeslice_assets/photos/**", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));

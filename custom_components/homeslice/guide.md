@@ -231,6 +231,11 @@ accent, options, entity, readings}]`.
   `camellia`, `oleander`, `bougainvillea`, `buddleia`, `holly`, `juniper`, `yew`, `smoke_bush`,
   `blueberry`, `redcurrant`, `raspberry`, `bamboo`, or the grasses `pampas_grass`, `miscanthus` and `flax`,
   and `season` as a broadleaf tree's.
+  A `modern:flower_bed` is planted with `species` `mixed` (a border, tall at the back), `tulip`,
+  `daffodil`, `crocus`, `iris`, `allium`, `peony`, `poppy`, `foxglove`, `lavender`, `coneflower`,
+  `sunflower` or `dahlia`, flowering in its weeks (`season` as a tree's, `auto` by the date); give
+  it the flower's height (a tulip's 0.4, a sunflower's 1.8). Its finish colours the flowers
+  (`terracotta` their own, `pink`, `white`, `blue`), `edging` `timber`, `stone` or `none`.
   Each takes `variant` `1`–`9`: the same tree grown another way. A `modern:picture_frame`
   takes `picture` (a photo's file name, uploaded in the editor) and `options.frame` `glass`,
   `painting`, `canvas`, `acrylic` or `poster`.

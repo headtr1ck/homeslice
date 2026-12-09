@@ -24,6 +24,7 @@ import { BUILDERS as PLANTS } from "./modern/plants";
 import { BUILDERS as OUTSIDE } from "./modern/outside";
 import { BUILDERS as TREES } from "./modern/trees";
 import { BUILDERS as BUSHES } from "./modern/bushes";
+import { BUILDERS as FLOWER_BEDS } from "./modern/flowerbed";
 import { BUILDERS as GARDEN } from "./modern/garden";
 import { BUILDERS as LIGHTING } from "./modern/lighting";
 import { BUILDERS as OFFICE_SMART } from "./modern/office-smart";
@@ -1622,6 +1623,7 @@ const BUILDERS: Record<string, Build> = {
   ...OUTSIDE,
   ...TREES,
   ...BUSHES,
+  ...FLOWER_BEDS,
   ...GARDEN,
   ...LIGHTING,
   ...OFFICE_SMART,

@@ -91,6 +91,45 @@ async def test_save_validates_and_notifies_subscribers(hass: HomeAssistant, setu
     assert any(m.get("type") == "result" and m["success"] for m in messages)
 
 
+def test_older_pieces_are_named_as_they_are_now() -> None:
+    from custom_components.homeslice.store import migrate
+
+    house = model()
+    house["levels"][0]["rooms"][0]["furniture"] = [
+        {"type": "tree_small", "at": [1, 1], "model": "modern:tree_birch", "options": {"variant": "3"}},
+        {"type": "flower_bed", "at": [3, 1], "model": "modern:lavender"},
+        {"type": "kitchen", "at": [5, 1], "model": "modern:kitchen_sink_unit", "options": {"fronts": "drawer"}},
+        {"type": "tree", "at": [6, 1], "model": "modern:tree_deciduous", "options": {"species": "oak"}},
+    ]
+    pieces = migrate(house)["levels"][0]["rooms"][0]["furniture"]
+    assert pieces[0] == {"type": "tree_small", "at": [1, 1], "model": "modern:tree_deciduous", "options": {"species": "birch", "variant": "3"}}
+    assert pieces[1]["model"] == "modern:flower_bed" and pieces[1]["options"] == {"species": "lavender", "edging": "none"}
+    # an option whose values were renamed when it was folded
+    assert pieces[2]["options"] == {"top": "sink", "fronts": "panel_drawer"}
+    assert pieces[3] == house["levels"][0]["rooms"][0]["furniture"][3]
+    assert migrate(model()) == model()
+
+
+async def test_stored_houses_with_older_pieces_are_migrated_on_load(hass: HomeAssistant, hass_storage: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, hass_ws_client) -> None:
+    garden = model()
+    garden["levels"][0]["rooms"][0]["furniture"] = [{"type": "pine", "at": [1, 1], "model": "modern:tree_pine"}, {"type": "bush", "at": [2, 2], "model": "modern:rose_bush"}]
+    hass_storage[DOMAIN] = {"version": 1, "minor_version": 1, "key": DOMAIN, "data": {"houses": {"home": {"model": garden, "updated": "2026-01-01T00:00:00+00:00", "source": "editor"}}}}
+    monkeypatch.setattr("custom_components.homeslice.store.MODEL_DIR", str(tmp_path / "none"))
+    monkeypatch.setattr("custom_components.homeslice.assets.MODEL_DIR", str(tmp_path / "none"))
+    monkeypatch.setattr("custom_components.homeslice.assets.CACHE_DIR", str(tmp_path / ".cache"))
+    entry = MockConfigEntry(domain=DOMAIN, title="Homeslice")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "homeslice/model", "house": "home"})
+    pieces = (await client.receive_json())["result"]["levels"][0]["rooms"][0]["furniture"]
+    assert [(p["model"], p["options"]) for p in pieces] == [("modern:tree_conifer", {"species": "pine"}), ("modern:shrub", {"species": "rose"})]
+    # and written back, so the stored house names them so too
+    stored = hass_storage[DOMAIN]["data"]["houses"]["home"]["model"]["levels"][0]["rooms"][0]["furniture"]
+    assert stored[0]["model"] == "modern:tree_conifer"
+
+
 async def test_non_admins_cannot_save(hass: HomeAssistant, setup, hass_ws_client, hass_read_only_access_token) -> None:
     client = await hass_ws_client(hass, hass_read_only_access_token)
     await client.send_json_auto_id({"type": "homeslice/model/save", "house": "home", "model": model()})

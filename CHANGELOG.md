@@ -65,6 +65,17 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   Big flowers are real flowers, not painted on the leaves: hibiscus trumpets with their
   stamens, round hydrangea heads at the canes' ends, roses, camellias, rhododendron trusses.
   The rose bush and hydrangea became species of it.
+- **Flower beds through the year:** a *Flower bed* planted with tulips, daffodils, crocuses,
+  irises, alliums, peonies, poppies, foxgloves, lavender, coneflowers, sunflowers, dahlias or a
+  mixed border (tall at the back), each flowering in its weeks with real flowers: tulip cups,
+  daffodil trumpets, spires of foxglove bells, sunflowers taller than people. Bulbs leave bare
+  soil after flowering, coneflowers and sunflowers stand as dry stalks in winter, lavender stays
+  grey. Choosing a flower sets the bed to its height; the finish colours the flowers (pink,
+  white, blue or their own), with an edging of timber, stones or none. Flower beds you placed
+  before are now a mixed border, 80 cm tall unless you set their height.
+- **Older trees, bushes and beds carried over:** houses that name the earlier pieces (birch,
+  fruit tree, Scots pine, rose bush, hydrangea, bamboo, ornamental grass, lavender) are
+  rewritten as the new piece with that species when Home Assistant loads or stores them.
 - **Pictures of the species in the inspector:** a tree's, a palm's, a conifer's and a bush's
   species each show a small picture (in flower or fruit where it has them), so you can tell
   them apart without trying each. Trees and bushes in the library look as they do on the card

@@ -5,7 +5,7 @@
 
 import { FLOOR_FINISHES, ROOF_FINISHES, WALL_FINISHES } from "./finishes";
 import { FURNITURE } from "./furniture";
-import { FINISHES, MODERN_GROUPS, kindTags } from "./modern";
+import { FINISHES, FOLDED, MODERN_GROUPS, kindTags } from "./modern";
 import { SEASONS } from "./seasons";
 import en from "../i18n/en.json";
 
@@ -32,6 +32,9 @@ export function catalog() {
     modern: MODERN_GROUPS.flatMap((g) =>
       g.kinds.map((k) => ({ model: `modern:${k.id}`, name: name(`modern.${k.id}`), group: g.id, type: k.type, size: k.size, finishes: k.finishes, ...(kindTags(k.id, k.type).length ? { tags: kindTags(k.id, k.type) } : {}), ...(k.accents ? { accents: k.accents } : {}), ...(k.widths ? { widths: k.widths } : {}), ...(k.heights ? { heights: k.heights } : {}), ...(k.options ? { options: k.options } : {}), ...(k.mount ? { mount: k.mount } : {}), ...(k.elevation !== undefined ? { elevation: k.elevation } : {}), ...(k.season ? { season: k.season } : {}) })),
     ),
+    // pieces that became a choice of another (tree_birch: a broadleaf tree, species birch): the
+    // integration names houses' pieces as they are now when it loads or stores them
+    folded: FOLDED,
     finishes: Object.keys(FINISHES),
     energy_kinds: ["solar", "battery", "grid", "inverter", "device"],
     seasons: [...SEASONS],
