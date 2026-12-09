@@ -139,7 +139,13 @@ vertical:
 - `hinge: left|right` (seen from the room), `swing: in|out`.
 - `cover: cover.…` (blind, shutter, garage door: drawn as far open as it reports) and
   `contact: binary_sensor.…` (window or door sensor: the door swings open, the window tilts;
-  a garage door with only a contact opens with it).
+  a garage door with only a contact opens with it). `cover_style: venetian`: the outside
+  cover is an external venetian blind (raffstore) whose slats turn with its tilt.
+- `tilt: binary_sensor.…` on a window: on while tilted, so a tilted window shows tilted in at
+  the top and an open one swung open (and is "tilted", not "open", in notes). A `contact` may
+  also be a sensor saying `open`, `tilted` or `closed`, or a motorised window's cover (device
+  class window): it opens as far as reported, a tap opens or closes it, a long press offers
+  its position and tilt. Façade openings take `tilts: {level: binary_sensor.…}` and `cover_style`.
 - `blind: cover.…`: an inside blind besides the outside `cover` (shutter); `blind_style: roller`
   (default) or `venetian` (slats that turn with the cover's tilt). Façade openings take
   `blinds: {level: cover.…}`.

@@ -1471,6 +1471,39 @@ test.describe.serial("editor", () => {
     assert(errors.length === 0, errors.join(" | "));
   });
 
+  test("windows: a tilt sensor next to the contact, an outside venetian blind", async () => {
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => {
+      const h = window.panel.hass;
+      h.setState("binary_sensor.study_window", "off", { device_class: "window", friendly_name: "Study window" });
+      h.setState("binary_sensor.study_window_tilt", "off", { device_class: "window", friendly_name: "Study window tilted" });
+      h.setState("cover.study_shutter", "open", { device_class: "shutter", friendly_name: "Study shutter", current_position: 100 });
+      window.panel.hass = { ...window.panel.hass };
+      const m = structuredClone(window.panel._model);
+      const level = m.levels.find((l) => l.id === window.panel._level);
+      level.openings = [...(level.openings ?? []), { room: level.rooms[0].id, side: "north", at: 0.5, width: 1 }];
+      window.panel.commit(m);
+      window.panel._opening = { src: { kind: "level", index: level.openings.length - 1 }, room: level.rooms[0].id };
+    });
+    const opening = () => page.evaluate(() => window.panel._model.levels.find((l) => l.id === window.panel._level).openings.at(-1));
+    const tiltSelect = page.locator("homeslice-panel .inspector label", { hasText: "Tilt sensor" }).locator("select");
+    await tiltSelect.selectOption("binary_sensor.study_window_tilt");
+    assert((await opening()).tilt === "binary_sensor.study_window_tilt", `tilt: ${JSON.stringify(await opening())}`);
+    // the outside cover's look, once it has one
+    assert(!(await page.locator("homeslice-panel .inspector select[data-cover-style]").count()), "a look without a cover");
+    await page.locator("homeslice-panel .inspector label", { hasText: "Blind / shutter" }).locator("select").selectOption("cover.study_shutter");
+    await page.locator("homeslice-panel .inspector select[data-cover-style]").selectOption("venetian");
+    const o = await opening();
+    assert(o.cover === "cover.study_shutter" && o.cover_style === "venetian", `cover: ${JSON.stringify(o)}`);
+    await page.evaluate(() => {
+      const m = structuredClone(window.panel._model);
+      m.levels.find((l) => l.id === window.panel._level).openings.pop();
+      window.panel.commit(m);
+      window.panel._opening = null;
+    });
+    assert(errors.length === 0, errors.join(" | "));
+  });
+
   test("furniture: a picture frame shows a picture of one's own, framed as chosen", async () => {
     await page.keyboard.press("Escape");
     await page.route("**/homeslice_assets/photos/**", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));

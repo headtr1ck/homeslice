@@ -141,6 +141,8 @@ const COLORS = {
   steel: "#3b4046",
   glass: "#9cc8ee",
   glassOpen: "#ffb05c",
+  /** A tilted window: paler than an open one, still not closed. */
+  glassTilted: "#ffd98a",
   door: "#a77b55",
   entranceDoor: "#f3f3f0",
   frosted: "#dde7ee",
@@ -148,6 +150,8 @@ const COLORS = {
   shutter: "#5d666f",
   blind: "#ece6da",
   slat: "#d9dcdf",
+  /** An outside venetian blind's aluminium slats. */
+  raffstore: "#9aa1a8",
   shutterBox: "#4a5159",
   stripClosed: "#6b747c",
   stripOpen: "#7fb0ff",
@@ -433,6 +437,10 @@ interface LevelState {
  */
 interface CoverView {
   shutter: { mesh: THREE.Mesh; top: number; height: number } | null;
+  /** An outside venetian blind (raffstore): its slats from the top down, let down as far as it is closed, turned by its tilt. */
+  slats?: THREE.Mesh[];
+  /** Its slats' tilt: 0 shut … 1 level. */
+  tilt?: number;
   strip: { mesh: THREE.Mesh; material: THREE.MeshLambertMaterial };
   normal: Vec2;
   cuttable: boolean;
@@ -486,7 +494,10 @@ interface LeafView {
   /** +1: it opens to the n side of the wall, -1 to the other. */
   swing: number;
   width: number;
-  /** 0 closed … 1 open: where it goes, and where it is. */
+  /**
+   * 0 closed … 1 open: where it goes, and where it is. A turn-and-tilt window (how "tilt")
+   * goes below 0 when swung open (−1 fully): from tilted to open it passes through closed, as a real one does.
+   */
   target: number;
   now: number;
   shown?: boolean;
@@ -1192,12 +1203,14 @@ if (snowCover > 0.05) {
         // a bar in the middle (double windows, sliding doors)
         const bar = () => box(mid - 0.03, mid + 0.03, o.sill, top, wallMat, 0.07);
         // with a contact, leaves and panes move: they are drawn on their own, around their hinge
-        const moving = o.contact ? this.opener(g, w, o, rooms, cutAt, cuttable) : null;
+        // (a tilt sensor alone moves it too)
+        const sensed = !!(o.contact || o.tilt);
+        const moving = sensed ? this.opener(g, w, o, rooms, cutAt, cuttable) : null;
         const pane = (s0: number, s1: number, z0: number, z1: number, m: THREE.Material, t: number, how: LeafHow) => (moving ? moving(s0, s1, z0, z1, m, t, how) : box(s0, s1, z0, z1, m, t));
         // windows, and glass doors (sliding and terrace doors)
         if (o.type === "window" || (o.type === "door" && ["sliding_glass", "lift_slide", "glass", "glass_double"].includes(o.style))) {
-          const mat = o.contact ? this.lambert(COLORS.glass, { transparent: true, opacity: 0.45 }) : glass;
-          if (o.contact) this.glasses.set(o.id, mat);
+          const mat = sensed ? this.lambert(COLORS.glass, { transparent: true, opacity: 0.45 }) : glass;
+          if (sensed) this.glasses.set(o.id, mat);
           if (!moving) box(o.start, o.end, o.sill, top, mat, 0.03);
           else if (o.type === "door" && (o.style === "sliding_glass" || o.style === "lift_slide")) {
             // two panels: the one on the hinge side slides over the other (lift-and-slide: all the way)
@@ -1353,7 +1366,7 @@ if (snowCover > 0.05) {
   private swingMaterials: LineMaterial[] = [];
 
   /** Doors' and windows' outlines and plan marks (open: orange), and the outline shown through everything while open. */
-  private openingLines = new Map<string, { marks: LineMaterial[]; xray: LineSegments2 | null; open: boolean }>();
+  private openingLines = new Map<string, { marks: LineMaterial[]; xray: LineSegments2 | null; open: boolean; tilted?: boolean }>();
 
   /**
    * What makes a door or window visible and tappable in every mode:
@@ -1369,7 +1382,7 @@ if (snowCover > 0.05) {
     const n = w.normal;
     const at = (t: number, side = 0): Vec2 => [w.a[0] + u[0] * t + n[0] * side, w.a[1] + u[1] * t + n[1] * side];
     const low = !!this.view.lowWalls;
-    const entity = o.cover ?? o.lock ?? o.contact;
+    const entity = o.cover ?? o.lock ?? o.contact ?? o.tilt;
     // a door or window with something to know about it (the house book) is tappable too
     if (entity || o.info) {
       const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
@@ -1438,7 +1451,7 @@ if (snowCover > 0.05) {
       lines(pts, mark());
     }
     // open (by its contact): an orange outline seen through everything in front of it
-    if (o.contact) {
+    if (o.contact || o.tilt) {
       const m = new LineMaterial({ color: COLORS.glassOpen, linewidth: 2.5, transparent: true, opacity: 0.95, depthTest: false });
       const xray = lines(frame(o.sill, o.sill + o.height), m);
       xray.renderOrder = 20;
@@ -1448,9 +1461,9 @@ if (snowCover > 0.05) {
     if (entry.marks.length || entry.xray) this.openingLines.set(o.id, entry);
   }
 
-  private themeOpeningMark(m: LineMaterial, open: boolean) {
+  private themeOpeningMark(m: LineMaterial, open: boolean, tilted = false) {
     if (open) {
-      m.color.set(COLORS.glassOpen);
+      m.color.set(tilted ? COLORS.glassTilted : COLORS.glassOpen);
       m.opacity = 1;
       return;
     }
@@ -1467,7 +1480,7 @@ if (snowCover > 0.05) {
   /** Every material in the house in the look's colours (or back in its own). */
   private applyTheme() {
     for (const m of this.swingMaterials) this.themeSwing(m);
-    for (const e of this.openingLines.values()) for (const m of e.marks) this.themeOpeningMark(m, e.open);
+    for (const e of this.openingLines.values()) for (const m of e.marks) this.themeOpeningMark(m, e.open, e.tilted);
     for (const level of this.levels) for (const m of level.materials) this.themeMaterial(m);
   }
 
@@ -1668,16 +1681,18 @@ if (snowCover > 0.05) {
 
   /** Turns, tilts or slides a leaf to how far open it is now (0 closed … 1 open). */
   private placeLeaf(l: LeafView) {
-    const k = l.now;
+    // a turn-and-tilt window below 0: swung open like a door
+    const turned = l.how === "tilt" && l.now < 0;
+    const k = Math.abs(l.now);
     const along: Vec2 = [l.u[0] * l.dir, l.u[1] * l.dir];
     let v = along;
-    if (l.how === "swing") {
+    if (l.how === "swing" || turned) {
       const a = k * THREE.MathUtils.degToRad(80);
       v = [along[0] * Math.cos(a) + l.n[0] * l.swing * Math.sin(a), along[1] * Math.cos(a) + l.n[1] * l.swing * Math.sin(a)];
     }
     // local x along the leaf, as walls are turned
     l.pivot.rotation.set(0, Math.atan2(-v[1], v[0]), 0);
-    if (l.how === "tilt") {
+    if (l.how === "tilt" && !turned) {
       // the top leans to the swing side (local z is the plan's n times dir)
       l.pivot.rotateX(k * THREE.MathUtils.degToRad(12) * l.swing * l.dir);
     }
@@ -1715,7 +1730,7 @@ if (snowCover > 0.05) {
 
   /** For tests: how far an opening's leaves are open (0 … 1). */
   leafState(openingId: string) {
-    return this.leaves.get(openingId)?.map((l) => ({ how: l.how, open: l.now })) ?? null;
+    return this.leaves.get(openingId)?.map((l) => ({ how: l.how, open: Math.abs(l.now), swung: l.how === "tilt" && l.now < 0 })) ?? null;
   }
 
   private moveLeaves(dt: number) {
@@ -1772,6 +1787,28 @@ if (snowCover > 0.05) {
         this.linked.push(mesh);
       }
       shutter = { mesh, top, height: o.height };
+      if (o.coverStyle === "venetian") {
+        // an outside venetian blind: broad metal slats, let down from the box (the shutter
+        // box stays, the panel only marks where it can be tapped)
+        mesh.material = this.lambert(COLORS.shutter, { colorWrite: false, depthWrite: false });
+        const material = this.lambert(COLORS.raffstore);
+        const n = Math.max(1, Math.round(o.height / 0.08));
+        const slats: THREE.Mesh[] = [];
+        for (let i = 0; i < n; i++) {
+          const y = top - 0.05 - i * (o.height / n);
+          const slat = this.wallBox(w, o.start, o.end, y - 0.04, y + 0.04, 0.004, material, outside);
+          slat.rotation.order = "YXZ";
+          slat.visible = false;
+          if (o.cover) {
+            slat.userData.entity = o.cover;
+            this.linked.push(slat);
+          }
+          g.add(slat);
+          slats.push(slat);
+        }
+        this.covers.set(o.id, { shutter, slats, tilt: 1, strip: { mesh: strip, material: stripMaterial }, normal: w.normal, cuttable, closed: 0 });
+        return;
+      }
     }
     this.covers.set(o.id, { shutter, strip: { mesh: strip, material: stripMaterial }, normal: w.normal, cuttable, closed: 0 });
   }
@@ -3843,6 +3880,14 @@ if (snowCover > 0.05) {
     return m ? (m.visible ? m.scale.z : 0) : null;
   }
 
+  /** An outside venetian blind's slats: `tilt` 0 (shut) … 1 (level); null: level. */
+  setCoverTilt(openingId: string, tilt: number | null) {
+    const c = this.covers.get(openingId);
+    if (!c?.slats) return;
+    c.tilt = tilt === null ? 1 : Math.min(1, Math.max(0, tilt));
+    for (const s of c.slats) s.rotation.x = (1 - c.tilt) * THREE.MathUtils.degToRad(75);
+  }
+
   /** Cover position for an opening: 1 fully open, 0 closed, null unknown. */
   setCover(openingId: string, open: number | null) {
     const c = this.covers.get(openingId);
@@ -3861,7 +3906,8 @@ if (snowCover > 0.05) {
   openingLook(openingId: string) {
     const e = this.openingLines.get(openingId);
     const hit = this.linked.find((o) => o.userData.opening === openingId);
-    return { marks: e?.marks.length ?? 0, color: e?.marks[0] ? `#${e.marks[0].color.getHexString()}` : null, xray: !!e?.xray?.visible, open: !!e?.open, entity: (hit?.userData.entity as string | undefined) ?? null };
+    const glass = this.glasses.get(openingId);
+    return { marks: e?.marks.length ?? 0, color: e?.marks[0] ? `#${e.marks[0].color.getHexString()}` : null, glass: glass ? `#${glass.color.getHexString()}` : null, xray: !!e?.xray?.visible, open: !!e?.open, entity: (hit?.userData.entity as string | undefined) ?? null };
   }
 
   /** For tests and debugging: how a cover is currently drawn. */
@@ -3870,24 +3916,35 @@ if (snowCover > 0.05) {
     if (!c) return null;
     return {
       shutterVisible: !!c.shutter?.mesh.visible,
+      slats: c.slats?.filter((s) => s.visible).length ?? null,
+      tilt: c.tilt ?? null,
       shutterHeight: c.shutter ? c.closed * c.shutter.height : 0,
       stripVisible: c.strip.mesh.visible,
       stripColor: c.strip.material.color.getHexString(),
     };
   }
 
-  /** Window contact: open windows get orange glass. */
-  setContact(openingId: string, open: boolean) {
-    this.glasses.get(openingId)?.color.set(open ? COLORS.glassOpen : COLORS.glass);
+  /**
+   * Window contact: open windows get orange glass, tilted ones paler. `way`: tilted (in at the
+   * top), fully open (a turn-and-tilt window swung open), how far (a motorised window).
+   */
+  setContact(openingId: string, open: boolean, way: { tilted?: boolean; fully?: boolean; amount?: number } = {}) {
+    this.glasses.get(openingId)?.color.set(open ? (way.tilted ? COLORS.glassTilted : COLORS.glassOpen) : COLORS.glass);
     const lines = this.openingLines.get(openingId);
     if (lines) {
       lines.open = open;
-      for (const m of lines.marks) this.themeOpeningMark(m, open);
-      if (lines.xray) lines.xray.visible = open;
+      lines.tilted = open && !!way.tilted;
+      for (const m of lines.marks) this.themeOpeningMark(m, open, lines.tilted);
+      if (lines.xray) {
+        lines.xray.visible = open;
+        (lines.xray.material as LineMaterial).color.set(lines.tilted ? COLORS.glassTilted : COLORS.glassOpen);
+      }
     }
     if (this.covers.get(openingId)?.byContact) this.setCover(openingId, open ? 1 : 0);
+    const amount = Math.max(0, Math.min(1, way.amount ?? 1));
     for (const l of this.leaves.get(openingId) ?? []) {
-      l.target = open ? 1 : 0;
+      // tilted: in at the top; fully open: a turn-and-tilt window swings (others open their own way)
+      l.target = !open ? 0 : l.how === "tilt" && way.fully && !way.tilted ? -amount : amount;
       // the first state after drawing is shown at once, not animated
       if (!l.shown) {
         l.now = l.target;
@@ -3915,6 +3972,8 @@ if (snowCover > 0.05) {
       const cut = c.cuttable && facing(c.normal);
       c.strip.mesh.visible = cut || !c.shutter;
       if (c.shutter) c.shutter.mesh.visible = !cut && c.closed > 0.01;
+      // slats from the top down, as far as it is let down
+      c.slats?.forEach((s, i) => (s.visible = !cut && i < Math.round(c.closed * c.slats!.length)));
     }
   }
 

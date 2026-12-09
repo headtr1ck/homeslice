@@ -2542,5 +2542,12 @@
   "editor.clip_furniture": "Meubles (F) : glisser sur une pièce, R tourne",
   "editor.clip_floors": "+ Niveau, puis l'escalier (S)",
   "editor.clip_balcony": "Un balcon (B) et + Toit",
-  "editor.clip_lamp": "Lier une lampe à sa lumière"
+  "editor.clip_lamp": "Lier une lampe à sa lumière",
+  "card.alarm_tilted": "{name} basculée pendant l'alarme",
+  "card.alert_rain_tilted": "Basculée sous la pluie",
+  "editor.check_tilt_link": "{entity} → capteur d'inclinaison de la fenêtre {side} de {room} ?",
+  "editor.cover_style": "Volet extérieur",
+  "editor.cover_style_roller": "Volet roulant",
+  "editor.cover_style_venetian": "Brise-soleil orientable (lames)",
+  "editor.opening_tilt": "Capteur d'inclinaison"
 }

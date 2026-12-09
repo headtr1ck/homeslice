@@ -5666,8 +5666,15 @@ export class HomeslicePanel extends LitElement {
         <label>${this.t("editor.opening_sill")}<input type="number" step="0.05" placeholder=${this.t("editor.default")} .value=${o.sill === undefined ? "" : String(o.sill)} @change=${num("sill")} /></label>
         <label>${this.t("editor.opening_height")}<input type="number" step="0.05" placeholder=${this.t("editor.default")} .value=${o.height === undefined ? "" : String(o.height)} @change=${num("height")} /></label>
       </div>
-      ${this.entitySelect(this.t("editor.opening_cover"), "cover", areaId, o.cover, (cover) => set({ cover }))}
+      ${this.entitySelect(this.t("editor.opening_cover"), "cover", areaId, o.cover, (cover) => set({ cover }), (id) => states[id]?.attributes.device_class !== "window")}
       ${o.cover ? this.invertedToggle(o.cover, "editor.cover_inverted") : nothing}
+      ${o.cover && (o.type ?? "window") !== "garage_door"
+        ? html`<label>${this.t("editor.cover_style")}
+            <select data-cover-style @change=${(e: Event) => set({ cover_style: (e.target as HTMLSelectElement).value === "venetian" ? "venetian" : undefined })}>
+              ${(["roller", "venetian"] as const).map((v) => html`<option value=${v} ?selected=${(o.cover_style ?? "roller") === v}>${this.t(`editor.cover_style_${v}`)}</option>`)}
+            </select>
+          </label>`
+        : nothing}
       ${(o.type ?? "window") === "garage_door" ? nothing : this.entitySelect(this.t("editor.opening_blind"), "cover", areaId, o.blind, (blind) => set({ blind }))}
       ${o.blind
         ? html`<label>${this.t("editor.blind_style")}
@@ -5676,9 +5683,19 @@ export class HomeslicePanel extends LitElement {
             </select>
           </label>`
         : nothing}
-      ${this.entitySelect(this.t("editor.opening_contact"), "binary_sensor", areaId, o.contact, (contact) => set({ contact }), (id) =>
-        ["door", "window", "opening", "garage_door"].includes(String(states[id]?.attributes.device_class)),
+      ${this.entitySelect(this.t("editor.opening_contact"), "binary_sensor,sensor,cover", areaId, o.contact, (contact) => set({ contact }), (id) =>
+        // a contact, a sensor that says open, tilted or closed, or a motorised window
+        id.startsWith("binary_sensor.")
+          ? ["door", "window", "opening", "garage_door"].includes(String(states[id]?.attributes.device_class))
+          : id.startsWith("cover.")
+            ? states[id]?.attributes.device_class === "window"
+            : ["open", "tilted", "closed"].includes(String(states[id]?.state).toLowerCase()),
       )}
+      ${(o.type ?? "window") === "window"
+        ? this.entitySelect(this.t("editor.opening_tilt"), "binary_sensor,sensor", areaId, o.tilt, (tilt) => set({ tilt }), (id) =>
+            id !== o.contact && (/tilt|kipp/i.test(`${id} ${entityName(this._hass, states[id]) ?? ""}`) || (id.startsWith("binary_sensor.") && ["window", "opening"].includes(String(states[id]?.attributes.device_class)))),
+          )
+        : nothing}
       ${(o.type ?? "window") === "door" ? this.entitySelect(this.t("editor.opening_lock"), "lock", areaId, o.lock, (lock) => set({ lock })) : nothing}
       ${this.renderOpeningFloors(sel, shared)}
       ${this.renderInfo(o.info, (info) => set({ info }), true)}
@@ -5720,15 +5737,16 @@ export class HomeslicePanel extends LitElement {
       this._room = room ?? null;
       this._checklist = false;
     };
-    const links = items.filter((i) => (i.kind === "cover" || i.kind === "contact") && i.target);
+    const links = items.filter((i) => (i.kind === "cover" || i.kind === "contact" || i.kind === "tilt") && i.target);
     const text = (i: CheckItem) => {
       switch (i.kind) {
         case "area":
           return this.t("editor.check_area", { area: i.name, level: levelName(i.level) });
         case "cover":
         case "contact":
+        case "tilt":
           return i.target
-            ? this.t(i.kind === "cover" ? "editor.check_cover_link" : "editor.check_contact_link", {
+            ? this.t(i.kind === "cover" ? "editor.check_cover_link" : i.kind === "tilt" ? "editor.check_tilt_link" : "editor.check_contact_link", {
                 entity: this.entityName(i.entity),
                 room: roomName(i.target.level, i.target.room),
                 side: this.t(`editor.side_${i.target.side}` as StringKey),
@@ -5758,7 +5776,7 @@ export class HomeslicePanel extends LitElement {
                     go(i.level);
                     this.commit(i.fix);
                   }}>${this.t("editor.check_beside_fix")}</button>`
-              : (i.kind === "cover" || i.kind === "contact") && i.fix
+              : (i.kind === "cover" || i.kind === "contact" || i.kind === "tilt") && i.fix
                 ? html`<button @click=${() => this.commit(i.fix!)}>${this.t("editor.check_link")}</button>`
                 : i.level
                   ? html`<button @click=${() => go(i.level, "room" in i ? i.room : undefined)}>${this.t("editor.check_show")}</button>`

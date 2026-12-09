@@ -2542,5 +2542,12 @@
   "editor.clip_furniture": "Möbel (F): auf einen Raum ziehen, R dreht",
   "editor.clip_floors": "+ Etage, dann eine Treppe hinauf (S)",
   "editor.clip_balcony": "Ein Balkon (B) und + Dach",
-  "editor.clip_lamp": "Eine Lampe mit ihrem Licht verknüpfen"
+  "editor.clip_lamp": "Eine Lampe mit ihrem Licht verknüpfen",
+  "card.alarm_tilted": "{name} während des Alarms gekippt",
+  "card.alert_rain_tilted": "Bei Regen gekippt",
+  "editor.check_tilt_link": "{entity} → Kippsensor des Fensters {side} in {room}?",
+  "editor.cover_style": "Außen",
+  "editor.cover_style_roller": "Rollladen",
+  "editor.cover_style_venetian": "Raffstore (Lamellen)",
+  "editor.opening_tilt": "Kippsensor"
 }

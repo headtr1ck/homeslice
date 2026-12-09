@@ -5,6 +5,18 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **Windows tilted or open** ([#66](https://github.com/headtr1ck/homeslice/issues/66)): a
+  window's *Tilt sensor* (next to its contact) tells tilted from open: tilted shows tilted in at
+  the top, paler; open swung open. A tilted window is "tilted" in the alarm notes and gets
+  its own note in the rain (*Tilted in the rain*). A contact may also be a sensor saying open,
+  tilted or closed, or a motorised window (a cover of device class window), which opens as far
+  as it reports. The checklist suggests a window's tilt sensor from its contact's device.
+- **Outside venetian blinds:** a window's outside cover can be an *External venetian blind*
+  (raffstore): slats let down as far as it is closed, turning with its tilt.
+- **Tilting from the card:** a long press on a window with a tilting shutter or a motorised
+  window opens its controls (open and close, how far, the tilt); room panels offer the tilt
+  of every cover that has one.
+
 ## [0.3.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.3.1) – 2026-12-09
 
 - **How much detail a model keeps, chosen by looking** ([#64](https://github.com/headtr1ck/homeslice/issues/64)):

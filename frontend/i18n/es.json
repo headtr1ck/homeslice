@@ -2542,5 +2542,12 @@
   "editor.clip_furniture": "Muebles (F): arrástralo a una habitación, R lo gira",
   "editor.clip_floors": "+ Planta, luego la escalera (S)",
   "editor.clip_balcony": "Un balcón (B) y + Tejado",
-  "editor.clip_lamp": "Vincular una lámpara a su luz"
+  "editor.clip_lamp": "Vincular una lámpara a su luz",
+  "card.alarm_tilted": "{name} abatida durante la alarma",
+  "card.alert_rain_tilted": "Abatida bajo la lluvia",
+  "editor.check_tilt_link": "{entity} → sensor de inclinación de la ventana {side} de {room}?",
+  "editor.cover_style": "Exterior",
+  "editor.cover_style_roller": "Persiana enrollable",
+  "editor.cover_style_venetian": "Veneciana exterior (lamas)",
+  "editor.opening_tilt": "Sensor de inclinación"
 }

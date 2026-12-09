@@ -849,8 +849,8 @@ export function readOpening(model: HouseInput, levelId: string, src: OpeningSour
   const f = model.facade_openings?.[src.index];
   if (!f) return null;
   // its own fields (style, hinge, split…) as they are; covers, contacts, locks and blinds this level's
-  const { id: _id, levels: _levels, covers, contacts, locks, blinds, ...own } = f;
-  const opening: OpeningInput = { ...own, room: "", cover: covers?.[levelId], contact: contacts?.[levelId], lock: locks?.[levelId], blind: blinds?.[levelId] };
+  const { id: _id, levels: _levels, covers, contacts, tilts, locks, blinds, ...own } = f;
+  const opening: OpeningInput = { ...own, room: "", cover: covers?.[levelId], contact: contacts?.[levelId], tilt: tilts?.[levelId], lock: locks?.[levelId], blind: blinds?.[levelId] };
   for (const k of Object.keys(opening) as (keyof OpeningInput)[]) if (opening[k] === undefined) delete opening[k];
   return opening;
 }
@@ -871,10 +871,11 @@ export function updateOpening(model: HouseInput, levelId: string, src: OpeningSo
     return m;
   }
   const f = m.facade_openings![src.index];
-  const { cover, contact, lock, blind, room: _room, side: _side, ...geometry } = patch;
+  const { cover, contact, tilt, lock, blind, room: _room, side: _side, ...geometry } = patch;
   Object.assign(f, geometry);
   if ("cover" in patch) f.covers = clean({ ...f.covers, [levelId]: cover }) as Record<string, string>;
   if ("contact" in patch) f.contacts = clean({ ...f.contacts, [levelId]: contact }) as Record<string, string>;
+  if ("tilt" in patch) f.tilts = clean({ ...f.tilts, [levelId]: tilt }) as Record<string, string>;
   if ("lock" in patch) f.locks = clean({ ...f.locks, [levelId]: lock }) as Record<string, string>;
   if ("blind" in patch) f.blinds = clean({ ...f.blinds, [levelId]: blind }) as Record<string, string>;
   clean(f);
@@ -909,7 +910,7 @@ export function setOpeningLevels(model: HouseInput, levelId: string, src: Openin
     const f = m.facade_openings?.[src.index];
     if (!f) return { model: m, source: src };
     f.levels = order(levels);
-    for (const key of ["covers", "contacts"] as const) {
+    for (const key of ["covers", "contacts", "tilts"] as const) {
       const map = f[key];
       if (!map) continue;
       for (const id of Object.keys(map)) if (!f.levels.includes(id)) delete map[id];
@@ -934,6 +935,8 @@ export function setOpeningLevels(model: HouseInput, levelId: string, src: Openin
     ...(o.height !== undefined ? { height: o.height } : {}),
     ...(o.cover ? { covers: { [levelId]: o.cover } } : {}),
     ...(o.contact ? { contacts: { [levelId]: o.contact } } : {}),
+    ...(o.tilt ? { tilts: { [levelId]: o.tilt } } : {}),
+    ...(o.cover_style ? { cover_style: o.cover_style } : {}),
   };
   l.openings = l.openings!.filter((_, i) => i !== src.index);
   if (!l.openings.length) delete l.openings;
@@ -1292,7 +1295,7 @@ export function deleteLevel(model: HouseInput, levelId: string): HouseInput {
     m.facade_openings = m.facade_openings
       .map((o) => {
         const next = { ...o, levels: o.levels.filter((l) => l !== levelId) };
-        for (const key of ["covers", "contacts", "locks", "blinds"] as const) {
+        for (const key of ["covers", "contacts", "tilts", "locks", "blinds"] as const) {
           if (!next[key]) continue;
           const map = { ...next[key] };
           delete map[levelId];
@@ -1342,7 +1345,7 @@ export function duplicateLevel(model: HouseInput, levelId: string): { model: Hou
   delete copy.floor_id;
   delete copy.include_floors;
   copy.name = `${src.name ?? src.floor_id ?? src.id} (2)`;
-  if (copy.openings) copy.openings = copy.openings.map(({ cover: _c, contact: _k, lock: _l, blind: _b, ...o }) => o);
+  if (copy.openings) copy.openings = copy.openings.map(({ cover: _c, contact: _k, tilt: _t, lock: _l, blind: _b, ...o }) => o);
   m.levels.splice(i + 1, 0, copy);
   return { model: m, id };
 }
@@ -1398,7 +1401,7 @@ export function updateLevel(model: HouseInput, levelId: string, patch: Partial<O
   if (id && id !== levelId) {
     for (const o of m.facade_openings ?? []) {
       o.levels = o.levels.map((x) => (x === levelId ? id : x));
-      for (const key of ["covers", "contacts", "locks", "blinds"] as const) {
+      for (const key of ["covers", "contacts", "tilts", "locks", "blinds"] as const) {
         const map = o[key];
         if (map && levelId in map) {
           map[id] = map[levelId];

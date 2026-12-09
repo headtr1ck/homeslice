@@ -355,8 +355,17 @@ export interface OpeningInput {
   swing?: "in" | "out";
   /** Windows over a fixed pane (split, split_single): metres from the sill to the bar (default half). */
   split?: number;
+  /** The outside cover (shutter, blind or awning): a cover entity, drawn as it opens and closes. */
   cover?: string;
+  /** How the outside cover looks: a `roller` shutter (default) or `venetian` slats (an external venetian blind) that turn with its tilt. */
+  cover_style?: CoverStyle;
+  /**
+   * Whether it is open: a contact (binary_sensor), a sensor reporting `open`, `tilted` or
+   * `closed`, or a motorised window's cover (device class window; opened, closed and tilted from the card).
+   */
   contact?: string;
+  /** Whether the window is tilted (a binary_sensor, on while tilted), besides its `contact`: tilted shows tilted in at the top, open swung open. */
+  tilt?: string;
   /** A smart lock on the door: shown on it, a tap locks or unlocks. */
   lock?: string;
   /** An inside blind (a cover entity), besides the outside `cover`. */
@@ -368,6 +377,9 @@ export interface OpeningInput {
 }
 
 export type BlindStyle = "roller" | "venetian";
+
+/** An outside cover: a `roller` shutter, or `venetian` slats (an external venetian blind, a raffstore). */
+export type CoverStyle = "roller" | "venetian";
 
 export interface LevelInput {
   id: string;
@@ -435,8 +447,12 @@ export interface FacadeOpeningInput {
   split?: number;
   /** Cover per level id. */
   covers?: Record<string, string>;
+  /** How the outside covers look (see OpeningInput.cover_style). */
+  cover_style?: CoverStyle;
   /** Contact sensor per level id. */
   contacts?: Record<string, string>;
+  /** Tilt sensor per level id (see OpeningInput.tilt). */
+  tilts?: Record<string, string>;
   /** Smart lock per level id. */
   locks?: Record<string, string>;
   /** Inside blind per level id, and how they look. */
@@ -767,7 +783,9 @@ export interface Opening {
   /** Split windows: metres from the sill to the bar. */
   split: number;
   cover?: string;
+  coverStyle?: CoverStyle;
   contact?: string;
+  tilt?: string;
   lock?: string;
   blind?: string;
   blindStyle?: BlindStyle;

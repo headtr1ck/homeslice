@@ -2542,5 +2542,12 @@
   "editor.clip_furniture": "Meble (F): przeciągnij do pokoju, R obraca",
   "editor.clip_floors": "+ Piętro, potem schody (S)",
   "editor.clip_balcony": "Balkon (B) i + Dach",
-  "editor.clip_lamp": "Połącz lampę z jej światłem"
+  "editor.clip_lamp": "Połącz lampę z jej światłem",
+  "card.alarm_tilted": "{name} uchylone podczas alarmu",
+  "card.alert_rain_tilted": "Uchylone w deszczu",
+  "editor.check_tilt_link": "{entity} → czujnik uchylenia okna {side} w {room}?",
+  "editor.cover_style": "Osłona zewnętrzna",
+  "editor.cover_style_roller": "Roleta",
+  "editor.cover_style_venetian": "Żaluzja fasadowa (lamele)",
+  "editor.opening_tilt": "Czujnik uchylenia"
 }

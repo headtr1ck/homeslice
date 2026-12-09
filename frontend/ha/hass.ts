@@ -116,9 +116,48 @@ export function coverOpen(hass: Hass, entityId: string, inverted = false): numbe
   return inverted ? 1 - open : open;
 }
 
-/** Whether a door/window contact reports open. */
+/** States of a contact that mean open (a binary sensor's on, a sensor's or a motorised window's own words). */
+const OPEN_STATES = ["on", "open", "opening", "closing", "tilted", "tilt"];
+
+/** Whether a door/window contact reports open (or tilted): a binary sensor, a sensor with states, a motorised window's cover. */
 export function contactOpen(hass: Hass, entityId: string): boolean {
-  return hass.states[entityId]?.state === "on";
+  const s = hass.states[entityId];
+  if (!s) return false;
+  if (entityId.startsWith("cover.")) return (coverOpen(hass, entityId) ?? 0) > 0 || tiltOf(s) > 0;
+  return OPEN_STATES.includes(String(s.state).toLowerCase());
+}
+
+/** A cover's tilt, 0..1 (0 when it has none). */
+const tiltOf = (s: HassEntityState) => (typeof s.attributes.current_tilt_position === "number" ? Math.max(0, Math.min(1, s.attributes.current_tilt_position / 100)) : 0);
+
+/** How a window is open: closed, tilted (in at the top) or open (swung open). */
+export type WindowState = "closed" | "tilted" | "open";
+
+/**
+ * A window's state from its contact and tilt sensor: `known` when tilted can be told from
+ * open (a tilt sensor, a sensor saying `tilted`, a motorised window reporting its tilt), else
+ * an open contact is just open. `amount`: how far a motorised window is open (0..1).
+ */
+export function windowState(hass: Hass, contact?: string, tilt?: string): { state: WindowState; known: boolean; amount?: number } {
+  const c = contact ? hass.states[contact] : undefined;
+  const tilted = tilt ? OPEN_STATES.includes(String(hass.states[tilt]?.state ?? "").toLowerCase()) : false;
+  if (contact?.startsWith("cover.") && c) {
+    // a motorised window: open as far as its position says, tilted while only its tilt is
+    const open = coverOpen(hass, contact) ?? 0;
+    const t = tiltOf(c);
+    const hasTilt = typeof c.attributes.current_tilt_position === "number";
+    if (t > 0 && (open === 0 || c.attributes.current_position === undefined)) return { state: "tilted", known: true, amount: t };
+    if (tilted && open === 0) return { state: "tilted", known: true };
+    return open > 0 ? { state: "open", known: hasTilt || !!tilt, amount: open } : { state: "closed", known: hasTilt || !!tilt };
+  }
+  const word = String(c?.state ?? "").toLowerCase();
+  // a sensor that says it itself (open, tilted, closed)
+  if (word === "tilted" || word === "tilt") return { state: "tilted", known: true };
+  const said = !!c && ["open", "closed"].includes(word) && c.entity_id.startsWith("sensor.");
+  const open = contact ? contactOpen(hass, contact) : false;
+  // tilted wins: many windows report their contact open while tilted
+  if (tilted) return { state: "tilted", known: true };
+  return { state: open ? "open" : "closed", known: !!tilt || said };
 }
 
 /**
@@ -290,6 +329,19 @@ export interface PopupSection {
 const SENSOR_CLASSES = ["temperature", "humidity", "carbon_dioxide", "pm25", "volatile_organic_compounds", "illuminance", "power"];
 const BINARY_CLASSES = ["door", "window", "garage_door", "opening", "motion", "occupancy", "presence", "moisture", "smoke", "gas", "carbon_monoxide"];
 
+/**
+ * The controls of a cover's tile: open and close, and its tilt where it has one (a slider
+ * when it can be set, else buttons), from what the cover says it supports.
+ */
+export function coverFeatures(hass: Hass, entityId: string): Record<string, unknown>[] {
+  const f = Number(hass.states[entityId]?.attributes.supported_features ?? 0);
+  // HA's CoverEntityFeature: OPEN_TILT 16, CLOSE_TILT 32, SET_TILT_POSITION 128
+  const tilt = f & 128 ? [{ type: "cover-tilt-position" }] : f & (16 | 32) ? [{ type: "cover-tilt" }] : [];
+  // a motorised window: how far it opens (SET_POSITION 4)
+  const position = f & 4 && hass.states[entityId]?.attributes.device_class === "window" ? [{ type: "cover-position" }] : [];
+  return [{ type: "cover-open-close" }, ...position, ...tilt];
+}
+
 export function areaPopup(hass: Hass, areaId: string | undefined, extra: string[] = []): PopupSection[] {
   const ids = (domain: string) => {
     const own = areaId ? areaEntities(hass, areaId, domain) : [];
@@ -300,7 +352,7 @@ export function areaPopup(hass: Hass, areaId: string | undefined, extra: string[
   const tile = (entity: string, features?: Record<string, unknown>[]) => ({ type: "tile", entity, ...(features ? { features } : {}) });
   const sections: PopupSection[] = [
     { title: "lights", cards: ids("light").map((e) => tile(e, [{ type: "light-brightness" }])) },
-    { title: "covers", cards: ids("cover").map((e) => tile(e, [{ type: "cover-open-close" }])) },
+    { title: "covers", cards: ids("cover").map((e) => tile(e, coverFeatures(hass, e))) },
     { title: "climate", cards: ids("climate").map((entity) => ({ type: "thermostat", entity })) },
     { title: "media", cards: ids("media_player").map((entity) => ({ type: "media-control", entity })) },
     { title: "cameras", cards: ids("camera").map((entity) => ({ type: "picture-entity", entity, camera_view: "auto", show_name: false, show_state: false })) },
@@ -320,7 +372,7 @@ export function areaPopup(hass: Hass, areaId: string | undefined, extra: string[
 /** Binary sensors that mean someone is in a room. */
 const PRESENCE = ["motion", "occupancy", "presence"];
 /** Binary sensors that call for attention, with their icons. */
-const ALERTS: Record<string, string> = { alarm: "mdi:alarm-light", air: "mdi:window-open-variant", mould: "mdi:water-percent-alert", rain: "mdi:weather-pouring", moisture: "mdi:water-alert", smoke: "mdi:smoke-detector-alert", gas: "mdi:gas-cylinder", carbon_monoxide: "mdi:molecule-co" };
+const ALERTS: Record<string, string> = { alarm: "mdi:alarm-light", rain_tilted: "mdi:weather-pouring", air: "mdi:window-open-variant", mould: "mdi:water-percent-alert", rain: "mdi:weather-pouring", moisture: "mdi:water-alert", smoke: "mdi:smoke-detector-alert", gas: "mdi:gas-cylinder", carbon_monoxide: "mdi:molecule-co" };
 
 export interface AreaSensors {
   /** A motion, occupancy or presence sensor of the area is on. */
@@ -344,7 +396,7 @@ export function areaSensors(hass: Hass, areaId: string): AreaSensors {
 }
 
 /** Alerts that are notes (a hint, an open window in the rain): no red room, no flying to them. */
-export const SOFT_ALERTS = ["rain", "air", "mould"];
+export const SOFT_ALERTS = ["rain", "rain_tilted", "air", "mould"];
 export const hardAlerts = (alerts: string[]) => alerts.filter((a) => !SOFT_ALERTS.includes(a));
 
 /** Some alarm panel is going off. */

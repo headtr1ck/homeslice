@@ -1,5 +1,5 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
-import { HEATMAP_STEPS, areaEntities, areaValues, type AreaValue, areaIlluminance, areaPopup, areaReading, areaTemperature, daylight, stepColor, stepBlend, contactOpen, coverOpen, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName } from "../ha/hass";
+import { HEATMAP_STEPS, areaEntities, areaValues, type AreaValue, areaIlluminance, areaPopup, areaReading, areaTemperature, daylight, stepColor, stepBlend, contactOpen, coverFeatures, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName } from "../ha/hass";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { labelPoint } from "../model/geometry";
@@ -295,7 +295,11 @@ interface PlacedOpening {
   id: string;
   room: string;
   cover?: string;
+  /** An outside venetian blind: its slats turn with the cover's tilt. */
+  coverStyle?: "roller" | "venetian";
   contact?: string;
+  /** A tilt sensor besides the contact: tilted can be told from open. */
+  tilt?: string;
   lock?: string;
   blind?: string;
   /** Its middle on the plan and its top (for notes on it). */
@@ -951,12 +955,12 @@ export class HomesliceCard extends LitElement {
     this.openings = [...walls.entries()].flatMap(([levelId, ws]) =>
       ws.flatMap((w) =>
         w.openings
-          .filter((o) => o.cover || o.contact || o.lock || o.blind)
+          .filter((o) => o.cover || o.contact || o.tilt || o.lock || o.blind)
           .map((o) => {
             const len = Math.hypot(w.line[1][0] - w.line[0][0], w.line[1][1] - w.line[0][1]) || 1;
             const t = (o.start + o.end) / 2 / len;
             const at: Vec2 = [w.line[0][0] + (w.line[1][0] - w.line[0][0]) * t, w.line[0][1] + (w.line[1][1] - w.line[0][1]) * t];
-            return { levelId, id: o.id, room: o.room, cover: o.cover, contact: o.contact, lock: o.lock, blind: o.blind, at, top: o.sill + o.height };
+            return { levelId, id: o.id, room: o.room, cover: o.cover, ...(o.coverStyle ? { coverStyle: o.coverStyle } : {}), contact: o.contact, ...(o.tilt ? { tilt: o.tilt } : {}), lock: o.lock, blind: o.blind, at, top: o.sill + o.height };
           }),
       ),
     );
@@ -1063,9 +1067,29 @@ export class HomesliceCard extends LitElement {
     return true;
   }
 
-  /** A long press: the card's own hold action, else HA's details. */
+  /** A long press: the card's own hold action, else the window's controls (see openingPopup), else HA's details. */
   private hold(entity: string) {
-    if (!this.ownAction(entity, "hold")) this.moreInfo(entity);
+    if (this.ownAction(entity, "hold")) return;
+    if (!this.openingPopup(entity)) this.moreInfo(entity);
+  }
+
+  /**
+   * A window's own popup, for one with more to control than a tap does: a shutter that tilts,
+   * a motorised window (opened, closed and tilted), or several things linked to it. Each gets
+   * Home Assistant's tile with the controls it supports. False if the window has none of that.
+   */
+  private openingPopup(entity: string): boolean {
+    const hass = this.hass;
+    const o = this.openings.find((x) => [x.cover, x.contact, x.tilt, x.lock, x.blind].includes(entity));
+    if (!hass || !o) return false;
+    const motor = o.contact?.startsWith("cover.") ? o.contact : undefined;
+    const tilts = (e?: string) => !!e && coverFeatures(hass, e).length > 1;
+    const linked = [o.cover, motor ?? o.contact, o.tilt, o.blind, o.lock].filter((e): e is string => !!e && !!hass.states[e]);
+    if (!motor && !tilts(o.cover) && !tilts(o.blind) && linked.length < 2) return false;
+    const cards = linked.map((e) => ({ type: "tile", entity: e, ...(e.startsWith("cover.") ? { features: coverFeatures(hass, e) } : {}) }));
+    const room = this.rooms.find((r) => r.key === `${o.levelId}/${o.room}`);
+    this._popup = { key: `opening:${o.levelId}:${o.id}`, name: room ? this.roomName(room) : this.entityName(entity), sections: [{ title: "", cards }] };
+    return true;
   }
 
   // ----- other cards on the card -----
@@ -1607,8 +1631,9 @@ export class HomesliceCard extends LitElement {
       const contact = o.contact ? hass.states[o.contact] : undefined;
       if (o.contact && (!contact || contact.state === "unavailable" || contact.state === "unknown" || (stale && Date.now() - Date.parse(String(contact.last_updated ?? "")) > stale))) {
         notes.push({ entity: o.contact, icon: "mdi:access-point-off", text: this.t("card.sensor_silent", { name: this.entityName(o.contact) }), urgent: false });
-      } else if (alarm && o.contact && contactOpen(hass, o.contact)) {
-        notes.push({ entity: o.contact, icon: "mdi:alarm-light", text: this.t("card.alarm_open", { name: this.entityName(o.contact) }), urgent: true });
+      } else if (alarm && (o.contact || o.tilt) && windowState(hass, o.contact, o.tilt).state !== "closed") {
+        const entity = (o.contact ?? o.tilt)!;
+        notes.push({ entity, icon: "mdi:alarm-light", text: this.t(windowState(hass, o.contact, o.tilt).state === "tilted" ? "card.alarm_tilted" : "card.alarm_open", { name: this.entityName(entity) }), urgent: true });
       }
       if (!notes.length) return [];
       const p = this.renderer!.project(o.levelId, o.at, o.top + 0.15);
@@ -1679,7 +1704,8 @@ export class HomesliceCard extends LitElement {
       if (o.lock && hass.states[o.lock]?.state === "jammed") out.push({ icon: "mdi:lock-alert", text: this.t("card.lock_jammed"), where, urgent: true });
       const c = o.contact ? hass.states[o.contact] : undefined;
       if (o.contact && (!c || c.state === "unavailable" || c.state === "unknown")) out.push({ icon: "mdi:access-point-off", text: this.t("card.sensor_silent", { name: this.entityName(o.contact) }), where, urgent: false });
-      else if (alarm && o.contact && contactOpen(hass, o.contact)) out.push({ icon: "mdi:alarm-light", text: this.t("card.alarm_open", { name: this.entityName(o.contact) }), where, urgent: true });
+      else if (alarm && (o.contact || o.tilt) && windowState(hass, o.contact, o.tilt).state !== "closed")
+        out.push({ icon: "mdi:alarm-light", text: this.t(windowState(hass, o.contact, o.tilt).state === "tilted" ? "card.alarm_tilted" : "card.alarm_open", { name: this.entityName((o.contact ?? o.tilt)!) }), where, urgent: true });
     }
     this.house.robots.forEach((r, i) => {
       const items = this.robotNeeds[i] ?? [];
@@ -1844,7 +1870,13 @@ export class HomesliceCard extends LitElement {
       const tilt = hass.states[o.blind]?.attributes.current_tilt_position;
       return [coverOpen(hass, o.blind, inverted.has(o.blind)), typeof tilt === "number" ? tilt / 100 : null] as const;
     });
-    const contacts = this.openings.map((o) => (o.contact ? contactOpen(hass, o.contact) : false));
+    // doors and windows: closed, tilted or open (and a motorised window how far)
+    const contacts = this.openings.map((o) => (o.contact || o.tilt ? windowState(hass, o.contact, o.tilt) : null));
+    // outside venetian blinds: their slats' tilt (HA: 100 level, 0 shut)
+    const coverTilts = this.openings.map((o) => {
+      const tilt = o.cover && o.coverStyle === "venetian" ? hass.states[o.cover]?.attributes.current_tilt_position : undefined;
+      return typeof tilt === "number" ? tilt / 100 : null;
+    });
     // the doors' locks, whether their contacts still report, and an alarm going off
     const doorNotes = [alarmTriggered(hass), ...this.openings.map((o) => [o.lock && hass.states[o.lock]?.state, o.contact && hass.states[o.contact]?.state, o.contact && this.config.sensor_timeout ? hass.states[o.contact]?.last_updated : null])];
     const values = this.rooms.map((r) => this.roomValues(r));
@@ -1918,7 +1950,7 @@ export class HomesliceCard extends LitElement {
     );
     const ruleHits = (this.config.rules ?? []).map((r) => ruleMatches(hass, r));
     const ruleTexts = (this.config.rules ?? []).map((r, i) => (ruleHits[i] ? ruleText(hass, r) : ""));
-    const signature = JSON.stringify([look, this.config.accent, lux, heat, fields, ruleHits, ruleTexts, shownWhen, lights, lamps, covers, blinds, contacts, doorNotes, values, sensors, awnings, devices, roofWindows, underfloor, badges, energyDetails, weather, this.placedPeople(hass).map((p) => [p.key, p.levelId, p.at]), this.config.weather ? hass.states[this.config.weather]?.attributes.temperature : null, cameras, this.energyReadings, this.robotReadings, this.robotNeeds, robotMaps, sunAt, this.config.snow_depth ? hass.states[this.config.snow_depth]?.state : null]);
+    const signature = JSON.stringify([look, this.config.accent, lux, heat, fields, ruleHits, ruleTexts, shownWhen, lights, lamps, covers, coverTilts, blinds, contacts, doorNotes, values, sensors, awnings, devices, roofWindows, underfloor, badges, energyDetails, weather, this.placedPeople(hass).map((p) => [p.key, p.levelId, p.at]), this.config.weather ? hass.states[this.config.weather]?.attributes.temperature : null, cameras, this.energyReadings, this.robotReadings, this.robotNeeds, robotMaps, sunAt, this.config.snow_depth ? hass.states[this.config.snow_depth]?.state : null]);
     if (signature === this.stateSignature) return;
     this.stateSignature = signature;
     this.lamps.forEach((l, i) => this.renderer!.setLamp(l.entity, lamps[i]));
@@ -1953,7 +1985,9 @@ export class HomesliceCard extends LitElement {
     this.openings.forEach((o, i) => {
       this.renderer!.setCover(o.id, covers[i]);
       if (blinds[i]) this.renderer!.setBlind(o.id, blinds[i]![0], blinds[i]![1]);
-      this.renderer!.setContact(o.id, contacts[i]);
+      if (o.coverStyle === "venetian") this.renderer!.setCoverTilt(o.id, coverTilts[i]);
+      const w = contacts[i];
+      this.renderer!.setContact(o.id, !!w && w.state !== "closed", { tilted: w?.state === "tilted", fully: !!w?.known && w.state === "open", amount: w?.amount });
     });
     this.animateFlows();
     this.scheduleDraw();
@@ -2166,7 +2200,12 @@ export class HomesliceCard extends LitElement {
     // outside, "moisture" is rain, not a leak
     const alerts = room.kind === "outdoor" ? [] : [...s.alerts];
     // a window or door of the room open while it rains
-    if (room.kind === "room" && this.raining && (this.openings.some((o) => o.levelId === levelId && o.room === room.id && o.contact && contactOpen(this.hass!, o.contact)) || (room.roofWindows ?? []).some((w) => w.contact && contactOpen(this.hass!, w.contact)))) alerts.push("rain");
+    // (only tilted: a note of its own, tilted is not open)
+    if (room.kind === "room" && this.raining) {
+      const states = this.openings.filter((o) => o.levelId === levelId && o.room === room.id && (o.contact || o.tilt)).map((o) => windowState(this.hass!, o.contact, o.tilt).state);
+      if (states.includes("open") || (room.roofWindows ?? []).some((w) => w.contact && contactOpen(this.hass!, w.contact))) alerts.push("rain");
+      else if (states.includes("tilted")) alerts.push("rain_tilted");
+    }
     // an alarm going off: the rooms where something moves
     if (room.kind === "room" && s.presence && alarmTriggered(this.hass)) alerts.unshift("alarm");
     // humid: air the room (when the air outside is drier), or a mould risk

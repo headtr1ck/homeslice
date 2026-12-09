@@ -234,6 +234,11 @@ describe("editing operations", () => {
     const src = { kind: "facade" as const, index: 0 };
     m = updateOpening(m, "f", src, { at: 2, cover: "cover.f" });
     expect(m.facade_openings![0]).toMatchObject({ at: 2, covers: { g: "cover.g", f: "cover.f" } });
+    // a tilt sensor per level, the outside cover's look shared
+    m = updateOpening(m, "f", src, { tilt: "binary_sensor.f_tilt", cover_style: "venetian" });
+    expect(m.facade_openings![0]).toMatchObject({ tilts: { f: "binary_sensor.f_tilt" }, cover_style: "venetian" });
+    expect(readOpening(m, "f", src)).toMatchObject({ tilt: "binary_sensor.f_tilt", cover_style: "venetian" });
+    expect(readOpening(m, "g", src)?.tilt).toBeUndefined();
     expect(readOpening(m, "g", src)).toMatchObject({ at: 2, cover: "cover.g" });
     m = deleteOpening(m, "g", src);
     expect(m.facade_openings![0].levels).toEqual(["f"]);

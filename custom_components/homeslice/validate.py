@@ -23,6 +23,7 @@ MISSING: Any = object()
 TEXTURE_REF = re.compile(r"^polyhaven:[A-Za-z0-9_-]+$")
 FLOOR_HINT = "a floor finish like wood, oak_herringbone or tile_white (see the catalogue) or polyhaven:<texture>"
 BLIND_STYLES = ["roller", "venetian"]
+COVER_STYLES = ["roller", "venetian"]
 ROOF_HINT = "a roof covering like roof_clay, roof_slate or roof_metal (see the catalogue) or polyhaven:<texture>"
 WALL_HINT = "a wall finish like paint_white, acoustic_oak or brick_red (see the catalogue) or polyhaven:<texture>"
 MODEL_REF = re.compile(r"^(builtin|(kenney|polyhaven|custom|modern|piece):[A-Za-z0-9_-]+)$")
@@ -713,6 +714,14 @@ def validate(house: Any) -> list[dict[str, str]]:
             blind_style = get(oi, "blind_style")
             if blind_style is not MISSING and blind_style not in BLIND_STYLES:
                 err(f"{op}.blind_style", f'blind_style must be one of {", ".join(BLIND_STYLES)}, got "{text(blind_style)}".')
+                continue
+            tilt = get(oi, "tilt")
+            if tilt is not MISSING and not (isinstance(tilt, str) and "." in tilt):
+                err(f"{op}.tilt", "tilt must be an entity id, e.g. binary_sensor.….")
+                continue
+            cover_style = get(oi, "cover_style")
+            if cover_style is not MISSING and cover_style not in COVER_STYLES:
+                err(f"{op}.cover_style", f'cover_style must be one of {", ".join(COVER_STYLES)}, got "{text(cover_style)}".')
                 continue
             check_info(get(oi, "info"), op)
 

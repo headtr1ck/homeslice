@@ -2542,5 +2542,12 @@
   "editor.clip_furniture": "Furniture (F): drag it onto a room, R turns it",
   "editor.clip_floors": "+ Level, then stairs up to it (S)",
   "editor.clip_balcony": "A balcony (B) and + Roof",
-  "editor.clip_lamp": "Link a lamp to its light"
+  "editor.clip_lamp": "Link a lamp to its light",
+  "card.alarm_tilted": "{name} tilted during the alarm",
+  "card.alert_rain_tilted": "Tilted in the rain",
+  "editor.check_tilt_link": "{entity} → tilt sensor of the {side} window of {room}?",
+  "editor.cover_style": "Outside cover",
+  "editor.cover_style_roller": "Roller shutter",
+  "editor.cover_style_venetian": "External venetian blind (slats)",
+  "editor.opening_tilt": "Tilt sensor"
 }

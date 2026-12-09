@@ -64,6 +64,7 @@ const ROOF_HINT = "a roof covering like roof_clay, roof_slate or roof_metal (see
 const WALL_HINT = "a wall finish like paint_white, acoustic_oak or brick_red (see the catalogue) or polyhaven:<texture>";
 const OPENING_TYPES = Object.keys(DEFAULTS.opening);
 const BLIND_STYLES = ["roller", "venetian"];
+const COVER_STYLES = ["roller", "venetian"];
 
 export interface ExpandResult {
   house: House | null;
@@ -426,6 +427,8 @@ export function expandHouse(input: unknown): ExpandResult {
       if (oi.lock !== undefined && !(typeof oi.lock === "string" && oi.lock.startsWith("lock."))) return err(`${op}.lock`, "lock must be a lock entity, e.g. lock.….");
       if (oi.blind !== undefined && !(typeof oi.blind === "string" && oi.blind.startsWith("cover."))) return err(`${op}.blind`, "blind must be a cover entity, e.g. cover.….");
       if (oi.blind_style !== undefined && !BLIND_STYLES.includes(oi.blind_style)) return err(`${op}.blind_style`, `blind_style must be one of ${BLIND_STYLES.join(", ")}, got "${oi.blind_style}".`);
+      if (oi.tilt !== undefined && !(typeof oi.tilt === "string" && oi.tilt.includes("."))) return err(`${op}.tilt`, "tilt must be an entity id, e.g. binary_sensor.….");
+      if (oi.cover_style !== undefined && !COVER_STYLES.includes(oi.cover_style)) return err(`${op}.cover_style`, `cover_style must be one of ${COVER_STYLES.join(", ")}, got "${oi.cover_style}".`);
       const about = info(oi.info, op);
       const d = { ...DEFAULTS.opening[type], ...h.opening_defaults?.[type] };
       openings.push({
@@ -440,7 +443,9 @@ export function expandHouse(input: unknown): ExpandResult {
         height: oi.height ?? d.height,
         ...look(oi, type, oi.height ?? d.height),
         cover: oi.cover,
+        ...(oi.cover && oi.cover_style === "venetian" ? { coverStyle: "venetian" as const } : {}),
         contact: oi.contact,
+        ...(oi.tilt ? { tilt: oi.tilt } : {}),
         ...(oi.lock ? { lock: oi.lock } : {}),
         ...(oi.blind ? { blind: oi.blind, blindStyle: oi.blind_style ?? "roller" } : {}),
         ...(about ? { info: about } : {}),
@@ -658,7 +663,9 @@ export function expandHouse(input: unknown): ExpandResult {
         height: fi.height ?? d.height,
         ...look(fi, type, fi.height ?? d.height),
         cover: fi.covers?.[levelId],
+        ...(fi.covers?.[levelId] && fi.cover_style === "venetian" ? { coverStyle: "venetian" as const } : {}),
         contact: fi.contacts?.[levelId],
+        ...(fi.tilts?.[levelId] ? { tilt: fi.tilts[levelId] } : {}),
         ...(fi.locks?.[levelId] ? { lock: fi.locks[levelId] } : {}),
         ...(fi.blinds?.[levelId] ? { blind: fi.blinds[levelId], blindStyle: fi.blind_style ?? "roller" } : {}),
         ...(about ? { info: about } : {}),

@@ -2542,5 +2542,12 @@
   "editor.clip_furniture": "Meubels (F): sleep naar een ruimte, R draait",
   "editor.clip_floors": "+ Verdieping, dan de trap omhoog (S)",
   "editor.clip_balcony": "Een balkon (B) en + Dak",
-  "editor.clip_lamp": "Een lamp aan zijn licht koppelen"
+  "editor.clip_lamp": "Een lamp aan zijn licht koppelen",
+  "card.alarm_tilted": "{name} op kiep tijdens het alarm",
+  "card.alert_rain_tilted": "Op kiep in de regen",
+  "editor.check_tilt_link": "{entity} → kiepsensor van het raam {side} in {room}?",
+  "editor.cover_style": "Buitenzonwering",
+  "editor.cover_style_roller": "Rolluik",
+  "editor.cover_style_venetian": "Screen met lamellen (raffstore)",
+  "editor.opening_tilt": "Kiepsensor"
 }

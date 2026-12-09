@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { stepBlend, absoluteHumidity, areaReading, climateHint, hardAlerts, areaEntities, areaLight, areaPopup, areaValues, areaSensors, areaTemperature, coverOpen, daylight, HEATMAP_STEPS, stepColor, type Hass } from "./hass";
+import { stepBlend, absoluteHumidity, areaReading, climateHint, hardAlerts, areaEntities, areaLight, areaPopup, areaValues, areaSensors, areaTemperature, contactOpen, coverFeatures, coverOpen, daylight, HEATMAP_STEPS, stepColor, windowState, type Hass } from "./hass";
 
 const fixture = JSON.parse(readFileSync("dev/fixtures/demo-hass.json", "utf8"));
 const hass = (): Hass => ({ ...fixture, callWS: async () => null, callService: async () => null });
@@ -17,6 +17,41 @@ describe("HA helpers", () => {
     const h = hass();
     expect(areaLight(h, "kitchen")).toBeNull();
     expect(areaLight(h, "living_room")).toEqual({ rgb: [255, 180, 110], brightness: 200 / 255 });
+  });
+
+  it("tells a tilted window from an open one", () => {
+    const state = (states: Record<string, { state: string; attributes?: Record<string, unknown> }>) =>
+      ({ ...hass(), states: Object.fromEntries(Object.entries(states).map(([id, s]) => [id, { entity_id: id, attributes: {}, ...s }])) }) as Hass;
+    // a contact alone: open, but whether tilted isn't known
+    expect(windowState(state({ "binary_sensor.w": { state: "on" } }), "binary_sensor.w")).toEqual({ state: "open", known: false });
+    // with a tilt sensor: tilted wins (many report the contact open while tilted), else open or closed
+    const h = state({ "binary_sensor.w": { state: "on" }, "binary_sensor.t": { state: "on" }, "binary_sensor.c": { state: "off" }, "binary_sensor.n": { state: "off" } });
+    expect(windowState(h, "binary_sensor.w", "binary_sensor.t")).toEqual({ state: "tilted", known: true });
+    expect(windowState(h, "binary_sensor.w", "binary_sensor.n")).toEqual({ state: "open", known: true });
+    expect(windowState(h, "binary_sensor.c", "binary_sensor.n")).toEqual({ state: "closed", known: true });
+    // a sensor with its own words
+    const words = state({ "sensor.w": { state: "tilted" }, "sensor.v": { state: "open" }, "sensor.x": { state: "closed" } });
+    expect(windowState(words, "sensor.w").state).toBe("tilted");
+    expect(windowState(words, "sensor.v")).toEqual({ state: "open", known: true });
+    expect(contactOpen(words, "sensor.w") && contactOpen(words, "sensor.v") && !contactOpen(words, "sensor.x")).toBe(true);
+    // a motorised window: its position and its tilt
+    const motor = state({
+      "cover.a": { state: "open", attributes: { device_class: "window", current_position: 40, current_tilt_position: 0 } },
+      "cover.b": { state: "closed", attributes: { device_class: "window", current_position: 0, current_tilt_position: 100 } },
+      "cover.c": { state: "closed", attributes: { device_class: "window", current_position: 0 } },
+    });
+    expect(windowState(motor, "cover.a")).toEqual({ state: "open", known: true, amount: 0.4 });
+    expect(windowState(motor, "cover.b")).toEqual({ state: "tilted", known: true, amount: 1 });
+    expect(windowState(motor, "cover.c").state).toBe("closed");
+    expect(contactOpen(motor, "cover.b")).toBe(true);
+  });
+
+  it("offers a cover's tilt where it has one", () => {
+    const h = hass();
+    const with_ = (f: number) => ({ ...h, states: { ...h.states, "cover.x": { entity_id: "cover.x", state: "open", attributes: { supported_features: f } } } }) as Hass;
+    expect(coverFeatures(with_(15), "cover.x")).toEqual([{ type: "cover-open-close" }]);
+    expect(coverFeatures(with_(15 | 16 | 32), "cover.x")).toEqual([{ type: "cover-open-close" }, { type: "cover-tilt" }]);
+    expect(coverFeatures(with_(255), "cover.x")).toEqual([{ type: "cover-open-close" }, { type: "cover-tilt-position" }]);
   });
 
   it("reads cover positions", () => {

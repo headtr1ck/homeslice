@@ -92,4 +92,29 @@ describe("checklist", () => {
     m.levels[0].rooms.push({ id: "bedroom", area_id: "bedroom", rect: [5, 0, 4, 4] });
     expect(checklist(m, bare, () => []).filter((i) => i.kind === "area")).toEqual([]);
   });
+  it("suggests a window's tilt sensor from its contact's device, not as a contact of its own", () => {
+    const m = model();
+    m.levels[0].openings![1].contact = "binary_sensor.west_window";
+    const h = {
+      ...hass,
+      entities: {
+        ...hass.entities,
+        "binary_sensor.west_window": { entity_id: "binary_sensor.west_window", area_id: "living", device_id: "w1" },
+        "binary_sensor.west_window_tilt": { entity_id: "binary_sensor.west_window_tilt", area_id: "living", device_id: "w1" },
+      },
+      states: {
+        ...hass.states,
+        "binary_sensor.west_window": state("binary_sensor.west_window", "window", "West window"),
+        "binary_sensor.west_window_tilt": state("binary_sensor.west_window_tilt", "window", "West window tilted"),
+      },
+    } as unknown as Hass;
+    const items = checklist(m, h, areas);
+    const tilt = items.find((i) => i.kind === "tilt");
+    expect(tilt && "target" in tilt && tilt.entity === "binary_sensor.west_window_tilt" && tilt.target?.side).toBe("west");
+    expect(items.some((i) => i.kind === "contact" && i.entity === "binary_sensor.west_window_tilt")).toBe(false);
+    expect(applyAll(m, items).levels[0].openings![1].tilt).toBe("binary_sensor.west_window_tilt");
+    // linked: no more suggestion
+    m.levels[0].openings![1].tilt = "binary_sensor.west_window_tilt";
+    expect(checklist(m, h, areas).some((i) => i.kind === "tilt")).toBe(false);
+  });
 });

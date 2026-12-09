@@ -11,7 +11,7 @@ import { besideOutline, updateOpening } from "./ops";
 
 export type CheckItem =
   | { kind: "area"; level: string; area: string; name: string }
-  | { kind: "cover" | "contact"; entity: string; level?: string; room?: string; target?: { level: string; source: OpeningSource; room: string; side: Side }; fix?: HouseInput }
+  | { kind: "cover" | "contact" | "tilt"; entity: string; level?: string; room?: string; target?: { level: string; source: OpeningSource; room: string; side: Side }; fix?: HouseInput }
   | { kind: "wall" | "model"; level?: string; message: string }
   | { kind: "beside"; level: string; rooms: string[]; off: number; fix: HouseInput };
 
@@ -27,6 +27,8 @@ const BLINDS = ["blind", "shutter", "curtain", "shade", "awning"];
 /** Door sensors of appliances aren't doors of the house. */
 const APPLIANCES = /fridge|refrigerator|freezer|k(ü|ue)hl|gefrier|dishwasher|sp(ü|ue)l|oven|ofen|washer|wasch|dryer|trockner|mailbox|briefkasten|car\b|auto\b/i;
 const CONTACTS = ["window", "door", "opening", "garage_door"];
+/** A window's tilt sensor, by its name (English and German): not a contact of its own. */
+const TILT = /tilt|kipp/i;
 
 /**
  * The checklist. `levelAreas` gives each level's HA areas (its floor's and those of the
@@ -89,9 +91,23 @@ export function checklist(model: HouseInput, hass: Hass, levelAreas: (levelId: s
       s.entity_id.startsWith("binary_sensor.") &&
       CONTACTS.includes(String(s.attributes.device_class)) &&
       !usedContacts.has(s.entity_id) &&
-      !APPLIANCES.test(`${s.entity_id} ${entityName(hass, s) ?? ""}`)
+      !APPLIANCES.test(`${s.entity_id} ${entityName(hass, s) ?? ""}`) &&
+      !TILT.test(`${s.entity_id} ${entityName(hass, s) ?? ""}`)
     )
       link("contact", s.entity_id);
+
+  // …and windows whose contact's device has a tilt sensor not linked yet: tilted told from open
+  const usedTilts = new Set(openings.map((x) => x.o.tilt).filter(Boolean));
+  for (const x of openings) {
+    const device = x.o.contact && !x.o.tilt && x.o.type === "window" ? hass.entities?.[x.o.contact]?.device_id : undefined;
+    if (!device) continue;
+    const tilt = Object.values(hass.entities ?? {}).find(
+      (e) => e.device_id === device && e.entity_id !== x.o.contact && /^(binary_)?sensor\./.test(e.entity_id) && !usedTilts.has(e.entity_id) && TILT.test(`${e.entity_id} ${entityName(hass, hass.states[e.entity_id]) ?? ""}`),
+    );
+    if (!tilt) continue;
+    usedTilts.add(tilt.entity_id);
+    items.push({ kind: "tilt", entity: tilt.entity_id, level: x.level, room: x.o.room, target: { level: x.level, source: x.o.source, room: x.o.room, side: x.o.side }, fix: updateOpening(model, x.level, x.o.source, { tilt: tilt.entity_id }) });
+  }
 
   // 3. room sides just inside an outside wall: two walls side by side
   for (const l of model.levels) {
@@ -112,6 +128,6 @@ export function checklist(model: HouseInput, hass: Hass, levelAreas: (levelId: s
 /** Every suggested link at once. */
 export function applyAll(model: HouseInput, items: CheckItem[]): HouseInput {
   let m = model;
-  for (const i of items) if ((i.kind === "cover" || i.kind === "contact") && i.target) m = updateOpening(m, i.target.level, i.target.source, i.kind === "cover" ? { cover: i.entity } : { contact: i.entity });
+  for (const i of items) if ((i.kind === "cover" || i.kind === "contact" || i.kind === "tilt") && i.target) m = updateOpening(m, i.target.level, i.target.source, i.kind === "cover" ? { cover: i.entity } : i.kind === "tilt" ? { tilt: i.entity } : { contact: i.entity });
   return m;
 }

@@ -48,6 +48,11 @@ switch; time travel through the last day; walk through the house at eye level; t
 flies to what happens (a doorbell) or to what you ask Assist for ("Show the kitchen").
 
 Pieces, rooms and doors/windows with a [house book](yaml.md#the-house-book) entry show it:
+A long press on a window whose shutter tilts, or on a motorised window, opens its controls:
+open, close, how far and the tilt, with its shutter and blind beside it. Tilted windows show
+tilted in at the top (with a [tilt sensor](yaml.md)), open ones swung open, and an outside
+venetian blind's slats turn as its tilt says.
+
 a tap on such a piece or door (one not linked to an entity) opens its notes, facts, tasks
 and links, the most pressing note first (a leak sensor that is on: how to close the
 valve); a long press on a linked piece opens its entry, with a button to its details; a
