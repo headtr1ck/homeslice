@@ -1438,7 +1438,7 @@ test.describe.serial("editor", () => {
       const img = window.panel.shadowRoot.querySelector('.inspector [data-option="species"] button img');
       return img?.complete && img.naturalWidth > 0;
     });
-    assert((await pictures.first().getAttribute("src")).endsWith("tree_deciduous-oak.png"), "the oak's picture");
+    assert((await pictures.first().getAttribute("src")).includes("tree_deciduous-oak.png"), "the oak's picture");
     await page.locator('homeslice-panel .inspector [data-option="species"]').screenshot({ path: join(out, "editor-tree-species.png") });
     await page.locator('homeslice-panel .inspector [data-option="species"] button[data-value="cherry"]').click();
     await page.locator('homeslice-panel .inspector [data-option="season"] button[data-value="blossom"]').click();

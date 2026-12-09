@@ -15,6 +15,15 @@ const first = (q: string) => {
   return hit ? `${hit.name ?? typeName(hit.type)} (${hit.type})` : "";
 };
 
+describe("the library's groups", () => {
+  it("no group of a single simple shape where a drawn piece stands for its type (a small tree is a broadleaf tree)", () => {
+    const keys = builtinGroups().flatMap((g) => g.items.map((i) => i.key));
+    expect(keys).not.toContain("builtin:tree_small");
+    expect(builtinGroups().find((g) => g.id === "outside")).toBeUndefined();
+    expect(keys).toContain("modern:tree_deciduous");
+  });
+});
+
 describe("searching the library", () => {
   it("puts a piece named for the search above one only mentioning it", () => {
     expect(first("fridge")).toMatch(/\(fridge\)$/);

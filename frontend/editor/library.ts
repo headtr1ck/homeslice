@@ -139,7 +139,10 @@ export const detailsFor = (triangles: number): number[] => [0, ...DETAILS.filter
 export const credit = (m: CustomAsset | undefined) => (m?.source ? [m.author, m.licence?.label].filter(Boolean).join(" · ") : "");
 
 /** A file next to the bundle (Home Assistant serves the whole folder). */
-const asset = (path: string) => new URL(/* @vite-ignore */ path, import.meta.url).href;
+// with the bundle's version (homeslice-panel.js imports it as …?v=…): after an update the
+// browser fetches the new pictures (a new tree's), not the ones it kept from before
+const version = new URL(import.meta.url).search;
+const asset = (path: string) => new URL(/* @vite-ignore */ path, import.meta.url).href + version;
 
 /** "loungeDesignSofa" → "Lounge design sofa", "tree_pineRoundC" → "Tree pine round c". */
 export function humanize(name: string): string {
@@ -158,7 +161,8 @@ export function humanize(name: string): string {
  */
 export function builtinGroups(): LibraryGroup[] {
   const groups = modernGroups();
-  const covered = new Set(groups.flatMap((g) => g.items.map((i) => i.type)));
+  // (and types whose own piece is a drawn one of another type: a small tree is a broadleaf tree)
+  const covered = new Set([...groups.flatMap((g) => g.items.map((i) => i.type)), ...FURNITURE_GROUPS.flatMap((g) => g.types).filter((t) => defaultKind(t))]);
   for (const g of FURNITURE_GROUPS) {
     const missing = g.types.filter((t) => !covered.has(t));
     if (!missing.length) continue;

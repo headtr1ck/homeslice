@@ -5,6 +5,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **The library after an update:** its pictures (the new trees, bushes and flower beds) come
+  fresh with every new version, not as the browser kept them from before; and the lone *small
+  tree* shape in a group of its own (*Outside*) is gone: the broadleaf tree stands for it.
 - **Windows tilted or open** ([#66](https://github.com/headtr1ck/homeslice/issues/66)): a
   window's *Tilt sensor* (next to its contact) tells tilted from open: tilted shows tilted in at
   the top, paler; open swung open. A tilted window is "tilted" in the alarm notes and gets
