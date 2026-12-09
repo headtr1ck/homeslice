@@ -248,6 +248,24 @@ const TREE_YEAR: Record<string, [number, number, TreeStage][]> = {
   ginkgo: [[4, 10, "budding"], [5, 1, "summer"], [10, 15, "autumn"], [11, 12, "falling"], [11, 22, "winter"]],
   // flowers on the bare wood first, then the leaves
   magnolia: [[3, 25, "blossom"], [4, 20, "budding"], [5, 10, "summer"], [10, 10, "autumn"], [10, 30, "falling"], [11, 20, "winter"]],
+  beech: [[4, 22, "budding"], [5, 12, "summer"], [10, 8, "autumn"], [10, 30, "falling"], [11, 22, "winter"]],
+  horse_chestnut: [[4, 1, "budding"], [4, 28, "blossom"], [5, 25, "summer"], [9, 20, "autumn"], [10, 15, "falling"], [11, 5, "winter"]],
+  rowan: [[4, 10, "budding"], [5, 10, "blossom"], [6, 5, "summer"], [8, 10, "fruit"], [10, 5, "autumn"], [10, 28, "falling"], [11, 15, "winter"]],
+  poplar: [[4, 1, "budding"], [4, 28, "summer"], [10, 5, "autumn"], [10, 28, "falling"], [11, 15, "winter"]],
+  // evergreen: olives ripening in autumn; citrus flowering in spring, its fruit through the winter
+  olive: [[1, 1, "summer"], [10, 1, "fruit"], [12, 31, "summer"]],
+  holm_oak: [[1, 1, "summer"]],
+  lemon: [[1, 1, "fruit"], [3, 20, "blossom"], [5, 1, "summer"], [10, 15, "fruit"]],
+  orange: [[1, 1, "fruit"], [3, 31, "blossom"], [5, 10, "summer"], [11, 15, "fruit"]],
+  fig: [[4, 10, "budding"], [5, 5, "summer"], [8, 1, "fruit"], [10, 1, "summer"], [10, 15, "autumn"], [11, 1, "falling"], [11, 20, "winter"]],
+  // its fruit hangs on through autumn and after the leaves fall
+  persimmon: [[4, 15, "budding"], [5, 10, "summer"], [9, 25, "fruit"], [10, 20, "autumn"], [11, 10, "falling"], [12, 20, "winter"]],
+  crape_myrtle: [[4, 25, "budding"], [5, 20, "summer"], [7, 15, "blossom"], [9, 15, "summer"], [10, 10, "autumn"], [10, 30, "falling"], [11, 15, "winter"]],
+  pear: [[3, 28, "budding"], [4, 12, "blossom"], [5, 5, "summer"], [8, 15, "fruit"], [10, 1, "summer"], [10, 15, "autumn"], [11, 1, "falling"], [11, 20, "winter"]],
+  jacaranda: [[1, 1, "summer"], [5, 10, "blossom"], [6, 25, "summer"]],
+  eucalyptus: [[1, 1, "summer"]],
+  // a conifer that turns gold and drops its needles
+  larch: [[4, 5, "budding"], [5, 1, "summer"], [10, 10, "autumn"], [11, 1, "falling"], [11, 20, "winter"]],
   willow: [[3, 15, "budding"], [4, 20, "summer"], [10, 15, "autumn"], [11, 2, "falling"], [11, 25, "winter"]],
 };
 

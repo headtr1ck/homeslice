@@ -124,8 +124,8 @@ levels:
           - { type: kitchen, at: [7, 0.3], model: modern:kitchen_base, size: [0.8, 0.62], options: { top: sink, fronts: panel_drawer, handle: handleless } }
           # base units: top none|sink|hob_gas|hob_ceran|hob_electric|hob_downdraft; fronts drawer_door|door|drawers_2|drawers_3|panel_drawer|oven|dishwasher_integrated|dishwasher_semi|dishwasher_free|shelves
           # a picture frame with its own picture (uploaded in the editor): { type: item, model: modern:picture_frame, mount: wall, picture: holiday.jpg, options: { frame: canvas } }
-          # trees grow from their height: modern:tree_deciduous species oak|maple|japanese_maple|linden|cherry|cherry_white|apple|magnolia|birch|ginkgo|willow, season auto|budding|blossom|summer|fruit|autumn|falling|winter;
-          #   modern:tree_conifer species spruce|pine|cypress; modern:tree_palm species coconut|date|fan; all variant 1-9
+          # trees grow from their height: modern:tree_deciduous species oak|beech|maple|japanese_maple|linden|horse_chestnut|birch|poplar|willow|rowan|ginkgo|magnolia|cherry|cherry_white|apple|pear|fig|persimmon|olive|holm_oak|lemon|orange|crape_myrtle|jacaranda|eucalyptus, season auto|budding|blossom|summer|fruit|autumn|falling|winter;
+          #   modern:tree_conifer species spruce|fir|pine|black_pine|stone_pine|cedar|larch|cypress; modern:tree_palm species coconut|date|fan; all variant 1-9
           # wardrobe frames (modern:wardrobe): fronts doors|drawer_doors|drawers_2_doors|drawers_3_doors|door_shelf_door|doors_top|glass|shelves|rail; mirror none|doors; hinge left|right (single doors, kitchen units too)
           # tall units (modern:kitchen_tall): fronts doors|drawers_doors|dishwasher|oven|oven_microwave|oven_steam|coffee|fridge|fridge_freezer|apothecary|niche
           - { type: car, at: [2, 3], model: modern:car_estate, entity: device_tracker.car, readings: [sensor.car_battery, sensor.car_range] }  # only while home

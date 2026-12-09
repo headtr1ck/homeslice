@@ -1429,7 +1429,7 @@ test.describe.serial("editor", () => {
     assert(tree.height === 15 && JSON.stringify(tree.size) === "[13.5,13.5]", `giant: ${JSON.stringify(tree)}`);
     // the species and the season it shows (by default the date's)
     const species = await page.locator('homeslice-panel .inspector [data-option="species"] button').evaluateAll((b) => b.map((x) => x.dataset.value));
-    assert(species.join(",") === "oak,maple,japanese_maple,linden,cherry,cherry_white,apple,magnolia,birch,ginkgo,willow", `species: ${species}`);
+    assert(species.join(",") === "oak,beech,maple,japanese_maple,linden,horse_chestnut,birch,poplar,willow,rowan,ginkgo,magnolia,cherry,cherry_white,apple,pear,fig,persimmon,olive,holm_oak,lemon,orange,crape_myrtle,jacaranda,eucalyptus", `species: ${species}`);
     await page.locator('homeslice-panel .inspector [data-option="species"] button[data-value="cherry"]').click();
     await page.locator('homeslice-panel .inspector [data-option="season"] button[data-value="blossom"]').click();
     tree = (await room("kitchen")).furniture[0];

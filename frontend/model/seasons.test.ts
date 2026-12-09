@@ -79,6 +79,14 @@ describe("trees through the year", () => {
     expect(treeStage("maple", on(1, 15))).toBe("winter");
     expect(treeStage("oak", on(7, 1))).toBe("summer");
   });
+  it("evergreens stay in leaf; citrus fruits in winter, a persimmon's fruit hangs on; a larch goes bare", () => {
+    expect(treeStage("holm_oak", on(1, 15))).toBe("summer");
+    expect(treeStage("lemon", on(1, 15))).toBe("fruit");
+    expect(treeStage("lemon", on(4, 10))).toBe("blossom");
+    expect(treeStage("persimmon", on(11, 20))).toBe("falling");
+    expect(treeStage("larch", on(1, 15))).toBe("winter");
+    expect(treeStage("larch", on(10, 20))).toBe("autumn");
+  });
   it("turns the year round in the southern hemisphere", () => {
     expect(treeStage("cherry", on(10, 10), true)).toBe("blossom");
     expect(treeStage("maple", on(7, 15), true)).toBe("winter");

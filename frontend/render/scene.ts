@@ -3704,7 +3704,7 @@ if (snowCover > 0.05) {
         // a broadleaf tree that follows the date: as it is today (blossom, leaves, autumn colours, bare)
         const kind = resolveKind(how.kind, f.options ?? {});
         const options =
-          kind.id === "tree_deciduous" && (kind.options.season ?? "auto") === "auto" && f.finish !== "autumn"
+          (kind.id === "tree_deciduous" || (kind.id === "tree_conifer" && kind.options.species === "larch")) && (kind.options.season ?? "auto") === "auto" && f.finish !== "autumn"
             ? { ...kind.options, season: treeStage(kind.options.species ?? "oak", this.calendar.now, this.calendar.south) }
             : f.options;
         const key = JSON.stringify([how.kind, f.size, f.height, f.finish, f.accent, options]);

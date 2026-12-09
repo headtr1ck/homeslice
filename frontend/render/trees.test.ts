@@ -29,7 +29,7 @@ describe("trees grown from their height", () => {
   });
 
   it("each species grows its own way", () => {
-    const sizes = ["oak", "maple", "japanese_maple", "linden", "cherry", "cherry_white", "apple", "magnolia", "birch", "ginkgo", "willow"].map((s) => count("tree_deciduous", 8, { species: s, season: "summer" }).tris);
+    const sizes = ["oak", "beech", "maple", "japanese_maple", "linden", "horse_chestnut", "birch", "poplar", "willow", "rowan", "ginkgo", "magnolia", "cherry", "cherry_white", "apple", "pear", "fig", "persimmon", "olive", "holm_oak", "lemon", "orange", "crape_myrtle", "jacaranda", "eucalyptus"].map((s) => count("tree_deciduous", 8, { species: s, season: "summer" }).tris);
     expect(new Set(sizes).size).toBe(sizes.length);
     const conifers = ["spruce", "pine", "cypress"].map((s) => count("tree_conifer", 8, { species: s }, 0.37).tris);
     expect(new Set(conifers).size).toBe(3);

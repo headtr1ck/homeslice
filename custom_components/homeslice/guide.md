@@ -219,10 +219,13 @@ accent, options, entity, readings}]`.
   Trees grow from their height (1 m: a sapling with a few twigs; 15 m: a giant; make the
   size about 0.9 × the height for a broadleaf tree, 0.37 for a conifer, 0.6 for a palm):
   `modern:tree_deciduous` with `species` `oak`, `maple`, `japanese_maple`, `linden`, `cherry`
-  (pink), `cherry_white`, `apple`, `magnolia`, `birch`, `ginkgo` or `willow` and `season`
+  (pink), `cherry_white`, `apple`, `magnolia`, `birch`, `ginkgo`, `willow`, `beech`, `horse_chestnut`,
+  `poplar`, `rowan`, `pear`, `fig`, `persimmon`, `olive`, `holm_oak`, `lemon`, `orange`, `crape_myrtle`,
+  `jacaranda` or `eucalyptus` and `season`
   `auto` (follows the date: blossom, leaves, autumn colours, bare), `budding`, `blossom`,
   `summer`, `fruit`, `autumn`, `falling` or `winter`; `modern:tree_conifer` with `species`
-  `spruce`, `pine` or `cypress`; `modern:tree_palm` with `species` `coconut`, `date` or `fan`.
+  `spruce`, `fir`, `pine`, `black_pine`, `stone_pine`, `cedar`, `larch` (follows the seasons too) or
+  `cypress`; `modern:tree_palm` with `species` `coconut`, `date` or `fan`.
   Each takes `variant` `1`–`9`: the same tree grown another way. A `modern:picture_frame`
   takes `picture` (a photo's file name, uploaded in the editor) and `options.frame` `glass`,
   `painting`, `canvas`, `acrylic` or `poster`.

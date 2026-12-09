@@ -46,7 +46,12 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   cherry blossom in April, magnolias flowering on bare wood, cherries and apples in summer,
   maples red and ginkgos gold in October, leaves on the ground, bare branches in winter;
   in the southern hemisphere half a year on), or is fixed. *Variant* 1–9 grows the same
-  tree another way until one suits the spot. Crowns are leaves (or needles) only, no solid
+  tree another way until one suits the spot. More species from around the world: beech, horse
+  chestnut, Lombardy poplar, rowan (red berries), pear, fig, persimmon (its fruit hanging on
+  after the leaves), olive, holm oak, lemon and orange (evergreen, fruiting in winter), crape
+  myrtle, jacaranda, eucalyptus; Nordmann fir, Japanese black pine (cloud-pruned), stone pine,
+  Atlas cedar and larch (golden in autumn, bare in winter). Fruit shows in season among the
+  leaves. Crowns are leaves (or needles) only, no solid
   shapes inside. The birch, fruit tree and Scots pine became
   species of these (placed ones look much like before); trees in houses now look different.
 - **A picture of your own in a picture frame:** upload it in the inspector (kept at most

@@ -9619,16 +9619,30 @@
    "options": {
     "species": [
      "oak",
+     "beech",
      "maple",
      "japanese_maple",
      "linden",
+     "horse_chestnut",
+     "birch",
+     "poplar",
+     "willow",
+     "rowan",
+     "ginkgo",
+     "magnolia",
      "cherry",
      "cherry_white",
      "apple",
-     "magnolia",
-     "birch",
-     "ginkgo",
-     "willow"
+     "pear",
+     "fig",
+     "persimmon",
+     "olive",
+     "holm_oak",
+     "lemon",
+     "orange",
+     "crape_myrtle",
+     "jacaranda",
+     "eucalyptus"
     ],
     "season": [
      "auto",
@@ -9721,8 +9735,21 @@
    "options": {
     "species": [
      "spruce",
+     "fir",
      "pine",
+     "black_pine",
+     "stone_pine",
+     "cedar",
+     "larch",
      "cypress"
+    ],
+    "season": [
+     "auto",
+     "budding",
+     "summer",
+     "autumn",
+     "falling",
+     "winter"
     ],
     "variant": [
      "1",

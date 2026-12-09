@@ -6,7 +6,17 @@ import * as THREE from "three";
 import { random } from "../modern";
 
 /** The leaf shapes the painter knows. */
-export type LeafShape = "oak" | "maple" | "palmate" | "heart" | "ovate" | "small" | "lance" | "fan" | "blossom" | "magnolia" | "needles" | "pine" | "scale";
+export type LeafShape = "oak" | "maple" | "palmate" | "heart" | "ovate" | "small" | "lance" | "fan" | "blossom" | "magnolia" | "candle" | "needles" | "pine" | "scale" | "compound" | "pinnate";
+
+/** Fruit painted among a card's leaves: its colours, its size beside a leaf, how often, how many hang together. */
+export interface CardFruit {
+  colors: string[];
+  size: number;
+  share: number;
+  cluster?: number;
+  /** Longer than round (a pear, a lemon). */
+  long?: number;
+}
 
 const SIZE = 1024;
 const cache = new Map<string, THREE.MeshStandardMaterial | null>();
@@ -53,6 +63,37 @@ function leafPath(c: CanvasRenderingContext2D, shape: LeafShape, l: number) {
       c.lineTo(Math.sin(a) * r, -Math.cos(a) * r - l * 0.08);
       c.lineTo(Math.sin(a + w) * r * 0.5, -Math.cos(a + w) * r * 0.5 - l * 0.08);
       c.lineTo(Math.sin(a + 0.22) * l * 0.12, -Math.cos(a + 0.22) * l * 0.12 - l * 0.08);
+    }
+  } else if (shape === "compound") {
+    // a horse chestnut's: seven separate leaflets spread like fingers from the stalk's end,
+    // each narrow at its base and widest towards its pointed tip, gaps between them
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const a = (i / (n - 1) - 0.5) * 2.7;
+      const r = l * (1 - Math.abs(i / (n - 1) - 0.5) * 0.75);
+      const [dx, dy] = [Math.sin(a), -Math.cos(a)];
+      const [sx, sy] = [Math.cos(a), Math.sin(a)];
+      const w = r * 0.27;
+      const o = l * 0.07;
+      const at = (along: number, side: number): [number, number] => [dx * (o + along) + sx * side, dy * (o + along) + sy * side];
+      c.moveTo(...at(0, 0));
+      c.bezierCurveTo(...at(r * 0.35, w * 0.35), ...at(r * 0.7, w * 1.15), ...at(r, 0));
+      c.bezierCurveTo(...at(r * 0.7, -w * 1.15), ...at(r * 0.35, -w * 0.35), ...at(0, 0));
+    }
+  } else if (shape === "pinnate") {
+    // a rowan's (or a jacaranda's, smaller): pairs of narrow leaflets along a stalk, one at its end
+    const pairs = 6;
+    for (let i = 0; i <= pairs; i++) {
+      const y = -l * (0.15 + (0.8 * i) / pairs);
+      const ll = l * 0.26 * (i === pairs ? 1.1 : 1);
+      for (const side of i === pairs ? [0] : [-1, 1]) {
+        const a = side * 1.1;
+        const [ex, ey] = [Math.sin(a) * ll, y - Math.cos(a) * ll];
+        const [nx, ny] = [-(ey - y) / ll * ll * 0.28, (ex) / ll * ll * 0.28];
+        c.moveTo(0, y);
+        c.quadraticCurveTo(ex * 0.5 + nx, y + (ey - y) * 0.5 + ny, ex, ey);
+        c.quadraticCurveTo(ex * 0.5 - nx, y + (ey - y) * 0.5 - ny, 0, y);
+      }
     }
   } else if (shape === "fan") {
     // a ginkgo's fan, notched in the middle of its edge
@@ -134,7 +175,35 @@ export function leafFraction(shape: LeafShape): number {
   if (shape === "pine") return 0.2;
   if (shape === "scale") return 0.15;
   if (shape === "lance") return 0.22;
+  if (shape === "compound" || shape === "candle") return 0.3;
+  if (shape === "pinnate") return 0.28;
   return 0.3 * (shape === "small" || shape === "palmate" ? 0.75 : shape === "fan" ? 0.85 : shape === "blossom" ? 0.85 : shape === "magnolia" ? 1.1 : 1);
+}
+
+/** Fruit at (x, y): one or a cluster, each round (or long) with a light on its upper side and a stalk. */
+function hangFruit(c: CanvasRenderingContext2D, x: number, y: number, r: number, fruit: CardFruit, rand: () => number) {
+  const n = fruit.cluster ? Math.max(1, Math.round(fruit.cluster * (0.6 + rand() * 0.8))) : 1;
+  for (let k = 0; k < n; k++) {
+    const a = rand() * Math.PI * 2;
+    const d = n > 1 ? Math.sqrt(rand()) * r * 1.6 : 0;
+    const fx = x + Math.cos(a) * d;
+    const fy = y + Math.abs(Math.sin(a)) * d;
+    const col = fruit.colors[Math.floor(rand() * fruit.colors.length)];
+    c.strokeStyle = "rgba(80, 60, 40, 0.7)";
+    c.lineWidth = Math.max(1, r * 0.12);
+    c.beginPath();
+    c.moveTo(fx, fy - r * 1.6);
+    c.lineTo(fx, fy - r * 0.8);
+    c.stroke();
+    const g = c.createRadialGradient(fx - r * 0.3, fy - r * 0.35, r * 0.1, fx, fy, r * 1.05);
+    g.addColorStop(0, vary(col, 1.35));
+    g.addColorStop(0.5, col);
+    g.addColorStop(1, vary(col, 0.65));
+    c.fillStyle = g;
+    c.beginPath();
+    c.ellipse(fx, fy, r, r * (fruit.long ?? 1), 0, 0, Math.PI * 2);
+    c.fill();
+  }
 }
 
 /** A colour a little lighter or darker. */
@@ -149,9 +218,10 @@ const vary = (hex: string, k: number) => {
  * (budding, falling). For blossom, `colors` are the petals' and `greens` the young leaves among
  * them, `greenShare` how many (an apple flowers among its leaves, a cherry mostly on bare twigs).
  * `variant`: another painting of the same (several mixed on one tree, so no spray repeats).
+ * `fruit`: fruit hanging among the leaves (apples, cherries, berries in clusters…), in season.
  */
-export function leafCards(shape: LeafShape, colors: string[], sparse = false, greens: string[] = [], greenShare = 0.3, variant = 0): THREE.MeshStandardMaterial | null {
-  const key = `${shape}|${colors.join(",")}|${sparse}|${greens.join(",")}|${greenShare}|${variant}`;
+export function leafCards(shape: LeafShape, colors: string[], sparse = false, greens: string[] = [], greenShare = 0.3, variant = 0, fruit?: CardFruit): THREE.MeshStandardMaterial | null {
+  const key = `${shape}|${colors.join(",")}|${sparse}|${greens.join(",")}|${greenShare}|${variant}|${fruit ? JSON.stringify(fruit) : ""}`;
   if (cache.has(key)) return cache.get(key)!;
   if (typeof document === "undefined") {
     cache.set(key, null);
@@ -163,7 +233,7 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
   const rand = random(key.length * 131 + shape.charCodeAt(0) + variant * 7919);
   const scale = SIZE / 256;
   const len = leafFraction(shape) * SIZE;
-  const flowers = shape === "blossom" || shape === "magnolia";
+  const flowers = shape === "blossom" || shape === "magnolia" || shape === "candle";
   const conifer = shape === "needles" || shape === "pine" || shape === "scale";
   // many small leaves: fine at a distance, never a few big blots
   // a small twig: a few shoots, a handful of leaves each
@@ -182,6 +252,8 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
     return sum / (255 * 1024);
   };
   const stems = 40;
+  // where fruit hangs: painted after all the leaves, so it shows in front of them
+  const hanging: [number, number, number][] = [];
   for (let s = 0; s < stems; s++) {
     if (s >= 2 && filled() >= full) break;
     // a twig from near the bottom middle, fanning out
@@ -227,7 +299,39 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
         c.save();
         c.translate(px, py);
         c.rotate(turn);
-        if (conifer) {
+        if (shape === "candle") {
+          // a horse chestnut's candle: an upright cone of small white flowers among big leaves
+          if (greens.length && rand() < greenShare) {
+            c.save();
+            c.rotate((rand() - 0.5) * 1.6);
+            leafPath(c, "compound", l * 0.9);
+            c.fillStyle = vary(greens[Math.floor(rand() * greens.length)], 0.9 + rand() * 0.2);
+            c.fill();
+            c.restore();
+          }
+          if (rand() < 0.5) {
+            c.save();
+            c.rotate(-turn + (rand() - 0.5) * 0.3);
+            const ch = l * 1.2;
+            for (let k = 0; k < 26; k++) {
+              const f = rand();
+              const wv = (1 - f) * ch * 0.22;
+              const fx = (rand() - 0.5) * 2 * wv;
+              const fy = -l * 0.2 - f * ch;
+              c.fillStyle = vary(colors[Math.floor(rand() * colors.length)], 0.95 + rand() * 0.08);
+              c.beginPath();
+              c.arc(fx, fy, ch * 0.06, 0, Math.PI * 2);
+              c.fill();
+              if (rand() < 0.3) {
+                c.fillStyle = rand() < 0.5 ? "#e8b84a" : "#d0566a";
+                c.beginPath();
+                c.arc(fx, fy, ch * 0.016, 0, Math.PI * 2);
+                c.fill();
+              }
+            }
+            c.restore();
+          }
+        } else if (conifer) {
           const col = () => vary(colors[Math.floor(rand() * colors.length)], 0.8 + rand() * 0.4);
           if (shape === "needles") {
             // a spruce's short needles all round the shoot, pointing forward
@@ -306,8 +410,21 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
           leafPath(c, shape, l);
           c.fillStyle = vary(colors[Math.floor(rand() * colors.length)], 0.8 + rand() * 0.4);
           c.fill();
+          // a horse chestnut's leaflets each their own midrib
+          if (shape === "compound") {
+            c.strokeStyle = "rgba(0, 0, 0, 0.2)";
+            c.lineWidth = scale;
+            for (let i = 0; i < 7; i++) {
+              const ang = (i / 6 - 0.5) * 2.7;
+              const r = l * (1 - Math.abs(i / 6 - 0.5) * 0.75);
+              c.beginPath();
+              c.moveTo(Math.sin(ang) * l * 0.07, -Math.cos(ang) * l * 0.07);
+              c.lineTo(Math.sin(ang) * (l * 0.07 + r * 0.9), -Math.cos(ang) * (l * 0.07 + r * 0.9));
+              c.stroke();
+            }
+          }
           // the midrib, a little darker
-          if (l > 20) {
+          else if (l > 20) {
             c.strokeStyle = "rgba(0, 0, 0, 0.18)";
             c.lineWidth = scale;
             c.beginPath();
@@ -317,9 +434,12 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
           }
         }
         c.restore();
+        // fruit hanging below the leaf's stalk, now and then
+        if (fruit && rand() < fruit.share) hanging.push([px + Math.sin(turn) * l * 0.25, py + l * 0.15, l * fruit.size]);
       }
     }
   }
+  for (const [x, y, r] of hanging) hangFruit(c, x, y, r, fruit!, rand);
   // the see-through pixels take the card's average colour (a canvas keeps them black): a card
   // seen small blends towards its leaves' colour, not towards black, so no grey fringes
   const img = c.getImageData(0, 0, SIZE, SIZE).data;

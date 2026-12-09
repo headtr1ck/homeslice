@@ -7,7 +7,7 @@ import { leafMat, mat, matrix, random, smallLeaf, v } from "../modern";
 import type { Build, Builder } from "../modern";
 import { barkMat, bbox, clump, limb, trunk } from "./outside";
 import { TREE_STAGES, type TreeStage } from "../../model/seasons";
-import { Cards, leafCards, leafFraction, type LeafShape } from "./leafcards";
+import { Cards, leafCards, leafFraction, type CardFruit, type LeafShape } from "./leafcards";
 import { palmTrunk } from "./palmbark";
 
 type V = THREE.Vector3;
@@ -46,11 +46,21 @@ interface Broadleaf {
   leaf: number;
   /** Leaves hang at the twigs' ends (a birch, 0.4) or in curtains nearly to the ground (a willow, 1). */
   weep?: number;
-  fruit?: { colors: string[]; size: number };
+  fruit?: { colors: string[]; size: number; long?: number };
+  /** Fruit painted among the leaves in season (so a fruiting tree reads as one from afar). */
+  cardFruit?: CardFruit;
+  /** The fruit hangs on through autumn and after the leaves fall (a persimmon). */
+  fruitLate?: boolean;
+  /** Keeps its leaves all year (an olive, a holm oak, citrus): no autumn colours, never bare. */
+  evergreen?: boolean;
+  /** Its bark's colour over the bark texture (a beech's smooth grey, a eucalyptus's pale). */
+  barkTint?: string;
+  /** A massive, gnarled trunk of several twisting strands grown together (an old olive). */
+  gnarled?: boolean;
   /** Its young leaves' colours in spring (a red maple's are red), if not the usual fresh green. */
   spring?: { body: string[]; leaves: string[] };
   /** Its blossom in spring: clumps of petals in place of leaves (big goblets on bare wood for a magnolia). */
-  blossom?: { body: string[]; leaves: string[]; shape?: LeafShape; greens?: number };
+  blossom?: { body: string[]; leaves: string[]; shape?: LeafShape; greens?: number; greenColors?: string[] };
 }
 
 /** The broadleaf species (options.species of modern:tree_deciduous), the first the default. */
@@ -268,6 +278,319 @@ export const BROADLEAF: Record<string, Broadleaf> = {
     leaf: 0.14,
     blossom: { body: ["#b98a9e", "#c99cae", "#d9b3c3"], leaves: ["#fff7fa", "#e2779f", "#cc5a8c", "#ee9cbf"], shape: "magnolia", greens: 0.4 },
   },
+  // a broad, dense dome on a smooth grey trunk; small glossy leaves turning copper in autumn
+  beech: {
+    seed: 113,
+    profile: [[0, 0.65], [0.25, 0.96], [0.5, 1], [0.75, 0.86], [0.92, 0.5], [1, 0.12]],
+    width: 0.95,
+    clear: 0.24,
+    limbs: 5,
+    stout: 0.02,
+    crook: 0.12,
+    density: 1.15,
+    bark: "bark",
+    barkTint: "#a9a7a0",
+    body: ["#25461f", "#335a29", "#426d35"],
+    leaves: ["#3f6e2e", "#4d7f37", "#5d8f42", "#36622a"],
+    autumnBody: ["#6b3a17", "#8a4e1e", "#a3662a"],
+    autumnLeaves: ["#b8692a", "#a0521f", "#c98435", "#8a4419", "#d49a45", "#7a3d17"],
+    leafSize: 0.14,
+    shape: "ovate",
+    leaf: 0.08,
+  },
+  // a great rounded dome on a short trunk, big hand-shaped leaves; white candles of blossom in May
+  horse_chestnut: {
+    seed: 127,
+    profile: [[0, 0.7], [0.25, 0.98], [0.5, 1], [0.75, 0.85], [0.92, 0.5], [1, 0.12]],
+    width: 1,
+    clear: 0.26,
+    limbs: 5,
+    stout: 0.024,
+    crook: 0.2,
+    density: 1.1,
+    rough: 0.2,
+    bark: "bark",
+    body: ["#26481f", "#34592a", "#456c37"],
+    leaves: ["#3d6c2c", "#4b7c35", "#5a8b40", "#345f27"],
+    autumnBody: ["#6b4a1c", "#8a5f24", "#a6782e"],
+    autumnLeaves: ["#b8862f", "#9c6526", "#c99a3c", "#8a4f1f", "#d4ae4a", "#7a5420"],
+    leafSize: 0.2,
+    shape: "compound",
+    leaf: 0.22,
+    blossom: { body: ["#3a6a2c", "#4a7a36", "#6a9050"], leaves: ["#ffffff", "#fbf3ea", "#f6e6e6", "#fff8f0"], greens: 0.9, shape: "candle", greenColors: ["#3d6c2c", "#4b7c35", "#345f27"] },
+  },
+  // a small upright tree, feathered leaves; white flowers in May, clusters of red berries from August
+  rowan: {
+    seed: 131,
+    profile: [[0, 0.5], [0.3, 0.92], [0.55, 1], [0.8, 0.75], [1, 0.15]],
+    width: 0.8,
+    clear: 0.28,
+    limbs: 4,
+    stout: 0.016,
+    crook: 0.15,
+    density: 0.9,
+    bark: "bark",
+    barkTint: "#a59f95",
+    body: ["#2c4f26", "#3a6230", "#4b763d"],
+    leaves: ["#4a7d36", "#5a8d41", "#3f6f30", "#68994b"],
+    autumnBody: ["#8a2e1a", "#a8431f", "#c25e28"],
+    autumnLeaves: ["#d0482a", "#e06a2e", "#b8301f", "#e89a3a", "#c4782e", "#a83a22"],
+    leafSize: 0.14,
+    shape: "pinnate",
+    leaf: 0.2,
+    blossom: { body: ["#3a6a2c", "#4a7a36", "#6a9050"], leaves: ["#fffaf0", "#f8f2e4", "#fffdf6"], greens: 0.8 },
+    cardFruit: { colors: ["#e0301c", "#f0461e", "#c8241a"], size: 0.075, share: 0.3, cluster: 12 },
+  },
+  // a Lombardy poplar: a tall, narrow column; small leaves turning gold
+  poplar: {
+    seed: 137,
+    profile: [[0, 0.55], [0.2, 0.95], [0.45, 1], [0.75, 0.8], [0.95, 0.35], [1, 0.08]],
+    width: 0.32,
+    clear: 0.06,
+    leader: true,
+    limbs: 10,
+    stout: 0.016,
+    crook: 0.05,
+    density: 2.2,
+    bark: "bark",
+    barkTint: "#9a958a",
+    body: ["#2c4f26", "#3a6230", "#4b763d"],
+    leaves: ["#4c8038", "#5c9042", "#3f7031", "#6a9e4c"],
+    autumnBody: ["#9a8226", "#b89a2e", "#ccb040"],
+    autumnLeaves: ["#e0bc36", "#d4a82a", "#ecd056", "#c49624", "#e8a830"],
+    leafSize: 0.1,
+    shape: "heart",
+    leaf: 0.06,
+  },
+  // gnarled and low, an open, irregular crown of narrow silvery leaves; olives in autumn
+  olive: {
+    seed: 139,
+    profile: [[0, 0.75], [0.3, 1], [0.6, 0.92], [0.85, 0.6], [1, 0.18]],
+    width: 1,
+    clear: 0.32,
+    limbs: 4,
+    stout: 0.06,
+    crook: 0.55,
+    density: 0.85,
+    rough: 0.32,
+    evergreen: true,
+    gnarled: true,
+    bark: "bark",
+    barkTint: "#cfc8bb",
+    body: ["#3d4a35", "#4f5c45", "#647156"],
+    leaves: ["#6f7c5c", "#8a967a", "#5d6a4c", "#a3ad95", "#7a8668"],
+    autumnBody: ["#3d4a35", "#4f5c45", "#647156"],
+    autumnLeaves: ["#6f7c5c", "#8a967a", "#5d6a4c", "#a3ad95"],
+    leafSize: 0.1,
+    shape: "lance",
+    leaf: 0.06,
+    cardFruit: { colors: ["#2f2a35", "#3d3548", "#5a6b2e", "#4a2f3a"], size: 0.09, share: 0.3, cluster: 3, long: 1.3 },
+  },
+  // the holm oak: a dense, dark, evergreen dome of small leathery leaves
+  holm_oak: {
+    seed: 149,
+    profile: [[0, 0.7], [0.25, 0.97], [0.5, 1], [0.78, 0.82], [0.93, 0.45], [1, 0.1]],
+    width: 0.95,
+    clear: 0.22,
+    limbs: 5,
+    stout: 0.024,
+    crook: 0.3,
+    density: 1.2,
+    rough: 0.18,
+    evergreen: true,
+    bark: "bark",
+    barkTint: "#6e655c",
+    body: ["#1d3319", "#28401f", "#344f29"],
+    leaves: ["#2f4a26", "#3b5a2f", "#475f36", "#55703f"],
+    autumnBody: ["#1d3319", "#28401f", "#344f29"],
+    autumnLeaves: ["#2f4a26", "#3b5a2f", "#475f36"],
+    leafSize: 0.08,
+    shape: "ovate",
+    leaf: 0.05,
+  },
+  // a lemon tree: small, dense and evergreen, glossy leaves; white blossom in spring, lemons in winter
+  lemon: {
+    seed: 151,
+    profile: [[0, 0.65], [0.3, 1], [0.6, 0.95], [0.85, 0.6], [1, 0.15]],
+    width: 0.95,
+    clear: 0.22,
+    limbs: 4,
+    stout: 0.02,
+    crook: 0.2,
+    density: 1.1,
+    evergreen: true,
+    bark: "bark",
+    barkTint: "#8a8070",
+    body: ["#1f3d1c", "#2a4d24", "#365e2d"],
+    leaves: ["#2f5a28", "#3c6a31", "#4a7a3a", "#28502a"],
+    autumnBody: ["#1f3d1c", "#2a4d24", "#365e2d"],
+    autumnLeaves: ["#2f5a28", "#3c6a31", "#4a7a3a"],
+    leafSize: 0.1,
+    shape: "ovate",
+    leaf: 0.08,
+    blossom: { body: ["#2a4d24", "#365e2d", "#4a7a3a"], leaves: ["#ffffff", "#fffaf2", "#f8f0f4"], greens: 0.85 },
+    fruit: { colors: ["#f2d22e", "#e8c41f", "#f7dc45"], size: 0.04, long: 1.25 },
+    cardFruit: { colors: ["#f2d22e", "#e8c41f", "#f7dc45"], size: 0.26, share: 0.12, long: 1.25 },
+  },
+  // an orange tree: like the lemon, rounder, oranges in winter
+  orange: {
+    seed: 157,
+    profile: [[0, 0.6], [0.3, 0.98], [0.55, 1], [0.82, 0.7], [1, 0.18]],
+    width: 0.95,
+    clear: 0.22,
+    limbs: 4,
+    stout: 0.02,
+    crook: 0.15,
+    density: 1.15,
+    evergreen: true,
+    bark: "bark",
+    barkTint: "#8a8070",
+    body: ["#1f3d1c", "#2a4d24", "#365e2d"],
+    leaves: ["#2f5a28", "#3c6a31", "#4a7a3a", "#28502a"],
+    autumnBody: ["#1f3d1c", "#2a4d24", "#365e2d"],
+    autumnLeaves: ["#2f5a28", "#3c6a31", "#4a7a3a"],
+    leafSize: 0.1,
+    shape: "ovate",
+    leaf: 0.09,
+    blossom: { body: ["#2a4d24", "#365e2d", "#4a7a3a"], leaves: ["#ffffff", "#fffaf2", "#f8f0f4"], greens: 0.85 },
+    fruit: { colors: ["#ee8a1e", "#f29a24", "#e07a18"], size: 0.045 },
+    cardFruit: { colors: ["#ee8a1e", "#f29a24", "#e07a18"], size: 0.28, share: 0.12 },
+  },
+  // a fig: low and wide on a smooth grey trunk, big lobed leaves; figs in late summer
+  fig: {
+    seed: 163,
+    profile: [[0, 0.75], [0.3, 1], [0.6, 0.92], [0.85, 0.55], [1, 0.15]],
+    width: 1,
+    clear: 0.18,
+    limbs: 5,
+    stout: 0.022,
+    crook: 0.35,
+    density: 0.85,
+    rough: 0.25,
+    bark: "bark",
+    barkTint: "#a6a29a",
+    body: ["#2c5228", "#3a6532", "#4b783f"],
+    leaves: ["#3f7234", "#4f843d", "#5e9447", "#36652d"],
+    autumnBody: ["#7d6a24", "#9a822c", "#b29a3a"],
+    autumnLeaves: ["#c9a83a", "#b8922e", "#d6bc52", "#a07a28"],
+    leafSize: 0.22,
+    shape: "maple",
+    leaf: 0.18,
+    fruit: { colors: ["#5a2f4a", "#6e3a58", "#4a6a2e"], size: 0.03, long: 1.2 },
+    cardFruit: { colors: ["#5a2f4a", "#6e3a58", "#7a4a64", "#4a6a2e"], size: 0.12, share: 0.2, long: 1.2 },
+  },
+  // a persimmon (kaki): an upright oval, glossy leaves turning flame red; its orange fruit hangs on after them
+  persimmon: {
+    seed: 167,
+    profile: [[0, 0.5], [0.3, 0.92], [0.55, 1], [0.8, 0.78], [1, 0.18]],
+    width: 0.85,
+    clear: 0.24,
+    limbs: 4,
+    stout: 0.02,
+    crook: 0.25,
+    density: 0.95,
+    bark: "bark",
+    barkTint: "#6a5c50",
+    body: ["#25481f", "#335b29", "#436e36"],
+    leaves: ["#3d6e2e", "#4c7f37", "#5b8f42", "#346228"],
+    autumnBody: ["#8a2a18", "#a8401c", "#c45a24"],
+    autumnLeaves: ["#d84a24", "#e8682a", "#c43a1e", "#f08a30", "#b83020", "#e0a03a"],
+    leafSize: 0.14,
+    shape: "ovate",
+    leaf: 0.12,
+    fruit: { colors: ["#f07a18", "#e86a14", "#f58c22"], size: 0.04 },
+    cardFruit: { colors: ["#f07a18", "#e86a14", "#f58c22"], size: 0.16, share: 0.25 },
+    fruitLate: true,
+  },
+  // a crape myrtle: several smooth, mottled stems, a small crown; clouds of pink blossom in late summer
+  crape_myrtle: {
+    seed: 173,
+    profile: [[0, 0.55], [0.3, 0.95], [0.6, 1], [0.85, 0.7], [1, 0.2]],
+    width: 0.9,
+    clear: 0.2,
+    limbs: 6,
+    stout: 0.014,
+    crook: 0.3,
+    density: 0.95,
+    bark: "bark_birch",
+    barkTint: "#c8a888",
+    body: ["#2a4d26", "#386030", "#4a733d"],
+    leaves: ["#3f7033", "#4f803c", "#5e9046", "#36622c"],
+    autumnBody: ["#8a2e1a", "#a8461f", "#c26228"],
+    autumnLeaves: ["#d44a2a", "#e06a2e", "#c8302a", "#e89a3a"],
+    leafSize: 0.1,
+    shape: "ovate",
+    leaf: 0.06,
+    blossom: { body: ["#c84a8a", "#d8649c", "#e47eb0"], leaves: ["#e04a92", "#ea66a4", "#f080b6", "#d83c86"], greens: 0.2 },
+  },
+  // a pear: upright, tapering; white blossom among the first leaves, pears in late summer
+  pear: {
+    seed: 179,
+    profile: [[0, 0.5], [0.25, 0.85], [0.5, 1], [0.75, 0.8], [0.92, 0.45], [1, 0.12]],
+    width: 0.8,
+    clear: 0.24,
+    limbs: 5,
+    stout: 0.02,
+    crook: 0.3,
+    density: 0.95,
+    bark: "bark",
+    body: ["#2a5128", "#3a6a31", "#4b7f3d"],
+    leaves: ["#3f7037", "#4c7d3a", "#5d9548", "#36652e"],
+    autumnBody: ["#8a3a1a", "#a8521f", "#c26a28"],
+    autumnLeaves: ["#d0622a", "#c8442a", "#e0942e", "#b8302a", "#d4b03a"],
+    leafSize: 0.13,
+    shape: "ovate",
+    leaf: 0.07,
+    blossom: { body: ["#7d9a52", "#93ad62", "#c9d6b0"], leaves: ["#ffffff", "#fbf6f0", "#f6eef0"], greens: 0.55 },
+    fruit: { colors: ["#c8c246", "#b5b03a", "#d6c258"], size: 0.04, long: 1.35 },
+    cardFruit: { colors: ["#c8c246", "#b5b03a", "#d6c258"], size: 0.16, share: 0.22, long: 1.35 },
+  },
+  // a jacaranda: a broad umbrella of fine, feathered leaves; a haze of violet blossom
+  jacaranda: {
+    seed: 181,
+    profile: [[0, 0.45], [0.35, 0.92], [0.65, 1], [0.88, 0.8], [1, 0.35]],
+    width: 1,
+    clear: 0.3,
+    limbs: 5,
+    stout: 0.018,
+    crook: 0.35,
+    density: 0.85,
+    rough: 0.25,
+    bark: "bark",
+    barkTint: "#7a7068",
+    body: ["#2f5428", "#3d6632", "#4e7a3e"],
+    leaves: ["#4a7d36", "#5a8d41", "#6a9d4c", "#3f6f30"],
+    autumnBody: ["#6b7a28", "#8a9430", "#a6aa40"],
+    autumnLeaves: ["#a8aa40", "#c4b84a", "#8a9030"],
+    leafSize: 0.1,
+    shape: "pinnate",
+    leaf: 0.12,
+    blossom: { body: ["#6a5ab8", "#7a6ac6", "#8a7ad2"], leaves: ["#8a78d8", "#9c8ae0", "#7a68cc", "#ac9ce8"], greens: 0.15 },
+  },
+  // a eucalyptus: tall and open, hanging blue-grey leaves, pale bark peeling in strips
+  eucalyptus: {
+    seed: 191,
+    profile: [[0, 0.45], [0.3, 0.9], [0.55, 1], [0.8, 0.75], [1, 0.25]],
+    width: 0.75,
+    clear: 0.38,
+    leader: true,
+    limbs: 6,
+    stout: 0.018,
+    crook: 0.35,
+    density: 0.75,
+    rough: 0.35,
+    evergreen: true,
+    bark: "bark_birch",
+    barkTint: "#d8ccb4",
+    body: ["#3e5248", "#4d6358", "#5f7569"],
+    leaves: ["#6b8478", "#7d968a", "#5a7266", "#90a89c"],
+    autumnBody: ["#3e5248", "#4d6358", "#5f7569"],
+    autumnLeaves: ["#6b8478", "#7d968a", "#5a7266"],
+    leafSize: 0.12,
+    shape: "lance",
+    leaf: 0.11,
+    weep: 0.4,
+  },
   // a weeping dome: curtains of thin hanging twigs nearly down to the ground
   willow: {
     seed: 97,
@@ -292,6 +615,19 @@ export const BROADLEAF: Record<string, Broadleaf> = {
 
 /** The seed's offset for the tree's variant (options.variant 1–9; 1 is the tree as first drawn). */
 export const variantOf = (b: Builder) => (Math.max(1, Math.min(9, Number(b.options.variant) || 1)) - 1) * 7919;
+
+const tinted = new Map<string, THREE.Material>();
+/** A bark in another colour (its texture's pattern kept): a beech's grey, a eucalyptus's pale. */
+function tintedBark(id: "bark" | "bark_birch", tint: string): THREE.Material {
+  const key = `${id}|${tint}`;
+  let m = tinted.get(key);
+  if (!m) {
+    const base = barkMat(id) as THREE.MeshStandardMaterial;
+    m = base.map ? new THREE.MeshStandardMaterial({ map: base.map, color: tint, roughness: 1 }) : mat(tint, { roughness: 1 });
+    tinted.set(key, m);
+  }
+  return m;
+}
 
 /** The outline's radius at t (0 bottom … 1 top), between its points. */
 function outline(profile: [number, number][], t: number): number {
@@ -322,6 +658,8 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   const span = h - base;
   const r0 = Math.max(0.012, sp.stout * h);
   const levels = h < 1.6 ? 1 : h < 3.5 ? 2 : h < 8 ? 3 : 4;
+  // an evergreen keeps its leaves: never bare, turning or budding
+  if (sp.evergreen && stage !== "blossom" && stage !== "fruit") stage = "summer";
   // the stage's colours and how much of the foliage there is
   const turned = stage === "autumn" || stage === "falling";
   const blossom = stage === "blossom" && sp.blossom ? sp.blossom : undefined;
@@ -329,7 +667,8 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   const body = blossom ? blossom.body : turned ? sp.autumnBody : fresh ? (sp.spring?.body ?? ["#5f8f38", "#76a444", "#8fbf55"]) : sp.body;
   const leaves = blossom ? blossom.leaves : turned ? sp.autumnLeaves : fresh ? (sp.spring?.leaves ?? ["#9cc95a", "#b5d66e", "#86b84c", "#a8cf62"]) : sp.leaves;
   const grown = stage === "winter" ? 0 : fresh ? 0.6 : stage === "falling" ? 0.62 : 1;
-  const crownBark = barkMat(sp.bark);
+  const bark = sp.barkTint ? tintedBark(sp.bark, sp.barkTint) : barkMat(sp.bark);
+  const crownBark = bark;
   const twig = mat(sp.bark === "bark_birch" ? "#4a3f38" : "#5e4635", { roughness: 1 });
 
   // the foliage: clumps on the outline (a golden-angle spiral down the crown), as many as the tree's age gives
@@ -395,7 +734,7 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   if (sp.leader && levels > 1) {
     // the trunk on up through the crown; limbs from it in tiers, each to the clumps beside it
     const topY = h - cs * 0.6;
-    trunk(b, r0, Math.max(0.006, r0 * 0.18), topY, barkMat(sp.bark), h > 4 ? 1.5 : 1.15);
+    trunk(b, r0, Math.max(0.006, r0 * 0.18), topY, bark, h > 4 ? 1.5 : 1.15);
     const bands = Math.max(1, Math.ceil(sp.limbs / 2));
     const byY = [...outer].sort((p, q) => p.p.y - q.p.y);
     for (let i = 0; i < bands; i++) {
@@ -413,7 +752,28 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   } else {
     // a trunk up into the crown, forking there
     const fork = base + span * (levels > 1 ? 0.1 : 0.05);
-    trunk(b, r0, r0 * 0.72, fork, barkMat(sp.bark), h > 4 ? 1.6 : 1.15);
+    if (sp.gnarled && h > 1.5) {
+      // strands twisting round each other up to the fork, each bulging its own way, a wide foot
+      const strands = 3;
+      for (let k = 0; k < strands; k++) {
+        const a0 = (k / strands) * Math.PI * 2 + rand() * 0.5;
+        const pts: V[] = [];
+        for (let i = 0; i <= 6; i++) {
+          const t = i / 6;
+          const a = a0 + t * (1.4 + rand() * 0.4);
+          const r = r0 * (0.55 - 0.25 * t) * (0.85 + rand() * 0.3);
+          pts.push(v(Math.cos(a) * r, t * fork, Math.sin(a) * r));
+        }
+        const curve = new THREE.CatmullRomCurve3(pts);
+        for (let i = 0; i < 8; i++) {
+          const [t0, t1] = [i / 8, (i + 1) / 8];
+          const ra = r0 * 0.55 * (1 - 0.35 * t0) * (1 + 0.6 * Math.pow(1 - t0, 4));
+          const rb = r0 * 0.55 * (1 - 0.35 * t1) * (1 + 0.6 * Math.pow(1 - t1, 4));
+          limb(b, curve.getPoint(t0), curve.getPoint(t1), ra, rb, bark, 8);
+          b.batch(new THREE.IcosahedronGeometry(rb, 1), bark, matrix(curve.getPoint(t1).x, curve.getPoint(t1).y, curve.getPoint(t1).z));
+        }
+      }
+    } else trunk(b, r0, r0 * 0.72, fork, bark, h > 4 ? 1.6 : 1.15);
     branch(v(0, fork, 0), r0 * 0.62, outer, 0);
   }
 
@@ -429,7 +789,8 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   const perClump = Math.round((64 + 46 * age) * (blossom ? 1.3 : grown < 1 ? 0.6 : 1));
   // leaf cards (in a browser): the leaves painted on squares, many of them round a dark core
   const sparse = grown < 1;
-  const cardMat = grown > 0 ? (blossom ? leafCards(blossom.shape ?? "blossom", blossom.leaves.slice(0, 5), false, ["#7fae48", "#94bf55", "#6f9e3e"], blossom.greens ?? 0.2) : leafCards(sp.shape, leaves, sparse)) : null;
+  const ripe = sp.cardFruit && (stage === "fruit" || (sp.fruitLate && (stage === "autumn" || stage === "falling")));
+  const cardMat = grown > 0 ? (blossom ? leafCards(blossom.shape ?? "blossom", blossom.leaves.slice(0, 5), false, blossom.greenColors ?? ["#7fae48", "#94bf55", "#6f9e3e"], blossom.greens ?? 0.2) : leafCards(sp.shape, leaves, sparse, [], 0.3, 0, ripe ? sp.cardFruit : undefined)) : null;
   // blossom lit softly (light shines through petals), leaves a little less
   const cards = new Cards(blossom ? 1.4 : 0.5);
   const card = sp.leaf / leafFraction(blossom?.shape ?? (blossom ? "blossom" : sp.shape));
@@ -520,16 +881,17 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   if (cardMat && !cards.empty) b.add(cards.geometry(), cardMat);
 
   // fruit on the outside of the clumps, mostly on their lower half
-  if (sp.fruit && h > 2.5 && stage === "fruit") {
-    const fruit = new THREE.SphereGeometry(sp.fruit.size, 6, 4);
+  if (sp.fruit && h > 2.5 && (stage === "fruit" || (sp.fruitLate && (stage === "autumn" || stage === "falling" || stage === "winter")))) {
+    const fruit = new THREE.SphereGeometry(sp.fruit.size, 8, 6).scale(1, sp.fruit.long ?? 1, 1);
     const mats = sp.fruit.colors.map((c) => mat(c, { roughness: 0.45 }));
-    const count = Math.min(90, outer.length * 4);
+    const count = Math.min(140, outer.length * 6);
     for (let i = 0; i < count; i++) {
       const c = outer[i % outer.length];
       const u = rand() * Math.PI * 2;
       const cw = -0.7 + rand() * 1.1;
       const sw = Math.sqrt(1 - cw * cw);
-      const k = c.s * 0.98;
+      // on the crown's outside, where it shows (and on a bare tree on its twigs)
+      const k = c.s * (grown > 0 ? 1.05 : 0.7);
       b.batch(fruit.clone(), mats[i % mats.length], matrix(c.p.x + Math.cos(u) * sw * k, c.p.y + cw * k * 0.85, c.p.z + Math.sin(u) * sw * k, 0, 0, 0, 0.9 + rand() * 0.3));
     }
   }
@@ -950,7 +1312,12 @@ function fanPalm(b: Builder, w: number, d: number, h: number, variant: number) {
 
 // ----- conifers on leaf cards (in a browser; the shapes above where there is no canvas) -----
 
-const CONIFER_GREENS = {
+const CONIFER_GREENS: Record<string, string[]> = {
+  fir: ["#16301c", "#1a3a22", "#1f4428", "#24502e", "#183520"],
+  cedar: ["#3f5a58", "#4a6866", "#557572", "#3a5250", "#62807c"],
+  stone_pine: ["#2f5530", "#3b6438", "#477240", "#335a34"],
+  black_pine: ["#1c3820", "#244428", "#2c5030", "#203c24"],
+  larch: ["#6f9d48", "#82b054", "#5d8c3c", "#94bd62"],
   spruce: ["#1b3d24", "#20472a", "#26502f", "#2c5a34", "#1e4228"],
   pine: ["#2f5a33", "#3d6b3a", "#4a7843", "#36633a", "#557f48"],
   cypress: ["#1d3a22", "#24452a", "#2b5031", "#335a37", "#20402a"],
@@ -966,14 +1333,26 @@ const flatAlong = (a: number) => Math.atan2(-Math.cos(a), -Math.sin(a));
  * uneven heights, each with its own number of branches at their own angles, lengths and
  * droop, and the needle sprays are three paintings, mirrored and turned every way.
  */
-function spruceCards(b: Builder, w: number, d: number, h: number, mats: THREE.Material[]) {
-  const rand = random(53 + variantOf(b));
+/** How a spruce-like conifer grows: how its branches droop (or turn up), how long its needle sprays are, how far its whorls reach. */
+interface SpruceStyle {
+  seed: number;
+  droop: [number, number];
+  lift: number;
+  needle: number;
+  reach: number;
+  /** How much of the foliage there is (a larch while its needles come or go). */
+  grown: number;
+}
+const SPRUCE: SpruceStyle = { seed: 53, droop: [0.06, 0.22], lift: 0.08, needle: 0.035, reach: 1, grown: 1 };
+
+function spruceCards(b: Builder, w: number, d: number, h: number, mats: THREE.Material[], style: SpruceStyle = SPRUCE) {
+  const rand = random(style.seed + variantOf(b));
   const R = Math.min(w, d) / 2;
   const age = ageOf(h);
   const r0 = Math.max(0.015, 0.014 * h);
   trunk(b, r0, 0.008, h * 0.97, barkMat("bark"), h > 4 ? 1.4 : 1.1);
   const wood = mat("#4a3a2a", { roughness: 1 });
-  const card = 0.035 / leafFraction("needles");
+  const card = style.needle / leafFraction("needles");
   const base = h * (0.03 + 0.08 * age);
   const top = h * 0.95;
   // whorls at uneven heights (closer on a young tree), between them smaller branches
@@ -995,9 +1374,9 @@ function spruceCards(b: Builder, w: number, d: number, h: number, mats: THREE.Ma
     for (let k = 0; k < n; k++) {
       const a = turn + (k / n) * Math.PI * 2 + (rand() - 0.5) * (Math.PI / n) * 1.4;
       // each branch its own length (a ragged outline) and droop; in-between branches shorter
-      const reach = (R * Math.pow(1 - f, 0.95) + Math.min(0.06, R * 0.1)) * (0.72 + rand() * 0.42) * (whorl ? 1 : 0.6);
-      const droop = 0.06 + rand() * 0.16;
-      const lift = rand() * 0.08;
+      const reach = (R * Math.pow(1 - f, 0.95) + Math.min(0.06, R * 0.1)) * (0.72 + rand() * 0.42) * (whorl ? 1 : 0.6) * style.reach;
+      const droop = style.droop[0] + rand() * (style.droop[1] - style.droop[0]);
+      const lift = rand() * style.lift;
       const dir = v(Math.cos(a), 0, Math.sin(a));
       const from = dir.clone().multiplyScalar(r0 * (1 - f) * 0.8).add(v(0, y, 0));
       const mid = from.clone().addScaledVector(dir, reach * (0.5 + rand() * 0.1)).add(v((rand() - 0.5) * reach * 0.1, -reach * droop, (rand() - 0.5) * reach * 0.1));
@@ -1007,7 +1386,7 @@ function spruceCards(b: Builder, w: number, d: number, h: number, mats: THREE.Ma
       limb(b, mid, tip, rb * 0.6, 0.003, wood, 3);
       const curve = new THREE.QuadraticBezierCurve3(from, mid, tip);
       // the branch's side shoots fan out widest near its middle, covered in needles, at random along it
-      const count = Math.max(2, Math.round((reach / card) * 10 * thin));
+      const count = style.grown > 0 ? Math.max(2, Math.round((reach / card) * 10 * thin * style.grown)) : 0;
       for (let i = 0; i < count; i++) {
         const t = 0.08 + 0.92 * Math.sqrt(rand());
         const p = curve.getPoint(t);
@@ -1019,7 +1398,7 @@ function spruceCards(b: Builder, w: number, d: number, h: number, mats: THREE.Ma
     }
   }
   // short shoots of needles close round the trunk: the crown's depth, only leaves
-  const inner = Math.round(((top - base) / card) * 14 * thin);
+  const inner = Math.round(((top - base) / card) * 14 * thin * style.grown);
   for (let i = 0; i < inner; i++) {
     const y = base + rand() * (top - base);
     const f = (y - base) / (top - base);
@@ -1028,8 +1407,126 @@ function spruceCards(b: Builder, w: number, d: number, h: number, mats: THREE.Ma
     sets[Math.floor(rand() * sets.length)].add(v(Math.cos(a) * r, y, Math.sin(a) * r), card * (0.7 + rand() * 0.5), -Math.PI / 2 + (rand() - 0.5) * 1.4, flatAlong(a) + (rand() - 0.5) * 1.5, (rand() - 0.5), v(0, y, 0), rand() < 0.5);
   }
   // the leader at the top
-  for (let i = 0; i < 6; i++) sets[i % sets.length].add(v((rand() - 0.5) * 0.05, h * 0.93 + i * 0.012, (rand() - 0.5) * 0.05), card * 0.7, (rand() - 0.5) * 0.6, rand() * 6, 0, v(0, h * 0.9, 0), rand() < 0.5);
+  for (let i = 0; i < (style.grown > 0 ? 6 : 0); i++) sets[i % sets.length].add(v((rand() - 0.5) * 0.05, h * 0.93 + i * 0.012, (rand() - 0.5) * 0.05), card * 0.7, (rand() - 0.5) * 0.6, rand() * 6, 0, v(0, h * 0.9, 0), rand() < 0.5);
   sets.forEach((set, i) => !set.empty && b.add(set.geometry(), mats[i]));
+}
+
+/** A cushion of needles: cards lying mostly flat in a flattened ball (a pine's, a cedar's layers, a cloud of a pruned pine). */
+function cushionCards(cards: Cards, rand: () => number, card: number, c: THREE.Vector3, sx: number, sy: number, density = 6) {
+  const n = Math.max(10, Math.round(((Math.PI * sx * sx) / (card * card)) * density));
+  for (let i = 0; i < n; i++) {
+    const u = rand() * Math.PI * 2;
+    const k = Math.sqrt(rand());
+    const p = v(c.x + Math.cos(u) * sx * k, c.y + (rand() - 0.3) * sy * (1 - k * 0.5), c.z + Math.sin(u) * sx * k);
+    cards.add(p, card * (0.8 + rand() * 0.4), -Math.PI / 2 + (rand() - 0.5) * 1.1, flatAlong(u) + (rand() - 0.5) * 0.8, (rand() - 0.5) * 0.5, c.clone().add(v(0, -sy, 0)), rand() < 0.5);
+  }
+}
+
+/**
+ * An Atlas cedar: a sturdy trunk with broad, flat tiers of blue-green needles layered up it,
+ * wide below and narrowing, the top flattening as it ages.
+ */
+function cedarCards(b: Builder, w: number, d: number, h: number, m: THREE.Material) {
+  const rand = random(317 + variantOf(b));
+  const R = Math.min(w, d) / 2;
+  const age = ageOf(h);
+  const card = 0.03 / leafFraction("needles");
+  const cards = new Cards();
+  const r0 = Math.max(0.02, 0.026 * h);
+  trunk(b, r0, r0 * 0.3, h * 0.92, barkMat("bark"), 1.4);
+  const wood = mat("#4a3a2a", { roughness: 1 });
+  const tiers = Math.max(3, Math.round(4 + age * 4));
+  for (let t = 0; t < tiers; t++) {
+    const f = t / Math.max(1, tiers - 1);
+    const y = h * (0.18 + 0.72 * f) + (rand() - 0.5) * h * 0.04;
+    // older trees keep their tiers wide right up to a flattened top
+    const reach = R * (1 - f * (0.75 - 0.35 * age)) * (0.85 + rand() * 0.2);
+    const n = 4 + Math.floor(rand() * 3);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + rand() * 0.8 + t * 1.3;
+      const dir = v(Math.cos(a), 0, Math.sin(a));
+      const end = dir.clone().multiplyScalar(reach).add(v(0, y + reach * 0.05, 0));
+      limb(b, v(0, y, 0), end, Math.max(0.006, r0 * 0.3 * (1 - f * 0.6)), 0.004, wood, 4);
+      // flat pads of needles along the branch, widest towards its end
+      for (let q = 1; q <= 3; q++) {
+        const p = v(0, y, 0).lerp(end, q / 3.2);
+        cushionCards(cards, rand, card, p.add(v(0, 0.05, 0)), Math.max(0.15, reach * (0.18 + q * 0.07)), Math.max(0.06, reach * 0.06), 5);
+      }
+    }
+  }
+  b.add(cards.geometry(), m);
+}
+
+/**
+ * A stone pine: a tall, bare, often forking trunk carrying a broad, flat umbrella of
+ * needle cushions; young, a round bush of a crown.
+ */
+function stonePineCards(b: Builder, w: number, d: number, h: number, m: THREE.Material) {
+  const rand = random(331 + variantOf(b));
+  const R = Math.min(w, d) / 2;
+  const age = ageOf(h);
+  const card = 0.12 / leafFraction("pine");
+  const cards = new Cards();
+  const bark = mat("#8a5a3a", { roughness: 1 });
+  const r0 = Math.max(0.02, 0.025 * h);
+  const fork = h * (0.35 + 0.25 * age);
+  trunk(b, r0, r0 * 0.6, fork, barkMat("bark"), 1.3);
+  const crown = h * (0.72 + 0.08 * (1 - age));
+  const arms = 3 + Math.floor(rand() * 2);
+  const ends: V[] = [];
+  for (let k = 0; k < arms; k++) {
+    const a = (k / arms) * Math.PI * 2 + rand() * 0.6;
+    const end = v(Math.cos(a) * R * 0.45, crown, Math.sin(a) * R * 0.45);
+    const mid = v(Math.cos(a) * R * 0.15, fork + (crown - fork) * 0.55, Math.sin(a) * R * 0.15);
+    limb(b, v(0, fork, 0), mid, r0 * 0.55, r0 * 0.4, bark, 7);
+    limb(b, mid, end, r0 * 0.4, r0 * 0.15, bark, 6);
+    ends.push(end);
+  }
+  // the umbrella: cushions spread over a flat dome, highest in the middle
+  const n = Math.round(10 + 20 * age);
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.39996 + rand() * 0.3;
+    const rr = R * 0.85 * Math.sqrt((i + 0.5) / n);
+    const y = h - (h - crown) * 0.35 - (rr / R) * (h - crown) * 0.6;
+    const c = v(Math.cos(a) * rr, y, Math.sin(a) * rr);
+    const from = ends.reduce((p, q) => (q.distanceToSquared(c) < p.distanceToSquared(c) ? q : p));
+    limb(b, from, c, r0 * 0.12, 0.01, bark, 4);
+    cushionCards(cards, rand, card, c, Math.max(0.3, R * 0.28), Math.max(0.15, (h - crown) * 0.35), 5);
+  }
+  b.add(cards.geometry(), m);
+}
+
+/**
+ * A Japanese black pine, cloud-pruned: a leaning, crooked trunk, its branches reaching out
+ * level and ending in flat, rounded clouds of dark needles, one cloud crowning it.
+ */
+function blackPineCards(b: Builder, w: number, d: number, h: number, m: THREE.Material) {
+  const rand = random(337 + variantOf(b));
+  const R = Math.min(w, d) / 2;
+  const card = 0.1 / leafFraction("pine");
+  const cards = new Cards();
+  const bark = mat("#4a3c34", { roughness: 1 });
+  const r0 = Math.max(0.02, 0.03 * h);
+  const lean = rand() * Math.PI * 2;
+  const pts = [0, 0.3, 0.55, 0.8, 1].map((t, i) => v(Math.cos(lean) * R * 0.35 * Math.sin(t * 2.4) + (i % 2 ? 0.08 : -0.05) * R, t * h * 0.88, Math.sin(lean) * R * 0.35 * Math.sin(t * 2.4)));
+  const stem = new THREE.CatmullRomCurve3(pts);
+  for (let i = 0; i < 10; i++) {
+    const [t0, t1] = [i / 10, (i + 1) / 10];
+    limb(b, stem.getPoint(t0), stem.getPoint(t1), r0 * (1 - t0 * 0.7), r0 * (1 - t1 * 0.7), bark, 8);
+    b.batch(new THREE.IcosahedronGeometry(r0 * (1 - t1 * 0.7), 1), bark, matrix(stem.getPoint(t1).x, stem.getPoint(t1).y, stem.getPoint(t1).z));
+  }
+  const clouds = Math.max(3, Math.round(3 + h * 0.5));
+  for (let k = 0; k < clouds; k++) {
+    const t = 0.35 + (0.6 * k) / clouds;
+    const from = stem.getPoint(t);
+    const a = lean + Math.PI + (k % 2 ? 1 : -1) * (0.8 + rand() * 0.9);
+    const reach = R * (0.75 - 0.35 * t) * (0.8 + rand() * 0.3);
+    const end = from.clone().add(v(Math.cos(a) * reach, -reach * 0.08, Math.sin(a) * reach));
+    limb(b, from, end, r0 * 0.3, r0 * 0.12, bark, 5);
+    cushionCards(cards, rand, card, end.add(v(0, 0.08, 0)), Math.max(0.25, reach * 0.5), Math.max(0.12, reach * 0.18), 7);
+  }
+  cushionCards(cards, rand, card, stem.getPoint(1).add(v(0, 0.1, 0)), Math.max(0.3, R * 0.35), Math.max(0.15, R * 0.15), 7);
+  b.add(cards.geometry(), m);
 }
 
 /**
@@ -1145,6 +1642,24 @@ export const BUILDERS: Record<string, Build> = {
   },
   tree_conifer: (b, w, d, h) => {
     const species = b.options.species ?? "spruce";
+    // the newer kinds (their needles on cards only where there is a canvas; the spruce's solid shape elsewhere)
+    if (["fir", "larch", "cedar", "stone_pine", "black_pine"].includes(species)) {
+      // a larch turns gold in autumn and stands bare in winter, as the date (or the choice) says
+      const stage = (TREE_STAGES as readonly string[]).includes(b.options.season ?? "") ? (b.options.season as TreeStage) : "summer";
+      const larch = species === "larch";
+      const greens = larch && (stage === "autumn" || stage === "falling") ? ["#d6a82e", "#e0b83c", "#c4922a", "#e8c654"] : larch && stage === "budding" ? ["#9cc95a", "#b5d66e", "#86b84c"] : CONIFER_GREENS[species];
+      const sparse = larch && (stage === "budding" || stage === "falling");
+      const shape = larch || species === "stone_pine" || species === "black_pine" ? "pine" : "needles";
+      const cards = leafCards(shape, greens, sparse);
+      if (!cards) return spruce(b, w, d, h);
+      if (species === "cedar") cedarCards(b, w, d, h, cards);
+      else if (species === "stone_pine") stonePineCards(b, w, d, h, cards);
+      else if (species === "black_pine") blackPineCards(b, w, d, h, cards);
+      else if (larch) spruceCards(b, w, d, h, [cards], { seed: 347, droop: [-0.05, 0.08], lift: 0.12, needle: 0.03, reach: 0.9, grown: stage === "winter" ? 0 : sparse ? 0.5 : 1 });
+      // a fir: its branches level and turning up at their tips, darker and denser than a spruce
+      else spruceCards(b, w, d, h, [cards, leafCards("needles", greens, false, [], 0.3, 1)!], { seed: 359, droop: [-0.04, 0.06], lift: 0.16, needle: 0.03, reach: 1, grown: 1 });
+      return;
+    }
     // needles on leaf cards where there is a canvas, the solid shapes where there isn't
     const kind = species === "pine" ? "pine" : species === "cypress" ? "cypress" : "spruce";
     const cards = leafCards(kind === "spruce" ? "needles" : kind === "pine" ? "pine" : "scale", CONIFER_GREENS[kind]);
