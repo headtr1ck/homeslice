@@ -1431,8 +1431,10 @@ test.describe.serial("demo house, roof (4)", () => {
     const before = await calls();
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x, y - 40, { steps: 5 });
-    await page.mouse.move(x, y - 75, { steps: 5 });
+    // past the threshold at once: on a slow machine, moving in small steps can take longer than
+    // a long press (which then opens the room instead of dimming)
+    await page.mouse.move(x, y - 20);
+    await page.mouse.move(x, y - 75, { steps: 4 });
     assert((await page.locator("homeslice-card .dim").count()) === 1, "no brightness shown while dragging");
     await page.mouse.up();
     const call = await page.evaluate(() => window.card.hass.calls.at(-1));
@@ -1443,7 +1445,8 @@ test.describe.serial("demo house, roof (4)", () => {
     // drag all the way down: off
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x, y + 200, { steps: 8 });
+    await page.mouse.move(x, y + 20);
+    await page.mouse.move(x, y + 200, { steps: 4 });
     await page.mouse.up();
     assert((await page.evaluate(() => window.card.hass.calls.at(-1).service)) === "turn_off", "dragging down did not turn off");
     // hold: the room's popup with its lights
