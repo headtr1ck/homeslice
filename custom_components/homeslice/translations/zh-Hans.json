@@ -1,0 +1,110 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Homeslice",
+        "description": "将 **Homeslice** 添加到侧边栏，你可以在那里绘制你的房屋（或从你的楼层和区域开始），并为你的仪表板添加 Homeslice 卡片。"
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Homeslice 已经设置好了。"
+    }
+  },
+  "issues": {
+    "missing_floor": {
+      "title": "Homeslice：楼层 {ref} 已不存在",
+      "description": "房屋 **{house}** 将层级 {level} 关联到楼层 `{ref}`，但 Home Assistant 中已无此楼层。请将层级关联到其他楼层，或恢复该楼层。"
+    },
+    "missing_area": {
+      "title": "Homeslice：区域 {ref} 已不存在",
+      "description": "房屋 **{house}** 将房间 {room} 关联到区域 `{ref}`，但 Home Assistant 中已无此区域。请将房间关联到其他区域，或恢复该区域。"
+    },
+    "missing_entity_opening": {
+      "title": "Homeslice：实体 {ref} 已不存在",
+      "description": "房屋 **{house}** 将 `{ref}` 用于房间 {room} 的门或窗，但 Home Assistant 已无法识别此实体。请选择其他实体，或移除该关联。"
+    },
+    "missing_entity_facade": {
+      "title": "Homeslice：实体 {ref} 已不存在",
+      "description": "房屋 **{house}** 将 `{ref}` 用于外墙窗户 {opening}，但 Home Assistant 已无法识别此实体。请选择其他实体，或移除该关联。"
+    }
+  },
+  "services": {
+    "import_files": {
+      "name": "导入房屋文件",
+      "description": "将配置目录中 homeslice 文件夹内的所有 YAML 文件导入到 Homeslice 的存储中。文件名即房屋 ID。除非强制覆盖，否则在编辑器中最后保存的房屋将被跳过。",
+      "fields": {
+        "force": {
+          "name": "强制覆盖",
+          "description": "同时覆盖在编辑器中编辑过的房屋。"
+        }
+      }
+    },
+    "show": {
+      "name": "在房屋上显示",
+      "description": "打开 Homeslice 卡片，并暂时飞向某个区域、楼层或实体（例如来自 Assist：“显示客厅”）。",
+      "fields": {
+        "area": {
+          "name": "区域",
+          "description": "区域 ID 或名称。"
+        },
+        "floor": {
+          "name": "楼层",
+          "description": "楼层 ID 或名称。"
+        },
+        "entity_id": {
+          "name": "实体",
+          "description": "显示该实体的位置。"
+        },
+        "seconds": {
+          "name": "秒数",
+          "description": "停留时间（默认：卡片的跟随时间）。"
+        }
+      }
+    },
+    "announce": {
+      "name": "播报",
+      "description": "在所有打开的 Homeslice 卡片上显示一条消息（如果指定了区域，则在该区域显示），并在该区域的音箱上播报。",
+      "fields": {
+        "message": {
+          "name": "消息",
+          "description": "要显示和播报的内容。"
+        },
+        "area": {
+          "name": "区域",
+          "description": "区域 ID 或名称：在哪里显示，以及由谁的音箱播报。"
+        },
+        "floor": {
+          "name": "楼层",
+          "description": "要显示的楼层 ID 或名称。"
+        },
+        "entity_id": {
+          "name": "实体",
+          "description": "在该实体所在位置显示。"
+        },
+        "media_player": {
+          "name": "音箱",
+          "description": "使用这些音箱播报，而不是区域自带的音箱。"
+        },
+        "tts": {
+          "name": "文本转语音",
+          "description": "用于播报的引擎（默认：第一个）。"
+        },
+        "seconds": {
+          "name": "秒数",
+          "description": "卡片显示该消息的时间（默认：卡片的跟随时间）。"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_area": {
+      "message": "不存在名为 {area} 的区域。"
+    },
+    "unknown_floor": {
+      "message": "不存在名为 {floor} 的楼层。"
+    },
+    "show_nothing": {
+      "message": "请指定要显示的区域、楼层或实体。"
+    }
+  }
+}
