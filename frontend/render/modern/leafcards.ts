@@ -379,9 +379,11 @@ export const vary = (hex: string, k: number) => {
  * them, `greenShare` how many (an apple flowers among its leaves, a cherry mostly on bare twigs).
  * `variant`: another painting of the same (several mixed on one tree, so no spray repeats).
  * `fruit`: fruit hanging among the leaves (apples, cherries, berries in clusters…), in season.
+ * `even`: the leaves' brightness kept close (a clipped hedge reads as one surface), not each
+ * leaf a little lighter or darker as on a tree.
  */
-export function leafCards(shape: LeafShape, colors: string[], sparse = false, greens: string[] = [], greenShare = 0.3, variant = 0, fruit?: CardFruit): THREE.MeshStandardMaterial | null {
-  const key = `${shape}|${colors.join(",")}|${sparse}|${greens.join(",")}|${greenShare}|${variant}|${fruit ? JSON.stringify(fruit) : ""}`;
+export function leafCards(shape: LeafShape, colors: string[], sparse = false, greens: string[] = [], greenShare = 0.3, variant = 0, fruit?: CardFruit, even = false): THREE.MeshStandardMaterial | null {
+  const key = `${shape}|${colors.join(",")}|${sparse}|${greens.join(",")}|${greenShare}|${variant}|${fruit ? JSON.stringify(fruit) : ""}|${even}`;
   if (cache.has(key)) return cache.get(key)!;
   if (typeof document === "undefined") {
     cache.set(key, null);
@@ -518,7 +520,7 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
             c.restore();
           }
         } else if (conifer) {
-          const col = () => vary(colors[Math.floor(rand() * colors.length)], 0.8 + rand() * 0.4);
+          const col = () => vary(colors[Math.floor(rand() * colors.length)], even ? 0.9 + rand() * 0.1 : 0.8 + rand() * 0.4);
           if (shape === "needles") {
             // a spruce's short needles all round the shoot, pointing forward
             for (let k = 0; k < 7; k++) {
@@ -594,7 +596,7 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
           }
         } else {
           leafPath(c, shape, l);
-          c.fillStyle = vary(colors[Math.floor(rand() * colors.length)], 0.8 + rand() * 0.4);
+          c.fillStyle = vary(colors[Math.floor(rand() * colors.length)], even ? 0.9 + rand() * 0.1 : 0.8 + rand() * 0.4);
           c.fill();
           // a horse chestnut's leaflets each their own midrib
           if (shape === "compound") {

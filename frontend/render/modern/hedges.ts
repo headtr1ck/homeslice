@@ -31,8 +31,10 @@ export interface Hedge {
   fruit?: CardFruit;
   /** How far shoots stand out of a clipped one since its last cut (metres). */
   shoots: number;
-  /** How glossy its leaves are (a laurel's shine, 0.4) beside a matte one's 0.85. */
-  roughness?: number;
+  /** Clipped, it is cut smooth (a thuja's even wall: no bulges, no shoots, a thin layer of sprays). */
+  smooth?: boolean;
+  /** Left natural, each plant grows as a cone (a thuja's), the cones overlapping along the row. */
+  cones?: boolean;
   /** How flat its sprays lie along the face (a laurel's leaves, a thuja's fans: 1) or every way (0). */
   flat?: number;
 }
@@ -42,23 +44,23 @@ export const HEDGES: Record<string, Hedge> = {
   // the classic clipped hedge: pleated, serrated matte leaves, yellow in autumn, holding its brown leaves all winter
   hornbeam: { seed: 701, shape: "ovate", leaf: 0.08, body: "#22401f", leaves: ["#3f6e2c", "#4c7c34", "#5a8a3c", "#365f28"], autumn: ["#c9a53a", "#b88a2c", "#d6b850", "#9c7a2a"], dry: ["#8a6440", "#9a7048", "#7a5636", "#a87c50"], shoots: 0.12, flat: 0.3 },
   // fresh, glossy wavy leaves in layered sprays; copper in autumn, russet all winter
-  beech: { seed: 709, shape: "ovate", leaf: 0.08, body: "#203d1d", leaves: ["#4a7a30", "#58893a", "#3e6a2a", "#66963f"], autumn: ["#c06a2a", "#a85520", "#d4843a", "#8e4a1e"], dry: ["#9a5e34", "#a8683a", "#87522c", "#b47444"], shoots: 0.1, roughness: 0.6, flat: 0.6 },
+  beech: { seed: 709, shape: "ovate", leaf: 0.08, body: "#203d1d", leaves: ["#4a7a30", "#58893a", "#3e6a2a", "#66963f"], autumn: ["#c06a2a", "#a85520", "#d4843a", "#8e4a1e"], dry: ["#9a5e34", "#a8683a", "#87522c", "#b47444"], shoots: 0.1, flat: 0.6 },
   // small oval leaves, mid green and dense, nearly evergreen; white flower spikes in early summer
-  privet: { seed: 719, shape: "small", leaf: 0.05, body: "#1d3a1b", leaves: ["#3d6a2c", "#4a7834", "#56853c", "#35602a"], evergreen: true, blossom: { shape: "panicle", colors: ["#f4f1e6", "#ebe6d2", "#fbf8ee"] }, shoots: 0.16, roughness: 0.65, flat: 0.2 },
+  privet: { seed: 719, shape: "small", leaf: 0.05, body: "#1d3a1b", leaves: ["#3d6a2c", "#4a7834", "#56853c", "#35602a"], evergreen: true, blossom: { shape: "panicle", colors: ["#f4f1e6", "#ebe6d2", "#fbf8ee"] }, shoots: 0.16, flat: 0.2 },
   // big leathery leaves, dark and glossy all year: a coarse hedge whose leaves catch the light
-  cherry_laurel: { seed: 727, shape: "ovate", leaf: 0.14, body: "#163016", leaves: ["#1f4a22", "#28582a", "#326630", "#1a4020"], evergreen: true, shoots: 0.2, roughness: 0.35, flat: 0.85 },
+  cherry_laurel: { seed: 727, shape: "ovate", leaf: 0.14, body: "#163016", leaves: ["#1d5a24", "#236a2b", "#2c7833", "#18501f"], evergreen: true, shoots: 0.2, flat: 0.85 },
   // flat needles, almost black-green, the finest texture, cut sharp; red berries in autumn
-  yew: { seed: 733, shape: "needles", leaf: 0.025, body: "#0f220f", leaves: ["#16301a", "#1c3a20", "#234526", "#11281a"], evergreen: true, fruit: { colors: ["#c8202a", "#e0303a"], size: 0.008, share: 0.25 }, shoots: 0.06, flat: 0.1 },
+  yew: { seed: 733, shape: "needles", leaf: 0.025, body: "#0f220f", leaves: ["#173f1d", "#1d4a23", "#245629", "#123419"], evergreen: true, fruit: { colors: ["#c8202a", "#e0303a"], size: 0.008, share: 0.25 }, shoots: 0.06, flat: 0.1 },
   // flat fans of scales standing up, bright emerald
-  thuja: { seed: 739, shape: "scale", leaf: 0.05, body: "#24401a", leaves: ["#5c8a2e", "#6a9a36", "#4e7a28", "#78a83e"], evergreen: true, shoots: 0.08, flat: 0.9 },
+  thuja: { seed: 739, shape: "scale", leaf: 0.05, body: "#24401a", leaves: ["#5c8a2e", "#6a9a36", "#4e7a28", "#78a83e"], evergreen: true, shoots: 0.08, flat: 0.95, smooth: true, cones: true },
   // tiny leaves packed close: a low edging
-  boxwood: { seed: 743, shape: "small", leaf: 0.022, body: "#1a3318", leaves: ["#2c5226", "#36602c", "#28482a", "#406a34"], evergreen: true, shoots: 0.04, roughness: 0.6 },
+  boxwood: { seed: 743, shape: "small", leaf: 0.022, body: "#1a3318", leaves: ["#2c5226", "#36602c", "#28482a", "#406a34"], evergreen: true, shoots: 0.04 },
   // glossy evergreen, its new shoots bright red in spring
-  photinia: { seed: 751, shape: "ovate", leaf: 0.1, body: "#1d381b", leaves: ["#2f5a2a", "#3a6832", "#457539", "#5a2a22"], evergreen: true, spring: ["#b8282a", "#c83a2c", "#a02024", "#3a6832"], shoots: 0.15, roughness: 0.45, flat: 0.6 },
+  photinia: { seed: 751, shape: "ovate", leaf: 0.1, body: "#1d381b", leaves: ["#2f5a2a", "#3a6832", "#457539", "#5a2a22"], evergreen: true, spring: ["#b8282a", "#c83a2c", "#a02024", "#3a6832"], shoots: 0.15, flat: 0.6 },
   // a country hedge: white blossom in May, red haws in autumn, bare in winter
   hawthorn: { seed: 757, shape: "oak", leaf: 0.04, body: "#203c1c", leaves: ["#3c6a2e", "#477634", "#53823b", "#33602a"], autumn: ["#a8662a", "#c07a30", "#8e5424", "#6a7a2c"], blossom: { shape: "blossom", colors: ["#fbf8f2", "#f4ecec", "#ffffff"] }, fruit: { colors: ["#a8141c", "#c02028"], size: 0.01, share: 0.35, cluster: 4 }, shoots: 0.22 },
   // glossy spiny leaves, red berries through winter
-  holly: { seed: 761, shape: "holly", leaf: 0.06, body: "#142e15", leaves: ["#1f4420", "#285028", "#2f5c2e", "#1a3a1b"], evergreen: true, fruit: { colors: ["#c0141c", "#d8242a"], size: 0.009, share: 0.3, cluster: 3 }, shoots: 0.12, roughness: 0.4, flat: 0.6 },
+  holly: { seed: 761, shape: "holly", leaf: 0.06, body: "#142e15", leaves: ["#1f4420", "#285028", "#2f5c2e", "#1a3a1b"], evergreen: true, fruit: { colors: ["#c0141c", "#d8242a"], size: 0.009, share: 0.3, cluster: 3 }, shoots: 0.12, flat: 0.6 },
 };
 
 /** A smooth wobble along x (and a little in y): a few waves of their own lengths and phases. */
@@ -69,16 +71,20 @@ function wobble(rand: () => number, waves = 3) {
 }
 
 /**
- * How a card is turned (Euler x, y, z in YXZ): every way, or with `flat` near 1 lying along the
- * face, its spray facing out (a laurel's leaves, a thuja's fans), a little tilted.
+ * How a card is turned (Euler x, y, z in YXZ). The cards paint shoots growing up from their
+ * bottom edge, so a card stays upright (little roll): its shoots grow up and out, as a hedge's
+ * do. On a side it faces out, tipped a little up; `flat` near 1 keeps it close to the face (a
+ * laurel's leaves, a thuja's fans), near 0 turns it more freely. On the top it stands up like
+ * a fresh shoot, leaning back, facing any way.
  */
-function facing(out: THREE.Vector3, flat: number, rand: () => number): [number, number, number] {
-  const free: [number, number, number] = [(rand() - 0.5) * 1.6, rand() * Math.PI * 2, (rand() - 0.5) * 1.4];
-  if (rand() > flat) return free;
-  // the card's own z (its face) along out: turned about y to face it, tipped about x for up or down
-  const ry = Math.atan2(out.x, out.z);
-  const rx = -Math.asin(Math.max(-1, Math.min(1, out.y)));
-  return [rx + (rand() - 0.5) * 0.7, ry + (rand() - 0.5) * 0.7, rand() * Math.PI * 2];
+function facing(out: THREE.Vector3, flat: number, rand: () => number, smooth = false): [number, number, number] {
+  const roll = (rand() - 0.5) * (0.35 + 0.5 * (1 - flat));
+  if (out.y > 0.7) return [-(0.35 + rand() * 0.6), rand() * Math.PI * 2, roll];
+  const ry = Math.atan2(out.x, out.z) + (rand() - 0.5) * (0.5 + 1.4 * (1 - flat));
+  // (a side lower down a natural one's clump faces down a little: its shoots still grow up)
+  // (cut smooth: lying close to the face)
+  const tip = (smooth ? -(0.03 + rand() * 0.12) : -(0.12 + rand() * 0.35)) - Math.max(0, out.y) * 0.6;
+  return [tip, ry, roll];
 }
 
 /** What a hedge looks like at a stage: its leaves' colours and how full it is (0 bare). */
@@ -95,20 +101,17 @@ function look(sp: Hedge, stage: TreeStage, clipped: boolean): { colors: string[]
   return { colors: sp.leaves, shape: sp.shape, full: 1 };
 }
 
-/** Leaf cards in three tones (patches along the hedge): the same leaves, a little lighter or darker. */
-function tones(lk: ReturnType<typeof look>, sp: Hedge) {
+/**
+ * Leaf cards for a hedge: its leaves' colours drawn close together (a hedge reads as one
+ * surface, not a speckle of light and dark leaves), in two tones for the surface (barely apart,
+ * drifting along the length) and a darker one for the leaves further in (its depth).
+ */
+function tones(lk: ReturnType<typeof look>) {
+  const mean = lk.colors.reduce((m, c) => m.add(new THREE.Color(c)), new THREE.Color(0, 0, 0)).multiplyScalar(1 / lk.colors.length);
+  const close = lk.colors.map((c) => "#" + new THREE.Color(c).lerp(mean, 0.6).getHexString());
   // (flowering: as many leaves as flowers on the cards)
-  return [1, 1.05, 0.95].map((k, i) => {
-    const m = leafCards(lk.shape, lk.colors.map((c) => vary(c, k)), lk.full < 1, lk.greens ?? [], lk.greens ? 0.55 : 0.3, i, lk.fruit);
-    // glossy leaves (a laurel's) shine: their own copy of the cards' material
-    if (!m || sp.roughness === undefined) return m;
-    const key = `${m.uuid}|${sp.roughness}`;
-    let own = glossy.get(key);
-    if (!own) glossy.set(key, (own = Object.assign(m.clone(), { roughness: sp.roughness })));
-    return own;
-  });
+  return [1, 0.94, 0.68].map((k, i) => leafCards(lk.shape, close.map((c) => vary(c, k)), lk.full < 1, lk.greens ?? [], lk.greens ? 0.55 : 0.3, i + 1, lk.fruit, true));
 }
-const glossy = new Map<string, THREE.MeshStandardMaterial>();
 
 /** Bare stems at the foot, and in winter a mesh of twigs where the leaves were. */
 function stems(b: Builder, rand: () => number, w: number, d: number, h: number, bare: boolean) {
@@ -150,16 +153,20 @@ function clipped(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: 
   const top = d * 0.86;
   const sag = wobble(rand);
   const bulge = wobble(rand, 4);
-  const growth = Math.min(sp.shoots, d * 0.25, h * 0.15);
-  const topY = (x: number) => h - growth * 0.5 - 0.035 * (1 + sag(x)) * Math.min(1, h);
+  const growth = sp.smooth ? 0.01 : Math.min(sp.shoots, d * 0.25, h * 0.15);
+  // (cut smooth: hardly a bulge, a thin layer)
+  const swell = sp.smooth ? 0.006 : 0.025;
+  const shell = sp.smooth ? SHELL * 0.4 : SHELL;
+  const topY = (x: number) => h - growth * 0.5 - (sp.smooth ? 0.008 : 0.035) * (1 + sag(x)) * Math.min(1, h);
   stems(b, rand, w, d, h, lk.full === 0);
 
   // leaves all over its faces: top, both sides and the ends, by their areas
   const area = w * top + 2 * w * h + 2 * d * h;
-  const card = cardSize(sp, lk.shape, area);
+  // (cut smooth: small sprays, a fine even face)
+  const card = cardSize(sp, lk.shape, area) * (sp.smooth ? 0.55 : 1);
   const full = Math.max(lk.full, 0.25);
   const count = Math.min(12000, Math.round(((area * COVER) / (card * card)) * full));
-  const sets = tones(lk, sp).map((m) => ({ m, cards: new Cards(0.35) }));
+  const sets = tones(lk).map((m) => ({ m, cards: new Cards(0.35) }));
   const tone = wobble(rand, 2);
   const faces = [w * top, w * h, w * h, d * h, d * h];
   const sum = faces.reduce((s, a) => s + a, 0);
@@ -189,11 +196,12 @@ function clipped(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: 
     // leaves through a shell under the cut face (no filling: its depth is leaves, fewer
     // further in), bulges, a thinner foot, here and there a shoot standing out
     const foot = at.y < h * 0.12 ? -0.04 : 0;
-    const shoot = rand() < 0.04 ? growth * (0.6 + rand()) : 0;
-    const depth = -Math.pow(rand(), 1.8) * SHELL;
-    at.addScaledVector(out, depth + 0.025 * bulge(at.x, at.y) + foot + shoot + growth * 0.3);
-    const set = sets[Math.abs(Math.floor(tone(at.x * 0.35) * 2.2 + rand() * 0.9)) % sets.length];
-    set.cards.add(at, card * (0.75 + rand() * 0.5), ...facing(out, sp.flat ?? 0, rand), at.clone().addScaledVector(out, -1));
+    const shoot = !sp.smooth && rand() < 0.04 ? growth * (0.6 + rand()) : 0;
+    const depth = -Math.pow(rand(), 1.8) * shell;
+    at.addScaledVector(out, depth + swell * bulge(at.x, at.y) + (sp.smooth ? 0 : foot) + shoot + growth * 0.3);
+    // deeper in: the darker tone; on the surface one of two, in patches along it
+    const set = depth < -shell * 0.45 ? sets[2] : sets[tone(at.x * 0.35) + (rand() - 0.5) * 0.6 > 0 ? 0 : 1];
+    set.cards.add(at, card * (0.75 + rand() * 0.5), ...facing(out, sp.flat ?? 0, rand, sp.smooth), at.clone().addScaledVector(out, -1));
   }
   // (without a browser no cards are painted: plain leaves, the same shape)
   for (const s of sets) if (!s.cards.empty) b.add(s.cards.geometry(), s.m ?? leafMat(lk.colors[0]));
@@ -204,6 +212,7 @@ function natural(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: 
   const lk = look(sp, stage, false);
   stems(b, rand, w, d, h, lk.full === 0);
   // a row of overlapping bushes, each its own height and width, starting a little off the ground
+  if (sp.cones) return coneRow(b, rand, w, d, h, sp, lk);
   const n = Math.max(2, Math.round(w / 0.45));
   const height = wobble(rand, 3);
   const clumps: { c: THREE.Vector3; r: THREE.Vector3 }[] = [];
@@ -223,7 +232,7 @@ function natural(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: 
   const area = clumps.reduce((s, k) => s + 4 * Math.PI * ((k.r.x * k.r.y + k.r.y * k.r.z + k.r.x * k.r.z) / 3), 0);
   const card = cardSize(sp, lk.shape, area);
   const full = Math.max(lk.full, 0.25);
-  const sets = tones(lk, sp).map((m) => ({ m, cards: new Cards(0.5) }));
+  const sets = tones(lk).map((m) => ({ m, cards: new Cards(0.5) }));
   const tone = wobble(rand, 2);
   for (const k of clumps) {
     const own = 4 * Math.PI * ((k.r.x * k.r.y + k.r.y * k.r.z + k.r.x * k.r.z) / 3);
@@ -235,11 +244,41 @@ function natural(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: 
       const sw = Math.sqrt(1 - cw * cw);
       const kk = 1.08 - Math.pow(rand(), 1.8) * 0.4;
       const at = v(k.c.x + sw * Math.cos(u) * k.r.x * kk, Math.max(0.05, k.c.y + cw * k.r.y * kk), k.c.z + sw * Math.sin(u) * k.r.z * kk);
-      const set = sets[Math.abs(Math.floor(tone(at.x * 0.35) * 2.2 + rand() * 0.9)) % sets.length];
+      const set = kk < 0.86 ? sets[2] : sets[tone(at.x * 0.35) + (rand() - 0.5) * 0.6 > 0 ? 0 : 1];
       set.cards.add(at, card * (0.75 + rand() * 0.5), ...facing(at.clone().sub(k.c).normalize(), (sp.flat ?? 0) * 0.7, rand), k.c);
     }
   }
   // (without a browser no cards are painted: plain leaves, the same shape)
+  for (const s of sets) if (!s.cards.empty) b.add(s.cards.geometry(), s.m ?? leafMat(lk.colors[0]));
+}
+
+/** A row of conifers left to grow (a thuja's): each plant a cone, overlapping, of its own height. */
+function coneRow(b: Builder, rand: () => number, w: number, d: number, h: number, sp: Hedge, lk: ReturnType<typeof look>) {
+  // planted about every 60 cm, each as wide as the row is deep, a little wider than that apart
+  const n = Math.max(1, Math.round(w / 0.5));
+  // wider along the row than apart: their foot overlaps the next one's
+  const r = Math.min(w / 2, (w / n) * 0.8);
+  const plants = Array.from({ length: n }, (_, i) => ({ x: -w / 2 + (w / n) * (i + 0.5) + (rand() - 0.5) * 0.06, hh: h * (0.84 + rand() * 0.16), r: r * (0.9 + rand() * 0.2) }));
+  const surface = (p: (typeof plants)[number]) => Math.PI * p.r * Math.hypot(p.r, p.hh);
+  const area = plants.reduce((s, p) => s + surface(p), 0);
+  const card = cardSize(sp, lk.shape, area);
+  const sets = tones(lk).map((m) => ({ m, cards: new Cards(0.5) }));
+  for (const [i, p] of plants.entries()) {
+    const count = Math.round(Math.min(12000 * (surface(p) / area), ((surface(p) * COVER) / (card * card)) * Math.max(lk.full, 0.25)));
+    for (let k = 0; k < count; k++) {
+      // on the cone (round at its foot, a point at its tip), a thin layer of sprays
+      const t = Math.pow(rand(), 0.8);
+      const y = 0.02 + t * (p.hh - 0.02);
+      const inward = Math.pow(rand(), 2) * 0.25;
+      const rr = p.r * Math.pow(1 - y / p.hh, 0.85) * (1 - inward) + 0.02;
+      const set = inward > 0.11 ? sets[2] : sets[i % 2];
+      const a = rand() * Math.PI * 2;
+      const at = v(Math.max(-w / 2, Math.min(w / 2, p.x + Math.cos(a) * rr)), y, Math.sin(a) * rr * (d / 2 / r));
+      const out = v(Math.cos(a), p.r / p.hh, Math.sin(a)).normalize();
+      set.cards.add(at, card * (0.75 + rand() * 0.5), ...facing(out, sp.flat ?? 0, rand), v(p.x, y, 0));
+    }
+  }
+  // (leafy to the ground: no stems show)
   for (const s of sets) if (!s.cards.empty) b.add(s.cards.geometry(), s.m ?? leafMat(lk.colors[0]));
 }
 
