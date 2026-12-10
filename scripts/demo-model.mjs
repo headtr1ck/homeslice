@@ -25,6 +25,16 @@ export const fixture = () => {
   return f;
 };
 
+/**
+ * The demo site's sections (the README's pictures have none, so their buttons stay out):
+ * straight through the living room and the kids' room, and stepped through the garage and
+ * hall, then the living room.
+ */
+export const SECTIONS = [
+  { id: "living", name: "Living and kids", line: [[-3.6, 8], [8.2, 8]], look: "north" },
+  { id: "hall", name: "Garage, hall and living", line: [[-3.6, 2], [3, 2], [3, 7.5], [8.2, 7.5]], look: "north" },
+];
+
 /** The demo house, furnished and painted, with its lights on. */
 export function showcase(f) {
   const m = f.model;

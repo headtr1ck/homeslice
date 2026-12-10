@@ -4,7 +4,7 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as mdi from "@mdi/js";
-import { fixture, houses, showcase } from "./demo-model.mjs";
+import { SECTIONS, fixture, houses, showcase } from "./demo-model.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const out = process.argv[2] ?? join(root, "dist-site");
@@ -25,7 +25,9 @@ const live = (f) => {
   f.instantCovers = false;
   return JSON.stringify(f);
 };
-writeFileSync(join(out, "demo.json"), live(showcase(fixture())));
+const demo = showcase(fixture());
+demo.model.sections = SECTIONS;
+writeFileSync(join(out, "demo.json"), live(demo));
 mkdirSync(join(out, "houses"), { recursive: true });
 for (const [id, make] of Object.entries(houses)) writeFileSync(join(out, "houses", `${id}.json`), live(make()));
 
