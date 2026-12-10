@@ -425,7 +425,7 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
     const a = -Math.PI / 2 + (rand() - 0.5) * 1.9;
     const x0 = SIZE / 2 + (rand() - 0.5) * 30 * scale;
     // the twigs start a little above the bottom edge: no stub cut off there either
-    const y0 = SIZE - len * 0.6;
+    const y0 = even ? SIZE / 2 + SIZE * 0.3 : SIZE - len * 0.6;
     // nothing may touch the card's edges (a leaf cut off there shows as a straight line)
     const margin = len * 0.35;
     const room = Math.min(
@@ -435,8 +435,8 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
     const reach = Math.max(len, Math.min(SIZE * (0.7 + rand() * 0.22), room));
     const x1 = x0 + Math.cos(a) * reach;
     const y1 = y0 + Math.sin(a) * reach;
-    // the twig (under flowers the wood is the tree's own, not painted)
-    if (!flowers) {
+    // the twig (under flowers the wood is the tree's own, not painted; on a hedge hidden among its leaves)
+    if (!flowers && !even) {
       c.strokeStyle = conifer ? "#4a3a28" : "#4f5a2c";
       c.lineWidth = 1.8 * scale;
       c.beginPath();
@@ -460,6 +460,9 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
         const tipX = px + Math.sin(turn) * l;
         const tipY = py - Math.cos(turn) * l;
         if ([px, tipX].some((x) => x < w || x > SIZE - w) || [py, tipY].some((y) => y < w || y > SIZE - w)) continue;
+        // (even, a hedge's: inside a circle too, so the spray is round, no straight sides or base
+        // to line up with its neighbours')
+        if (even && [[px, py], [tipX, tipY]].some(([x, y]) => Math.hypot(x - SIZE / 2, y - SIZE / 2) > SIZE / 2 - w)) continue;
         c.save();
         c.translate(px, py);
         c.rotate(turn);
@@ -635,6 +638,103 @@ export function leafCards(shape: LeafShape, colors: string[], sparse = false, gr
 }
 
 /**
+ * A card of single leaves (a hedge's, seen close enough for each leaf to show): four leaves of
+ * the shape in a 2 × 2 grid, each its stalk at the bottom of its square, tip up, in one of the
+ * colours, its midrib a little darker and one half a little lighter (light on its fold). A card
+ * shows one square of it (uv: column, row).
+ */
+export interface LeafDetail {
+  /** Side veins a side (a hornbeam's pleats: many; a beech's: a few). */
+  veins?: number;
+  /** A serrated edge (a hornbeam's). */
+  teeth?: boolean;
+  /** A glossy leaf's sheen painted on (0–1): the scene has no reflections to show it. */
+  shine?: number;
+  /** Narrower than its shape (a hornbeam's pointed leaf: 0.75). */
+  narrow?: number;
+}
+
+export function singleLeaves(shape: LeafShape, colors: string[], variant = 0, roughness?: number, detail: LeafDetail = {}): THREE.MeshStandardMaterial | null {
+  const key = `single|${shape}|${colors.join(",")}|${variant}|${roughness ?? ""}|${JSON.stringify(detail)}`;
+  if (cache.has(key)) return cache.get(key)!;
+  if (typeof document === "undefined") {
+    cache.set(key, null);
+    return null;
+  }
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext("2d")!;
+  const rand = random(key.length * 977 + variant * 131);
+  const cell = size / 2;
+  for (let i = 0; i < 4; i++) {
+    const [cx, cy] = [(i % 2) * cell, Math.floor(i / 2) * cell];
+    // as long as the square allows with a margin: no leaf cut off at its edge
+    const l = cell * 0.86;
+    const color = colors[Math.floor(rand() * colors.length)];
+    c.save();
+    c.translate(cx + cell / 2, cy + cell * 0.95);
+    c.rotate((rand() - 0.5) * 0.12);
+    if (detail.narrow) c.scale(detail.narrow, 1);
+    leafPath(c, shape, l);
+    c.fillStyle = vary(color, 0.92 + rand() * 0.08);
+    c.fill();
+    c.save();
+    c.clip();
+    // light on one half of the fold, the other in its shade
+    c.fillStyle = "rgba(255, 255, 255, 0.07)";
+    c.fillRect(0, -l, l, l);
+    // a glossy leaf's sheen: a soft light streak along its lit half
+    if (detail.shine) {
+      const g = c.createLinearGradient(0, 0, l * 0.3, 0);
+      g.addColorStop(0, `rgba(255, 255, 255, ${0.05 * detail.shine})`);
+      g.addColorStop(0.45, `rgba(235, 245, 235, ${0.42 * detail.shine})`);
+      g.addColorStop(1, "rgba(255, 255, 255, 0)");
+      c.fillStyle = g;
+      c.fillRect(0, -l * 0.85, l * 0.3, l * 0.6);
+    }
+    // side veins from the midrib out and forward (a hornbeam's many make it look pleated)
+    if (detail.veins) {
+      c.strokeStyle = `rgba(0, 0, 0, ${detail.veins > 8 ? 0.32 : 0.2})`;
+      c.lineWidth = detail.veins > 8 ? 2.2 : 1.5;
+      for (let k = 1; k <= detail.veins; k++) {
+        const y = -l * (0.08 + (0.8 * k) / (detail.veins + 1));
+        for (const side of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(0, y);
+          c.lineTo(side * l * 0.42, y - l * 0.12);
+          c.stroke();
+        }
+      }
+    }
+    c.restore();
+    // a serrated edge: small bites taken out all along it
+    if (detail.teeth) {
+      c.save();
+      c.globalCompositeOperation = "destination-out";
+      // (coarse enough to show at a hedge's distance)
+      c.setLineDash([5, 6]);
+      c.lineWidth = 8;
+      leafPath(c, shape, l);
+      c.stroke();
+      c.restore();
+    }
+    c.strokeStyle = "rgba(0, 0, 0, 0.22)";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(0, -l * 0.9);
+    c.stroke();
+    c.restore();
+  }
+  const m = cardMaterial(c, size, false);
+  // glossy leaves (a laurel's, a holly's) shine: this material is the key's own
+  if (roughness !== undefined) m.roughness = roughness;
+  cache.set(key, m);
+  return m;
+}
+
+/**
  * A card's material from its painted canvas: see-through pixels in the mean colour, mipmaps
  * that keep the leaves (or petals), cut out with alpha to coverage; flowers glow a little.
  */
@@ -746,11 +846,14 @@ export class Cards {
   private uv: number[] = [];
   private nor: number[] = [];
   /** A card `size` across, centred at p, turned by (rx, ry, rz); its normals from `centre` outwards (and a little up). */
-  add(p: THREE.Vector3, size: number, rx: number, ry: number, rz: number, centre: THREE.Vector3, mirror = false) {
+  add(p: THREE.Vector3, size: number, rx: number, ry: number, rz: number, centre: THREE.Vector3, mirror = false, cell?: [number, number]) {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, "YXZ"));
     const h = size / 2;
     const corners = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => new THREE.Vector3(x, y, 0).applyQuaternion(q).add(p));
-    const uvs = mirror ? [[1, 0], [0, 0], [0, 1], [1, 1]] : [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const full = mirror ? [[1, 0], [0, 0], [0, 1], [1, 1]] : [[0, 0], [1, 0], [1, 1], [0, 1]];
+    // one square of a 2 × 2 grid (single leaves): its column and row on the canvas, its bottom
+    // (the leaf's stalk) at the card's bottom (the texture is the canvas unflipped: v 0 its top row)
+    const uvs = cell ? full.map(([u, w]) => [(cell[0] + u) / 2, (cell[1] + 1 - w) / 2]) : full;
     for (const i of [0, 1, 2, 0, 2, 3]) {
       const c = corners[i];
       this.pos.push(c.x, c.y, c.z);
