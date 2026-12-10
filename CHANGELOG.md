@@ -5,6 +5,13 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- Hedges grow like the new trees and bushes: leaves all the way through instead of a green
+  block, a clipped one never quite straight (bulges, a sagging top, shoots since the last cut),
+  a natural one a row of uneven bushes, their tone drifting along the length. Each has a
+  species (privet, hornbeam, beech, yew, thuja, cherry laurel, boxwood, photinia, holly, and
+  hawthorn for natural ones) and follows the year: flowers, berries, autumn colours, a clipped
+  hornbeam's or beech's dry leaves in winter. Existing hedges become privet (clipped) and cherry
+  laurel (natural).
 - A floor plan has an *All floors* button like the 3D house: every floor side by side, and a
   floor's button goes back to that floor. `floors: all` now only sets where the plan starts.
 - A robot's label moves with it while it drives, instead of jumping after it about once a second.

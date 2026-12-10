@@ -112,6 +112,8 @@ const HINGE = { hinge: ["left", "right"] };
 const TREE_HEIGHTS = [1, 2, 3, 5, 7, 10, 12, 15];
 /** A tree grown another way (its randomness seeded differently): click through until one suits the spot. */
 const VARIANT = { variant: ["1", "2", "3", "4", "5", "6", "7", "8", "9"] };
+/** A hedge's stages through the year (its species decides which it has). */
+const HEDGE_SEASONS = ["auto", "budding", "blossom", "summer", "fruit", "autumn", "falling", "winter"];
 const BASE_TOPS = ["none", "sink", "hob_gas", "hob_ceran", "hob_electric", "hob_downdraft"];
 
 /**
@@ -687,8 +689,8 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
       k("planter_tall", "plant", [0.5, 0.5, 1.4], ["anthracite", "white", "terracotta", "concrete", "oak"]),
       k("boxwood_ball", "plant", [0.6, 0.6, 0.85], POT),
       k("topiary_cone", "plant", [0.55, 0.55, 1.4], POT),
-      k("hedge_leafy", "hedge", [3, 0.7, 1.6], ["green"]),
-      k("hedge_trimmed", "hedge", [3, 0.6, 1.4], ["green"]),
+      k("hedge_leafy", "hedge", [3, 0.7, 1.6], ["green"], { options: { species: ["cherry_laurel", "privet", "hornbeam", "beech", "hawthorn", "photinia", "holly", "yew", "thuja"], season: HEDGE_SEASONS, ...VARIANT }, pictures: "species" }),
+      k("hedge_trimmed", "hedge", [3, 0.6, 1.4], ["green"], { options: { species: ["privet", "hornbeam", "beech", "yew", "thuja", "cherry_laurel", "boxwood", "photinia", "holly"], season: HEDGE_SEASONS, ...VARIANT }, pictures: "species" }),
       k("fence_slats", "fence", [3.0, 0.08, 1.8], ["anthracite", "oak", "walnut", "grey"], { accents: ["black", "anthracite", "silver"] }),
       k("fence_picket", "fence", [2.4, 0.06, 1.0], ["white", "oak", "green", "anthracite"]),
       k("fence_planks", "fence", [3.0, 0.1, 1.8], ["oak", "walnut", "anthracite", "grey"]),

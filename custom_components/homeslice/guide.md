@@ -237,6 +237,10 @@ accent, options, entity, readings}]`.
   `camellia`, `oleander`, `bougainvillea`, `buddleia`, `holly`, `juniper`, `yew`, `smoke_bush`,
   `blueberry`, `redcurrant`, `raspberry`, `bamboo`, or the grasses `pampas_grass`, `miscanthus` and `flax`,
   and `season` as a broadleaf tree's.
+  Hedges: `modern:hedge_trimmed` (clipped, `species` `privet` by default, `hornbeam`, `beech`, `yew`,
+  `thuja`, `cherry_laurel`, `boxwood`, `photinia`, `holly`) or `modern:hedge_leafy` (natural,
+  `cherry_laurel` by default, `privet`, `hornbeam`, `beech`, `hawthorn`, `photinia`, `holly`, `yew`,
+  `thuja`), `season` as a tree's (a clipped hornbeam or beech keeps its dry leaves in winter), `variant` 1–9.
   A `modern:flower_bed` is planted with `species` `mixed` (a border, tall at the back), `tulip`,
   `daffodil`, `crocus`, `iris`, `allium`, `peony`, `poppy`, `foxglove`, `lavender`, `coneflower`,
   `sunflower` or `dahlia`, flowering in its weeks (`season` as a tree's, `auto` by the date); give

@@ -10041,7 +10041,41 @@
    ],
    "finishes": [
     "green"
-   ]
+   ],
+   "options": {
+    "species": [
+     "cherry_laurel",
+     "privet",
+     "hornbeam",
+     "beech",
+     "hawthorn",
+     "photinia",
+     "holly",
+     "yew",
+     "thuja"
+    ],
+    "season": [
+     "auto",
+     "budding",
+     "blossom",
+     "summer",
+     "fruit",
+     "autumn",
+     "falling",
+     "winter"
+    ],
+    "variant": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ]
+   }
   },
   {
    "model": "modern:hedge_trimmed",
@@ -10055,7 +10089,41 @@
    ],
    "finishes": [
     "green"
-   ]
+   ],
+   "options": {
+    "species": [
+     "privet",
+     "hornbeam",
+     "beech",
+     "yew",
+     "thuja",
+     "cherry_laurel",
+     "boxwood",
+     "photinia",
+     "holly"
+    ],
+    "season": [
+     "auto",
+     "budding",
+     "blossom",
+     "summer",
+     "fruit",
+     "autumn",
+     "falling",
+     "winter"
+    ],
+    "variant": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9"
+    ]
+   }
   },
   {
    "model": "modern:fence_slats",

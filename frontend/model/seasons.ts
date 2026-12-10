@@ -268,6 +268,12 @@ export const TREE_YEAR: Record<string, [number, number, TreeStage][]> = {
   larch: [[4, 5, "budding"], [5, 1, "summer"], [10, 10, "autumn"], [11, 1, "falling"], [11, 20, "winter"]],
   // bushes
   cherry_laurel: [[1, 1, "summer"]],
+  // hedges: a clipped hornbeam keeps its dry leaves from leaf fall to budding
+  hornbeam: [[4, 15, "budding"], [5, 10, "summer"], [10, 10, "autumn"], [11, 1, "falling"], [12, 1, "winter"]],
+  privet: [[1, 1, "summer"], [6, 10, "blossom"], [7, 5, "summer"]],
+  thuja: [[1, 1, "summer"]],
+  photinia: [[1, 1, "summer"], [3, 25, "budding"], [5, 15, "summer"]],
+  hawthorn: [[4, 5, "budding"], [5, 1, "blossom"], [5, 30, "summer"], [9, 1, "fruit"], [10, 15, "autumn"], [11, 5, "falling"], [11, 25, "winter"]],
   boxwood: [[1, 1, "summer"]],
   hibiscus: [[1, 1, "summer"], [6, 1, "blossom"], [10, 1, "summer"]],
   rose: [[4, 1, "budding"], [5, 1, "summer"], [6, 5, "blossom"], [9, 1, "fruit"], [10, 15, "autumn"], [11, 1, "falling"], [11, 25, "winter"]],
