@@ -1478,15 +1478,24 @@ test.describe.serial("demo house, roof (4)", () => {
     const box = await lamp.boundingBox();
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
     const calls = () => page.evaluate(() => window.card.hass.calls.length);
+    // a drag, held down at its end: past the threshold at once, and again if on a busy machine
+    // the first move came later than a long press (which then opened the room instead)
+    const drag = async (dy) => {
+      for (let i = 0; i < 4; i++) {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x, y + Math.sign(dy) * 20);
+        await page.mouse.move(x, y + dy, { steps: 4 });
+        if ((await page.locator("homeslice-card .dim").count()) === 1) return true;
+        await page.mouse.up();
+        await page.keyboard.press("Escape");
+        await page.locator("homeslice-card .popup").waitFor({ state: "detached", timeout: 3000 });
+      }
+      return false;
+    };
     // drag up: brighter, the level shown while dragging, one call at the end
     const before = await calls();
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    // past the threshold at once: on a slow machine, moving in small steps can take longer than
-    // a long press (which then opens the room instead of dimming)
-    await page.mouse.move(x, y - 20);
-    await page.mouse.move(x, y - 75, { steps: 4 });
-    assert((await page.locator("homeslice-card .dim").count()) === 1, "no brightness shown while dragging");
+    assert(await drag(-75), "no brightness shown while dragging");
     await page.mouse.up();
     const call = await page.evaluate(() => window.card.hass.calls.at(-1));
     assert((await calls()) === before + 1 && call.domain === "light" && call.service === "turn_on" && call.data.brightness_pct >= 50, `dim call: ${JSON.stringify(call)}`);
@@ -1494,10 +1503,7 @@ test.describe.serial("demo house, roof (4)", () => {
     await page.waitForTimeout(100);
     assert((await calls()) === before + 1, "the drag also toggled");
     // drag all the way down: off
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x, y + 20);
-    await page.mouse.move(x, y + 200, { steps: 4 });
+    assert(await drag(200), "no brightness shown while dragging down");
     await page.mouse.up();
     assert((await page.evaluate(() => window.card.hass.calls.at(-1).service)) === "turn_off", "dragging down did not turn off");
     // hold: the room's popup with its lights
