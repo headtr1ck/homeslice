@@ -369,7 +369,8 @@ function bloom(c: CanvasRenderingContext2D, kind: Bloom, l: number, colors: stri
 /** A colour a little lighter or darker. */
 export const vary = (hex: string, k: number) => {
   const col = new THREE.Color(hex);
-  return "#" + (k > 1 ? col.lerp(new THREE.Color("#ffffff"), k - 1) : col.multiplyScalar(k)).getHexString();
+  // lighter in lightness, keeping its hue and colour (towards white, a green turns grey)
+  return "#" + (k > 1 ? col.offsetHSL(0, 0, (k - 1) * 0.35) : col.multiplyScalar(k)).getHexString();
 };
 
 /**

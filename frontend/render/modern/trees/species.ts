@@ -36,7 +36,8 @@ export interface Broadleaf {
   leaf: number;
   /** Leaves hang at the twigs' ends (a birch, 0.4) or in curtains nearly to the ground (a willow, 1). */
   weep?: number;
-  fruit?: { colors: string[]; size: number; long?: number };
+  /** Its fruit: colours, size (m), longer than round, and its shape (a lemon's points, a pear's waist, a persimmon flat with its calyx). */
+  fruit?: { colors: string[]; size: number; long?: number; form?: "lemon" | "pear" | "flat" | "fig" };
   /** Fruit painted among the leaves in season (so a fruiting tree reads as one from afar). */
   cardFruit?: CardFruit;
   /** The fruit hangs on through autumn and after the leaves fall (a persimmon). */
@@ -80,9 +81,9 @@ export const BROADLEAF: Record<string, Broadleaf> = {
   // a broad, flattened dome on a short, stout trunk; crooked limbs reaching far out
   oak: {
     seed: 41,
-    profile: [[0, 0.62], [0.2, 0.93], [0.42, 1], [0.68, 0.88], [0.88, 0.55], [1, 0.12]],
-    width: 1,
-    clear: 0.38,
+    profile: [[0, 0.8], [0.25, 1], [0.5, 1], [0.75, 0.85], [0.92, 0.5], [1, 0.15]],
+    width: 1.2,
+    clear: 0.26,
     limbs: 5,
     stout: 0.024,
     crook: 0.4,
@@ -161,9 +162,9 @@ export const BROADLEAF: Record<string, Broadleaf> = {
   // a vase opening upwards, its widest high up; dark red cherries
   cherry: {
     seed: 71,
-    profile: [[0, 0.3], [0.3, 0.74], [0.6, 1], [0.82, 0.9], [1, 0.3]],
-    width: 0.9,
-    clear: 0.3,
+    profile: [[0, 0.35], [0.35, 0.8], [0.65, 1], [0.88, 0.92], [1, 0.45]],
+    width: 1.15,
+    clear: 0.22,
     limbs: 4,
     stout: 0.017,
     crook: 0.2,
@@ -184,9 +185,9 @@ export const BROADLEAF: Record<string, Broadleaf> = {
   // the wild cherry: taller, an oval crown, clouds of white blossom; red cherries
   cherry_white: {
     seed: 73,
-    profile: [[0, 0.45], [0.3, 0.9], [0.55, 1], [0.8, 0.78], [1, 0.2]],
-    width: 0.9,
-    clear: 0.3,
+    profile: [[0, 0.4], [0.35, 0.85], [0.62, 1], [0.86, 0.88], [1, 0.4]],
+    width: 1.1,
+    clear: 0.22,
     limbs: 4,
     stout: 0.017,
     crook: 0.2,
@@ -207,9 +208,9 @@ export const BROADLEAF: Record<string, Broadleaf> = {
   // low and wide on a short trunk, crooked branches; apples
   apple: {
     seed: 43,
-    profile: [[0, 0.62], [0.3, 1], [0.6, 0.95], [0.85, 0.6], [1, 0.15]],
-    width: 1,
-    clear: 0.24,
+    profile: [[0, 0.7], [0.3, 1], [0.6, 0.95], [0.85, 0.62], [1, 0.2]],
+    width: 1.15,
+    clear: 0.14,
     limbs: 4,
     stout: 0.022,
     crook: 0.45,
@@ -294,8 +295,8 @@ export const BROADLEAF: Record<string, Broadleaf> = {
   beech: {
     seed: 113,
     profile: [[0, 0.65], [0.25, 0.96], [0.5, 1], [0.75, 0.86], [0.92, 0.5], [1, 0.12]],
-    width: 0.95,
-    clear: 0.24,
+    width: 1,
+    clear: 0.12,
     limbs: 5,
     stout: 0.02,
     crook: 0.12,
@@ -423,9 +424,9 @@ export const BROADLEAF: Record<string, Broadleaf> = {
   // a lemon tree: small, dense and evergreen, glossy leaves; white blossom in spring, lemons in winter
   lemon: {
     seed: 151,
-    profile: [[0, 0.65], [0.3, 1], [0.6, 0.95], [0.85, 0.6], [1, 0.15]],
-    width: 0.95,
-    clear: 0.22,
+    profile: [[0, 0.78], [0.25, 1], [0.55, 1], [0.8, 0.78], [1, 0.25]],
+    width: 1.05,
+    clear: 0.08,
     limbs: 4,
     stout: 0.02,
     crook: 0.2,
@@ -441,15 +442,15 @@ export const BROADLEAF: Record<string, Broadleaf> = {
     shape: "ovate",
     leaf: 0.08,
     blossom: { body: ["#2a4d24", "#365e2d", "#4a7a3a"], leaves: ["#ffffff", "#fffaf2", "#f8f0f4"], greens: 0.85 },
-    fruit: { colors: ["#f2d22e", "#e8c41f", "#f7dc45"], size: 0.04, long: 1.25 },
+    fruit: { colors: ["#f2d22e", "#e8c41f", "#f7dc45"], size: 0.045, long: 1.25, form: "lemon" },
     cardFruit: { colors: ["#f2d22e", "#e8c41f", "#f7dc45"], size: 0.26, share: 0.12, long: 1.25 },
   },
   // an orange tree: like the lemon, rounder, oranges in winter
   orange: {
     seed: 157,
-    profile: [[0, 0.6], [0.3, 0.98], [0.55, 1], [0.82, 0.7], [1, 0.18]],
-    width: 0.95,
-    clear: 0.22,
+    profile: [[0, 0.78], [0.25, 1], [0.55, 1], [0.8, 0.78], [1, 0.25]],
+    width: 1.05,
+    clear: 0.08,
     limbs: 4,
     stout: 0.02,
     crook: 0.15,
@@ -471,9 +472,9 @@ export const BROADLEAF: Record<string, Broadleaf> = {
   // a fig: low and wide on a smooth grey trunk, big lobed leaves; figs in late summer
   fig: {
     seed: 163,
-    profile: [[0, 0.75], [0.3, 1], [0.6, 0.92], [0.85, 0.55], [1, 0.15]],
-    width: 1,
-    clear: 0.18,
+    profile: [[0, 0.85], [0.3, 1], [0.6, 0.95], [0.85, 0.6], [1, 0.2]],
+    width: 1.2,
+    clear: 0.1,
     limbs: 5,
     stout: 0.022,
     crook: 0.35,
@@ -488,15 +489,15 @@ export const BROADLEAF: Record<string, Broadleaf> = {
     leafSize: 0.22,
     shape: "maple",
     leaf: 0.18,
-    fruit: { colors: ["#5a2f4a", "#6e3a58", "#4a6a2e"], size: 0.03, long: 1.2 },
+    fruit: { colors: ["#5a2f4a", "#6e3a58", "#4a6a2e"], size: 0.035, long: 1.2, form: "fig" },
     cardFruit: { colors: ["#5a2f4a", "#6e3a58", "#7a4a64", "#4a6a2e"], size: 0.12, share: 0.2, long: 1.2 },
   },
   // a persimmon (kaki): an upright oval, glossy leaves turning flame red; its orange fruit hangs on after them
   persimmon: {
     seed: 167,
-    profile: [[0, 0.5], [0.3, 0.92], [0.55, 1], [0.8, 0.78], [1, 0.18]],
-    width: 0.85,
-    clear: 0.24,
+    profile: [[0, 0.55], [0.3, 0.95], [0.55, 1], [0.8, 0.8], [1, 0.3]],
+    width: 0.95,
+    clear: 0.16,
     limbs: 4,
     stout: 0.02,
     crook: 0.25,
@@ -510,7 +511,7 @@ export const BROADLEAF: Record<string, Broadleaf> = {
     leafSize: 0.14,
     shape: "ovate",
     leaf: 0.12,
-    fruit: { colors: ["#f07a18", "#e86a14", "#f58c22"], size: 0.04 },
+    fruit: { colors: ["#f07a18", "#e86a14", "#f58c22"], size: 0.045, form: "flat" },
     cardFruit: { colors: ["#f07a18", "#e86a14", "#f58c22"], size: 0.16, share: 0.25 },
     fruitLate: true,
   },
@@ -538,9 +539,9 @@ export const BROADLEAF: Record<string, Broadleaf> = {
   // a pear: upright, tapering; white blossom among the first leaves, pears in late summer
   pear: {
     seed: 179,
-    profile: [[0, 0.5], [0.25, 0.85], [0.5, 1], [0.75, 0.8], [0.92, 0.45], [1, 0.12]],
-    width: 0.8,
-    clear: 0.24,
+    profile: [[0, 0.42], [0.3, 0.85], [0.55, 1], [0.8, 0.78], [1, 0.25]],
+    width: 0.85,
+    clear: 0.14,
     limbs: 5,
     stout: 0.02,
     crook: 0.3,
@@ -554,15 +555,15 @@ export const BROADLEAF: Record<string, Broadleaf> = {
     shape: "ovate",
     leaf: 0.07,
     blossom: { body: ["#7d9a52", "#93ad62", "#c9d6b0"], leaves: ["#ffffff", "#fbf6f0", "#f6eef0"], greens: 0.55 },
-    fruit: { colors: ["#c8c246", "#b5b03a", "#d6c258"], size: 0.04, long: 1.35 },
+    fruit: { colors: ["#c8c246", "#b5b03a", "#d6c258"], size: 0.045, long: 1.35, form: "pear" },
     cardFruit: { colors: ["#c8c246", "#b5b03a", "#d6c258"], size: 0.16, share: 0.22, long: 1.35 },
   },
   // a jacaranda: a broad umbrella of fine, feathered leaves; a haze of violet blossom
   jacaranda: {
     seed: 181,
-    profile: [[0, 0.45], [0.35, 0.92], [0.65, 1], [0.88, 0.8], [1, 0.35]],
-    width: 1,
-    clear: 0.3,
+    profile: [[0, 0.35], [0.4, 0.88], [0.7, 1], [0.9, 0.95], [1, 0.6]],
+    width: 1.25,
+    clear: 0.34,
     limbs: 5,
     stout: 0.018,
     crook: 0.35,

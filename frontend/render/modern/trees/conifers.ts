@@ -13,6 +13,16 @@ type V = THREE.Vector3;
 /** The conifer species (options.species of modern:tree_conifer), the first the default. */
 export const CONIFERS = ["spruce", "pine", "cypress"] as const;
 
+/**
+ * A Scots pine's bark up its trunk: grey-brown and fissured below, turning to its orange
+ * upper bark over a stretch (in a few steps, no seam).
+ */
+export function pineBark(t: number): THREE.Material {
+  const k = Math.max(0, Math.min(1, (t - 0.3) / 0.25));
+  const step = Math.round(k * 4) / 4;
+  return mat("#" + new THREE.Color("#6b5244").lerp(new THREE.Color("#b0673d"), step).getHexString(), { roughness: 1 });
+}
+
 /** A spruce: a straight trunk, whorls of drooping, star-shaped skirts narrowing to a spike. */
 export function spruce(b: Builder, w: number, d: number, h: number) {
   const rand = random(53 + variantOf(b));
@@ -94,7 +104,7 @@ export function pine(b: Builder, w: number, d: number, h: number) {
   for (let i = 0; i < 10; i++) {
     const t0 = i / 10;
     const t1 = (i + 1) / 10;
-    limb(b, curve.getPoint(t0), curve.getPoint(t1), r0 * (1 - t0 * 0.75) + (i === 0 ? r0 * 0.25 : 0), r0 * (1 - t1 * 0.75), t0 < 0.4 ? lower : upper, 9);
+    limb(b, curve.getPoint(t0), curve.getPoint(t1), r0 * (1 - t0 * 0.75) + (i === 0 ? r0 * 0.25 : 0), r0 * (1 - t1 * 0.75), pineBark(t0), 9);
   }
   // dead stubs low down
   for (let i = 0; i < 5; i++) {
@@ -270,24 +280,37 @@ export function cedarCards(b: Builder, w: number, d: number, h: number, m: THREE
   const card = 0.03 / leafFraction("needles");
   const cards = new Cards();
   const r0 = Math.max(0.02, 0.026 * h);
-  trunk(b, r0, r0 * 0.3, h * 0.92, barkMat("bark"), 1.4);
-  const wood = mat("#4a3a2a", { roughness: 1 });
+  const bark = barkMat("bark");
+  trunk(b, r0, r0 * 0.3, h * 0.92, bark, 1.4);
   const tiers = Math.max(3, Math.round(4 + age * 4));
   for (let t = 0; t < tiers; t++) {
     const f = t / Math.max(1, tiers - 1);
-    const y = h * (0.18 + 0.72 * f) + (rand() - 0.5) * h * 0.04;
+    // tiers at uneven heights, not stacked like plates
+    const y = h * (0.2 + 0.7 * f) + (rand() - 0.5) * h * 0.08;
     // older trees keep their tiers wide right up to a flattened top
-    const reach = R * (1 - f * (0.75 - 0.35 * age)) * (0.85 + rand() * 0.2);
+    const reach = R * (1 - f * (0.75 - 0.35 * age)) * (0.8 + rand() * 0.3);
     const n = 4 + Math.floor(rand() * 3);
     for (let k = 0; k < n; k++) {
       const a = (k / n) * Math.PI * 2 + rand() * 0.8 + t * 1.3;
       const dir = v(Math.cos(a), 0, Math.sin(a));
-      const end = dir.clone().multiplyScalar(reach).add(v(0, y + reach * 0.05, 0));
-      limb(b, v(0, y, 0), end, Math.max(0.006, r0 * 0.3 * (1 - f * 0.6)), 0.004, wood, 4);
-      // flat pads of needles along the branch, widest towards its end
+      const side = v(-dir.z, 0, dir.x);
+      // a limb out from the trunk, level, its tip rising a little; in the trunk's bark where it is thick
+      const start = v(0, y, 0);
+      const mid = dir.clone().multiplyScalar(reach * 0.55).add(v(0, y - reach * 0.03, 0));
+      const end = dir.clone().multiplyScalar(reach).add(v(0, y + reach * 0.1, 0));
+      const rl = Math.max(0.008, r0 * 0.42 * (1 - f * 0.5));
+      limb(b, start, mid, rl, rl * 0.6, bark, 6);
+      limb(b, mid, end, rl * 0.6, 0.005, bark, 5);
+      // side branchlets fanning out level along it, each carrying a flat spray of needles
       for (let q = 1; q <= 3; q++) {
-        const p = v(0, y, 0).lerp(end, q / 3.2);
-        cushionCards(cards, rand, card, p.add(v(0, 0.05, 0)), Math.max(0.15, reach * (0.18 + q * 0.07)), Math.max(0.06, reach * 0.06), 5);
+        const p = start.clone().lerp(end, 0.3 + q * 0.22);
+        const spread = reach * (0.12 + q * 0.07);
+        for (const sgn of [-1, 1]) {
+          const tip = p.clone().addScaledVector(side, sgn * spread).addScaledVector(dir, spread * 0.4).add(v(0, spread * 0.08, 0));
+          limb(b, p, tip, 0.006, 0.003, bark, 3);
+          cushionCards(cards, rand, card, tip.clone().lerp(p, 0.35).add(v(0, 0.04, 0)), Math.max(0.12, spread * 0.7), Math.max(0.05, reach * 0.05), 5);
+        }
+        cushionCards(cards, rand, card, p.clone().add(v(0, 0.05, 0)), Math.max(0.12, spread * 0.55), Math.max(0.05, reach * 0.05), 5);
       }
     }
   }
@@ -414,7 +437,7 @@ export function pineCards(b: Builder, w: number, d: number, h: number, m: THREE.
   for (let i = 0; i < 10; i++) {
     const t0 = i / 10;
     const t1 = (i + 1) / 10;
-    limb(b, curve.getPoint(t0), curve.getPoint(t1), r0 * (1 - t0 * 0.75) + (i === 0 ? r0 * 0.25 : 0), r0 * (1 - t1 * 0.75), t0 < 0.4 ? lower : upper, 9);
+    limb(b, curve.getPoint(t0), curve.getPoint(t1), r0 * (1 - t0 * 0.75) + (i === 0 ? r0 * 0.25 : 0), r0 * (1 - t1 * 0.75), pineBark(t0), 9);
   }
   for (let i = 0; i < 5; i++) {
     const p = curve.getPoint(0.3 + rand() * 0.25);

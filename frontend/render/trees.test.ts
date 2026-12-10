@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { resolveKind } from "../model/modern";
+import { MODERN, growthOf, resolveKind } from "../model/modern";
 import { buildModern } from "./modern";
 
 /** A built tree's triangles, and those in leaf-like (double-sided) materials. */
@@ -63,7 +63,8 @@ describe("trees grown from their height", () => {
     // a hydrangea's canes stand bare in winter, many of them
     const winter = count("shrub", 1.5, { species: "hydrangea", season: "winter" }, 1);
     expect(winter.leaves).toBe(0);
-    expect(winter.tris).toBeGreaterThan(count("shrub", 1.5, { species: "lilac", season: "winter" }, 1).tris / 3);
+    // (a lilac's wood has its curved limbs and side twigs: a quarter of it)
+    expect(winter.tris).toBeGreaterThan(count("shrub", 1.5, { species: "lilac", season: "winter" }, 1).tris / 4);
   });
 
   it("grasses: only long leaves, plumes from late summer", () => {
@@ -84,5 +85,13 @@ describe("trees grown from their height", () => {
   it("the older trees are species of the two now", () => {
     expect(resolveKind("tree_birch")).toEqual({ id: "tree_deciduous", options: { species: "birch" } });
     expect(resolveKind("tree_pine")).toEqual({ id: "tree_conifer", options: { species: "pine" } });
+  });
+  it("each conifer grows its own width: a stone pine as wide as tall, a cypress a pencil, others as the kind", () => {
+    const conifer = MODERN.tree_conifer;
+    expect(growthOf(conifer, { species: "stone_pine" })).toBe(1);
+    expect(growthOf(conifer, { species: "cypress" })).toBeLessThan(0.25);
+    // the first species when none is chosen; a kind without species widths grows as it says
+    expect(growthOf(conifer, {})).toBe(0.4);
+    expect(growthOf(MODERN.tree_deciduous, { species: "oak" })).toBe(MODERN.tree_deciduous.grows);
   });
 });

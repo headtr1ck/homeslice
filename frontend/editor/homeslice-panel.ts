@@ -27,7 +27,7 @@ import { misalignedWalls } from "../model/checks";
 import { FURNITURE, FURNITURE_TYPES, mountOf } from "../model/furniture";
 import { loadModel } from "../render/models";
 import { ModelCompare } from "./modelview";
-import { FINISHES, MODERN, defaultKind, resolveKind } from "../model/modern";
+import { FINISHES, MODERN, defaultKind, growthOf, resolveKind } from "../model/modern";
 import { FINISHES_BY_ID, FINISH_GROUPS, FINISH_LIST, type Surface } from "../model/finishes";
 import { finishPreview } from "../render/finishes";
 import {
@@ -4299,7 +4299,9 @@ export class HomeslicePanel extends LitElement {
               return html`<button role="radio" class=${on ? "active" : ""} aria-checked=${on} data-height=${x}
                 @click=${() => {
                   // a tree grows wider as it grows taller: its width follows the height chosen
-                  const grown = kind.grows ? Math.round(x * kind.grows * 20) / 20 : undefined;
+                  // (as wide as its species grows: a stone pine's umbrella, a cypress's pencil)
+                  const rate = growthOf(kind, resolved?.options);
+                  const grown = rate ? Math.round(x * rate * 20) / 20 : undefined;
                   const def = FURNITURE[f.type].size;
                   set({ height: x === FURNITURE[f.type].height ? undefined : x, ...(grown ? { size: grown === def[0] && grown === def[1] ? undefined : ([grown, grown] as [number, number]) } : {}) });
                 }}>${kind.grows ? `${x} m` : Math.round(x * 100)}</button>`;
@@ -4323,8 +4325,13 @@ export class HomeslicePanel extends LitElement {
                 // a flower that grows to its own height (sunflowers, crocuses): the bed takes it
                 const grows = kind?.heightBy?.option === key ? kind.heightBy.heights[x] : undefined;
                 const height = grows === undefined ? {} : { height: grows === FURNITURE[f.type].height ? undefined : grows };
+                // a species that grows its own width (a stone pine wide, a cypress narrow): the tree takes it at its height
+                const rate = kind?.growsBy?.option === key ? growthOf(kind, { ...next, [key]: x }) : undefined;
+                const tall = f.height ?? FURNITURE[f.type].height;
+                const wide = rate ? Math.round(tall * rate * 20) / 20 : undefined;
+                const size = wide === undefined ? {} : { size: wide === FURNITURE[f.type].size[0] && wide === FURNITURE[f.type].size[1] ? undefined : ([wide, wide] as [number, number]) };
                 // an older name is written as the piece it is now
-                set({ options: Object.keys(next).length ? next : undefined, ...height, ...(named !== kindId && f.model ? { model: `modern:${kindId}` } : {}) });
+                set({ options: Object.keys(next).length ? next : undefined, ...height, ...size, ...(named !== kindId && f.model ? { model: `modern:${kindId}` } : {}) });
               }}>${pictured ? html`<img src=${choicePicture(kindId!, x)} alt="" loading="lazy" />` : nothing}${/^\d+$/.test(x) ? x : this.t(`option.${key}_${x}` as StringKey)}</button>`,
           )}
         </div>`;

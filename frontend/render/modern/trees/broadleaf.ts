@@ -59,7 +59,8 @@ export function canes(
   ends: { at: V; dir: V }[],
 ) {
   const { rx, rz, rm, h, age } = g;
-  const count = Math.max(3, Math.round(c.count * (0.4 + 0.6 * age)));
+  // (enough canes on a young bush too that their leaves fill a dome, not fingers or antlers)
+  const count = Math.max(4, Math.round(c.count * (0.65 + 0.35 * age)));
   // the leaf clumps along a cane: a little more than a leaf across, about as far apart
   const s = Math.max(0.05, Math.min(0.16, sp.leaf * 1.3)) * (0.75 + 0.25 * age);
   const phase = rand() * 6;
@@ -77,7 +78,8 @@ export function canes(
   for (let i = 0; i < count; i++) {
     const a = phase + i * 2.39996 + (rand() - 0.5) * 0.5;
     // the outer canes reach the rim and bow most, the inner stand straighter
-    const reach = 0.35 + Math.sqrt(rand()) * 0.6;
+    // (some stand up in the middle: a bush is full there, not a V of canes leaning apart)
+    const reach = i % 4 === 0 ? 0.08 + rand() * 0.2 : 0.45 + Math.sqrt(rand()) * 0.5;
     const tall = Math.min(1, (0.62 + rand() * 0.38) * (1.1 - reach * 0.25));
     const arch = c.arch * reach * (0.6 + rand() * 0.6);
     const ox = Math.cos(a);
@@ -127,6 +129,21 @@ export function canes(
   }
 }
 
+/**
+ * A fruit's shape, hanging (stalk up): round (an apple, an orange), a lemon pointed at both
+ * ends, a pear narrow at the top, a fig widening down to a round bottom, a persimmon flattened.
+ */
+function fruitShape(f: NonNullable<Broadleaf["fruit"]>): THREE.BufferGeometry {
+  const r = f.size;
+  // a profile from the bottom (y −r…) up to the stalk, turned round
+  const lathe = (pts: [number, number][]) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x * r, y * r)), 10);
+  if (f.form === "lemon") return lathe([[0, -1.3], [0.25, -1.15], [0.8, -0.6], [1, 0], [0.8, 0.6], [0.25, 1.15], [0, 1.3]]);
+  if (f.form === "pear") return lathe([[0, -1], [0.7, -0.85], [1, -0.4], [0.9, 0.1], [0.55, 0.55], [0.4, 0.95], [0.15, 1.2], [0, 1.25]]);
+  if (f.form === "fig") return lathe([[0, -0.9], [0.75, -0.75], [1, -0.25], [0.8, 0.35], [0.4, 0.85], [0.12, 1.15], [0, 1.2]]);
+  if (f.form === "flat") return new THREE.SphereGeometry(r, 10, 7).scale(1.08, 0.72, 1.08);
+  return new THREE.SphereGeometry(r, 8, 6).scale(1, f.long ?? 1, 1);
+}
+
 /** A broadleaf tree of species sp, h tall, its crown filling w × d, as it looks at a stage of its year. */
 export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: Broadleaf, stage: TreeStage = "summer") {
   const rand = random(sp.seed + variantOf(b));
@@ -154,7 +171,8 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   const grown = stage === "winter" ? 0 : fresh ? 0.6 : stage === "falling" ? 0.62 : 1;
   const bark = sp.barkTint ? tintedBark(sp.bark, sp.barkTint) : barkMat(sp.bark);
   const crownBark = bark;
-  const twig = mat(sp.bark === "bark_birch" ? "#4a3f38" : "#5e4635", { roughness: 1 });
+  // the twigs in the trunk's colour, a little darker (a birch's white limbs, not brown ones on a white trunk)
+  const twig = mat(sp.barkTint ? "#" + new THREE.Color(sp.barkTint).multiplyScalar(0.72).getHexString() : sp.bark === "bark_birch" ? "#cfc8bd" : "#5e4635", { roughness: 1 });
 
   // the foliage: clumps on the outline (a golden-angle spiral down the crown), as many as the tree's age gives
   // distinct clumps with gaps between them where the branches show: a quarter of the crown's radius each
@@ -180,7 +198,8 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   // a branch from a to c, a little crooked if the species grows that way
   const knuckle = (p: V, r: number, m: THREE.Material) => r > 0.004 && b.batch(new THREE.IcosahedronGeometry(r, 1), m, matrix(p.x, p.y, p.z));
   const seg = (a: V, c: V, ra: number, rc: number) => {
-    const m = ra > 0.03 ? crownBark : twig;
+    // (the bark down to the finer limbs: a twig colour only for the thinnest)
+    const m = ra > 0.012 ? crownBark : twig;
     const s = ra > 0.1 ? 8 : ra > 0.03 ? 6 : 4;
     knuckle(a, ra * 1.02, m);
     const len = a.distanceTo(c);
@@ -243,7 +262,10 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
       const rs = r * (1 - 0.35 * up);
       // (a bush's stems fork low, near the ground: no bare canes holding the leaves up on stilts)
       const joint = start.clone().lerp(c, start.y < 0.05 ? 0.22 + rand() * 0.1 : 0.4 + rand() * 0.15);
-      joint.y = Math.max(joint.y, start.y + 0.02);
+      // rising first, at about 27° or more, then arching out and down to clumps level with it or
+      // lower: a branch running level across the crown reads as a crossbar between the limbs
+      const level = Math.hypot(joint.x - start.x, joint.z - start.z);
+      joint.y = Math.max(joint.y, start.y + level * 0.5, start.y + 0.02);
       seg(start, joint, rs, rs * 0.78);
       joints.push(joint);
       branch(joint, rs * 0.62, sub, level + 1);
@@ -282,7 +304,8 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
         if (!side.length) continue;
         const cy = side.reduce((s, t) => s + t.p.y, 0) / side.length;
         // (a narrow tree's, a Lombardy poplar's, rise steeply along the trunk to their clumps)
-        const y = Math.max(base * 0.9, Math.min(h * 0.85, cy - (sp.width < 0.45 ? span * 0.2 : rm * 0.35)));
+        // (rising at an angle to their clumps, not straight out at 90°; a narrow tree's steeply)
+        const y = Math.max(base * 0.9, Math.min(h * 0.85, cy - (sp.width < 0.45 ? span * 0.2 : rm * 0.75)));
         const rr = Math.max(0.008, r0 * (1 - (0.8 * y) / h) * 0.5);
         branch(v(0, y, 0), rr, side, 1);
       }
@@ -335,7 +358,8 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   const cards = new Cards(blossom ? 1.4 : 0.5);
   // (along canes a card is a sprig of a few leaves, no bigger than the clumps it makes up)
   // a bush's leaves drawn finer than life: seen from afar, real-sized ones on a small plant read as patches
-  const fine = sp.stems || sp.canes ? 0.6 : 1;
+  // (a conifer bush's needles and scales finer still: big sprays of them read as lobed leaves)
+  const fine = sp.stems || sp.canes ? (sp.shape === "needles" || sp.shape === "scale" ? 0.35 : 0.6) : 1;
   const card = fine * Math.min(sp.leaf / leafFraction(blossom?.shape ?? (blossom ? "blossom" : sp.shape)), sp.canes ? 2.4 * Math.max(0.05, Math.min(0.16, sp.leaf * 1.3)) : Infinity);
   const want = (s: number, ry: number) => (2.75 * 4 * Math.PI * s * ((s + ry) / 2)) / (card * card) * (blossom ? 1.6 : sparse ? 0.8 : 1) * (sp.open ?? 1);
   // within the piece's triangle budget: thinned evenly where a big tree would ask for more
@@ -447,8 +471,10 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
 
   // fruit on the outside of the clumps, mostly on their lower half
   if (sp.fruit && h > 2.5 && (stage === "fruit" || (sp.fruitLate && (stage === "autumn" || stage === "falling" || stage === "winter")))) {
-    const fruit = new THREE.SphereGeometry(sp.fruit.size, 8, 6).scale(1, sp.fruit.long ?? 1, 1);
+    const fruit = fruitShape(sp.fruit);
     const mats = sp.fruit.colors.map((c) => mat(c, { roughness: 0.45 }));
+    // a persimmon's green calyx on top
+    const calyx = sp.fruit.form === "flat" ? new THREE.CylinderGeometry(sp.fruit.size * 0.55, sp.fruit.size * 0.7, sp.fruit.size * 0.18, 4).translate(0, sp.fruit.size * 0.72, 0) : null;
     const count = Math.min(140, outer.length * 6);
     for (let i = 0; i < count; i++) {
       const c = outer[i % outer.length];
@@ -457,7 +483,9 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
       const sw = Math.sqrt(1 - cw * cw);
       // on the crown's outside, where it shows (and on a bare tree on its twigs)
       const k = c.s * (grown > 0 ? 1.05 : 0.7);
-      b.batch(fruit.clone(), mats[i % mats.length], matrix(c.p.x + Math.cos(u) * sw * k, c.p.y + cw * k * 0.85, c.p.z + Math.sin(u) * sw * k, 0, 0, 0, 0.9 + rand() * 0.3));
+      const at = matrix(c.p.x + Math.cos(u) * sw * k, c.p.y + cw * k * 0.85, c.p.z + Math.sin(u) * sw * k, (rand() - 0.5) * 0.4, rand() * 6, (rand() - 0.5) * 0.4, 0.9 + rand() * 0.3);
+      b.batch(fruit.clone(), mats[i % mats.length], at);
+      if (calyx) b.batch(calyx.clone(), mat("#4a6a2a", { roughness: 0.9 }), at);
     }
   }
 

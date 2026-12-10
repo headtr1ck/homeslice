@@ -8,7 +8,13 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - Trees and bushes look more grown: their branches carry the leaves (leaves along the twigs, not
   balls at the ends of bare sticks; no bare stubs poking out of the crown), the main limbs leave
   the trunk one above another and bend smoothly, a Lombardy poplar's rise along its stem, and a
-  bush's canes come up together from one crown instead of across the lawn.
+  bush's canes come up together from one crown instead of across the lawn. Branches rise and arch
+  instead of running level across the crown, the fine limbs keep the trunk's bark (a birch's white),
+  and the leaves keep their green instead of greying. Each species grows its own habit: citrus a low
+  globe, apple and fig low and wide, a cherry a spreading vase, a jacaranda an umbrella, an oak broad;
+  lemons are pointed, pears narrow at the top, persimmons flat with their calyx. A cedar's tiers lie
+  on real limbs and a Scots pine's bark turns orange gradually. In the editor a conifer takes its
+  species' width with its height (a stone pine about as wide as tall, a cypress a narrow pencil).
 - Hedges grow like the new trees and bushes: leaves all the way through instead of a green
   block, a clipped one never quite straight (bulges, a sagging top, shoots since the last cut),
   a natural one a row of uneven bushes, their tone drifting along the length. Each has a
