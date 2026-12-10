@@ -2178,7 +2178,7 @@
   "editor.tour_close": "Schließen",
   "editor.tour_restart": "Geführte Tour starten",
   "editor.section_name": "Schnitt {n}",
-  "editor.section_hint": "Die Karte zeigt das Haus entlang dieser Linie aufgeschnitten, alle Geschosse, in Pfeilrichtung gesehen: was vor der Linie liegt, fällt weg.",
+  "editor.section_hint": "Die Karte zeigt die Räume, durch die diese Linie geht, auf allen Etagen, ganz und von der Seite gesehen, von der die Pfeile kommen: Ihre vorderen Wände fallen weg (Türen und Fenster darin als Umrisse), die Möbel bleiben ganz.",
   "editor.section_name_label": "Name",
   "editor.section_look": "Blick nach",
   "editor.section_delete": "Schnitt löschen",

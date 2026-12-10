@@ -2178,7 +2178,7 @@
   "editor.tour_close": "Close",
   "editor.tour_restart": "Start the guided tour",
   "editor.section_name": "Section {n}",
-  "editor.section_hint": "The card shows the house cut along this line, all floors, looking the way the arrows point: what is before the line goes.",
+  "editor.section_hint": "The card shows the rooms this line passes through, on every floor, whole and seen from where the arrows come from: their front walls go (their doors and windows drawn as outlines), their furniture stays whole.",
   "editor.section_name_label": "Name",
   "editor.section_look": "Looking towards",
   "editor.section_delete": "Delete section",

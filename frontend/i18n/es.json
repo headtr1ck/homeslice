@@ -2178,7 +2178,7 @@
   "editor.tour_close": "Cerrar",
   "editor.tour_restart": "Iniciar el recorrido guiado",
   "editor.section_name": "Sección {n}",
-  "editor.section_hint": "La tarjeta muestra la casa cortada a lo largo de esta línea, todas las plantas, mirando hacia donde apuntan las flechas: lo que está delante de la línea desaparece.",
+  "editor.section_hint": "La tarjeta muestra las estancias que cruza esta línea, en cada planta, enteras y vistas desde donde vienen las flechas: sus paredes delanteras desaparecen (puertas y ventanas como contorno) y los muebles quedan enteros.",
   "editor.section_name_label": "Nombre",
   "editor.section_look": "Mirando hacia",
   "editor.section_delete": "Eliminar sección",

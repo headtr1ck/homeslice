@@ -3,7 +3,7 @@
 // stretch keeps the strip of the plan across from it, beyond the line; a section with a
 // depth keeps only so far, and what lies further back is drawn faded.
 
-import { clipHalfPlane, signedArea } from "./geometry";
+import { clipHalfPlane, edgeDistance, pointInPolygon, signedArea } from "./geometry";
 import type { House, Section, Side, Vec2 } from "./types";
 
 /** The way one looks, on the plan. */
@@ -53,21 +53,6 @@ export function sectionStrips(s: Pick<Section, "line" | "look">): Strip[] {
     strips[strips.length - 1].to = Infinity;
   }
   return strips;
-}
-
-/**
- * What a section does at a point of the plan: "near" (kept and drawn), "far" (beyond its
- * depth: drawn faded) or null (cut away). `margin` moves the cut back (labels keep clear of it).
- */
-export function sectionAt(s: Section, p: Vec2, margin = 0): "near" | "far" | null {
-  for (const st of sectionStrips(s)) {
-    const u = p[0] * st.axis[0] + p[1] * st.axis[1];
-    if (u < st.from || u > st.to) continue;
-    const dist = st.n[0] * p[0] + st.n[1] * p[1] + st.c;
-    if (dist < margin) return null;
-    return s.depth !== undefined && dist > s.depth ? "far" : "near";
-  }
-  return null;
 }
 
 /** The pieces of a polygon a section keeps (with its depth: only those before it), one per strip. */
@@ -159,9 +144,9 @@ export interface CutFace {
  * The faces where a section cuts a floor's walls and slabs, a hair beyond its line (so they
  * stay): solid, as an architect draws a section, with gaps where a door or window is cut.
  */
-export function sectionFaces(s: Section, src: CutSource): CutFace[] {
+export function stripFaces(strips: Strip[], src: CutSource): CutFace[] {
   const faces: CutFace[] = [];
-  for (const st of sectionStrips(s)) {
+  for (const st of strips) {
     const p0: Vec2 = [st.n[0] * (0.002 - st.c), st.n[1] * (0.002 - st.c)];
     const d: Vec2 = [-st.n[1], st.n[0]];
     // the strip's stretch of the line
@@ -191,26 +176,151 @@ export function sectionFaces(s: Section, src: CutSource): CutFace[] {
   return faces;
 }
 
+/** A strip of one floor: cut at the front of the room the section picks there (null: no room, cut at its line). */
+export interface Column extends Strip {
+  room: string | null;
+  /** The section's strip it lies in (for its depth). */
+  strip: number;
+}
+
 /**
- * The rooms that get a label while a section is shown: those it shows, and rooms it keeps
- * whole that none of those stands in front of (across the view they would share a place).
+ * How a section cuts one floor: the line only picks, in each stretch across, the room it
+ * passes through; that room is shown whole, seen from the front (cut just inside its front
+ * wall, so its furniture stays whole and its front wall goes). Where the line passes through
+ * no room (a stairwell, outside), it cuts at the line.
  */
-export function sectionLabelled(house: House, s: Section): Set<string> {
-  const shown = sectionRooms(house, s);
+export function sectionColumns(s: Pick<Section, "line" | "look">, rooms: { id: string; polygon: Vec2[] }[], walls: { a: Vec2; b: Vec2; thickness: number }[]): Column[] {
+  const strips = sectionStrips(s);
+  const d = LOOK[s.look];
   const axis = acrossAxis(s.look);
-  const span = (poly: Vec2[]) => {
-    const us = poly.map((p) => p[0] * axis[0] + p[1] * axis[1]);
-    return [Math.min(...us), Math.max(...us)];
+  const u = (p: Vec2) => p[0] * axis[0] + p[1] * axis[1];
+  const point = (uu: number, vv: number): Vec2 => [axis[0] * uu + d[0] * vv, axis[1] * uu + d[1] * vv];
+  // every corner of a room, and where the line steps, starts a new stretch
+  const cuts = [...new Set([...strips.flatMap((st) => [st.from, st.to]), ...rooms.flatMap((r) => r.polygon.map(u))].filter(Number.isFinite).map((x) => Math.round(x * 1e6) / 1e6))].sort((a, b) => a - b);
+  const bounds = [-Infinity, ...cuts, Infinity];
+  const columns: Column[] = [];
+  for (let i = 0; i + 1 < bounds.length; i++) {
+    const [from, to] = [bounds[i], bounds[i + 1]];
+    if (to - from < 1e-4) continue;
+    const mid = from === -Infinity ? (to === Infinity ? 0 : to - 1) : to === Infinity ? from + 1 : (from + to) / 2;
+    const k = strips.findIndex((st) => mid >= st.from && mid <= st.to);
+    const st = strips[k];
+    // where the line is in this stretch: on its strip's plane
+    const lineV = (uu: number) => -(st.c + uu * (st.n[0] * axis[0] + st.n[1] * axis[1])) / (st.n[0] * d[0] + st.n[1] * d[1]);
+    const q = point(mid, lineV(mid));
+    const room = rooms.find((r) => pointInPolygon(q, r.polygon));
+    const plain: Column = { ...st, from, to, room: null, strip: k };
+    if (!room) {
+      columns.push(plain);
+      continue;
+    }
+    // the room's front at both ends of the stretch (a hair inside them): its front edge
+    const front = (uu: number): Vec2 | null => {
+      const vq = lineV(uu);
+      const run = lineInside(point(uu, 0), d, room.polygon).find(([a, b]) => vq >= a - 1e-6 && vq <= b + 1e-6) ?? lineInside(point(uu, 0), d, room.polygon)[0];
+      return run ? point(uu, run[0]) : null;
+    };
+    const ends = [from === -Infinity ? mid - 0.5 : from + Math.min(0.01, (to - from) / 4), to === Infinity ? mid + 0.5 : to - Math.min(0.01, (to - from) / 4)];
+    const [f1, f2] = ends.map(front);
+    if (!f1 || !f2) {
+      columns.push(plain);
+      continue;
+    }
+    let n: Vec2 = [-(f2[1] - f1[1]), f2[0] - f1[0]];
+    if (n[0] * d[0] + n[1] * d[1] < 0) n = [-n[0], -n[1]];
+    const len = Math.hypot(n[0], n[1]) || 1;
+    n = [n[0] / len, n[1] / len];
+    // just inside the front wall (the wall on that edge: half its thickness from the edge),
+    // clear of its windows' sill boards
+    const m: Vec2 = [(f1[0] + f2[0]) / 2, (f1[1] + f2[1]) / 2];
+    const wall = walls.find((w) => {
+      const wl = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
+      const wu: Vec2 = [(w.b[0] - w.a[0]) / wl, (w.b[1] - w.a[1]) / wl];
+      const along = (m[0] - w.a[0]) * wu[0] + (m[1] - w.a[1]) * wu[1];
+      const off = Math.abs((m[0] - w.a[0]) * wu[1] - (m[1] - w.a[1]) * wu[0]);
+      return off < 0.02 && along > -0.01 && along < wl + 0.01 && Math.abs(wu[0] * n[0] + wu[1] * n[1]) < 0.05;
+    });
+    const inset = (wall ? wall.thickness / 2 : 0) + 0.06;
+    columns.push({ n, c: -(n[0] * f1[0] + n[1] * f1[1]) - inset, axis, from, to, room: room.id, strip: k });
+  }
+  // stretches cut alike, side by side: one
+  const merged: Column[] = [];
+  for (const c of columns) {
+    const last = merged[merged.length - 1];
+    if (last && last.room === c.room && last.strip === c.strip && Math.abs(last.n[0] - c.n[0]) < 1e-6 && Math.abs(last.n[1] - c.n[1]) < 1e-6 && Math.abs(last.c - c.c) < 1e-6) last.to = c.to;
+    else merged.push({ ...c });
+  }
+  return merged;
+}
+
+/** Whether a floor's columns keep a point of the plan (and, with a depth, before it). */
+export function columnAt(columns: Column[], strips: Strip[], depth: number | undefined, p: Vec2): boolean {
+  const c = columns.find((x) => {
+    const uu = p[0] * x.axis[0] + p[1] * x.axis[1];
+    return uu >= x.from && uu <= x.to;
+  });
+  if (!c || c.n[0] * p[0] + c.n[1] * p[1] + c.c < 0) return false;
+  const st = strips[c.strip];
+  return depth === undefined || st.n[0] * p[0] + st.n[1] * p[1] + st.c <= depth;
+}
+
+/** A door or window a section marks: in a removed front wall (an outline) or in a side wall (seen edge on: its own sign). */
+export interface OpeningMark {
+  opening: string;
+  kind: "front" | "side";
+  /** Where it is drawn: across the cut, a hair beyond it (plan points). */
+  a: Vec2;
+  b: Vec2;
+  y0: number;
+  y1: number;
+}
+
+/**
+ * The doors and windows of a floor's shown rooms that the drawing would not show: those in
+ * the front walls a section removes (drawn as outlines where they are), and those in side
+ * walls (seen edge on; drawn as a sign in the wall). Those in back walls show as they are.
+ */
+export function sectionOpenings(
+  look: Side,
+  columns: Column[],
+  rooms: { id: string; polygon: Vec2[] }[],
+  walls: { a: Vec2; b: Vec2; thickness: number; openings: { id: string; start: number; end: number; sill: number; height: number }[] }[],
+): OpeningMark[] {
+  const d = LOOK[look];
+  const axis = acrossAxis(look);
+  const u = (p: Vec2) => p[0] * axis[0] + p[1] * axis[1];
+  // a point at a column's cut, across at uu (a hair beyond, so it stays)
+  const atCut = (c: Column, uu: number): Vec2 => {
+    const nd = c.n[0] * d[0] + c.n[1] * d[1];
+    const v = (0.003 - c.c - uu * (c.n[0] * axis[0] + c.n[1] * axis[1])) / nd;
+    return [axis[0] * uu + d[0] * v, axis[1] * uu + d[1] * v];
   };
-  const out = new Set(shown);
-  for (const level of house.levels) {
-    const front = level.rooms.filter((r) => shown.has(`${level.id}/${r.id}`)).map((r) => span(r.polygon));
-    for (const r of level.rooms) {
-      const key = `${level.id}/${r.id}`;
-      if (shown.has(key) || area(sectionParts(s, r.polygon)) < 0.05) continue;
-      const [a, b] = span(r.polygon);
-      if (!front.some(([c, d]) => Math.min(b, d) - Math.max(a, c) > 0.3)) out.add(key);
+  const marks: OpeningMark[] = [];
+  for (const w of walls) {
+    const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
+    const wu: Vec2 = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
+    const side = Math.abs(wu[0] * axis[0] + wu[1] * axis[1]) < 0.3;
+    for (const o of w.openings) {
+      const along = (o.start + o.end) / 2;
+      const m: Vec2 = [w.a[0] + wu[0] * along, w.a[1] + wu[1] * along];
+      // the shown room this door or window belongs to: on its edge, in a stretch it shows
+      const col = columns.find((c) => {
+        if (!c.room) return false;
+        const room = rooms.find((r) => r.id === c.room);
+        if (!room || edgeDistance(m, room.polygon) > 0.05) return false;
+        const slack = side ? w.thickness / 2 + 0.01 : 0;
+        return u(m) >= c.from - slack && u(m) <= c.to + slack;
+      });
+      if (!col) continue;
+      if (side) {
+        marks.push({ opening: o.id, kind: "side", a: atCut(col, u(m) - w.thickness / 2), b: atCut(col, u(m) + w.thickness / 2), y0: o.sill, y1: o.sill + o.height });
+        continue;
+      }
+      // in front of the cut (its wall removed): an outline; behind it, it shows itself
+      if (col.n[0] * m[0] + col.n[1] * m[1] + col.c >= 0) continue;
+      const ends = [o.start, o.end].map((t) => u([w.a[0] + wu[0] * t, w.a[1] + wu[1] * t]));
+      marks.push({ opening: o.id, kind: "front", a: atCut(col, Math.min(...ends)), b: atCut(col, Math.max(...ends)), y0: o.sill, y1: o.sill + o.height });
     }
   }
-  return out;
+  return marks;
 }

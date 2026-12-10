@@ -2178,7 +2178,7 @@
   "editor.tour_close": "Chiudi",
   "editor.tour_restart": "Avvia il tour guidato",
   "editor.section_name": "Sezione {n}",
-  "editor.section_hint": "La scheda mostra la casa tagliata lungo questa linea, tutti i piani, guardando nella direzione delle frecce: ciò che sta davanti alla linea sparisce.",
+  "editor.section_hint": "La scheda mostra le stanze attraversate da questa linea, su ogni piano, intere e viste dal lato da cui arrivano le frecce: le pareti anteriori spariscono (porte e finestre come contorno), i mobili restano interi.",
   "editor.section_name_label": "Nome",
   "editor.section_look": "Guardando verso",
   "editor.section_delete": "Elimina sezione",

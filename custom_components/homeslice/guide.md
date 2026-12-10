@@ -328,8 +328,9 @@ sensor.…, name: Hot water}]`: more readings in its callout (a heat pump's COP,
 [x, y]}]`. A live position needs `position: {attribute: …}` (map coordinates in an
 attribute), `{service: roborock.get_vacuum_current_position}` (Roborock) or GPS, and two
 calibration `points` set in the editor. `sections: [{id, name, line: [[x, y], [x, y], …], look:
-north|south|east|west, depth}]`: cuts through the house (the card shows all floors cut along the
-line, what lies beyond it in the `look` direction); the line runs across the look direction.
+north|south|east|west, depth}]`: views of the house like an architect's section: on every
+floor the card shows the rooms the line passes through, whole, seen from the front (looking
+`look`); the line runs across the look direction.
 More points make a stepped cut (stretches across joined by steps straight back or forth, never
 back across) that catches rooms not in one line; `depth` (metres) draws what lies further back
 faded. Every room should be shown by some section: cut through, or within a depth.

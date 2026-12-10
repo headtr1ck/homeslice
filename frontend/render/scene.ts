@@ -20,8 +20,8 @@ import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { InfoInput, RoofPart, Room, House, Level, LightType, PieceInput, Section, Side, Vec2, Vertical } from "../model/types";
 import { innerPolygon, type Wall, type WallOpening } from "../model/walls";
-import { bbox, innermost, labelPoint, nestedIn, overlap, pointInPolygon, signedArea } from "../model/geometry";
-import { type CutSource, sectionAt, sectionFaces, sectionParts, sectionStrips } from "../model/sections";
+import { bbox, clipHalfPlane, innermost, labelPoint, nestedIn, overlap, pointInPolygon } from "../model/geometry";
+import { type Column, type CutSource, type Strip, acrossAxis, columnAt, sectionColumns, sectionOpenings, sectionStrips, stripFaces } from "../model/sections";
 import { galleryRails, stairStringers, stairFrame, stairHoleOn, stairRail, stairTreads } from "../model/stairs";
 
 /** `isometric`: parallel lines stay parallel; `perspective`: walls lean, like a photo. */
@@ -527,16 +527,29 @@ export class HouseRenderer {
   private root = new THREE.Group();
   private section: Section | null = null;
   /**
-   * The section's strips as clipping planes, one draw each: `near` keeps what is drawn as it
-   * is, `far` (with a depth) what lies beyond it, drawn faded.
+   * Per floor, per stretch across: the clipping planes of one draw (the floor's room there,
+   * whole from its front).
    */
-  private sectionPasses: { near: THREE.Plane[]; far: THREE.Plane[] | null }[] = [];
+  private sectionPasses: THREE.Plane[][][] = [];
+  /** Per floor, the stretches across and the room each shows. */
+  private sectionColumns: Column[][] = [];
+  /** With a depth: per strip of the line, the planes keeping what lies beyond it. */
+  private sectionGhost: THREE.Plane[][] = [];
+  /** Counts the sections shown: what parts of a floor reach is measured once per section. */
+  private sectionRun = 0;
+  /** The rooms a section shows, as level/room. */
+  sectionRoomsShown = new Set<string>();
   private ghost: THREE.MeshBasicMaterial | null = null;
   /** Each floor's walls and slabs, for the faces a section cuts (built with the floor). */
   private cutSources: CutSource[] = [];
   private cutBuilding: CutSource | null = null;
   /** The faces the section shown cuts, one mesh per floor. */
   private cutFaces: THREE.Mesh[] = [];
+  /** Each floor's walls (with their doors and windows), for the marks a section draws. */
+  private sectionWalls: Wall[][] = [];
+  /** A section's marks of doors and windows (outlines in front, signs in side walls), by opening. */
+  private sectionMarks = new Map<string, LineMaterial[]>();
+  private sectionMarkObjects: THREE.Object3D[] = [];
   private sun = new THREE.DirectionalLight(0xffffff, 2.2);
   private sky = new THREE.HemisphereLight(0xffffff, 0x50555c, 1.4);
   private ambient = new THREE.AmbientLight(0xffffff, 0.35);
@@ -897,6 +910,7 @@ if (snowCover > 0.05) {
       const group = this.buildLevel(level, walls.get(level.id) ?? [], house.vertical);
       this.building = null;
       this.cutSources[level.index] = this.cutBuilding ?? { walls: [], slabs: [], slab: 0 };
+      this.sectionWalls[level.index] = walls.get(level.id) ?? [];
       this.cutBuilding = null;
       const baseY = this.view.sideBySide ? 0 : level.elevation + level.index * this.view.explode;
       group.position.y = baseY;
@@ -3823,26 +3837,36 @@ if (snowCover > 0.05) {
    */
   setSection(s: Section | null, animate = true): Promise<void> {
     this.section = s;
-    // a stepped line is several strips side by side: three.js clips to what all planes keep
-    // (one convex piece), so each strip is drawn on its own, into the same picture
-    this.sectionPasses = s
-      ? sectionStrips(s).map((st) => {
-          const across = new THREE.Vector3(st.axis[0], 0, st.axis[1]);
-          // (a millimetre of overlap: no seam between strips)
-          const bounds = [...(st.from > -Infinity ? [new THREE.Plane(across.clone(), -st.from + 0.001)] : []), ...(st.to < Infinity ? [new THREE.Plane(across.clone().negate(), st.to + 0.001)] : [])];
-          const n = new THREE.Vector3(st.n[0], 0, st.n[1]);
-          const cut = new THREE.Plane(n.clone(), st.c);
-          if (s.depth === undefined) return { near: [...bounds, cut], far: null };
-          return { near: [...bounds, cut, new THREE.Plane(n.clone().negate(), s.depth - st.c)], far: [...bounds, new THREE.Plane(n.clone(), st.c - s.depth)] };
-        })
-      : [];
-    this.renderer.clippingPlanes = this.sectionPasses.length === 1 && !this.sectionPasses[0].far ? this.sectionPasses[0].near : [];
+    this.sectionRun++;
+    // the line picks, per stretch across and floor, the room it passes through: shown whole
+    // from its front. three.js clips to what all planes keep (one convex piece), so each
+    // stretch of each floor is drawn on its own, into the same picture; with a depth, what
+    // lies beyond it after them, faded
+    const strips = s ? sectionStrips(s) : [];
+    const plane = (n: Vec2, c: number) => new THREE.Plane(new THREE.Vector3(n[0], 0, n[1]), c);
+    // (a millimetre of overlap: no seam between stretches)
+    const bounds = (st: Strip) => [...(st.from > -Infinity ? [plane(st.axis, -st.from + 0.001)] : []), ...(st.to < Infinity ? [plane([-st.axis[0], -st.axis[1]], st.to + 0.001)] : [])];
+    this.sectionColumns = s ? this.levels.map((_, i) => sectionColumns(s, (this.model?.levels[i]?.rooms ?? []).filter((r) => r.kind !== "void"), this.cutSources[i]?.walls ?? [])) : [];
+    // every draw with four planes (those not needed keep everything): three.js builds each
+    // material's shader anew for each number of planes, which takes seconds on a slow device
+    const four = (planes: THREE.Plane[]) => [...planes, ...Array.from({ length: 4 - planes.length }, () => new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e6))];
+    this.sectionPasses = this.sectionColumns.map((cols) =>
+      cols.map((c) => {
+        const st = strips[c.strip];
+        return four([...bounds(c), plane(c.n, c.c), ...(s!.depth !== undefined ? [plane([-st.n[0], -st.n[1]], s!.depth - st.c)] : [])]);
+      }),
+    );
+    this.sectionGhost = s && s.depth !== undefined ? strips.map((st) => four([...bounds(st), plane(st.n, st.c - s.depth!)])) : [];
+    this.sectionRoomsShown = new Set(s ? this.sectionColumns.flatMap((cols, i) => cols.filter((c) => c.room).map((c) => `${this.levelIds[i]}/${c.room}`)) : []);
+    // (shadows from floors drawn one at a time would be wrong: a section has none)
+    this.sun.castShadow = !s && !this.view.plan && this.quality !== "low";
     // a plan's section is drawn like the plan: flat, straight from the side, what is cut
     // solid in the plan's wall colour, what lies behind seen face on
     const flat = !!s && this.view.plan;
     this.capCuts(!!s, flat);
     this.faceWalls(flat);
     this.drawCutFaces(s, flat);
+    this.drawSectionMarks(s, flat);
     // a section stacks the floors as they really are (no gaps between them), framed so
     const lifts = this.levels.map((_, i) => (s && !this.view.sideBySide ? -i * this.view.explode : 0));
     const from = { lifts: this.levels.map((l) => l.lift), box: this.box.clone() };
@@ -3869,12 +3893,15 @@ if (snowCover > 0.05) {
   }
 
   /** Where a room's label goes while a section is shown: in the part of it that stays (null: none does). */
-  sectionLabelPoint(poly: Vec2[]): Vec2 | null {
-    if (!this.section) return labelPoint(poly);
-    // the biggest piece that stays (before the depth, where it is drawn plainly)
-    const parts = sectionParts(this.section, poly, 0.05);
-    if (!parts.length) return null;
-    return labelPoint(parts.reduce((a, b) => (Math.abs(signedArea(b)) > Math.abs(signedArea(a)) ? b : a)));
+  sectionLabelPoint(levelId: string, roomId: string, poly: Vec2[]): Vec2 | null {
+    // in the room's widest stretch (the rest of it may stand behind other rooms)
+    const cols = (this.sectionColumns[this.levelIds.indexOf(levelId)] ?? []).filter((c) => c.room === roomId);
+    if (!cols.length) return null;
+    const c = cols.reduce((a, b) => (b.to - b.from > a.to - a.from ? b : a));
+    let part = poly;
+    if (c.from > -Infinity) part = clipHalfPlane(part, c.axis, -c.from);
+    if (c.to < Infinity) part = clipHalfPlane(part, [-c.axis[0], -c.axis[1]], c.to);
+    return part.length ? labelPoint(part) : labelPoint(poly);
   }
 
   /** The section shown, if any. */
@@ -3910,6 +3937,19 @@ if (snowCover > 0.05) {
       }
   }
 
+  /** How far across the view a part of a floor reaches (kept until the house or section changes). */
+  private acrossSpan(o: THREE.Object3D): [number, number] {
+    const key = `${this.sectionRun}`;
+    const cached = o.userData.acrossSpan as { key: string; span: [number, number] } | undefined;
+    if (cached?.key === key) return cached.span;
+    const axis = acrossAxis(this.section!.look);
+    const box = new THREE.Box3().setFromObject(o);
+    // (nothing to measure, a light say: always there)
+    const span: [number, number] = box.isEmpty() ? [-Infinity, Infinity] : [Math.min(box.min.x * axis[0] + box.min.z * axis[1], box.max.x * axis[0] + box.max.z * axis[1]), Math.max(box.min.x * axis[0] + box.min.z * axis[1], box.max.x * axis[0] + box.max.z * axis[1])];
+    o.userData.acrossSpan = { key, span };
+    return span;
+  }
+
   /**
    * The faces a section cuts through walls and slabs, solid (flat: in the plan's wall
    * colour). Seen straight from the side a hollow wall shows no inside of its own.
@@ -3923,7 +3963,7 @@ if (snowCover > 0.05) {
     this.cutFaces = [];
     if (!s) return;
     this.levels.forEach((l, i) => {
-      const faces = this.cutSources[i] ? sectionFaces(s, this.cutSources[i]) : [];
+      const faces = this.cutSources[i] ? stripFaces(this.sectionColumns[i] ?? [], this.cutSources[i]) : [];
       if (!faces.length) return;
       const pos: number[] = [];
       for (const f of faces) {
@@ -3942,6 +3982,77 @@ if (snowCover > 0.05) {
       l.group.add(mesh);
       this.cutFaces.push(mesh);
     });
+  }
+
+  /**
+   * The doors and windows a section's drawing would not show: in a removed front wall an
+   * outline where it is (dashed), in a side wall (seen edge on) a sign in the wall; both in
+   * the colours of their state, and tappable (their own targets stay).
+   */
+  private drawSectionMarks(s: Section | null, flat: boolean) {
+    for (const o of this.sectionMarkObjects) {
+      o.removeFromParent();
+      if (o instanceof THREE.Mesh || o instanceof LineSegments2) {
+        o.geometry.dispose();
+        (o.material as THREE.Material).dispose();
+      }
+    }
+    this.sectionMarkObjects = [];
+    this.sectionMarks.clear();
+    this.planLines = this.planLines.filter((l) => !l.userData.sectionMark);
+    if (!s) return;
+    this.levels.forEach((l, i) => {
+      const rooms = (this.model?.levels[i]?.rooms ?? []).filter((r) => r.kind !== "void");
+      for (const mark of sectionOpenings(s.look, this.sectionColumns[i] ?? [], rooms, this.sectionWalls[i] ?? [])) {
+        const [a, b] = [mark.a, mark.b];
+        const pts = [a[0], mark.y0, a[1], b[0], mark.y0, b[1], b[0], mark.y0, b[1], b[0], mark.y1, b[1], b[0], mark.y1, b[1], a[0], mark.y1, a[1], a[0], mark.y1, a[1], a[0], mark.y0, a[1]];
+        // (over the faces the section cuts: a side wall's is right where its sign goes)
+        const material = new LineMaterial({ linewidth: mark.kind === "side" ? 2 : 1.6, transparent: true, depthTest: false, dashed: mark.kind === "front", dashSize: 0.12, gapSize: 0.07 });
+        material.resolution.set(this.size.width, this.size.height);
+        material.userData.flat = flat;
+        const line = new LineSegments2(new LineSegmentsGeometry().setPositions(pts), material);
+        line.computeLineDistances();
+        line.userData.sectionMark = true;
+        line.raycast = () => {};
+        line.renderOrder = 22;
+        l.group.add(line);
+        this.planLines.push(line);
+        this.sectionMarkObjects.push(line);
+        const list = this.sectionMarks.get(mark.opening) ?? [];
+        list.push(material);
+        this.sectionMarks.set(mark.opening, list);
+        // a side window: glass between its lines
+        if (mark.kind === "side") {
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute("position", new THREE.Float32BufferAttribute([a[0], mark.y0, a[1], b[0], mark.y0, b[1], b[0], mark.y1, b[1], a[0], mark.y0, a[1], b[0], mark.y1, b[1], a[0], mark.y1, a[1]], 3));
+          const fill = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: COLORS.glass, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, depthTest: false }));
+          fill.raycast = () => {};
+          fill.renderOrder = 21;
+          l.group.add(fill);
+          this.sectionMarkObjects.push(fill);
+        }
+        const state = this.openingLines.get(mark.opening);
+        this.themeSectionMark(material, !!state?.open, !!state?.tilted);
+      }
+    });
+  }
+
+  /** For tests: a section's marks of doors and windows, where they are on screen and their colour. */
+  sectionMarkList() {
+    return this.sectionMarkObjects
+      .filter((o): o is LineSegments2 => o instanceof LineSegments2)
+      .map((line) => {
+        const id = [...this.sectionMarks].find(([, ms]) => ms.includes(line.material))?.[0];
+        const box = new THREE.Box3().setFromObject(line);
+        const v = box.getCenter(new THREE.Vector3()).project(this.camera);
+        return { opening: id, kind: line.material.dashed ? "front" : "side", x: ((v.x + 1) / 2) * this.size.width, y: ((1 - v.y) / 2) * this.size.height, color: `#${line.material.color.getHexString()}` };
+      });
+  }
+
+  /** A section's mark of a door or window: dark on the light walls it is drawn over, in the state's colour when open. */
+  private themeSectionMark(m: LineMaterial, open: boolean, tilted: boolean) {
+    m.color.set(open ? (tilted ? COLORS.glassTilted : COLORS.glassOpen) : this.look === "blueprint" ? BLUEPRINT.glass : COLORS.planWall);
+    m.opacity = open ? 1 : 0.85;
   }
 
   /** A plan's walls light while its section is seen from the side (their faces are what one sees), dark again after. */
@@ -4026,6 +4137,7 @@ if (snowCover > 0.05) {
    */
   setContact(openingId: string, open: boolean, way: { tilted?: boolean; fully?: boolean; amount?: number } = {}) {
     this.glasses.get(openingId)?.color.set(open ? (way.tilted ? COLORS.glassTilted : COLORS.glassOpen) : COLORS.glass);
+    for (const m of this.sectionMarks.get(openingId) ?? []) this.themeSectionMark(m, open, open && !!way.tilted);
     const lines = this.openingLines.get(openingId);
     if (lines) {
       lines.open = open;
@@ -4095,14 +4207,14 @@ if (snowCover > 0.05) {
   private pieceHit(x: number, y: number, list: THREE.Object3D[]): THREE.Object3D | null {
     const ndc = new THREE.Vector2((x / this.size.width) * 2 - 1, -(y / this.size.height) * 2 + 1);
     const ray = new THREE.Raycaster();
-    ray.setFromCamera(ndc, this.camera);
+    this.aim(ray, ndc);
     const visible = (o: THREE.Object3D) => {
       const level = this.levels.find((l) => l.group === o.parent);
       return !!level && this.pickable(level);
     };
     const pieces = list.filter(visible);
     if (!pieces.length) return null;
-    const hits = ray.intersectObjects([...pieces, ...[...this.floors.values()].filter(visible)], true).filter((h) => h.object.visible);
+    const hits = ray.intersectObjects([...pieces, ...[...this.floors.values()].filter(visible)], true).filter((h) => h.object.visible && this.keptHit(h));
     let hit = hits[0]?.object;
     // an awning gives way to a door or window right under it
     if (hit?.userData.yields) {
@@ -4127,13 +4239,46 @@ if (snowCover > 0.05) {
   pick(x: number, y: number): string | null {
     const ndc = new THREE.Vector2((x / this.size.width) * 2 - 1, -(y / this.size.height) * 2 + 1);
     const ray = new THREE.Raycaster();
-    ray.setFromCamera(ndc, this.camera);
+    this.aim(ray, ndc);
+    // a section: the room shown where the ray meets the cut, on the floor at that height
+    if (this.section) {
+      let best: { key: string; at: number } | null = null;
+      for (const [i, cols] of this.sectionColumns.entries()) {
+        const l = this.levels[i];
+        if (!l || !this.pickable(l)) continue;
+        for (const c of cols) {
+          if (!c.room) continue;
+          const at = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(c.n[0], 0, c.n[1]), c.c), new THREE.Vector3());
+          if (!at) continue;
+          const u = at.x * c.axis[0] + at.z * c.axis[1];
+          const y = at.y - l.group.position.y;
+          const dist = at.distanceTo(ray.ray.origin);
+          if (u >= c.from && u <= c.to && y >= 0 && y <= (this.levelHeights[i] ?? 2.6) && (!best || dist < best.at)) best = { key: `${this.levelIds[i]}/${c.room}`, at: dist };
+        }
+      }
+      return best?.key ?? null;
+    }
     const candidates = [...this.floors.values()].filter((f) => {
       const level = this.levels.find((l) => l.group === f.parent);
       return !!level && this.pickable(level);
     });
     const hit = ray.intersectObjects(candidates, false)[0];
     return (hit?.object.userData.room as string | undefined) ?? null;
+  }
+
+  /**
+   * Whether a ray's hit is drawn: a section cuts away what lies before its rooms (the ray
+   * passes through it). A door's or window's tap target stays: the front ones are drawn as
+   * outlines where they are.
+   */
+  private keptHit(h: THREE.Intersection): boolean {
+    if (!this.section || h.object.userData.opening) return true;
+    let o: THREE.Object3D | null = h.object;
+    while (o && !this.levels.some((l) => l.group === o)) o = o.parent;
+    const i = this.levels.findIndex((l) => l.group === o);
+    if (i < 0) return true;
+    const g = this.levels[i].group.position;
+    return columnAt(this.sectionColumns[i] ?? [], sectionStrips(this.section), this.section.depth, [h.point.x - g.x, h.point.z - g.z]);
   }
 
   // ----- focus on a level -----
@@ -4407,7 +4552,7 @@ if (snowCover > 0.05) {
   levelAt(x: number, y: number): number | null {
     const ndc = new THREE.Vector2((x / this.size.width) * 2 - 1, -(y / this.size.height) * 2 + 1);
     const ray = new THREE.Raycaster();
-    ray.setFromCamera(ndc, this.camera);
+    this.aim(ray, ndc);
     const groups = this.levels.filter((l) => this.pickable(l)).map((l) => l.group);
     const hits = ray.intersectObjects(groups, true).filter((h) => h.object.visible && !h.object.userData.outdoor);
     const levelOf = (o: THREE.Object3D | null): number => {
@@ -4651,6 +4796,23 @@ if (snowCover > 0.05) {
     this.camera.lookAt(target);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
+    // a plan's section: truly straight on (a narrow lens still draws what is nearer larger:
+    // a floor cut nearer would sit lower), framed as the lens frames it at the house
+    if (this.section && this.view.plan) {
+      const h = distance * Math.tan(THREE.MathUtils.degToRad(c.fov) / 2);
+      const w = h * this.camera.aspect;
+      this.camera.projectionMatrix.makeOrthographic(-w, w, h, -h, this.camera.near, this.camera.far);
+      this.camera.projectionMatrixInverse.copy(this.camera.projectionMatrix).invert();
+    }
+  }
+
+  /** A ray from the camera through a point of the canvas (-1…1); parallel ones in a plan's section. */
+  private aim(ray: THREE.Raycaster, ndc: THREE.Vector2) {
+    ray.setFromCamera(ndc, this.camera);
+    if (this.section && this.view.plan) {
+      ray.ray.origin.set(ndc.x, ndc.y, -1).unproject(this.camera);
+      ray.ray.direction.set(0, 0, -1).transformDirection(this.camera.matrixWorld);
+    }
   }
 
   /**
@@ -4738,7 +4900,7 @@ if (snowCover > 0.05) {
     if (!l) return null;
     // cut away by the section shown
     // (and beyond its depth: drawn faded, nothing to tap)
-    if (this.section && sectionAt(this.section, [x, y]) !== "near") return null;
+    if (this.section && !columnAt(this.sectionColumns[this.levelIds.indexOf(levelId)] ?? [], sectionStrips(this.section), this.section.depth, [x, y])) return null;
     const v = new THREE.Vector3(x + l.group.position.x, l.group.position.y + h, y + l.group.position.z).project(this.camera);
     return { x: ((v.x + 1) / 2) * this.size.width, y: ((1 - v.y) / 2) * this.size.height };
   }
@@ -4853,7 +5015,7 @@ if (snowCover > 0.05) {
     if (this.weatherFx?.falling) this.weatherFx.step(now);
     this.applyCuts();
     if (this.occluders.length) this.fadeOccluders();
-    if (this.sectionPasses.length > 1 || this.sectionPasses[0]?.far) this.drawSection();
+    if (this.section) this.drawSection();
     else this.renderer.render(this.scene, this.camera);
   }
 
@@ -4864,24 +5026,50 @@ if (snowCover > 0.05) {
   private drawSection() {
     const r = this.renderer;
     const background = this.scene.background;
-    const shadows = r.shadowMap.autoUpdate;
     this.ghost ??= new THREE.MeshBasicMaterial({ color: GHOST_COLOR, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
-    const passes = [...this.sectionPasses.map((p) => ({ planes: p.near, ghost: false })), ...this.sectionPasses.flatMap((p) => (p.far ? [{ planes: p.far, ghost: true }] : []))];
-    passes.forEach((p, i) => {
-      // after the first: no clearing, no background drawn over it, shadows as they are
-      if (i === 1) {
+    const visible = this.levels.map((l) => l.group.visible);
+    let first = true;
+    const pass = (planes: THREE.Plane[]) => {
+      r.clippingPlanes = planes;
+      r.render(this.scene, this.camera);
+      // after the first: no clearing, no background drawn over it
+      if (first) {
+        first = false;
         r.autoClear = false;
         this.scene.background = null;
-        r.shadowMap.autoUpdate = false;
       }
-      r.clippingPlanes = p.planes;
-      this.scene.overrideMaterial = p.ghost ? this.ghost : null;
-      r.render(this.scene, this.camera);
+    };
+    // each floor on its own, each stretch across with its cut; of the floor only what reaches
+    // into the stretch (clipping happens per pixel: the rest would cost as much as what shows)
+    this.sectionPasses.forEach((passes, i) => {
+      this.levels.forEach((l, j) => (l.group.visible = visible[j] && j === i));
+      const parts = this.levels[i]?.group.children ?? [];
+      const shown = parts.map((o) => o.visible);
+      const spans = parts.map((o) => this.acrossSpan(o));
+      passes.forEach((planes, k) => {
+        const c = this.sectionColumns[i][k];
+        parts.forEach((o, m) => (o.visible = shown[m] && spans[m][1] >= c.from - 0.01 && spans[m][0] <= c.to + 0.01));
+        pass(planes);
+      });
+      parts.forEach((o, m) => (o.visible = shown[m]));
     });
-    this.scene.overrideMaterial = null;
+    this.levels.forEach((l, j) => (l.group.visible = visible[j]));
+    // what lies beyond the depth: a faint ghost over it (of solid things: drawn with the
+    // ghost's material, lines, points and sprites would come out as stray squares)
+    if (this.sectionGhost.length) {
+      const hidden: THREE.Object3D[] = [];
+      this.scene.traverseVisible((o) => {
+        if (o instanceof LineSegments2 || o instanceof THREE.Points || o instanceof THREE.Sprite || o instanceof THREE.Line) hidden.push(o);
+      });
+      for (const o of hidden) o.visible = false;
+      this.scene.overrideMaterial = this.ghost;
+      for (const planes of this.sectionGhost) pass(planes);
+      this.scene.overrideMaterial = null;
+      for (const o of hidden) o.visible = true;
+    }
+    if (first) r.render(this.scene, this.camera);
     this.scene.background = background;
     r.autoClear = true;
-    r.shadowMap.autoUpdate = shadows;
     r.clippingPlanes = [];
   }
 

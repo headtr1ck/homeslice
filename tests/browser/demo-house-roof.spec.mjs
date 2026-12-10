@@ -458,11 +458,13 @@ test.describe.serial("demo house, roof (1)", () => {
     await act(page, () => button.click());
     await page.waitForTimeout(700);
     const state = await page.evaluate(() => ({
-      planes: window.card.renderer.renderer.clippingPlanes.length,
+      shown: [...window.card.renderer.sectionRoomsShown].sort(),
       azimuth: Math.round(window.card.renderer.orientation.azimuth),
       labels: window.card._labels.map((l) => l.key),
     }));
-    assert(state.planes === 1 && state.azimuth === 180, JSON.stringify(state));
+    // the rooms the line passes through, whole: the living room below, the bedroom above (the
+    // stairwell between them cut at the line)
+    assert(JSON.stringify(state.shown) === JSON.stringify(["first/bedroom", "ground/living"]) && state.azimuth === 180, JSON.stringify(state));
     // the floors stand on each other as they really are: no gap between them
     const gap = await page.evaluate(() => window.card.renderer.levels.map((l) => l.group.position.y));
     const real = await page.evaluate(() => window.card.house.levels.map((l) => l.elevation));
@@ -473,7 +475,7 @@ test.describe.serial("demo house, roof (1)", () => {
     // again: the whole house
     await act(page, () => button.click());
     await page.waitForTimeout(700);
-    assert((await page.evaluate(() => window.card.renderer.renderer.clippingPlanes.length)) === 0, "still cut");
+    assert((await page.evaluate(() => window.card.renderer.sectionRoomsShown.size + window.card.renderer.renderer.clippingPlanes.length)) === 0, "still cut");
     await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
   });
 
@@ -493,15 +495,16 @@ test.describe.serial("demo house, roof (1)", () => {
     await act(page, () => page.locator("homeslice-card button[data-section=stepped]").click());
     await page.waitForTimeout(700);
     let state = await page.evaluate(() => ({
-      passes: window.card.renderer.sectionPasses.length,
+      shown: [...window.card.renderer.sectionRoomsShown].sort(),
       labels: window.card._labels.map((l) => l.key),
-      hall: window.card.renderer.project("ground", [1.5, 1]),
-      cutHall: window.card.renderer.project("ground", [1.5, 3]),
+      hall: window.card.renderer.project("ground", [1.5, 3.5]),
+      living: window.card.renderer.project("ground", [1.5, 5]),
       stairs: window.card.renderer.project("ground", [6.5, 3]),
       cutLiving: window.card.renderer.project("ground", [6.5, 5.5]),
     }));
-    // two strips: the hall cut at 2 m, the stairs' side at 5 m
-    assert(state.passes === 2 && state.hall && !state.cutHall && state.stairs && !state.cutLiving, JSON.stringify(state));
+    // the line picks the hall (whole, the living room in front of it gone), the kitchen, the
+    // living room where it steps through it; the stairwell is cut at the line
+    assert(JSON.stringify(state.shown) === JSON.stringify(["first/bedroom", "ground/hall", "ground/kitchen", "ground/living"]) && state.hall && !state.living && state.stairs && !state.cutLiving, JSON.stringify(state));
     assert(state.labels.includes("ground/hall") && state.labels.includes("first/bedroom") && !state.labels.includes("first/kids"), JSON.stringify(state.labels));
     await shot(page, "demo-section-stepped");
     // a swipe to the left: the next section
@@ -511,7 +514,7 @@ test.describe.serial("demo house, roof (1)", () => {
     await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2, { steps: 4 });
     await act(page, () => page.mouse.up());
     await page.waitForTimeout(700);
-    state = await page.evaluate(() => ({ shown: window.card._section, far: window.card.renderer.sectionPasses[0]?.far?.length ?? 0, labels: window.card._labels.map((l) => l.key), kitchen: window.card.renderer.project("ground", [5, 2]) }));
+    state = await page.evaluate(() => ({ shown: window.card._section, far: window.card.renderer.sectionGhost.length, labels: window.card._labels.map((l) => l.key), kitchen: window.card.renderer.project("ground", [5, 2]) }));
     // beyond 3 m: drawn faded, no labels, nothing to tap
     assert(state.shown === "deep" && state.far > 0 && !state.labels.includes("ground/kitchen") && state.labels.includes("ground/living") && !state.kitchen, JSON.stringify(state));
     await shot(page, "demo-section-depth");

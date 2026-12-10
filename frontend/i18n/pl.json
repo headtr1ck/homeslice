@@ -2178,7 +2178,7 @@
   "editor.tour_close": "Zamknij",
   "editor.tour_restart": "Uruchom przewodnik",
   "editor.section_name": "Przekrój {n}",
-  "editor.section_hint": "Karta pokazuje dom przecięty wzdłuż tej linii, wszystkie piętra, widziane w kierunku strzałek: to, co przed linią, znika.",
+  "editor.section_hint": "Karta pokazuje pomieszczenia, przez które biegnie ta linia, na każdym piętrze, w całości i widziane od strony, z której idą strzałki: ich przednie ściany znikają (drzwi i okna jako kontury), meble zostają całe.",
   "editor.section_name_label": "Nazwa",
   "editor.section_look": "Widok w stronę",
   "editor.section_delete": "Usuń przekrój",

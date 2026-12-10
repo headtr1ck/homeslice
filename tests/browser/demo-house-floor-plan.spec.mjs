@@ -47,11 +47,15 @@ test.describe.serial("demo house, floor plan", () => {
           { id: "stepped", name: "Hall and stairs", line: [[-1, 2], [4, 2], [4, 5], [9, 5]], look: "north" },
           { id: "front", name: "Living and kids", line: [[-1, 8], [9, 8]], look: "north" },
         ];
+        // the living room's west window: a contact
+        m.levels[0].openings.find((o) => o.room === "living" && o.side === "west").contact = "binary_sensor.living_window";
         window.card.hass.pushModel(m);
       }),
     );
     const button = page.locator("homeslice-card button[data-section=stepped]");
-    await act(page, () => button.click());
+    // (the first section builds its materials' shaders: on a busy test machine that takes a while)
+    await button.click();
+    await page.waitForFunction(() => window.card._section === "stepped" && !window.card.transitioning, null, { timeout: 30000 });
     await page.waitForTimeout(700);
     const state = await page.evaluate(() => ({
       o: window.card.renderer.orientation,
@@ -66,6 +70,25 @@ test.describe.serial("demo house, floor plan", () => {
     await shot(page, "demo-plan-section");
     await act(page, () => page.locator("homeslice-card button[data-section=front]").click());
     await page.waitForTimeout(700);
+    // the living room's windows: in the removed front wall an outline, in the west wall a sign;
+    // both tappable, the sign in the colours of the window's state
+    let marks = await page.evaluate(() => window.card.renderer.sectionMarkList());
+    // (the window, west of the garden door)
+    const south = marks.filter((m) => m.kind === "front" && m.y > 500).sort((a, b) => a.x - b.x)[0];
+    const west = marks.find((m) => m.kind === "side");
+    assert(south && west, `marks: ${JSON.stringify(marks)}`);
+    const tap = (m) => page.evaluate(([x, y]) => window.card.renderer.pickPiece(x, y)?.entity, [m.x, m.y]);
+    assert((await tap(south)) === "cover.living_room", `the front window: ${await tap(south)}`);
+    assert((await tap(west)) === "binary_sensor.living_window", `the side window: ${await tap(west)}`);
+    await act(page, () => page.evaluate(() => window.card.hass.setState("binary_sensor.living_window", "on", { device_class: "window" })));
+    marks = await page.evaluate(() => window.card.renderer.sectionMarkList());
+    assert(marks.find((m) => m.kind === "side").color === "#ffb05c", `open: ${JSON.stringify(marks)}`);
+    // a room is tapped where it shows (its floor is seen edge on)
+    const room = await page.evaluate(() => {
+      const p = window.card.renderer.project("ground", [4, 9], 1.2);
+      return p && window.card.renderer.pick(p.x, p.y);
+    });
+    assert(room === "ground/living", `room: ${room}`);
     await shot(page, "demo-plan-section-front");
     // again: the plan of the floor it showed
     await act(page, () => page.locator("homeslice-card button[data-section=front]").click());

@@ -2178,7 +2178,7 @@
   "editor.tour_close": "Fermer",
   "editor.tour_restart": "Lancer la visite guidée",
   "editor.section_name": "Coupe {n}",
-  "editor.section_hint": "La carte montre la maison coupée le long de cette ligne, tous les étages, vue dans le sens des flèches : ce qui est devant la ligne disparaît.",
+  "editor.section_hint": "La carte montre les pièces que traverse cette ligne, à chaque étage, entières et vues du côté d’où viennent les flèches : leurs murs avant disparaissent (portes et fenêtres en contour), les meubles restent entiers.",
   "editor.section_name_label": "Nom",
   "editor.section_look": "Vue vers",
   "editor.section_delete": "Supprimer la coupe",

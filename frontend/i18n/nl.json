@@ -2178,7 +2178,7 @@
   "editor.tour_close": "Sluiten",
   "editor.tour_restart": "Rondleiding starten",
   "editor.section_name": "Doorsnede {n}",
-  "editor.section_hint": "De kaart toont het huis doorgesneden langs deze lijn, alle verdiepingen, gezien in de richting van de pijlen: wat vóór de lijn ligt verdwijnt.",
+  "editor.section_hint": "De kaart toont de ruimtes waar deze lijn doorheen gaat, op elke verdieping, heel en gezien vanaf de kant waar de pijlen vandaan komen: hun voorste muren verdwijnen (deuren en ramen als omtrek), het meubilair blijft heel.",
   "editor.section_name_label": "Naam",
   "editor.section_look": "Kijkend naar",
   "editor.section_delete": "Doorsnede verwijderen",

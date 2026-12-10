@@ -1,5 +1,4 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
-import { sectionLabelled } from "../model/sections";
 import { HEATMAP_STEPS, areaEntities, areaValues, type AreaValue, areaIlluminance, areaPopup, areaReading, areaTemperature, daylight, stepColor, stepBlend, contactOpen, coverFeatures, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName } from "../ha/hass";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
@@ -3267,7 +3266,7 @@ export class HomesliceCard extends LitElement {
     // the side view: a label in each drawn room, a little over its floor
     const side = this._side ? this.sideDrawingFor(this._side) : null;
     const cut = this.renderer.sectionShown;
-    const shows = cut && this.house ? sectionLabelled(this.house, cut) : null;
+    const shows = cut ? this.renderer.sectionRoomsShown : null;
     for (const r of this.rooms) {
       if (side) {
         const box = side.rooms.find((x) => x.key === r.key);
@@ -3281,10 +3280,10 @@ export class HomesliceCard extends LitElement {
       if (this._level && r.levelId !== this._level) continue;
       // under the roof nothing can be seen
       if (roofed && !this._section && !this._side && r.levelIndex === this.house!.levels.length - 1) continue;
-      // a section labels the rooms it shows and those in plain view (not rooms behind them:
-      // their labels would pile up on theirs), in the part that stays
+      // a section labels the rooms it shows (not rooms behind them: their labels would pile up
+      // on theirs)
       if (shows && !shows.has(r.key)) continue;
-      const at = this.renderer.sectionShown ? this.renderer.sectionLabelPoint(r.room.polygon) : r.point;
+      const at = this.renderer.sectionShown ? this.renderer.sectionLabelPoint(r.levelId, r.room.id, r.room.polygon) : r.point;
       const p = at && this.renderer.project(r.levelId, at, 0.05);
       if (!p) continue;
       const areaId = r.room.areaId;

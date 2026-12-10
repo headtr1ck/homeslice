@@ -2178,7 +2178,7 @@
   "editor.tour_close": "关闭",
   "editor.tour_restart": "开始新手引导",
   "editor.section_name": "剖面 {n}",
-  "editor.section_hint": "卡片会沿这条线剖开房屋（所有楼层），视线朝箭头方向：线前方的部分被切掉。",
+  "editor.section_hint": "卡片显示这条线穿过的各层房间，完整显示，从箭头的来向观看：前墙去掉（其中的门窗以轮廓显示），家具保持完整。",
   "editor.section_name_label": "名称",
   "editor.section_look": "朝向",
   "editor.section_delete": "删除剖面",

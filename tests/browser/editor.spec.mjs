@@ -995,7 +995,7 @@ test.describe.serial("editor", () => {
     await page.locator("homeslice-panel .inspector select[data-section-look]").selectOption("south");
     assert((await model()).sections[0].look === "south", "look");
     // the 3D preview shows the cut while the section is selected
-    await page.waitForFunction(() => window.panel.renderer.renderer.clippingPlanes.length === 1);
+    await page.waitForFunction(() => window.panel.renderer.sectionColumns.length > 0);
     await page.waitForTimeout(300);
     await shot(page, "editor-section");
     // a step: its longest stretch split, the rest a metre further back (the way it looks)
@@ -1007,7 +1007,7 @@ test.describe.serial("editor", () => {
     await page.locator("homeslice-panel .inspector input[data-section-depth]").fill("3");
     await page.locator("homeslice-panel .inspector input[data-section-depth]").dispatchEvent("change");
     assert((await model()).sections[0].depth === 3, "depth");
-    await page.waitForFunction(() => window.panel.renderer.sectionPasses.length === 2 && window.panel.renderer.sectionPasses[0].far);
+    await page.waitForFunction(() => window.panel.renderer.sectionGhost.length === 2);
     // the rooms it shows: named in the inspector, tinted on the plan
     const rooms = await page.locator("homeslice-panel .inspector [data-section-rooms]").textContent();
     assert(rooms.includes(":"), `rooms: ${rooms}`);
@@ -1020,7 +1020,7 @@ test.describe.serial("editor", () => {
     assert(line.length === 2 && line[0][1] === line[1][1], `straight: ${JSON.stringify(line)}`);
     await page.locator("homeslice-panel .inspector button[data-section-delete]").click();
     assert(!(await model()).sections, "not deleted");
-    await page.waitForFunction(() => window.panel.renderer.renderer.clippingPlanes.length === 0);
+    await page.waitForFunction(() => window.panel.renderer.sectionColumns.length === 0);
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
   });

@@ -5,21 +5,22 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
-- Sections can step: *Add a step* in the editor bends the cut line, so one section catches
-  rooms that are not in one line, each stretch cut at its own depth. A section can look only
-  so far (*How far it looks*): what lies further back is drawn faded. The editor tints the
-  rooms a section shows and the checklist names rooms no section shows; on the card a
-  sideways swipe goes to the next section, and the floors stand on each other as they really
-  are instead of apart. Walls and slabs a section cuts are drawn solid, and only the rooms it
-  shows (or that stand in plain view) keep their labels ([#20](https://github.com/headtr1ck/homeslice/issues/20)).
+- Sections show rooms, not slices: on every floor the rooms the line passes through are shown
+  whole, seen from the front, their furniture whole; the floors stand on each other as they
+  really are. Doors and windows in the removed front walls are dashed outlines, those in side
+  walls a sign in the wall, all tappable and in the colours of their state. Walls and slabs a
+  section cuts are drawn solid, and only the rooms it shows keep their labels.
+- Sections can step: *Add a step* in the editor bends the line, so one section catches rooms
+  that are not in one line. A section can look only so far (*How far it looks*): what lies
+  further back is drawn faded. The editor tints the rooms a section shows and the checklist
+  names rooms no section shows; on the card a sideways swipe goes to the next section
+  ([#20](https://github.com/headtr1ck/homeslice/issues/20)).
 - Sections on the floor plan: a plan card (`mode: plan`) has the section buttons too, and draws
-  a section like the plan, flat and straight from the side, the cut walls and slabs solid in the
-  plan's wall colour.
-- Fixed: on a slow device, doors and windows crawled open (several seconds for one that takes
-  0.6 s); they now move in real time.
-
+  a section like the plan, flat and straight from the side, in the plan's colours.
 - Simplified Chinese, translated with AI help and reviewed by a native speaker (thanks
   @zhangguangjin, [#78](https://github.com/headtr1ck/homeslice/pull/78)).
+- Fixed: on a slow device, doors and windows crawled open (several seconds for one that takes
+  0.6 s); they now move in real time.
 
 ## [0.3.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.3.2) – 2026-12-09
 

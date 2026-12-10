@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { addSectionStep, straightenSection } from "../editor/ops";
 import { expandHouse } from "./expand";
-import { roomsNoSectionShows, sectionAt, sectionFaces, sectionLabelled, sectionParts, sectionRooms, sectionStrips } from "./sections";
+import { columnAt, roomsNoSectionShows, sectionColumns, sectionOpenings, sectionParts, sectionRooms, sectionStrips, stripFaces } from "./sections";
+import { deriveWalls } from "./walls";
 import type { HouseInput, Section } from "./types";
 
 // the demo house's ground floor: hall and kitchen in the north (y 0–4), the stairs' corner
@@ -22,6 +23,8 @@ const model = (): HouseInput => ({
   ],
 });
 const stepped: Section = { id: "s", name: "s", line: [[-1, 2], [3, 2], [3, 5], [9, 5]], look: "north" };
+// what a section keeps on a floor without rooms: cut at its line (with a depth: only so far)
+const keeps = (s: Section, p: [number, number]) => columnAt(sectionColumns(s, [], []), sectionStrips(s), s.depth, p);
 
 describe("sections", () => {
   it("a stepped line is a strip per stretch, each keeping what lies beyond it", () => {
@@ -29,19 +32,19 @@ describe("sections", () => {
     expect(strips).toHaveLength(2);
     expect([strips[0].from, strips[0].to, strips[1].from, strips[1].to]).toEqual([-Infinity, 3, 3, Infinity]);
     // the west strip cuts at 2 m, the east one at 5 m (looking north: smaller y stays)
-    expect(sectionAt(stepped, [1, 1])).toBe("near");
-    expect(sectionAt(stepped, [1, 3])).toBeNull();
-    expect(sectionAt(stepped, [6, 3])).toBe("near");
-    expect(sectionAt(stepped, [6, 5.5])).toBeNull();
+    expect(keeps(stepped, [1, 1])).toBe(true);
+    expect(keeps(stepped, [1, 3])).toBe(false);
+    expect(keeps(stepped, [6, 3])).toBe(true);
+    expect(keeps(stepped, [6, 5.5])).toBe(false);
     // drawn from east to west: the same strips
     expect(sectionStrips({ ...stepped, line: [...stepped.line].reverse() }).map((s) => [s.from, s.to])).toEqual(strips.map((s) => [s.from, s.to]));
   });
 
-  it("with a depth, what lies further back is far", () => {
+  it("with a depth, what lies further back is not kept (drawn faded)", () => {
     const deep: Section = { id: "d", name: "d", line: [[-1, 8], [9, 8]], look: "north", depth: 3 };
-    expect(sectionAt(deep, [4, 7])).toBe("near");
-    expect(sectionAt(deep, [4, 2])).toBe("far");
-    expect(sectionAt(deep, [4, 9])).toBeNull();
+    expect(keeps(deep, [4, 7])).toBe(true);
+    expect(keeps(deep, [4, 2])).toBe(false);
+    expect(keeps(deep, [4, 9])).toBe(false);
     // the pieces of a room before the depth: the living room's part between y 5 and 8
     const parts = sectionParts(deep, [[0, 0], [8, 0], [8, 10], [0, 10]]);
     expect(parts).toHaveLength(1);
@@ -58,14 +61,6 @@ describe("sections", () => {
     // a depth reaching back into the kitchen
     const deep = expandHouse({ ...model(), sections: [{ id: "s", line: stepped.line as [number, number][], look: "north", depth: 2 }] }).house!;
     expect(roomsNoSectionShows(deep).size).toBe(0);
-    // labels: the rooms it shows (the kitchen stands behind the living room's corner)…
-    expect([...sectionLabelled(house, house.sections[0])].sort()).toEqual(["ground/hall", "ground/living"]);
-    // …and a room in plain view, nothing in front of it
-    const plain = expandHouse({ schema: 2, id: "p", outline: { rect: [0, 0, 8, 4] }, levels: [{ id: "g", rooms: [{ id: "a", rect: [0, 0, 4, 4] }, { id: "b", rect: [4, 0, 4, 4] }] }], sections: [{ id: "s", line: [[-1, 2], [4, 2], [4, 5], [9, 5]], look: "north" }] }).house!;
-    expect([...sectionLabelled(plain, plain.sections[0])].sort()).toEqual(["g/a", "g/b"]);
-    // …but not the hall and kitchen behind the living room
-    const front = expandHouse({ ...model(), sections: [{ id: "f", line: [[-1, 8], [9, 8]], look: "north" }] }).house!;
-    expect([...sectionLabelled(front, front.sections[0])]).toEqual(["ground/living"]);
     // no sections: nothing to say
     expect(roomsNoSectionShows(expandHouse(model()).house!).size).toBe(0);
   });
@@ -82,7 +77,7 @@ describe("sections", () => {
 
   it("cuts walls and slabs as solid faces, with a gap where a window is", () => {
     const s: Section = { id: "s", name: "s", line: [[-1, 5], [9, 5]], look: "north" };
-    const faces = sectionFaces(s, {
+    const faces = stripFaces(sectionStrips(s), {
       walls: [{ a: [0, 0], b: [0, 10], normal: [-1, 0], thickness: 0.2, height: 2.5, extendStart: 0, extendEnd: 0, openings: [{ start: 4, end: 6, sill: 1, height: 1 }] }],
       slabs: [{ outer: [[0, 0], [8, 0], [8, 10], [0, 10]], holes: [[[5, 4], [7, 4], [7, 6], [5, 6]]] }],
       slab: 0.25,
@@ -96,4 +91,58 @@ describe("sections", () => {
     expect(slabs.map((f) => [round(Math.min(f.a[0], f.b[0])), round(Math.max(f.a[0], f.b[0]))]).sort((x, y) => x[0] - y[0])).toEqual([[0, 5], [7, 8]]);
     expect(round(slabs[0].a[1])).toBe(5.018);
   });
+
+  it("picks, per stretch across, the room the line passes through, shown whole from the front", () => {
+    const rooms = expandHouse(model()).house!.levels[0].rooms;
+    const walls = [{ a: [0, 4] as [number, number], b: [8, 4] as [number, number], thickness: 0.2 }];
+    const cols = sectionColumns(stepped, rooms, walls);
+    const at = (x: number) => cols.find((c) => x >= c.from && x <= c.to)!;
+    // outside the house and through the stairwell: cut at the line
+    expect(at(-0.5).room).toBeNull();
+    expect(at(6).room).toBeNull();
+    // the hall: from its front, just inside the wall to the living room (y 4, 20 cm thick)
+    expect(at(1.5).room).toBe("hall");
+    expect(-at(1.5).c * at(1.5).n[1]).toBeCloseTo(4 - 0.16, 6);
+    // the living room, where the line steps through it: whole, from the garden side
+    expect(at(4).room).toBe("living");
+    expect(-at(4).c * at(4).n[1]).toBeCloseTo(10 - 0.06, 6);
+    // the hall's furniture stays whole; the living room in front of it is gone
+    const strips = sectionStrips(stepped);
+    expect(columnAt(cols, strips, undefined, [1.5, 3.5])).toBe(true);
+    expect(columnAt(cols, strips, undefined, [1.5, 5])).toBe(false);
+    expect(columnAt(cols, strips, undefined, [4, 9.5])).toBe(true);
+  });
+
+  it("marks the doors and windows the drawing would not show: in the front wall an outline, in a side wall a sign", () => {
+    const house = expandHouse({
+      schema: 2,
+      id: "w",
+      outline: { rect: [0, 0, 6, 4] },
+      levels: [
+        {
+          id: "g",
+          rooms: [{ id: "r", rect: [0, 0, 6, 4] }],
+          openings: [
+            { room: "r", side: "south", at: 1, width: 1.2 },
+            { room: "r", side: "west", at: 1, width: 1 },
+            { room: "r", side: "north", at: 3, width: 1 },
+          ],
+        },
+      ],
+      sections: [{ id: "s", line: [[-1, 2], [7, 2]], look: "north" }],
+    }).house!;
+    const level = house.levels[0];
+    const walls = deriveWalls(level, house.walls, []);
+    const cols = sectionColumns(house.sections[0], level.rooms, walls);
+    const marks = sectionOpenings("north", cols, level.rooms, walls);
+    const side = (k: string) => level.openings.find((o) => o.side === k)!.id;
+    // the south window (its wall removed): an outline; the west one: a sign; the north one shows itself
+    expect(marks.map((m) => [m.opening, m.kind]).sort()).toEqual([[side("south"), "front"], [side("west"), "side"]].sort());
+    const front = marks.find((m) => m.kind === "front")!;
+    // where it is across, at its height, drawn at the cut (just inside the south wall)
+    expect([Math.min(front.a[0], front.b[0]), Math.max(front.a[0], front.b[0])].map((x) => Math.round(x * 100) / 100)).toEqual([1, 2.2]);
+    expect(front.a[1]).toBeLessThan(4);
+    expect(front.a[1]).toBeGreaterThan(3.7);
+  });
 });
+
