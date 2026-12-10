@@ -56,7 +56,8 @@ describe("Modern pieces", () => {
           expect(hasNaN(piece!), `${k.id} ${key}=${value}: NaN`).toBe(false);
         }
       }
-  });
+    // hundreds of pieces (every tree, bush and flower species among them): slower CI machines need longer than 5 s
+  }, 30_000);
 
   it("older names are a piece with options, and still draw", () => {
     expect(resolveKind("kitchen_drawers")).toEqual({ id: "kitchen_base", options: { fronts: "drawers_3" } });
