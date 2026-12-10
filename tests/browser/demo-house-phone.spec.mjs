@@ -97,6 +97,16 @@ test.describe.serial("demo house, phone", () => {
     const [layers, card] = [await rect(".layers"), await rect(".wrap")];
     assert(layers && layers.top >= card.top && layers.right <= card.right + 1, `layers: ${JSON.stringify(layers)}`);
     await page.locator("homeslice-card button.layers-open").click();
+    // lamp icons hidden, a summary of the lights over the house in the controls' corner instead,
+    // the labels off: the controls go above the summary, the summary stays
+    await setup({ ...base, controls_corner: "bottom_left", controls_direction: "horizontal", hide: ["light"], summaries: [{ type: "light", left: "12px", bottom: "12px" }] });
+    await page.locator("homeslice-card button.labels-toggle").click();
+    await page.evaluate(() => window.card.updateComplete);
+    const [box, summary] = [await rect(".controls"), await rect(".wrap > .summary")];
+    assert(summary && summary.height > 0 && apart(box, summary) && box.bottom <= summary.top, `controls ${JSON.stringify(box)}, summary ${JSON.stringify(summary)}`);
+    const shown = await page.evaluate(() => ({ labels: window.card.shadowRoot.querySelectorAll(".label").length, lamps: window.card.shadowRoot.querySelectorAll(".label .lamp").length, badges: window.card.shadowRoot.querySelectorAll(".wrap > .summary > *").length }));
+    assert(shown.lamps === 0 && shown.badges > 0, `with the labels toggled: ${JSON.stringify(shown)}`);
+    await shot(page, "phone-controls-summary");
     // a plan, of one floor or all, has no turning buttons
     for (const plan of [{ mode: "plan" }, { mode: "plan", floors: "all" }, { mode: "tilted" }]) {
       await setup({ ...base, ...plan });

@@ -10,7 +10,7 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - A robot's label moves with it while it drives, instead of jumping after it about once a second.
 - The card's controls (turning, walk, time travel, layers, roof, labels) are together in one
   corner, without gaps between them, and can move: `controls_corner` picks the corner (past the
-  floors, the weather or the buttons already there) and `controls_direction` lays them out in
+  floors, the weather, the buttons, summaries or cards already there) and `controls_direction` lays them out in
   rows or columns (*Controls* and *Controls in* in the card's editor). A plan showing all floors
   no longer offers the turning buttons, like the other plans.
 - Room labels can be hidden: the card option `room_labels` (*Room labels* in the card's

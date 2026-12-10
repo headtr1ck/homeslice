@@ -85,7 +85,7 @@ roof: toggle                   # the roof: show, hide, or a roof button for the 
 room_labels: toggle            # the rooms' labels: show (default), hide (rooms with an alert keep theirs), or toggle:
                                #   a labels button, hidden at first on a phone (a card up to 640 px wide), kept on that device
 controls_corner: bottom_left   # where the controls are (turning, walk, time travel, layers, roof, labels): bottom_left,
-                               #   bottom_right, top_left or top_right; past the floors, the weather or the buttons there
+                               #   bottom_right, top_left or top_right; past the floors, weather, buttons, summaries or cards there
 controls_direction: horizontal # the controls in rows (horizontal) or columns (vertical, e.g. along a phone's edge)
 interactive: false             # true: drag to turn, scroll/pinch to zoom, two fingers move, double-click to reset;
                                #   buttons turn, show from above or tilted, and keep a start view on this device

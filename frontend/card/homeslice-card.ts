@@ -784,20 +784,25 @@ export class HomesliceCard extends LitElement {
 
   /**
    * The controls' corner may hold other things (the floors, the weather and the clock, the
-   * buttons): the controls go past them.
+   * buttons, summaries and cards placed over the house): the controls go past them.
    */
   private placeControls() {
     const box = this.renderRoot.querySelector<HTMLElement>(".controls");
     const wrap = this.renderRoot.querySelector<HTMLElement>(".wrap");
     if (!box || !wrap) return;
     const corner = this.config.controls_corner ?? "bottom_left";
-    const others = { top_left: ["nav.levels"], top_right: [".clock", ".weather", ".search-open", ".search"], bottom_right: [".shortcuts", ".readout"], bottom_left: [] as string[] }[corner];
     const top = corner.startsWith("top");
+    const left = corner.endsWith("left");
     const w = wrap.getBoundingClientRect();
+    const width = box.getBoundingClientRect().width;
     let edge = 12;
-    for (const el of others.flatMap((sel) => [...this.renderRoot.querySelectorAll<HTMLElement>(sel)])) {
+    for (const el of this.renderRoot.querySelectorAll<HTMLElement>("nav.levels, .clock, .weather, .search-open, .search, .shortcuts, .readout, .wrap > .summary, .card-overlay:not(.below)")) {
       const r = el.getBoundingClientRect();
-      if (r.height) edge = Math.max(edge, Math.round(top ? r.bottom - w.top + 8 : w.bottom - r.top + 8));
+      if (!r.height || !r.width) continue;
+      // in the controls' corner: across where they are, in the half of the card nearest its edge
+      const across = left ? r.left < w.left + 12 + width : r.right > w.right - 12 - width;
+      const near = top ? r.top < w.top + w.height / 2 : r.bottom > w.bottom - w.height / 2;
+      if (across && near) edge = Math.max(edge, Math.round(top ? r.bottom - w.top + 8 : w.bottom - r.top + 8));
     }
     box.style.top = top ? `${edge}px` : "";
     box.style.bottom = top ? "" : `${edge}px`;
