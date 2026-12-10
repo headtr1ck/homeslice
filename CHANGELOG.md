@@ -5,6 +5,12 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- Sections can step: *Add a step* in the editor bends the cut line, so one section catches
+  rooms that are not in one line, each stretch cut at its own depth. A section can look only
+  so far (*How far it looks*): what lies further back is drawn faded. The editor tints the
+  rooms a section shows and the checklist names rooms no section shows; on the card a
+  sideways swipe goes to the next section ([#20](https://github.com/headtr1ck/homeslice/issues/20)).
+
 - Simplified Chinese, translated with AI help and reviewed by a native speaker (thanks
   @zhangguangjin, [#78](https://github.com/headtr1ck/homeslice/pull/78)).
 

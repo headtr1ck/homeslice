@@ -132,7 +132,7 @@ Press `?` in the editor for this overview.
 | `W` | Draw a free-standing wall |
 | `G`, `B`, `X`, `A` | Railing, balcony, divider, assign |
 | `M` | Measure |
-| `C` | Section: drag a line across the house; the card gets a button that shows the house cut there |
+| `C` | Section: drag a line across the house; the card gets a button that shows the house cut there. Selected: drag its points, add steps, give it a depth; the rooms it shows are tinted, and the checklist names rooms no section shows |
 | `D` | Doors & windows |
 | `F` | Furniture |
 | `E`, `O` | Energy, robots |

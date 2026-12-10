@@ -1029,17 +1029,27 @@ def validate(house: Any) -> list[dict[str, str]]:
         def point(p: Any) -> bool:
             return isinstance(p, list) and len(p) == 2 and all(is_num(x) for x in p)
 
-        if not isinstance(get(sec, "id"), str) or not isinstance(line, list) or len(line) != 2 or not all(point(p) for p in line):
-            err(sp, "A section needs id, line: [[x, y], [x, y]] and look: north, east, south or west.")
+        if not isinstance(get(sec, "id"), str) or not isinstance(line, list) or len(line) < 2 or not all(point(p) for p in line):
+            err(sp, "A section needs id, line: [[x, y], [x, y], …] and look: north, east, south or west.")
             continue
         look = get(sec, "look")
         if isinstance(look, (dict, list)) or look not in SIDES:
             err(f"{sp}.look", f"look must be one of {', '.join(SIDES)}, got {stringify(look)}.")
             continue
-        (x0, y0), (x1, y1) = line
-        across = abs(y1 - y0) if look in ("east", "west") else abs(x1 - x0)
-        if across < 0.5:
+        axis = 1 if look in ("east", "west") else 0
+        across = [p[axis] for p in line]
+        if abs(across[-1] - across[0]) < 0.5:
             err(f"{sp}.line", "line must run across the way one looks (at least 0.5 m), e.g. from west to east for look: north.")
+            continue
+        # a stepped line keeps going one way across: each stretch keeps the strip across from it
+        way = 1 if across[-1] > across[0] else -1
+        back = next((i for i in range(1, len(across)) if (across[i] - across[i - 1]) * way < -1e-6), 0)
+        if back:
+            err(f"{sp}.line.{back}", "line must keep going one way across the view; a step goes straight back or forth, not back across.")
+            continue
+        depth = get(sec, "depth")
+        if depth is not MISSING and not (is_num(depth) and depth > 0):
+            err(f"{sp}.depth", f"depth must be metres (more than 0), got {stringify(depth)}.")
     north = get(h, "north")
     if north is not MISSING and not is_num(north):
         err("north", f"north must be degrees (a number), got {stringify(north)}.")

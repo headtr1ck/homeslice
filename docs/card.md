@@ -65,7 +65,9 @@ one toggle per lamp), tap a room for a popup with its devices (including the bli
 contacts of its windows), pick a floor to lift the floors above away. Hovering a floor
 highlights it and makes the floors above see-through. A house with sections (drawn in the
 editor with the Section tool) has a button for each: all floors cut along its line, seen
-from the side, like an architect's section; again (or a floor) shows the whole house.
+from the side, like an architect's section; again (or a floor) shows the whole house. A
+stepped section cuts each stretch at its own depth; one with a depth draws what lies further
+back faded. Swipe sideways to go to the next section (unless dragging turns the house).
 
 ## All options
 

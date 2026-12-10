@@ -675,18 +675,25 @@ export interface HouseInput {
 export interface SectionInput {
   id: string;
   name?: string;
-  /** Where the house is cut: two points (metres), running across the view. */
-  line: [[number, number], [number, number]];
+  /**
+   * Where the house is cut: points (metres) running across the view. Two make a straight
+   * cut; more make a stepped one (stretches across, joined by steps straight back or forth),
+   * which catches rooms that are not in one line. It keeps going one way across.
+   */
+  line: [number, number][];
   /** The way one looks at the cut: what lies beyond the line in this direction stays. */
   look: Side;
+  /** How far beyond the line it looks (metres); what lies further back is drawn faded. Default: all the way. */
+  depth?: number;
 }
 
 export interface Section {
   id: string;
   name: string;
-  a: Vec2;
-  b: Vec2;
+  /** The line's points, as given. */
+  line: Vec2[];
   look: Side;
+  depth?: number;
 }
 
 /**

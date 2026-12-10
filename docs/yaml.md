@@ -60,6 +60,8 @@ north: 0                                # optional: degrees the plan's north sid
 inverted_covers: [cover.awning]         # optional: covers that report open/closed the other way round
 sections:                               # optional: cuts through the house, a card button each
   - { id: stairs, name: Through the stairs, line: [[-1, 5], [9, 5]], look: north }
+  # stepped (stretches across, steps straight back or forth); further back than depth (m): faded
+  - { id: hall, name: Hall and stairs, line: [[-1, 2], [4, 2], [4, 5], [9, 5]], look: north, depth: 4 }
 robots:                                 # optional: robot vacuums and lawn mowers
   - { entity: vacuum.robo, level: ground, dock: [0.8, 3.3] }   # live position: see the editor
 opening_defaults:                       # optional, house-wide per opening type

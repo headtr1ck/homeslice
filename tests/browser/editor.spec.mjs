@@ -972,7 +972,7 @@ test.describe.serial("editor", () => {
     assert((await page.locator("homeslice-panel svg.plan g.measure").count()) === 0, "measurement not cleared");
   });
 
-  test("a section: drawn across the house, its view turned, deleted", async () => {
+  test("a section: drawn across the house, its view turned, stepped, given a depth, deleted", async () => {
     await page.keyboard.press("c");
     const a = await toPage([-1, 5]);
     const b = await toPage([9, 5]);
@@ -984,7 +984,7 @@ test.describe.serial("editor", () => {
     assert(drawn?.length === 1 && drawn[0].look === "north" && drawn[0].line[0][1] === drawn[0].line[1][1], `sections: ${JSON.stringify(drawn)}`);
     assert((await page.locator("homeslice-panel svg.plan g.section-line").count()) === 1, "not on the plan");
     // its end dragged further east (snapping to the grid)
-    const end = await page.locator("homeslice-panel circle.section-end[data-section-end='1']").boundingBox();
+    const end = await page.locator("homeslice-panel circle.section-end[data-section-point='1']").boundingBox();
     const to = await toPage([10, 5]);
     await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2);
     await page.mouse.down();
@@ -998,6 +998,26 @@ test.describe.serial("editor", () => {
     await page.waitForFunction(() => window.panel.renderer.renderer.clippingPlanes.length === 1);
     await page.waitForTimeout(300);
     await shot(page, "editor-section");
+    // a step: its longest stretch split, the rest a metre further back (the way it looks)
+    await page.locator("homeslice-panel .inspector button[data-section-step]").click();
+    let line = (await model()).sections[0].line;
+    assert(line.length === 4 && line[1][0] === line[2][0] && line[2][1] - line[1][1] === 1 && line[3][1] === line[2][1], `stepped: ${JSON.stringify(line)}`);
+    assert((await page.locator("homeslice-panel circle.section-end").count()) === 4, "a handle for every point");
+    // a depth: the rooms further back faded in the preview
+    await page.locator("homeslice-panel .inspector input[data-section-depth]").fill("3");
+    await page.locator("homeslice-panel .inspector input[data-section-depth]").dispatchEvent("change");
+    assert((await model()).sections[0].depth === 3, "depth");
+    await page.waitForFunction(() => window.panel.renderer.sectionPasses.length === 2 && window.panel.renderer.sectionPasses[0].far);
+    // the rooms it shows: named in the inspector, tinted on the plan
+    const rooms = await page.locator("homeslice-panel .inspector [data-section-rooms]").textContent();
+    assert(rooms.includes(":"), `rooms: ${rooms}`);
+    assert((await page.locator("homeslice-panel svg.plan polygon.section-caught").count()) > 0, "no rooms tinted");
+    await page.waitForTimeout(300);
+    await shot(page, "editor-section-stepped");
+    // straight again
+    await page.locator("homeslice-panel .inspector button[data-section-straight]").click();
+    line = (await model()).sections[0].line;
+    assert(line.length === 2 && line[0][1] === line[1][1], `straight: ${JSON.stringify(line)}`);
     await page.locator("homeslice-panel .inspector button[data-section-delete]").click();
     assert(!(await model()).sections, "not deleted");
     await page.waitForFunction(() => window.panel.renderer.renderer.clippingPlanes.length === 0);

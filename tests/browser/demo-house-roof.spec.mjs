@@ -473,6 +473,50 @@ test.describe.serial("demo house, roof (1)", () => {
     await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
   });
 
+  test("a stepped section catches rooms not in one line; a depth fades what lies further back; a swipe goes to the next", async () => {
+    await act(page, () =>
+      page.evaluate(() => {
+        const m = structuredClone(window.__demoModel);
+        m.sections = [
+          // through the hall in the west, then a step back to cut through the stairs in the east
+          { id: "stepped", name: "Hall and stairs", line: [[-1, 2], [4, 2], [4, 5], [9, 5]], look: "north" },
+          // through the living room and the kids' room, looking only 3 m deep
+          { id: "deep", name: "Living, 3 m", line: [[-1, 8], [9, 8]], look: "north", depth: 3 },
+        ];
+        window.card.hass.pushModel(m);
+      }),
+    );
+    await act(page, () => page.locator("homeslice-card button[data-section=stepped]").click());
+    await page.waitForTimeout(700);
+    let state = await page.evaluate(() => ({
+      passes: window.card.renderer.sectionPasses.length,
+      labels: window.card._labels.map((l) => l.key),
+      hall: window.card.renderer.project("ground", [1.5, 1]),
+      cutHall: window.card.renderer.project("ground", [1.5, 3]),
+      stairs: window.card.renderer.project("ground", [6.5, 3]),
+      cutLiving: window.card.renderer.project("ground", [6.5, 5.5]),
+    }));
+    // two strips: the hall cut at 2 m, the stairs' side at 5 m
+    assert(state.passes === 2 && state.hall && !state.cutHall && state.stairs && !state.cutLiving, JSON.stringify(state));
+    assert(state.labels.includes("ground/hall") && state.labels.includes("first/bedroom") && !state.labels.includes("first/kids"), JSON.stringify(state.labels));
+    await shot(page, "demo-section-stepped");
+    // a swipe to the left: the next section
+    const box = await page.locator("homeslice-card canvas").boundingBox();
+    await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2, { steps: 4 });
+    await act(page, () => page.mouse.up());
+    await page.waitForTimeout(700);
+    state = await page.evaluate(() => ({ shown: window.card._section, far: window.card.renderer.sectionPasses[0]?.far?.length ?? 0, labels: window.card._labels.map((l) => l.key), kitchen: window.card.renderer.project("ground", [5, 2]) }));
+    // beyond 3 m: drawn faded, no labels, nothing to tap
+    assert(state.shown === "deep" && state.far > 0 && !state.labels.includes("ground/kitchen") && state.labels.includes("ground/living") && !state.kitchen, JSON.stringify(state));
+    await shot(page, "demo-section-depth");
+    await act(page, () => page.locator("homeslice-card button[data-section=deep]").click());
+    await page.waitForTimeout(700);
+    await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
+    assert(errors.length === 0, errors.join(" | "));
+  });
+
   test("the side view, a look of its own: a 2D drawing of every room at once, rows side by side, floors at their heights; turned; back", async () => {
     const before = await page.evaluate(() => window.card.config);
     await page.evaluate((c) => window.card.setConfig({ ...c, mode: "side", side_look: "north" }), before);

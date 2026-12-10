@@ -117,4 +117,15 @@ describe("checklist", () => {
     m.levels[0].openings![1].tilt = "binary_sensor.west_window_tilt";
     expect(checklist(m, h, areas).some((i) => i.kind === "tilt")).toBe(false);
   });
+
+  it("a house with sections: the rooms none of them shows", () => {
+    const m = model();
+    m.levels[0].rooms = [
+      { id: "living", area_id: "living", rect: [0, 0, 10, 4] },
+      { id: "office", area_id: "office", rect: [0, 4, 10, 4] },
+    ];
+    expect(checklist(m, hass, () => []).filter((i) => i.kind === "section")).toEqual([]);
+    m.sections = [{ id: "cut", line: [[-1, 2], [11, 2]], look: "north" }];
+    expect(checklist(m, hass, () => []).filter((i) => i.kind === "section")).toEqual([{ kind: "section", level: "g", rooms: ["office"] }]);
+  });
 });

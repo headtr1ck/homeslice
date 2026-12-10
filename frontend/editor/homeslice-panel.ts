@@ -168,7 +168,10 @@ import {
   ROOF_PRESETS,
   updateRoofPart,
   editInfo,
+  addSectionStep,
+  straightenSection,
 } from "./ops";
+import { sectionRooms } from "../model/sections";
 import { isDate, isEvery, photoUrl } from "../model/info";
 import { markdownCss, renderMarkdown } from "../card/markdown";
 import { BOOK_CSS, BOOK_DEFAULTS, bookFloors, houseBook, taskWords, type BookOptions, type BookWords, type FloorPlan } from "./housebook";
@@ -409,7 +412,7 @@ type Drag =
   | { kind: "opening"; origin: HouseInput; base?: HouseInput; src: OpeningSource; axis: 0 | 1; startWorld: Vec2; at: number; snaps: OpeningSnaps; room: string }
   | { kind: "measure"; ctx: SnapContext }
   | { kind: "section"; ctx: SnapContext }
-  | { kind: "section-end"; origin: HouseInput; index: number; end: 0 | 1; ctx: SnapContext }
+  | { kind: "section-point"; origin: HouseInput; index: number; point: number; ctx: SnapContext }
   | { kind: "freewall"; ctx: SnapContext }
   | { kind: "freewall-end"; origin: HouseInput; index: number; end: 0 | 1; ctx: SnapContext }
   | { kind: "freewall-move"; origin: HouseInput; index: number; line: [Vec2, Vec2]; startWorld: Vec2; ctx: SnapContext; faces: number[]; normal: Vec2 }
@@ -2336,12 +2339,12 @@ export class HomeslicePanel extends LitElement {
       this._drag = { kind: "freewall", ctx };
       return;
     }
-    // a selected section's end: dragged
-    const sectionEnd = target.closest("[data-section-end]") as SVGElement | null;
-    if (sectionEnd && this._sectionSel !== null && this._model.sections?.[this._sectionSel]) {
-      const endNo = Number(sectionEnd.dataset.sectionEnd) as 0 | 1;
+    // a selected section's point (an end or a step's corner): dragged
+    const sectionPoint = target.closest("[data-section-point]") as SVGElement | null;
+    if (sectionPoint && this._sectionSel !== null && this._model.sections?.[this._sectionSel]) {
+      const point = Number(sectionPoint.dataset.sectionPoint);
       const line = this._model.sections[this._sectionSel].line;
-      this._drag = { kind: "section-end", origin: clone(this._model), index: this._sectionSel, end: endNo, ctx: this.snapContext(line[endNo] as Vec2) };
+      this._drag = { kind: "section-point", origin: clone(this._model), index: this._sectionSel, point, ctx: this.snapContext(line[point] as Vec2) };
       return;
     }
     // drawing a room, balcony or stairs: a press anywhere starts it (on a door or a lamp too)
@@ -2837,17 +2840,20 @@ export class HomeslicePanel extends LitElement {
       this._hint = { x: screen[0], y: screen[1], lines: [this.moveReadout(by)] };
       return;
     }
-    if (drag.kind === "section-end") {
+    if (drag.kind === "section-point") {
       const sec = drag.origin.sections?.[drag.index];
       if (!sec) return;
-      const line = sec.line.map((p) => [...p]) as [[number, number], [number, number]];
-      const s = snapped(world, { ...drag.ctx, anchors: [line[1 - drag.end] as Vec2] });
-      line[drag.end] = [Math.round(s.p[0] * 100) / 100, Math.round(s.p[1] * 100) / 100];
+      const line = sec.line.map((p) => [...p] as [number, number]);
+      // its neighbours line it up: a step straight back, a stretch straight across
+      const near = [line[drag.point - 1], line[drag.point + 1]].filter(Boolean) as Vec2[];
+      const s = snapped(world, { ...drag.ctx, anchors: near });
+      line[drag.point] = [Math.round(s.p[0] * 100) / 100, Math.round(s.p[1] * 100) / 100];
       this._guides = { x: s.alignX, y: s.alignY, ring: s.target, rays: s.rays };
       const next = clone(drag.origin);
       next.sections![drag.index].line = line;
       this._model = next;
-      this._hint = { x: screen[0], y: screen[1], lines: [this.fmtM(Math.hypot(line[1][0] - line[0][0], line[1][1] - line[0][1]))] };
+      const other = near[0];
+      this._hint = { x: screen[0], y: screen[1], lines: [this.fmtM(Math.hypot(line[drag.point][0] - other[0], line[drag.point][1] - other[1]))] };
       return;
     }
     if (drag.kind === "freewall-end") {
@@ -2961,7 +2967,7 @@ export class HomeslicePanel extends LitElement {
         return;
       }
     }
-    if (drag.kind === "vertex" || drag.kind === "edge" || drag.kind === "opening" || drag.kind === "wall" || drag.kind === "stair-move" || drag.kind === "stair-resize" || drag.kind === "light" || drag.kind === "energy" || drag.kind === "furniture" || drag.kind === "freewall-end" || drag.kind === "section-end" || drag.kind === "freewall-move" || drag.kind === "robot" || drag.kind === "camera") {
+    if (drag.kind === "vertex" || drag.kind === "edge" || drag.kind === "opening" || drag.kind === "wall" || drag.kind === "stair-move" || drag.kind === "stair-resize" || drag.kind === "light" || drag.kind === "energy" || drag.kind === "furniture" || drag.kind === "freewall-end" || drag.kind === "section-point" || drag.kind === "freewall-move" || drag.kind === "robot" || drag.kind === "camera") {
       if (JSON.stringify(drag.origin) !== JSON.stringify(this._model)) this.commit(this._model, drag.origin);
     } else if (drag.kind === "rect" && this._rectPreview && this._tool === "stairs") {
       const [[x0, y0], , [x1, y1]] = this._rectPreview;
@@ -3916,6 +3922,9 @@ export class HomeslicePanel extends LitElement {
     const walls = level && house ? deriveWalls(level, house.walls, []) : [];
     const selected = l?.rooms.find((r) => r.id === this._room);
     const selPoly = this._room === OUTLINE ? outlineScope(m, this._level).poly : selected ? roomPolygon(m, selected) : [];
+    // the selected section: the rooms it shows, tinted
+    const cut = this._sectionSel !== null ? house?.sections.find((x) => x.id === m.sections?.[this._sectionSel!]?.id) : undefined;
+    const caught = cut && house ? sectionRooms(house, cut) : null;
     const grid = this._view.scale >= 20 ? 1 : 5;
     this.dimTargets.clear();
     // also shown magnified around the finger on touch screens
@@ -3941,6 +3950,7 @@ export class HomeslicePanel extends LitElement {
         const poly = this.inner(r, walls);
         return svg`<g data-room=${r.id}>
           <polygon class="room ${r.kind ?? "room"} ${r.id === this._room ? "selected" : ""}" points=${pts(poly)} fill=${planColor(r.floor ?? (r.kind === "outdoor" ? "lawn" : "wood"))}></polygon>
+          ${caught?.has(`${this._level}/${r.id}`) ? svg`<polygon class="section-caught" points=${pts(poly)}></polygon>` : nothing}
         </g>`;
       })}
       ${[...walls]
@@ -5005,31 +5015,33 @@ export class HomeslicePanel extends LitElement {
     })}</g>`;
   }
 
-  /** The house's sections on the plan: a dash-dot line, arrows the way one looks, its name. */
+  /** The house's sections on the plan: a dash-dot line (stepped or straight), arrows the way one looks, its name. */
   private renderSections() {
-    const list = (this._model?.sections ?? []).map((s, i) => ({ a: s.line[0] as Vec2, b: s.line[1] as Vec2, look: s.look as Side | undefined, name: s.name ?? s.id, i }));
-    if (this._sectionDraft) list.push({ ...this._sectionDraft, look: undefined, name: "", i: -1 });
+    const list = (this._model?.sections ?? []).map((s, i) => ({ line: s.line as Vec2[], look: s.look as Side | undefined, name: s.name ?? s.id, i }));
+    if (this._sectionDraft) list.push({ line: [this._sectionDraft.a, this._sectionDraft.b], look: undefined, name: "", i: -1 });
     const dirs: Record<Side, Vec2> = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
-    return svg`${list.map(({ a, b, look, name, i }) => {
-      const [ax, ay] = this.toScreen(a);
-      const [bx, by] = this.toScreen(b);
+    return svg`${list.map(({ line, look, name, i }) => {
+      const at = line.map((p) => this.toScreen(p));
+      const [ax, ay] = at[0];
+      const [bx, by] = at[at.length - 1];
+      const points = at.map((p) => p.join(",")).join(" ");
       const sel = i === this._sectionSel;
       const d = look ? dirs[look] : null;
       // an arrow at each end, the way one looks
       const arrow = (x: number, y: number) => (d ? svg`<path class="section-arrow" d="M ${x} ${y} l ${d[0] * 22} ${d[1] * 22} m ${-d[0] * 7 - d[1] * 6} ${-d[1] * 7 - d[0] * 6} l ${d[0] * 7 + d[1] * 6} ${d[1] * 7 + d[0] * 6} l ${-d[0] * 7 + d[1] * 6} ${-d[1] * 7 - d[0] * 6}"></path>` : nothing);
       return svg`<g class="section-line ${sel ? "selected" : ""}" data-section=${i}>
-        <line x1=${ax} y1=${ay} x2=${bx} y2=${by}></line>
+        <polyline points=${points}></polyline>
         ${arrow(ax, ay)}${arrow(bx, by)}
         ${name ? svg`<text x=${ax} y=${ay - (d && d[1] < 0 ? 34 : 12)} text-anchor="end">${name}</text>` : nothing}
         ${i >= 0
-          ? svg`<line class="section-hit" x1=${ax} y1=${ay} x2=${bx} y2=${by} stroke-width="14" @pointerdown=${(e: PointerEvent) => {
+          ? svg`<polyline class="section-hit" points=${points} stroke-width="14" @pointerdown=${(e: PointerEvent) => {
               if (this._tool !== "select" && this._tool !== "section") return;
               e.stopPropagation();
               this.clearSelection();
               this._sectionSel = i;
-            }}></line>`
+            }}></polyline>`
           : nothing}
-        ${sel ? svg`<circle class="section-end" data-section-end="0" cx=${ax} cy=${ay} r="7"></circle><circle class="section-end" data-section-end="1" cx=${bx} cy=${by} r="7"></circle>` : nothing}
+        ${sel ? at.map(([x, y], k) => svg`<circle class="section-end" data-section-point=${k} cx=${x} cy=${y} r=${k === 0 || k === at.length - 1 ? 7 : 6}></circle>`) : nothing}
       </g>`;
     })}`;
   }
@@ -5040,10 +5052,20 @@ export class HomeslicePanel extends LitElement {
     const set = (patch: Partial<SectionInput>) => {
       const next = structuredClone(m);
       Object.assign(next.sections![i], patch);
+      if (patch.depth === undefined && "depth" in patch) delete next.sections![i].depth;
       this.commit(next);
     };
-    const horizontal = Math.abs(s.line[1][0] - s.line[0][0]) >= Math.abs(s.line[1][1] - s.line[0][1]);
+    const [first, last] = [s.line[0], s.line[s.line.length - 1]];
+    const horizontal = Math.abs(last[0] - first[0]) >= Math.abs(last[1] - first[1]);
     const looks: Side[] = horizontal ? ["north", "south"] : ["west", "east"];
+    // the rooms it shows, on every floor
+    const { house } = expandHouse(m);
+    const cut = house?.sections.find((x) => x.id === s.id);
+    const caught = cut && house ? [...sectionRooms(house, cut)].map((k) => {
+      const [l, r] = k.split("/");
+      const room = m.levels.find((x) => x.id === l)?.rooms.find((x) => x.id === r);
+      return room ? this.roomName(room) : r;
+    }) : [];
     return html`<h2>${s.name ?? s.id}</h2>
       <p class="muted">${this.t("editor.section_hint")}</p>
       <label>${this.t("editor.section_name_label")}
@@ -5054,6 +5076,19 @@ export class HomeslicePanel extends LitElement {
           ${looks.map((sd) => html`<option value=${sd} ?selected=${s.look === sd}>${this.t(`editor.side_${sd}` as StringKey)}</option>`)}
         </select>
       </label>
+      <label>${this.t("editor.section_depth")}
+        <input data-section-depth type="number" min="0.5" step="0.5" placeholder=${this.t("editor.section_depth_all")} .value=${s.depth !== undefined ? String(s.depth) : ""}
+          @change=${(e: Event) => {
+            const v = Number((e.target as HTMLInputElement).value);
+            set({ depth: (e.target as HTMLInputElement).value.trim() && v > 0 ? v : undefined });
+          }} />
+      </label>
+      <p class="muted">${this.t("editor.section_depth_hint")}</p>
+      <div class="row">
+        <button data-section-step @click=${() => this.commit(addSectionStep(m, i))}>${this.t("editor.section_step")}</button>
+        ${s.line.length > 2 ? html`<button data-section-straight @click=${() => this.commit(straightenSection(m, i))}>${this.t("editor.section_straight")}</button>` : nothing}
+      </div>
+      <p class="muted" data-section-rooms>${caught.length ? this.t("editor.section_rooms", { rooms: caught.join(", ") }) : this.t("editor.section_rooms_none")}</p>
       <button class="danger" data-section-delete @click=${() => {
         const next = structuredClone(m);
         next.sections!.splice(i, 1);
@@ -5754,6 +5789,8 @@ export class HomeslicePanel extends LitElement {
             : this.t(i.room ? "editor.check_unlinked_room" : "editor.check_unlinked", { entity: this.entityName(i.entity), room: roomName(i.level, i.room) });
         case "beside":
           return this.t("editor.check_beside", { rooms: i.rooms.map((r) => roomName(i.level, r)).join(", "), cm: Math.max(1, Math.round(i.off * 100)) });
+        case "section":
+          return this.t("editor.check_section", { rooms: i.rooms.map((r) => roomName(i.level, r)).join(", "), level: levelName(i.level) });
         default:
           return i.message;
       }
@@ -8981,6 +9018,11 @@ export class HomeslicePanel extends LitElement {
       stroke: var(--accent);
       stroke-width: 2.5;
     }
+    .section-caught {
+      fill: var(--accent);
+      fill-opacity: 0.16;
+      pointer-events: none;
+    }
     .room-name {
       font-size: 13px;
       font-weight: 500;
@@ -10043,16 +10085,16 @@ export class HomeslicePanel extends LitElement {
       stroke-width: 1;
       pointer-events: none;
     }
-    .section-line line:not(.section-hit),
+    .section-line polyline:not(.section-hit),
     .section-line .section-arrow {
       stroke: #e0565b;
       stroke-width: 2;
       fill: none;
     }
-    .section-line line:not(.section-hit) {
+    .section-line polyline:not(.section-hit) {
       stroke-dasharray: 14 4 3 4;
     }
-    .section-line.selected line:not(.section-hit),
+    .section-line.selected polyline:not(.section-hit),
     .section-line.selected .section-arrow {
       stroke-width: 3.5;
     }
@@ -10072,6 +10114,7 @@ export class HomeslicePanel extends LitElement {
     }
     .section-hit {
       stroke: transparent;
+      fill: none;
       cursor: pointer;
     }
     .measure line {

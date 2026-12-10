@@ -2948,6 +2948,11 @@ export class HomesliceCard extends LitElement {
     return this.config.interactive === true;
   }
 
+  /** A section shown, others to go to, and dragging doesn't turn the house: a swipe goes on to the next. */
+  private get swipesSections() {
+    return !!this._section && !this.interactive && (this.house?.sections.length ?? 0) > 1;
+  }
+
   private onPointerDown(e: PointerEvent) {
     if (this._walking) {
       // walking: drag to look around
@@ -2955,8 +2960,9 @@ export class HomesliceCard extends LitElement {
       this.lookFrom = { x: e.clientX, y: e.clientY };
       return;
     }
-    // a plan: a sideways swipe goes to the next floor (phones have little room for buttons)
-    if (this.plan && e.isPrimary) this.swipeFrom = { x: e.clientX, y: e.clientY, at: Date.now() };
+    // a plan: a sideways swipe goes to the next floor (phones have little room for buttons);
+    // a section (when dragging doesn't turn the house): to the next section
+    if ((this.plan || this.swipesSections) && e.isPrimary) this.swipeFrom = { x: e.clientX, y: e.clientY, at: Date.now() };
     // a long press on a linked piece opens its details (colours for a lamp), turning or not
     clearTimeout(this.holdTimer);
     if (this.renderer && !this.transitioning) {
@@ -3086,7 +3092,19 @@ export class HomesliceCard extends LitElement {
     }
     const sw = this.swipeFrom;
     this.swipeFrom = null;
-    if (sw && this.plan && this.house && e.type === "pointerup") {
+    if (sw && this.swipesSections && this.house && e.type === "pointerup") {
+      const dx = e.clientX - sw.x;
+      const dy = e.clientY - sw.y;
+      if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) / 2 && Date.now() - sw.at < 800) {
+        // left: the next section, right: the one before
+        const sections = this.house.sections;
+        const next = sections[sections.findIndex((s) => s.id === this._section) + (dx < 0 ? 1 : -1)];
+        if (next) {
+          this.swallowClick = true;
+          void this.selectSection(next.id);
+        }
+      }
+    } else if (sw && this.plan && this.house && e.type === "pointerup") {
       const dx = e.clientX - sw.x;
       const dy = e.clientY - sw.y;
       if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) / 2 && Date.now() - sw.at < 800) {
@@ -3359,7 +3377,7 @@ export class HomesliceCard extends LitElement {
           ${this.renderOverlays("behind")}
           ${this._side ? this.renderSide(this._side) : nothing}
           <canvas
-            class="${this.interactive ? "interactive" : ""} ${this.plan ? "swipe" : ""}"
+            class="${this.interactive ? "interactive" : ""} ${this.plan || this.swipesSections ? "swipe" : ""}"
             @click=${this.onCanvasClick}
             @dblclick=${this.onDoubleClick}
             @contextmenu=${this.onContextMenu}

@@ -294,6 +294,10 @@ const MUTATIONS: [string, (h: House) => unknown][] = [
   ["section looking up", (h) => ((h.sections = [{ id: "cut", line: [[0, 4], [8, 4]], look: "up" }]), h)],
   ["section along the view", (h) => ((h.sections = [{ id: "cut", line: [[2, 0], [2, 8]], look: "north" }]), h)],
   ["valid: a section through the stairs", (h) => ((h.sections = [{ id: "cut", name: "Through the stairs", line: [[0, 4], [8, 4]], look: "north" }]), h)],
+  ["section stepping back across", (h) => ((h.sections = [{ id: "cut", line: [[0, 4], [5, 4], [3, 6], [8, 6]], look: "north" }]), h)],
+  ["section looking no depth", (h) => ((h.sections = [{ id: "cut", line: [[0, 4], [8, 4]], look: "north", depth: 0 }]), h)],
+  ["section with a depth in words", (h) => ((h.sections = [{ id: "cut", line: [[0, 4], [8, 4]], look: "north", depth: "far" }]), h)],
+  ["valid: a stepped section with a depth", (h) => ((h.sections = [{ id: "cut", line: [[0, 4], [4, 4], [4, 6], [8, 6]], look: "north", depth: 3 }]), h)],
   ["errors hide later checks", (h) => ((h.north = "NNE"), (h.roof.pitch = 90), h)],
   ["several errors at once", (h) => ((L(h).openings[0].room = "zz"), (L(h).rooms[0].furniture[0].type = "x"), (h.energy[0].kind = "?"), h)],
 ];

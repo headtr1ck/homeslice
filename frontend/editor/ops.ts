@@ -3,6 +3,7 @@
 
 import { bbox, dist, edgeDistance, labelPoint, normalizeOrientation, pointInPolygon, project, signedArea } from "../model/geometry";
 import { expandHouse } from "../model/expand";
+import { LOOK } from "../model/sections";
 import { FURNITURE, mountOf, surfaceUnder } from "../model/furniture";
 import { closedFaces, roomsOutline } from "../model/faces";
 import type {
@@ -2432,4 +2433,34 @@ export function editInfo(info: InfoInput | undefined, patch: Partial<InfoInput>)
     if (empty) delete next[k];
   }
   return Object.keys(next).length ? (next as InfoInput) : undefined;
+}
+
+/** A section's line with one more step: its longest stretch split in the middle, the rest 1 m further back. */
+export function addSectionStep(model: HouseInput, index: number): HouseInput {
+  const next = structuredClone(model);
+  const s = next.sections?.[index];
+  if (!s) return model;
+  const look = LOOK[s.look];
+  const u = (p: [number, number]) => Math.abs(look[1]) * p[0] + Math.abs(look[0]) * p[1];
+  let k = 0;
+  s.line.forEach((p, i) => {
+    if (i && Math.abs(u(p) - u(s.line[i - 1])) > Math.abs(u(s.line[k + 1]) - u(s.line[k]))) k = i - 1;
+  });
+  const [a, b] = [s.line[k], s.line[k + 1]];
+  const r = (x: number) => Math.round(x * 100) / 100;
+  const mid: [number, number] = [r((a[0] + b[0]) / 2), r((a[1] + b[1]) / 2)];
+  const back = (p: [number, number]): [number, number] => [r(p[0] + look[0]), r(p[1] + look[1])];
+  s.line = [...s.line.slice(0, k + 1), mid, back(mid), ...s.line.slice(k + 1).map(back)];
+  return next;
+}
+
+/** A stepped section straight again: from its first point across to where its last one is. */
+export function straightenSection(model: HouseInput, index: number): HouseInput {
+  const next = structuredClone(model);
+  const s = next.sections?.[index];
+  if (!s) return model;
+  const [a, b] = [s.line[0], s.line[s.line.length - 1]];
+  // the end comes forward or back to the start's line
+  s.line = [a, s.look === "north" || s.look === "south" ? [b[0], a[1]] : [a[0], b[1]]];
+  return next;
 }

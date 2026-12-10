@@ -5,6 +5,7 @@ import type { Hass } from "../ha/hass";
 import { areaEntities, entityName } from "../ha/hass";
 import { expandHouse } from "../model/expand";
 import { misalignedWalls, piecesInWalls, unreachableRooms } from "../model/checks";
+import { roomsNoSectionShows } from "../model/sections";
 import type { HouseInput, OpeningSource, Side } from "../model/types";
 import { deriveWalls } from "../model/walls";
 import { besideOutline, updateOpening } from "./ops";
@@ -13,7 +14,8 @@ export type CheckItem =
   | { kind: "area"; level: string; area: string; name: string }
   | { kind: "cover" | "contact" | "tilt"; entity: string; level?: string; room?: string; target?: { level: string; source: OpeningSource; room: string; side: Side }; fix?: HouseInput }
   | { kind: "wall" | "model"; level?: string; message: string }
-  | { kind: "beside"; level: string; rooms: string[]; off: number; fix: HouseInput };
+  | { kind: "beside"; level: string; rooms: string[]; off: number; fix: HouseInput }
+  | { kind: "section"; level: string; rooms: string[] };
 
 /** Words for the sides of a house in entity names (English and German). */
 const SIDE_WORDS: Record<Side, RegExp> = {
@@ -122,6 +124,9 @@ export function checklist(model: HouseInput, hass: Hass, levelAreas: (levelId: s
   for (const i of unreachableRooms(house, walls, roomName)) items.push({ kind: "wall", level: i.path.startsWith("levels.") ? i.path.split(".")[1] : undefined, message: i.message });
   for (const i of piecesInWalls(house, walls, roomName)) items.push({ kind: "wall", level: i.path.split(".")[1], message: i.message });
   for (const i of issues) items.push({ kind: "model", level: i.path.startsWith("levels.") ? i.path.split(".")[1] : undefined, message: i.message });
+
+  // 5. a house with sections: rooms none of them shows
+  for (const [level, rooms] of roomsNoSectionShows(house)) items.push({ kind: "section", level, rooms });
   return items;
 }
 
