@@ -67,7 +67,8 @@ highlights it and makes the floors above see-through. A house with sections (dra
 editor with the Section tool) has a button for each, like an architect's section: on every
 floor, the rooms its line passes through, whole and seen from the front (their front walls
 gone, the doors and windows in them dashed outlines; doors and windows in side walls a sign in
-the wall; furniture whole). Walls and slabs it cuts are solid. Doors and windows stay tappable
+the wall; furniture whole, what stands against or hangs on the removed front wall an outline).
+Walls and slabs it cuts are solid. Doors and windows stay tappable
 and show their state. Again (or a floor) shows the whole house. A section with a depth draws
 what lies further back faded. Swipe sideways to go to the next section (unless dragging turns
 the house). On a floor plan (`mode: plan`, one floor at a time) a section is drawn like the

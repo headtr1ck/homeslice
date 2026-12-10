@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addSectionStep, straightenSection } from "../editor/ops";
 import { expandHouse } from "./expand";
-import { columnAt, roomsNoSectionShows, sectionColumns, sectionOpenings, sectionParts, sectionRooms, sectionStrips, stripFaces } from "./sections";
+import { columnAt, pieceInSection, roomsNoSectionShows, sectionColumns, sectionOpenings, sectionParts, sectionRooms, sectionStrips, stripFaces } from "./sections";
 import { deriveWalls } from "./walls";
 import type { HouseInput, Section } from "./types";
 
@@ -143,6 +143,20 @@ describe("sections", () => {
     expect([Math.min(front.a[0], front.b[0]), Math.max(front.a[0], front.b[0])].map((x) => Math.round(x * 100) / 100)).toEqual([1, 2.2]);
     expect(front.a[1]).toBeLessThan(4);
     expect(front.a[1]).toBeGreaterThan(3.7);
+  });
+
+  it("furniture: against the removed front wall an outline, the rest as it is, none where another room shows", () => {
+    const rooms = expandHouse(model()).house!.levels[0].rooms;
+    const cols = sectionColumns(stepped, rooms, [{ a: [0, 4], b: [8, 4], thickness: 0.2 }]);
+    // the hall (whole from the front, its front wall at y 4): a cabinet against that wall…
+    expect(pieceInSection(cols, "hall", { min: [0.5, 3.4], max: [1.5, 3.8] })).toBe("outline");
+    // …a chair in the middle, a coat rack at the back
+    expect(pieceInSection(cols, "hall", { min: [1, 1.5], max: [1.6, 2.1] })).toBe("shown");
+    expect(pieceInSection(cols, "hall", { min: [0.2, 0.1], max: [0.8, 0.5] })).toBe("shown");
+    // the living room's sofa in front of the hall: not drawn; at the garden wall where the
+    // living room shows: an outline
+    expect(pieceInSection(cols, "living", { min: [0.5, 6], max: [2.5, 7] })).toBe("hidden");
+    expect(pieceInSection(cols, "living", { min: [4.1, 9.0], max: [4.9, 9.8] })).toBe("outline");
   });
 });
 

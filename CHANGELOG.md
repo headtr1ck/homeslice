@@ -8,7 +8,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - Sections show rooms, not slices: on every floor the rooms the line passes through are shown
   whole, seen from the front, their furniture whole; the floors stand on each other as they
   really are. Doors and windows in the removed front walls are dashed outlines, those in side
-  walls a sign in the wall, all tappable and in the colours of their state. Walls and slabs a
+  walls a sign in the wall, all tappable and in the colours of their state; furniture standing
+  against or hanging on a removed front wall is drawn as an outline (it would hide the room),
+  still tappable. Walls and slabs a
   section cuts are drawn solid, and only the rooms it shows keep their labels.
 - Sections can step: *Add a step* in the editor bends the line, so one section catches rooms
   that are not in one line. A section can look only so far (*How far it looks*): what lies

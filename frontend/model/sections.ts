@@ -324,3 +324,26 @@ export function sectionOpenings(
   }
   return marks;
 }
+
+/** How near the front wall a piece counts as standing against it (metres from the wall's face). */
+export const FRONT_REACH = 0.3;
+
+/**
+ * What a section does with a piece of furniture (its footprint's box on the plan): drawn as
+ * it is, as an outline (it stands against the removed front wall, or hangs on it: it would
+ * hide the room), or not at all (it stands where another room is shown).
+ */
+export function pieceInSection(columns: Column[], room: string, box: { min: Vec2; max: Vec2 }): "shown" | "outline" | "hidden" {
+  const centre: Vec2 = [(box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) / 2];
+  const col = columns.find((c) => {
+    const u = centre[0] * c.axis[0] + centre[1] * c.axis[1];
+    return u >= c.from && u <= c.to;
+  });
+  // where the line passes through no room it cuts as it is
+  if (!col || !col.room) return "shown";
+  if (col.room !== room) return "hidden";
+  const corners: Vec2[] = [box.min, [box.max[0], box.min[1]], box.max, [box.min[0], box.max[1]]];
+  const nearest = Math.min(...corners.map((p) => col.n[0] * p[0] + col.n[1] * p[1] + col.c));
+  // (the cut is a little inside the wall's face: what is nearer than the reach from the face)
+  return nearest < FRONT_REACH - 0.06 ? "outline" : "shown";
+}

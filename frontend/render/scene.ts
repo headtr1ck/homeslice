@@ -21,7 +21,7 @@ import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeome
 import type { InfoInput, RoofPart, Room, House, Level, LightType, PieceInput, Section, Side, Vec2, Vertical } from "../model/types";
 import { innerPolygon, type Wall, type WallOpening } from "../model/walls";
 import { bbox, clipHalfPlane, innermost, labelPoint, nestedIn, overlap, pointInPolygon } from "../model/geometry";
-import { type Column, type CutSource, type Strip, acrossAxis, columnAt, sectionColumns, sectionOpenings, sectionStrips, stripFaces } from "../model/sections";
+import { type Column, type CutSource, type Strip, LOOK, acrossAxis, columnAt, pieceInSection, sectionColumns, sectionOpenings, sectionStrips, stripFaces } from "../model/sections";
 import { galleryRails, stairStringers, stairFrame, stairHoleOn, stairRail, stairTreads } from "../model/stairs";
 
 /** `isometric`: parallel lines stay parallel; `perspective`: walls lean, like a photo. */
@@ -550,6 +550,8 @@ export class HouseRenderer {
   /** A section's marks of doors and windows (outlines in front, signs in side walls), by opening. */
   private sectionMarks = new Map<string, LineMaterial[]>();
   private sectionMarkObjects: THREE.Object3D[] = [];
+  /** Pieces a section leaves out or draws as outlines (shown again after it). */
+  private sectionHidden: THREE.Object3D[] = [];
   private sun = new THREE.DirectionalLight(0xffffff, 2.2);
   private sky = new THREE.HemisphereLight(0xffffff, 0x50555c, 1.4);
   private ambient = new THREE.AmbientLight(0xffffff, 0.35);
@@ -1151,6 +1153,8 @@ if (snowCover > 0.05) {
         const piece = this.furniture(f, f.mount === "ceiling" ? this.ceilingUnderRoof(level, f.at) : level.height, room.kind === "outdoor");
         // in a garden: on the ground, a slab lower than the house's floor (what hangs on a wall stays)
         if (f.mount !== "wall" && f.mount !== "ceiling") piece.position.y += this.groundY(level, f.at);
+        // (a section draws it as it is, as an outline or not at all, by where it stands)
+        piece.userData.sectionRoom = room.id;
         g.add(piece);
         // tall things in the garden (trees, a shed) fade when they stand in front of the house
         if (room.kind === "outdoor" && f.height >= 1.8) this.occluders.push(piece);
@@ -3867,6 +3871,7 @@ if (snowCover > 0.05) {
     this.faceWalls(flat);
     this.drawCutFaces(s, flat);
     this.drawSectionMarks(s, flat);
+    this.sectionFurniture(s);
     // a section stacks the floors as they really are (no gaps between them), framed so
     const lifts = this.levels.map((_, i) => (s && !this.view.sideBySide ? -i * this.view.explode : 0));
     const from = { lifts: this.levels.map((l) => l.lift), box: this.box.clone() };
@@ -4033,6 +4038,82 @@ if (snowCover > 0.05) {
         }
         const state = this.openingLines.get(mark.opening);
         this.themeSectionMark(material, !!state?.open, !!state?.tilted);
+      }
+    });
+  }
+
+  /**
+   * The furniture of the rooms a section shows: whole and uncut, except what stands against
+   * (or hangs on) the removed front wall, which would hide the room: an outline on the cut,
+   * tappable where it is. What stands where another room is shown is left out.
+   */
+  private sectionFurniture(s: Section | null) {
+    for (const p of this.sectionHidden) {
+      p.visible = true;
+      delete p.userData.sectionOutline;
+    }
+    this.sectionHidden = [];
+    if (!s) return;
+    const d = LOOK[s.look];
+    this.levels.forEach((l, i) => {
+      const cols = this.sectionColumns[i] ?? [];
+      l.group.updateMatrixWorld(true);
+      const toLevel = l.group.matrixWorld.clone().invert();
+      for (const piece of l.group.children) {
+        const room = piece.userData.sectionRoom as string | undefined;
+        if (!room || !piece.visible) continue;
+        const box = new THREE.Box3().setFromObject(piece).applyMatrix4(toLevel);
+        if (box.isEmpty()) continue;
+        const fate = pieceInSection(cols, room, { min: [box.min.x, box.min.z], max: [box.max.x, box.max.z] });
+        if (fate === "shown") continue;
+        piece.visible = false;
+        this.sectionHidden.push(piece);
+        if (fate === "hidden") continue;
+        piece.userData.sectionOutline = true;
+        // its edges, laid onto the cut (seen straight on, where they are)
+        const centre = box.getCenter(new THREE.Vector3());
+        const col = cols.find((c) => {
+          const u = centre.x * c.axis[0] + centre.z * c.axis[1];
+          return u >= c.from && u <= c.to;
+        })!;
+        const nd = col.n[0] * d[0] + col.n[1] * d[1];
+        const onCut = (v: THREE.Vector3) => {
+          const t = (0.004 - (col.n[0] * v.x + col.n[1] * v.z + col.c)) / nd;
+          return v.set(v.x + d[0] * t, v.y, v.z + d[1] * t);
+        };
+        const pts: number[] = [];
+        const meshes: THREE.Mesh[] = [];
+        piece.traverse((o) => {
+          if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && !(o.material as THREE.Material).transparent) meshes.push(o);
+        });
+        const heavy = meshes.reduce((n, m) => n + (m.geometry.getAttribute("position")?.count ?? 0), 0) > 20000 || meshes.length === 0;
+        if (heavy) {
+          // a detailed model or a plant: its box's outline
+          const [a, b] = [new THREE.Vector3(box.min.x, 0, box.min.z), new THREE.Vector3(box.max.x, 0, box.max.z)];
+          const q = [
+            [a.x, box.min.y, a.z],
+            [b.x, box.min.y, b.z],
+            [b.x, box.max.y, b.z],
+            [a.x, box.max.y, a.z],
+          ].map(([x, y, z]) => onCut(new THREE.Vector3(x, y, z)));
+          for (let k = 0; k < 4; k++) pts.push(...q[k].toArray(), ...q[(k + 1) % 4].toArray());
+        } else {
+          for (const m of meshes) {
+            const edges = new THREE.EdgesGeometry(m.geometry, 35);
+            const at = edges.getAttribute("position");
+            const toHere = toLevel.clone().multiply(m.matrixWorld);
+            const v = new THREE.Vector3();
+            for (let k = 0; k < at.count; k++) pts.push(...onCut(v.fromBufferAttribute(at, k).applyMatrix4(toHere)).toArray());
+            edges.dispose();
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+        const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: this.look === "blueprint" ? BLUEPRINT.glass : COLORS.planWall, transparent: true, opacity: 0.7, depthTest: false }));
+        lines.renderOrder = 20;
+        lines.raycast = () => {};
+        l.group.add(lines);
+        this.sectionMarkObjects.push(lines);
       }
     });
   }
@@ -4274,6 +4355,11 @@ if (snowCover > 0.05) {
   private keptHit(h: THREE.Intersection): boolean {
     if (!this.section || h.object.userData.opening) return true;
     let o: THREE.Object3D | null = h.object;
+    // a piece drawn as an outline is tapped where it is; one left out not at all
+    for (let p: THREE.Object3D | null = o; p; p = p.parent) {
+      if (p.userData.sectionOutline) return true;
+      if (this.sectionHidden.includes(p)) return false;
+    }
     while (o && !this.levels.some((l) => l.group === o)) o = o.parent;
     const i = this.levels.findIndex((l) => l.group === o);
     if (i < 0) return true;

@@ -49,6 +49,14 @@ test.describe.serial("demo house, floor plan", () => {
         ];
         // the living room's west window: a contact
         m.levels[0].openings.find((o) => o.room === "living" && o.side === "west").contact = "binary_sensor.living_window";
+        // furniture: a sofa against the garden wall, a table in the room, a shelf at its back
+        // wall (from the room's corner at y 4; the sofa faces into the room)
+        const living = m.levels[0].rooms.find((r) => r.id === "living");
+        living.furniture = [
+          { type: "sofa", at: [2.5, 5.45], rotation: 180 },
+          { type: "coffee_table", at: [2.5, 4] },
+          { type: "shelf", at: [2, 2.2] },
+        ];
         window.card.hass.pushModel(m);
       }),
     );
@@ -83,6 +91,15 @@ test.describe.serial("demo house, floor plan", () => {
     await act(page, () => page.evaluate(() => window.card.hass.setState("binary_sensor.living_window", "on", { device_class: "window" })));
     marks = await page.evaluate(() => window.card.renderer.sectionMarkList());
     assert(marks.find((m) => m.kind === "side").color === "#ffb05c", `open: ${JSON.stringify(marks)}`);
+    // furniture: the sofa against the removed garden wall an outline (tappable where it is), the
+    // table and the shelf as they are
+    const pieces = await page.evaluate(() => {
+      const g = window.card.renderer.levels[0].group;
+      return g.children.filter((o) => o.userData.sectionRoom === "living").map((o) => ({ x: Math.round(o.position.x * 10) / 10, z: Math.round(o.position.z * 100) / 100, visible: o.visible, outline: !!o.userData.sectionOutline }));
+    });
+    const piece = (z) => pieces.find((p) => p.z === z);
+    assert(piece(9.45) && !piece(9.45).visible && piece(9.45).outline, `the sofa: ${JSON.stringify(pieces)}`);
+    assert(piece(8)?.visible && piece(6.2)?.visible, `table and shelf: ${JSON.stringify(pieces)}`);
     // a room is tapped where it shows (its floor is seen edge on)
     const room = await page.evaluate(() => {
       const p = window.card.renderer.project("ground", [4, 9], 1.2);
