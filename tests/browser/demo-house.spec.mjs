@@ -39,6 +39,11 @@ test.describe.serial("demo house (1)", () => {
 
   test("a short note says what a tap did; feedback: false hides it", async () => {
     const note = () => page.evaluate(() => document.querySelector("homeslice-card").shadowRoot.querySelector(".note")?.textContent ?? null);
+    // its own taps, checked at once (a note shows for about two seconds: one from the test before
+    // may be gone on a busy machine); off and on again, as the kitchen was
+    await act(page, () => lamp(page, "Kitchen").click());
+    assert((await note()) === "Kitchen: lights off", `note ${await note()}`);
+    await act(page, () => lamp(page, "Kitchen").click());
     assert((await note()) === "Kitchen: lights on", `note ${await note()}`);
     await page.evaluate(() => window.card.setConfig({ ...window.card.config, feedback: false }));
     await act(page, () => lamp(page, "Kitchen").click());
