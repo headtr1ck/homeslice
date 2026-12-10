@@ -3820,18 +3820,28 @@ if (snowCover > 0.05) {
       : [];
     this.renderer.clippingPlanes = this.sectionPasses.length === 1 && !this.sectionPasses[0].far ? this.sectionPasses[0].near : [];
     this.capCuts(!!s);
-    if (!s) {
+    // a section stacks the floors as they really are (no gaps between them), framed so
+    const lifts = this.levels.map((_, i) => (s && !this.view.sideBySide ? -i * this.view.explode : 0));
+    const from = { lifts: this.levels.map((l) => l.lift), box: this.box.clone() };
+    const box = this.boxFor(null, lifts);
+    const settle = (e: number) => {
+      this.levels.forEach((l, i) => {
+        l.lift = from.lifts[i] + (lifts[i] - from.lifts[i]) * e;
+        this.applyLevel(l);
+      });
+      this.box.min.lerpVectors(from.box.min, box.min, e);
+      this.box.max.lerpVectors(from.box.max, box.max, e);
+    };
+    // the camera on the near side, looking across the cut (none: where it is)
+    const azimuth = s ? { south: 0, west: 90, north: 180, east: 270 }[s.look] : this.orientation.azimuth;
+    const elevation = s ? SECTION_ELEVATION : this.orientation.elevation;
+    if (!animate || matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      settle(1);
+      this.orientation = { ...this.orientation, azimuth, elevation };
       this.draw();
       return Promise.resolve();
     }
-    // the camera on the near side, looking across the cut
-    const azimuth = { south: 0, west: 90, north: 180, east: 270 }[s.look];
-    if (!animate) {
-      this.orientation = { ...this.orientation, azimuth, elevation: SECTION_ELEVATION };
-      this.draw();
-      return Promise.resolve();
-    }
-    return this.turnTo(azimuth, SECTION_ELEVATION);
+    return this.turnTo(azimuth, elevation, settle);
   }
 
   /** Where a room's label goes while a section is shown: in the part of it that stays (null: none does). */
@@ -4435,7 +4445,7 @@ if (snowCover > 0.05) {
   }
 
   /** Turns the camera to an angle over a moment (view buttons); the zoom stays. */
-  turnTo(azimuth: number, elevation: number): Promise<void> {
+  turnTo(azimuth: number, elevation: number, along?: (e: number) => void): Promise<void> {
     const from = { ...this.orientation };
     let to = ((azimuth % 360) + 360) % 360;
     // the short way round
@@ -4448,6 +4458,7 @@ if (snowCover > 0.05) {
         const t = Math.min(1, (now - start) / 450);
         const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
         this.orientation = { ...from, azimuth: (((from.azimuth + (to - from.azimuth) * e) % 360) + 360) % 360, elevation: from.elevation + (elevation - from.elevation) * e };
+        along?.(e);
         this.draw();
         if (t < 1) this.turnFrame = requestAnimationFrame(step);
         else resolve();
@@ -4628,15 +4639,15 @@ if (snowCover > 0.05) {
   }
 
   /**
-   * World box of the whole house (index null) or of one level, levels at rest. A focused
-   * level is framed on its rooms; outdoor areas may run off the edge.
+   * World box of the whole house (index null) or of one level, levels at rest (or lifted
+   * by `lifts`). A focused level is framed on its rooms; outdoor areas may run off the edge.
    */
-  private boxFor(index: number | null): THREE.Box3 {
+  private boxFor(index: number | null, lifts?: number[]): THREE.Box3 {
     const box = new THREE.Box3();
     this.levels.forEach((l, i) => {
       if (index !== null && i !== index) return;
       const y = l.group.position.y;
-      l.group.position.y = l.baseY;
+      l.group.position.y = l.baseY + (lifts?.[i] ?? 0);
       l.group.updateMatrixWorld(true);
       if (index === null) box.expandByObject(l.group);
       else {

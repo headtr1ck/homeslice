@@ -463,6 +463,10 @@ test.describe.serial("demo house, roof (1)", () => {
       labels: window.card._labels.map((l) => l.key),
     }));
     assert(state.planes === 1 && state.azimuth === 180, JSON.stringify(state));
+    // the floors stand on each other as they really are: no gap between them
+    const gap = await page.evaluate(() => window.card.renderer.levels.map((l) => l.group.position.y));
+    const real = await page.evaluate(() => window.card.house.levels.map((l) => l.elevation));
+    assert(gap.every((y, i) => Math.abs(y - real[i]) < 1e-6), `floors: ${gap} (really ${real})`);
     // the kids' room (south of the cut) is gone; the bedroom, cut through, keeps its label
     assert(!state.labels.some((k) => k.endsWith("/kids")) && state.labels.some((k) => k.endsWith("/bedroom")), JSON.stringify(state.labels));
     await shot(page, "demo-section");

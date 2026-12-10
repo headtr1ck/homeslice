@@ -2936,8 +2936,8 @@ export class HomesliceCard extends LitElement {
   }
 
   private hoverLevel(index: number | null) {
-    // the side view shows every floor as it is
-    if (this._side) return;
+    // the side view and a section show every floor as it is
+    if (this._side || this._section) return;
     // plans don't lift floors (side by side, nothing is above anything)
     if (!this.renderer || this.transitioning || index === this._hover || this.plan || this.config.floors === "all") return;
     this._hover = index;
