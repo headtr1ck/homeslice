@@ -170,7 +170,7 @@ export interface HomesliceCardConfig {
   mode?: "3d" | "plan" | "tilted" | "side";
   /** The side view (mode: side): the way it looks at first (default: from the overview's angle). */
   side_look?: Side;
-  /** Plans: `all` shows every floor at once, side by side (default: one at a time). */
+  /** Plans: `all` starts with every floor at once, side by side (default: one floor); the floor buttons switch. */
   floors?: "one" | "all";
   /** The floor shown first (level id); default: the whole house, or in plan mode the entrance floor. */
   level?: string;
