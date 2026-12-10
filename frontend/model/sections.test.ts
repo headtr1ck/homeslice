@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addSectionStep, straightenSection } from "../editor/ops";
 import { expandHouse } from "./expand";
-import { columnAt, pieceInSection, roomsNoSectionShows, sectionColumns, sectionOpenings, sectionParts, sectionRooms, sectionStrips, stripFaces } from "./sections";
+import { columnAt, pieceInSection, roomsNoSectionShows, sectionColumns, sectionOpenings, sectionParts, sectionRooms, sectionShows, sectionStrips, stripFaces } from "./sections";
 import { deriveWalls } from "./walls";
 import type { HouseInput, Section } from "./types";
 
@@ -158,5 +158,20 @@ describe("sections", () => {
     expect(pieceInSection(cols, "living", { min: [0.5, 6], max: [2.5, 7] })).toBe("hidden");
     expect(pieceInSection(cols, "living", { min: [4.1, 9.0], max: [4.9, 9.8] })).toBe("outline");
   });
-});
 
+  it("lamps, people and notes: only those in the rooms it shows, not in rooms behind them", () => {
+    const rooms = expandHouse(model()).house!.levels[0].rooms;
+    const cols = sectionColumns(stepped, rooms, [{ a: [0, 4], b: [8, 4], thickness: 0.2 }]);
+    const shows = (p: [number, number]) => sectionShows(cols, sectionStrips(stepped), undefined, rooms, p);
+    // the living room, where the line steps through it: shown, its stairs corner too…
+    expect(shows([4, 8])).toBe(true);
+    expect(shows([4, 5])).toBe(true);
+    // …but not the kitchen behind it, though the cut keeps it
+    expect(columnAt(cols, sectionStrips(stepped), undefined, [4, 2])).toBe(true);
+    expect(shows([4, 2])).toBe(false);
+    // the hall as it is; in front of it nothing; outside the house by the line alone
+    expect(shows([1.5, 2])).toBe(true);
+    expect(shows([1.5, 6])).toBe(false);
+    expect(shows([-0.5, 1])).toBe(true);
+  });
+});

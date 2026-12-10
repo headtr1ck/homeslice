@@ -58,8 +58,19 @@ test.describe.serial("demo house, floor plan", () => {
           { type: "shelf", at: [2, 2.2] },
         ];
         window.card.hass.pushModel(m);
+        window.card.hass.setState("light.bedroom", "on", { brightness: 255 });
       }),
     );
+    // where the real lights are (plan points of the lamps lit)
+    const lit = () =>
+      page.evaluate(() => {
+        const r = window.card.renderer;
+        const g = r.levels[0].group.position;
+        return r.lightPool.filter((l) => l.intensity > 0).map((l) => [Math.round((l.position.x - g.x) * 10) / 10, Math.round((l.position.z - g.z) * 10) / 10]);
+      });
+    // (the bedroom's lamp, at its middle, lights the first floor's plan)
+    let lights = await lit();
+    assert(lights.some(([, y]) => y < 6), `lights on the plan: ${JSON.stringify(lights)}`);
     const button = page.locator("homeslice-card button[data-section=stepped]");
     // (the first section builds its materials' shaders: on a busy test machine that takes a while)
     await button.click();
@@ -106,13 +117,24 @@ test.describe.serial("demo house, floor plan", () => {
       return p && window.card.renderer.pick(p.x, p.y);
     });
     assert(room === "ground/living", `room: ${room}`);
+    // lamps and notes: those of the rooms shown; the bedroom behind the kids' room lights
+    // nothing, and nothing of it is placed on the picture
+    lights = await lit();
+    assert(lights.length && lights.every(([, y]) => y > 6), `lights in the section: ${JSON.stringify(lights)}`);
+    const spots = await page.evaluate(() => [window.card.renderer.project("first", [2.5, 3], 1), window.card.renderer.project("first", [4, 8], 1)]);
+    assert(spots[0] === null && spots[1] !== null, `bedroom, kids' room: ${JSON.stringify(spots)}`);
     await shot(page, "demo-plan-section-front");
     // again: the plan of the floor it showed
     await act(page, () => page.locator("homeslice-card button[data-section=front]").click());
     await page.waitForTimeout(700);
     const back = await page.evaluate(() => ({ o: window.card.renderer.orientation, focus: window.card.renderer.focusedIndex, level: window.card._level }));
     assert(back.o.elevation === 90 && back.focus === 1 && back.level === "first", `back: ${JSON.stringify(back)}`);
-    await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
+    await act(page, () =>
+      page.evaluate(() => {
+        window.card.hass.pushModel(window.__demoModel);
+        window.card.hass.setState("light.bedroom", "off", {});
+      }),
+    );
     assert(errors.length === 0, errors.join(" | "));
   });
 });

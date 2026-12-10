@@ -264,6 +264,21 @@ export function columnAt(columns: Column[], strips: Strip[], depth: number | und
   return depth === undefined || st.n[0] * p[0] + st.n[1] * p[1] + st.c <= depth;
 }
 
+/**
+ * Whether a section shows what is at a plan point (a lamp, a person, a note): kept by the
+ * cut and, where the line picks a room, in that room. What is in a room behind it is
+ * hidden by its walls, and its notes would sit on the room shown. A point on a wall or
+ * outside every room goes by the cut alone.
+ */
+export function sectionShows(columns: Column[], strips: Strip[], depth: number | undefined, rooms: { id: string; polygon: Vec2[] }[], p: Vec2): boolean {
+  if (!columnAt(columns, strips, depth, p)) return false;
+  const u = (c: Column) => p[0] * c.axis[0] + p[1] * c.axis[1];
+  const col = columns.find((c) => u(c) >= c.from && u(c) <= c.to);
+  if (!col?.room) return true;
+  const room = rooms.find((r) => pointInPolygon(p, r.polygon));
+  return !room || room.id === col.room;
+}
+
 /** A door or window a section marks: in a removed front wall (an outline) or in a side wall (seen edge on: its own sign). */
 export interface OpeningMark {
   opening: string;

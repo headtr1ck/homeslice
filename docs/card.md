@@ -69,7 +69,8 @@ floor, the rooms its line passes through, whole and seen from the front (their f
 gone, the doors and windows in them dashed outlines; doors and windows in side walls a sign in
 the wall; furniture whole, what stands against or hangs on the removed front wall an outline).
 Walls and slabs it cuts are solid. Doors and windows stay tappable
-and show their state. Again (or a floor) shows the whole house. A section with a depth draws
+and show their state. The rooms shown keep their labels (a room's lights switch from its
+label) and light up from their lamps; people, robots and notes show in those rooms only. Again (or a floor) shows the whole house. A section with a depth draws
 what lies further back faded. Swipe sideways to go to the next section (unless dragging turns
 the house). On a floor plan (`mode: plan`, one floor at a time) a section is drawn like the
 plan: flat, straight from the side, in the plan's colours; again goes back to the floor's plan.

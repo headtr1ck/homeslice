@@ -11,7 +11,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   walls a sign in the wall, all tappable and in the colours of their state; furniture standing
   against or hanging on a removed front wall is drawn as an outline (it would hide the room),
   still tappable. Walls and slabs a
-  section cuts are drawn solid, and only the rooms it shows keep their labels.
+  section cuts are drawn solid, and only the rooms it shows keep their labels, with their light
+  switches. Only the lamps of the rooms shown light the picture, and people, robots and notes
+  show only there (none from rooms behind them, piled onto the rooms shown).
 - Sections can step: *Add a step* in the editor bends the line, so one section catches rooms
   that are not in one line. A section can look only so far (*How far it looks*): what lies
   further back is drawn faded. The editor tints the rooms a section shows and the checklist

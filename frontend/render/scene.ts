@@ -21,7 +21,7 @@ import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeome
 import type { InfoInput, RoofPart, Room, House, Level, LightType, PieceInput, Section, Side, Vec2, Vertical } from "../model/types";
 import { innerPolygon, type Wall, type WallOpening } from "../model/walls";
 import { bbox, clipHalfPlane, innermost, labelPoint, nestedIn, overlap, pointInPolygon } from "../model/geometry";
-import { type Column, type CutSource, type Strip, LOOK, acrossAxis, columnAt, pieceInSection, sectionColumns, sectionOpenings, sectionStrips, stripFaces } from "../model/sections";
+import { type Column, type CutSource, type Strip, LOOK, acrossAxis, columnAt, pieceInSection, sectionColumns, sectionOpenings, sectionShows, sectionStrips, stripFaces } from "../model/sections";
 import { galleryRails, stairStringers, stairFrame, stairHoleOn, stairRail, stairTreads } from "../model/stairs";
 
 /** `isometric`: parallel lines stay parallel; `perspective`: walls lean, like a photo. */
@@ -539,6 +539,8 @@ export class HouseRenderer {
   private sectionRun = 0;
   /** The rooms a section shows, as level/room. */
   sectionRoomsShown = new Set<string>();
+  /** The section's strips and each floor's rooms (what is where it shows, for lamps and notes). */
+  private sectionPlan: { strips: Strip[]; rooms: { id: string; polygon: Vec2[] }[][] } | null = null;
   private ghost: THREE.MeshBasicMaterial | null = null;
   /** Each floor's walls and slabs, for the faces a section cuts (built with the floor). */
   private cutSources: CutSource[] = [];
@@ -3582,7 +3584,7 @@ if (snowCover > 0.05) {
   /** Screen position of a robot, or null when it isn't shown. */
   projectRobot(key: string): { x: number; y: number } | null {
     const r = this.robots.get(key);
-    if (!r || !r.body.visible || !this.pointVisible({ levelIndex: r.levelIndex })) return null;
+    if (!r || !r.body.visible || !this.pointVisible({ levelIndex: r.levelIndex }) || !this.sectionKeeps(r.levelIndex, [r.body.position.x, r.body.position.z])) return null;
     const v = this.levels[r.levelIndex].group.localToWorld(r.body.position.clone().setY(r.body.position.y + 0.3)).project(this.camera);
     return { x: ((v.x + 1) / 2) * this.size.width, y: ((1 - v.y) / 2) * this.size.height };
   }
@@ -3850,7 +3852,9 @@ if (snowCover > 0.05) {
     const plane = (n: Vec2, c: number) => new THREE.Plane(new THREE.Vector3(n[0], 0, n[1]), c);
     // (a millimetre of overlap: no seam between stretches)
     const bounds = (st: Strip) => [...(st.from > -Infinity ? [plane(st.axis, -st.from + 0.001)] : []), ...(st.to < Infinity ? [plane([-st.axis[0], -st.axis[1]], st.to + 0.001)] : [])];
-    this.sectionColumns = s ? this.levels.map((_, i) => sectionColumns(s, (this.model?.levels[i]?.rooms ?? []).filter((r) => r.kind !== "void"), this.cutSources[i]?.walls ?? [])) : [];
+    const rooms = this.levels.map((_, i) => (this.model?.levels[i]?.rooms ?? []).filter((r) => r.kind !== "void"));
+    this.sectionColumns = s ? this.levels.map((_, i) => sectionColumns(s, rooms[i], this.cutSources[i]?.walls ?? [])) : [];
+    this.sectionPlan = s ? { strips, rooms } : null;
     // every draw with four planes (those not needed keep everything): three.js builds each
     // material's shader anew for each number of planes, which takes seconds on a slow device
     const four = (planes: THREE.Plane[]) => [...planes, ...Array.from({ length: 4 - planes.length }, () => new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e6))];
@@ -4984,11 +4988,17 @@ if (snowCover > 0.05) {
   project(levelId: string, [x, y]: Vec2, h = 0): { x: number; y: number } | null {
     const l = this.levels[this.levelIds.indexOf(levelId)];
     if (!l) return null;
-    // cut away by the section shown
-    // (and beyond its depth: drawn faded, nothing to tap)
-    if (this.section && !columnAt(this.sectionColumns[this.levelIds.indexOf(levelId)] ?? [], sectionStrips(this.section), this.section.depth, [x, y])) return null;
+    // cut away by the section shown, in a room behind the one it shows, or beyond its depth
+    // (drawn faded, nothing to tap)
+    if (!this.sectionKeeps(this.levelIds.indexOf(levelId), [x, y])) return null;
     const v = new THREE.Vector3(x + l.group.position.x, l.group.position.y + h, y + l.group.position.z).project(this.camera);
     return { x: ((v.x + 1) / 2) * this.size.width, y: ((1 - v.y) / 2) * this.size.height };
+  }
+
+  /** Whether the section shown (if any) shows what is at a plan point of a floor. */
+  private sectionKeeps(level: number, p: Vec2): boolean {
+    if (!this.section || !this.sectionPlan) return true;
+    return sectionShows(this.sectionColumns[level] ?? [], this.sectionPlan.strips, this.section.depth, this.sectionPlan.rooms[level] ?? [], p);
   }
 
   /** Where the house is on screen (CSS px): the framed box's corners, projected. */
@@ -5015,7 +5025,7 @@ if (snowCover > 0.05) {
   /** Screen position of an energy item, or null when it isn't shown. */
   projectEnergy(key: string): { x: number; y: number } | null {
     const p = this.energyPoints.get(key);
-    if (!p || !this.pointVisible(p)) return null;
+    if (!p || !this.pointVisible(p) || (!p.onRoof && !this.sectionKeeps(p.levelIndex, [p.local.x, p.local.z]))) return null;
     const v = this.levels[p.levelIndex].group.localToWorld(p.local.clone()).project(this.camera);
     return { x: ((v.x + 1) / 2) * this.size.width, y: ((1 - v.y) / 2) * this.size.height };
   }
@@ -5053,6 +5063,8 @@ if (snowCover > 0.05) {
       for (const p of places) {
         const level = this.levels[p.level];
         if (!level?.group.visible || level.opacity < 0.5) continue;
+        // a section's lights are those of the rooms it shows
+        if (!this.sectionKeeps(p.level, p.at)) continue;
         const pos = level.group.localToWorld(new THREE.Vector3(p.at[0], this.ceilingAt(p.level, p.at) * (p.high ? 0.92 : 0.78), p.at[1]));
         // about one light per three metres of a floor
         const key = `${p.level}/${Math.floor(p.at[0] / 3)}/${Math.floor(p.at[1] / 3)}`;
