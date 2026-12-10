@@ -109,6 +109,13 @@ export interface HomesliceCardConfig {
    * and shown on a wider one.
    */
   room_labels?: "show" | "hide" | "toggle";
+  /**
+   * Where the card's controls are (turning, walk, time travel, layers, roof, labels): a corner
+   * (default `bottom_left`), past what else is there (the floors, the weather, the buttons).
+   */
+  controls_corner?: "top_left" | "top_right" | "bottom_left" | "bottom_right";
+  /** The controls in rows (`horizontal`, default) or in columns (`vertical`, e.g. along a phone's edge). */
+  controls_direction?: "horizontal" | "vertical";
   /** Show the energy overlay: solar on the roof, battery, grid and devices with their power flows. */
   energy?: boolean;
   /** Light the house from the real sun (HA's sun.sun) and dim it at night (default true). */
@@ -715,8 +722,7 @@ export class HomesliceCard extends LitElement {
       offered.includes(layer)
         ? html`<label><input type="checkbox" .checked=${on} @change=${(e: Event) => this.setLayer(patch((e.target as HTMLInputElement).checked))} />${this.t(`card.layer_${layer}`)}</label>`
         : nothing;
-    return html`<button class="layers-open" title=${this.t("card.layers")} aria-expanded=${this._layersOpen} @click=${() => (this._layersOpen = !this._layersOpen)}><ha-icon icon="mdi:layers-outline"></ha-icon></button>
-      ${this._layersOpen
+    return this._layersOpen
         ? html`<div class="layers" role="group" aria-label=${this.t("card.layers")}>
             ${check("energy", !!c.energy, (on) => ({ energy: on }))}
             ${check("heating", !!c.heating, (on) => ({ heating: on }))}
@@ -732,7 +738,67 @@ export class HomesliceCard extends LitElement {
                 </label>`
               : nothing}
           </div>`
-        : nothing}`;
+        : nothing;
+  }
+
+  /**
+   * The controls, together in one corner: the tools (time travel, walk, layers, roof, labels)
+   * in one row or column, the camera's buttons in the next, nearest the edge.
+   */
+  private renderControls() {
+    if (this._walking) return nothing;
+    const c = this.config;
+    const tools = [
+      c.time_travel && !this._replay ? html`<button class="time-travel-open" title=${this.t("card.time_travel")} @click=${() => this.openTimeTravel()}><ha-icon icon="mdi:history"></ha-icon></button>` : nothing,
+      c.walk && this.house ? html`<button class="walk-open" title=${this.t("card.walk")} @click=${() => this.startWalk()}><ha-icon icon="mdi:walk"></ha-icon></button>` : nothing,
+      c.layers?.length
+        ? html`<button class="layers-open" title=${this.t("card.layers")} aria-expanded=${this._layersOpen} @click=${() => (this._layersOpen = !this._layersOpen)}><ha-icon icon="mdi:layers-outline"></ha-icon></button>`
+        : nothing,
+      this.renderRoofToggle(),
+      this.renderLabelsToggle(),
+    ];
+    const views = this._side
+      ? html`<div class="views">
+          <button data-side-turn="left" title=${this.t("card.view_left")} @click=${() => this.turnSide(-1)}><ha-icon icon="mdi:rotate-left"></ha-icon></button>
+          <button data-side-turn="right" title=${this.t("card.view_right")} @click=${() => this.turnSide(1)}><ha-icon icon="mdi:rotate-right"></ha-icon></button>
+        </div>`
+      : this.turnable
+      ? html`<div class="views">
+          <button title=${this.t("card.view_left")} @click=${() => this.turnView(-90)}><ha-icon icon="mdi:rotate-left"></ha-icon></button>
+          <button title=${this.t("card.view_top")} @click=${() => this.turnView(null, 89)}><ha-icon icon="mdi:arrow-collapse-down"></ha-icon></button>
+          <button title=${this.t("card.view_tilt")} @click=${() => this.turnView(null, 35)}><ha-icon icon="mdi:angle-acute"></ha-icon></button>
+          <button title=${this.t("card.view_right")} @click=${() => this.turnView(90)}><ha-icon icon="mdi:rotate-right"></ha-icon></button>
+          <button title=${this.t("card.view_save")} @click=${() => this.saveView()}><ha-icon icon="mdi:pin-outline"></ha-icon></button>
+        </div>`
+      : nothing;
+    const corner = (c.controls_corner ?? "bottom_left").replace("_", "-");
+    return html`<div class="controls ${corner} ${c.controls_direction === "vertical" ? "vertical" : "horizontal"}"><div class="tools">${tools}</div>${views}${this.renderLayers()}</div>`;
+  }
+
+  /** The camera turns (the turning buttons): an interactive card in 3D. A plan, of one floor or all, stays north up. */
+  private get turnable() {
+    return this.interactive && this.config.mode !== "plan" && this.config.mode !== "tilted";
+  }
+
+  /**
+   * The controls' corner may hold other things (the floors, the weather and the clock, the
+   * buttons): the controls go past them.
+   */
+  private placeControls() {
+    const box = this.renderRoot.querySelector<HTMLElement>(".controls");
+    const wrap = this.renderRoot.querySelector<HTMLElement>(".wrap");
+    if (!box || !wrap) return;
+    const corner = this.config.controls_corner ?? "bottom_left";
+    const others = { top_left: ["nav.levels"], top_right: [".clock", ".weather", ".search-open", ".search"], bottom_right: [".shortcuts", ".readout"], bottom_left: [] as string[] }[corner];
+    const top = corner.startsWith("top");
+    const w = wrap.getBoundingClientRect();
+    let edge = 12;
+    for (const el of others.flatMap((sel) => [...this.renderRoot.querySelectorAll<HTMLElement>(sel)])) {
+      const r = el.getBoundingClientRect();
+      if (r.height) edge = Math.max(edge, Math.round(top ? r.bottom - w.top + 8 : w.bottom - r.top + 8));
+    }
+    box.style.top = top ? `${edge}px` : "";
+    box.style.bottom = top ? "" : `${edge}px`;
   }
 
   private get viewKey() {
@@ -832,6 +898,7 @@ export class HomesliceCard extends LitElement {
 
   protected override updated(changed: PropertyValues) {
     if (changed.has("_popup")) void this.fillPopup();
+    this.placeControls();
     // the strip below the house came or went: watched for its height (summaries change, cards
     // in it finish drawing), the house makes room for it
     const strip = this.renderRoot.querySelector(".summaries-below") ?? undefined;
@@ -1280,7 +1347,8 @@ export class HomesliceCard extends LitElement {
 
   private renderWalk() {
     if (!this.config.walk || !this.house) return nothing;
-    if (!this._walking) return html`<button class="walk-open" title=${this.t("card.walk")} @click=${() => this.startWalk()}><ha-icon icon="mdi:walk"></ha-icon></button>`;
+    // (its button is with the controls)
+    if (!this._walking) return nothing;
     return html`<div class="stick" @pointerdown=${this.onStick} @pointermove=${this.onStick} @pointerup=${this.onStick} @pointercancel=${this.onStick} aria-hidden="true"><i></i></div>
       <button class="walk-close" title=${this.t("card.walk_stop")} @click=${() => this.stopWalk()}><ha-icon icon="mdi:close"></ha-icon></button>
       <div class="walk-hint">${this.t("card.walk_hint")}</div>`;
@@ -1339,7 +1407,8 @@ export class HomesliceCard extends LitElement {
   private renderTimeTravel() {
     if (!this.config.time_travel) return nothing;
     const r = this._replay;
-    if (!r) return html`<button class="time-travel-open" title=${this.t("card.time_travel")} @click=${() => this.openTimeTravel()}><ha-icon icon="mdi:history"></ha-icon></button>`;
+    // (its button is with the controls)
+    if (!r) return nothing;
     const span = r.history.end - r.history.start || 1;
     const when = new Date(r.t);
     return html`<div class="time-travel" role="group" aria-label=${this.t("card.time_travel")}>
@@ -3472,23 +3541,7 @@ export class HomesliceCard extends LitElement {
           ${this.renderShortcuts()}
           ${this.renderTimeTravel()}
           ${this.renderWalk()}
-          ${this.renderRoofToggle()}
-          ${this.renderLabelsToggle()}
-          ${this.renderLayers()}
-          ${this._side
-            ? html`<div class="views">
-                <button data-side-turn="left" title=${this.t("card.view_left")} @click=${() => this.turnSide(-1)}><ha-icon icon="mdi:rotate-left"></ha-icon></button>
-                <button data-side-turn="right" title=${this.t("card.view_right")} @click=${() => this.turnSide(1)}><ha-icon icon="mdi:rotate-right"></ha-icon></button>
-              </div>`
-            : this.interactive && !this.plan
-            ? html`<div class="views">
-                <button title=${this.t("card.view_left")} @click=${() => this.turnView(-90)}><ha-icon icon="mdi:rotate-left"></ha-icon></button>
-                <button title=${this.t("card.view_top")} @click=${() => this.turnView(null, 89)}><ha-icon icon="mdi:arrow-collapse-down"></ha-icon></button>
-                <button title=${this.t("card.view_tilt")} @click=${() => this.turnView(null, 35)}><ha-icon icon="mdi:angle-acute"></ha-icon></button>
-                <button title=${this.t("card.view_right")} @click=${() => this.turnView(90)}><ha-icon icon="mdi:rotate-right"></ha-icon></button>
-                <button title=${this.t("card.view_save")} @click=${() => this.saveView()}><ha-icon icon="mdi:pin-outline"></ha-icon></button>
-              </div>`
-            : nothing}
+          ${this.renderControls()}
           ${(this.labelsHidden ? this._labels.filter((l) => l.alerts.length) : this._labels).map(
             (l) => html`<div class="label ${this._hover !== null && l.levelIndex > this._hover ? "faded" : ""} ${hardAlerts(l.alerts).length ? "alert" : l.alerts.length ? "note" : ""}" style="left:${l.x}px;top:${l.y}px">
               ${l.hasLights
@@ -4127,12 +4180,56 @@ export class HomesliceCard extends LitElement {
       pointer-events: none;
       --mdc-icon-size: 20px;
     }
-    .views {
+    /* the controls: in a corner, the camera's buttons nearest the edge */
+    .controls {
       position: absolute;
+      z-index: 2;
+      display: flex;
+      gap: 8px;
+    }
+    .controls.top-left,
+    .controls.bottom-left {
       left: 12px;
-      bottom: 12px;
+      align-items: flex-start;
+    }
+    .controls.top-right,
+    .controls.bottom-right {
+      right: 12px;
+      align-items: flex-end;
+    }
+    .controls.horizontal {
+      flex-direction: column;
+    }
+    .controls.horizontal.top-left,
+    .controls.horizontal.top-right {
+      flex-direction: column-reverse;
+    }
+    .controls.vertical {
+      flex-direction: row;
+    }
+    .controls.vertical.top-left,
+    .controls.vertical.bottom-left {
+      flex-direction: row-reverse;
+    }
+    .controls.vertical.bottom-left,
+    .controls.vertical.bottom-right {
+      align-items: flex-end;
+    }
+    .controls.vertical.top-left,
+    .controls.vertical.top-right {
+      align-items: flex-start;
+    }
+    .controls .tools,
+    .views {
       display: flex;
       gap: 4px;
+    }
+    .controls .tools:empty {
+      display: none;
+    }
+    .controls.vertical .tools,
+    .controls.vertical .views {
+      flex-direction: column;
     }
     .views button {
       width: 36px;
@@ -4164,10 +4261,6 @@ export class HomesliceCard extends LitElement {
       animation: homeslice-alert 1.2s ease-in-out infinite;
     }
     .layers-open {
-      position: absolute;
-      left: 100px;
-      bottom: 56px;
-      z-index: 2;
       width: 36px;
       height: 36px;
       border-radius: 10px;
@@ -4182,8 +4275,6 @@ export class HomesliceCard extends LitElement {
     }
     .layers {
       position: absolute;
-      left: 100px;
-      bottom: 98px;
       z-index: 3;
       display: flex;
       flex-direction: column;
@@ -4195,16 +4286,29 @@ export class HomesliceCard extends LitElement {
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
       font-size: 13px;
     }
+    /* the layers open beside the controls, into the card */
+    .controls.bottom-left .layers,
+    .controls.bottom-right .layers {
+      bottom: calc(100% + 6px);
+    }
+    .controls.top-left .layers,
+    .controls.top-right .layers {
+      top: calc(100% + 6px);
+    }
+    .controls.top-left .layers,
+    .controls.bottom-left .layers {
+      left: 0;
+    }
+    .controls.top-right .layers,
+    .controls.bottom-right .layers {
+      right: 0;
+    }
     .layers label {
       display: flex;
       align-items: center;
       gap: 6px;
     }
     .roof-toggle {
-      position: absolute;
-      left: 144px;
-      bottom: 56px;
-      z-index: 2;
       width: 36px;
       height: 36px;
       border-radius: 10px;
@@ -4219,10 +4323,6 @@ export class HomesliceCard extends LitElement {
       color: var(--primary-color, #03a9f4);
     }
     .labels-toggle {
-      position: absolute;
-      left: 188px;
-      bottom: 56px;
-      z-index: 2;
       width: 36px;
       height: 36px;
       border-radius: 10px;
@@ -4237,10 +4337,6 @@ export class HomesliceCard extends LitElement {
       color: var(--primary-color, #03a9f4);
     }
     .walk-open {
-      position: absolute;
-      left: 56px;
-      bottom: 56px;
-      z-index: 2;
       width: 36px;
       height: 36px;
       border-radius: 10px;
@@ -4304,10 +4400,6 @@ export class HomesliceCard extends LitElement {
       transform: translate(var(--sx, 0px), var(--sy, 0px));
     }
     .time-travel-open {
-      position: absolute;
-      left: 12px;
-      bottom: 56px;
-      z-index: 2;
       width: 36px;
       height: 36px;
       border-radius: 10px;

@@ -70,4 +70,40 @@ test.describe.serial("demo house, phone", () => {
     await page.evaluate((k) => localStorage.removeItem(k), key);
     assert(errors.length === 0, errors.join(" | "));
   });
+
+  test("the controls: in the corner and the direction the card asks for, past what else is there", async () => {
+    const setup = (patch) => act(page, () => page.evaluate((p) => window.card.setConfig({ ...window.card.baseConfig, ...p }), patch).then(() => page.evaluate(() => (window.card.hass = window.card.hass))));
+    const base = { interactive: true, walk: true, layers: ["values"], roof: "toggle", room_labels: "toggle", weather: "weather.home", buttons: [{ entity: "light.hall" }] };
+    const rect = (sel) => page.evaluate((sel) => window.card.shadowRoot.querySelector(sel)?.getBoundingClientRect().toJSON() ?? null, sel);
+    const apart = (a, b) => !b || a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+    for (const corner of ["bottom_left", "bottom_right", "top_left", "top_right"])
+      for (const direction of ["horizontal", "vertical"]) {
+        await setup({ ...base, controls_corner: corner, controls_direction: direction });
+        const [box, card, views, tools] = [await rect(".controls"), await rect(".wrap"), await rect(".controls .views"), await rect(".controls .tools")];
+        const what = `${corner} ${direction}: ${JSON.stringify(box)}`;
+        // inside the card, in its corner
+        assert(box.left >= card.left && box.right <= card.right && box.top >= card.top && box.bottom <= card.bottom, `outside the card, ${what}`);
+        assert(corner.endsWith("left") ? box.left - card.left < 20 : card.right - box.right < 20, `not at the side, ${what}`);
+        assert(corner.startsWith("top") ? box.top - card.top < card.height / 2 : card.bottom - box.bottom < card.height / 2, `not at the edge, ${what}`);
+        // rows or columns
+        assert(direction === "horizontal" ? views.width > views.height && tools.width > tools.height : views.height > views.width && tools.height > tools.width, `direction, ${what}`);
+        // clear of the floors, the weather and the buttons
+        for (const other of ["nav.levels", ".weather", ".shortcuts", ".search-open"]) assert(apart(box, await rect(other)), `over ${other}, ${what}`);
+        if (corner === "top_right" && direction === "vertical") await shot(page, "phone-controls-top-right");
+      }
+    // the layers open into the card
+    await page.locator("homeslice-card button.layers-open").click();
+    await page.evaluate(() => window.card.updateComplete);
+    const [layers, card] = [await rect(".layers"), await rect(".wrap")];
+    assert(layers && layers.top >= card.top && layers.right <= card.right + 1, `layers: ${JSON.stringify(layers)}`);
+    await page.locator("homeslice-card button.layers-open").click();
+    // a plan, of one floor or all, has no turning buttons
+    for (const plan of [{ mode: "plan" }, { mode: "plan", floors: "all" }, { mode: "tilted" }]) {
+      await setup({ ...base, ...plan });
+      assert(!(await page.locator("homeslice-card .controls .views").count()), `turning buttons on ${JSON.stringify(plan)}`);
+    }
+    await setup({});
+    await page.evaluate(() => localStorage.removeItem("homeslice-labels:home"));
+    assert(errors.length === 0, errors.join(" | "));
+  });
 });

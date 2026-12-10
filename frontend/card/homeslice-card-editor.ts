@@ -451,6 +451,18 @@ export class HomesliceCardEditor extends LitElement {
         </select>
       </label>
       <label
+        >${this.t("cardeditor.controls_corner")}
+        <select data-controls-corner @change=${(e: Event) => this.change({ controls_corner: (e.target as HTMLSelectElement).value === "bottom_left" ? undefined : ((e.target as HTMLSelectElement).value as HomesliceCardConfig["controls_corner"]) })}>
+          ${(["bottom_left", "bottom_right", "top_left", "top_right"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.controls_corner ?? "bottom_left") === v}>${this.t(`cardeditor.controls_corner_${v}`)}</option>`)}
+        </select>
+      </label>
+      <label
+        >${this.t("cardeditor.controls_direction")}
+        <select data-controls-direction @change=${(e: Event) => this.change({ controls_direction: (e.target as HTMLSelectElement).value === "vertical" ? "vertical" : undefined })}>
+          ${(["horizontal", "vertical"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.controls_direction ?? "horizontal") === v}>${this.t(`cardeditor.controls_direction_${v}`)}</option>`)}
+        </select>
+      </label>
+      <label
         >${this.t("cardeditor.lamp_style")}
         <select @change=${(e: Event) => this.change({ lamp_style: (e.target as HTMLSelectElement).value === "circle" ? "circle" : undefined })}>
           ${(["icon", "circle"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.lamp_style ?? "icon") === v}>${this.t(`cardeditor.lamp_style_${v}`)}</option>`)}
