@@ -44,6 +44,9 @@ describe("translations", () => {
     expect(await loadLanguage("fr")).toBe(false);
     expect(await loadLanguage("de")).toBe(false);
     expect(await loadLanguage("xx")).toBe(false);
+    // Home Assistant names Simplified Chinese with its script, not its country
+    expect(await loadLanguage("zh-Hans")).toBe(true);
+    expect(localize("zh-Hans", "card.all_floors")).toBe(load("zh-Hans.json")["card.all_floors"]);
   });
   it("writes numbers like the user's settings", () => {
     expect(formatNumber({ language: "de" }, 1234.5, 2)).toBe("1234,50");

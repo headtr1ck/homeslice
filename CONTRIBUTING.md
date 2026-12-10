@@ -25,7 +25,7 @@ Home Assistant.
 
 - One topic per pull request, with tests (see `AGENTS.md`).
 - Texts in English and German (a rough German translation is fine; say so). Other languages
-  (French, Dutch, Spanish, Italian, Polish) get the new keys too; a machine translation is fine,
+  (French, Dutch, Spanish, Italian, Polish, Simplified Chinese) get the new keys too; a machine translation is fine,
   fixes by native speakers are very welcome.
 - A new language: copy `frontend/i18n/en.json` and `custom_components/homeslice/translations/en.json`
   to `<code>.json` and translate them; `npm test` checks keys and placeholders. Only English and

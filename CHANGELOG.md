@@ -5,6 +5,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- Simplified Chinese, translated with AI help and reviewed by a native speaker (thanks
+  @zhangguangjin, [#78](https://github.com/headtr1ck/homeslice/pull/78)).
+
 ## [0.3.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.3.2) – 2026-12-09
 
 Windows that tilt: Homeslice now tells a tilted window from an open one (with a tilt sensor,

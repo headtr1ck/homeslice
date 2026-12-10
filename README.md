@@ -58,7 +58,7 @@ lights, blinds, doors, climate, energy flows and people live on it. Free and ope
   options, time travel through the last day, a walk-through at eye level.
 - **Private and free, for good.** Runs locally: no cloud, no telemetry, no account. No paid
   add-ons, no furniture packs to buy, no premium tier.
-- **In seven languages:** English, German, French, Dutch, Spanish, Italian and Polish.
+- **In eight languages:** English, German, French, Dutch, Spanish, Italian, Polish and Simplified Chinese.
 
 ![The editor: the plan of the ground floor, the 3D preview and the living room's finishes](docs/images/editor.jpg)
 
