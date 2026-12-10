@@ -31,6 +31,8 @@ export interface Hedge {
   fruit?: CardFruit;
   /** How far shoots stand out of a clipped one since its last cut (metres). */
   shoots: number;
+  /** How many sprays cover a square of its face (default COVER): a laurel's open enough for its leaves to show, a thuja's closed. */
+  cover?: number;
   /** Clipped, it is cut smooth (a thuja's even wall: no bulges, no shoots, a thin layer of sprays). */
   smooth?: boolean;
   /** Left natural, each plant grows as a cone (a thuja's), the cones overlapping along the row. */
@@ -50,11 +52,11 @@ export const HEDGES: Record<string, Hedge> = {
   // big leathery leaves, dark and glossy all year: a coarse hedge whose leaves catch the light
   cherry_laurel: { seed: 727, shape: "ovate", leaf: 0.14, body: "#163016", leaves: ["#1d5a24", "#236a2b", "#2c7833", "#18501f"], evergreen: true, shoots: 0.2, flat: 0.85 },
   // flat needles, almost black-green, the finest texture, cut sharp; red berries in autumn
-  yew: { seed: 733, shape: "needles", leaf: 0.025, body: "#0f220f", leaves: ["#173f1d", "#1d4a23", "#245629", "#123419"], evergreen: true, fruit: { colors: ["#c8202a", "#e0303a"], size: 0.008, share: 0.25 }, shoots: 0.06, flat: 0.1 },
+  yew: { seed: 733, shape: "needles", leaf: 0.025, body: "#0f220f", leaves: ["#173f1d", "#1d4a23", "#245629", "#123419"], evergreen: true, fruit: { colors: ["#c8202a", "#e0303a"], size: 0.008, share: 0.25 }, shoots: 0.06, flat: 0.1, cover: 9 },
   // flat fans of scales standing up, bright emerald
-  thuja: { seed: 739, shape: "scale", leaf: 0.05, body: "#24401a", leaves: ["#5c8a2e", "#6a9a36", "#4e7a28", "#78a83e"], evergreen: true, shoots: 0.08, flat: 0.95, smooth: true, cones: true },
+  thuja: { seed: 739, shape: "scale", leaf: 0.05, body: "#24401a", leaves: ["#5c8a2e", "#6a9a36", "#4e7a28", "#78a83e"], evergreen: true, shoots: 0.08, flat: 0.95, smooth: true, cones: true, cover: 10 },
   // tiny leaves packed close: a low edging
-  boxwood: { seed: 743, shape: "small", leaf: 0.022, body: "#1a3318", leaves: ["#2c5226", "#36602c", "#28482a", "#406a34"], evergreen: true, shoots: 0.04 },
+  boxwood: { seed: 743, shape: "small", leaf: 0.022, body: "#1a3318", leaves: ["#2c5226", "#36602c", "#28482a", "#406a34"], evergreen: true, shoots: 0.04, cover: 9 },
   // glossy evergreen, its new shoots bright red in spring
   photinia: { seed: 751, shape: "ovate", leaf: 0.1, body: "#1d381b", leaves: ["#2f5a2a", "#3a6832", "#457539", "#5a2a22"], evergreen: true, spring: ["#b8282a", "#c83a2c", "#a02024", "#3a6832"], shoots: 0.15, flat: 0.6 },
   // a country hedge: white blossom in May, red haws in autumn, bare in winter
@@ -136,14 +138,14 @@ function stems(b: Builder, rand: () => number, w: number, d: number, h: number, 
 /** How deep the leaves go under a hedge's face (metres): a solid mass of them, nothing inside. */
 const SHELL = 0.16;
 
-/** How many cards cover a square of a hedge's face, each about its own size: dense, no holes. */
-const COVER = 10;
+/** How many cards cover a square of a hedge's face, each about its own size: open enough that single leaves show. */
+const COVER = 5;
 
 /** The card size for a species, made bigger where a long hedge would need more than the budget. */
 function cardSize(sp: Hedge, shape: LeafShape, area: number) {
   // a spray of leaves at their real size: a laurel's big leaves, a yew's fine needles
   const card = sp.leaf / leafFraction(shape);
-  return Math.max(card, Math.sqrt((area * COVER) / 12000));
+  return Math.max(card, Math.sqrt((area * (sp.cover ?? COVER)) / 12000));
 }
 
 function clipped(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: TreeStage) {
@@ -165,7 +167,7 @@ function clipped(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: 
   // (cut smooth: small sprays, a fine even face)
   const card = cardSize(sp, lk.shape, area) * (sp.smooth ? 0.55 : 1);
   const full = Math.max(lk.full, 0.25);
-  const count = Math.min(12000, Math.round(((area * COVER) / (card * card)) * full));
+  const count = Math.min(12000, Math.round(((area * (sp.cover ?? COVER)) / (card * card)) * full));
   const sets = tones(lk).map((m) => ({ m, cards: new Cards(0.35) }));
   const tone = wobble(rand, 2);
   const faces = [w * top, w * h, w * h, d * h, d * h];
@@ -204,6 +206,12 @@ function clipped(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: 
     set.cards.add(at, card * (0.75 + rand() * 0.5), ...facing(out, sp.flat ?? 0, rand, sp.smooth), at.clone().addScaledVector(out, -1));
   }
   // (without a browser no cards are painted: plain leaves, the same shape)
+  // a few dark leaves through the middle: a gap shows leaves in the shade, not the sky behind
+  const inside = Math.round(count * 0.18);
+  for (let i = 0; i < inside; i++) {
+    const at = v((rand() - 0.5) * w * 0.96, h * (0.08 + rand() * 0.84), (rand() - 0.5) * Math.max(0, d - shell * 1.2));
+    sets[2].cards.add(at, card * (0.8 + rand() * 0.5), (rand() - 0.5) * 0.6, rand() * Math.PI * 2, (rand() - 0.5) * 0.4, at.clone().setY(at.y - 1));
+  }
   for (const s of sets) if (!s.cards.empty) b.add(s.cards.geometry(), s.m ?? leafMat(lk.colors[0]));
 }
 
@@ -236,7 +244,7 @@ function natural(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: 
   const tone = wobble(rand, 2);
   for (const k of clumps) {
     const own = 4 * Math.PI * ((k.r.x * k.r.y + k.r.y * k.r.z + k.r.x * k.r.z) / 3);
-    const count = Math.round(Math.min(12000 * (own / area), ((own * COVER) / (card * card)) * full));
+    const count = Math.round(Math.min(12000 * (own / area), ((own * (sp.cover ?? COVER)) / (card * card)) * full));
     for (let i = 0; i < count; i++) {
       // through the clump's outer part, most near its surface, a ragged edge standing out
       const u = rand() * Math.PI * 2;
@@ -264,7 +272,7 @@ function coneRow(b: Builder, rand: () => number, w: number, d: number, h: number
   const card = cardSize(sp, lk.shape, area);
   const sets = tones(lk).map((m) => ({ m, cards: new Cards(0.5) }));
   for (const [i, p] of plants.entries()) {
-    const count = Math.round(Math.min(12000 * (surface(p) / area), ((surface(p) * COVER) / (card * card)) * Math.max(lk.full, 0.25)));
+    const count = Math.round(Math.min(12000 * (surface(p) / area), ((surface(p) * (sp.cover ?? COVER)) / (card * card)) * Math.max(lk.full, 0.25)));
     for (let k = 0; k < count; k++) {
       // on the cone (round at its foot, a point at its tip), a thin layer of sprays
       const t = Math.pow(rand(), 0.8);
