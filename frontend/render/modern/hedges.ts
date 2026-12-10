@@ -31,30 +31,34 @@ export interface Hedge {
   fruit?: CardFruit;
   /** How far shoots stand out of a clipped one since its last cut (metres). */
   shoots: number;
+  /** How glossy its leaves are (a laurel's shine, 0.4) beside a matte one's 0.85. */
+  roughness?: number;
+  /** How flat its sprays lie along the face (a laurel's leaves, a thuja's fans: 1) or every way (0). */
+  flat?: number;
 }
 
 /** The hedge species (options.species of the hedges): privet the clipped one's default, cherry laurel the natural one's. */
 export const HEDGES: Record<string, Hedge> = {
-  // the classic clipped hedge: fresh leaves, yellow in autumn, holding its brown leaves all winter
-  hornbeam: { seed: 701, shape: "ovate", leaf: 0.07, body: "#22401f", leaves: ["#3e6f30", "#4a7d38", "#56893f", "#35632c"], autumn: ["#c9a53a", "#b88a2c", "#d6b850", "#9c7a2a"], dry: ["#8a6440", "#9a7048", "#7a5636", "#a87c50"], shoots: 0.12 },
-  // like it, with a copper autumn and russet winter leaves
-  beech: { seed: 709, shape: "ovate", leaf: 0.08, body: "#203d1d", leaves: ["#3a6a2e", "#467734", "#52823b", "#33602a"], autumn: ["#c06a2a", "#a85520", "#d4843a", "#8e4a1e"], dry: ["#9a5e34", "#a8683a", "#87522c", "#b47444"], shoots: 0.1 },
-  // small glossy leaves, nearly evergreen; white flower spikes in early summer
-  privet: { seed: 719, shape: "lance", leaf: 0.045, body: "#1d3a1b", leaves: ["#365f2c", "#416c33", "#4c783a", "#2f5528"], evergreen: true, blossom: { shape: "panicle", colors: ["#f4f1e6", "#ebe6d2", "#fbf8ee"] }, shoots: 0.16 },
-  // big glossy leaves, dark all year
-  cherry_laurel: { seed: 727, shape: "ovate", leaf: 0.13, body: "#1a3518", leaves: ["#2c5a28", "#376a31", "#42783a", "#24502a"], evergreen: true, shoots: 0.2 },
-  // dense dark needles, cut sharp; red berries in autumn
-  yew: { seed: 733, shape: "needles", leaf: 0.025, body: "#142a14", leaves: ["#1f3d1e", "#284a25", "#30562c", "#1b351b"], evergreen: true, fruit: { colors: ["#c8202a", "#e0303a"], size: 0.008, share: 0.25 }, shoots: 0.06 },
-  // a conifer of soft green scales
-  thuja: { seed: 739, shape: "scale", leaf: 0.03, body: "#1d3a1c", leaves: ["#3f6e2e", "#4b7b35", "#57873d", "#365f29"], evergreen: true, shoots: 0.08 },
+  // the classic clipped hedge: pleated, serrated matte leaves, yellow in autumn, holding its brown leaves all winter
+  hornbeam: { seed: 701, shape: "ovate", leaf: 0.08, body: "#22401f", leaves: ["#3f6e2c", "#4c7c34", "#5a8a3c", "#365f28"], autumn: ["#c9a53a", "#b88a2c", "#d6b850", "#9c7a2a"], dry: ["#8a6440", "#9a7048", "#7a5636", "#a87c50"], shoots: 0.12, flat: 0.3 },
+  // fresh, glossy wavy leaves in layered sprays; copper in autumn, russet all winter
+  beech: { seed: 709, shape: "ovate", leaf: 0.08, body: "#203d1d", leaves: ["#4a7a30", "#58893a", "#3e6a2a", "#66963f"], autumn: ["#c06a2a", "#a85520", "#d4843a", "#8e4a1e"], dry: ["#9a5e34", "#a8683a", "#87522c", "#b47444"], shoots: 0.1, roughness: 0.6, flat: 0.6 },
+  // small oval leaves, mid green and dense, nearly evergreen; white flower spikes in early summer
+  privet: { seed: 719, shape: "small", leaf: 0.05, body: "#1d3a1b", leaves: ["#3d6a2c", "#4a7834", "#56853c", "#35602a"], evergreen: true, blossom: { shape: "panicle", colors: ["#f4f1e6", "#ebe6d2", "#fbf8ee"] }, shoots: 0.16, roughness: 0.65, flat: 0.2 },
+  // big leathery leaves, dark and glossy all year: a coarse hedge whose leaves catch the light
+  cherry_laurel: { seed: 727, shape: "ovate", leaf: 0.14, body: "#163016", leaves: ["#1f4a22", "#28582a", "#326630", "#1a4020"], evergreen: true, shoots: 0.2, roughness: 0.35, flat: 0.85 },
+  // flat needles, almost black-green, the finest texture, cut sharp; red berries in autumn
+  yew: { seed: 733, shape: "needles", leaf: 0.025, body: "#0f220f", leaves: ["#16301a", "#1c3a20", "#234526", "#11281a"], evergreen: true, fruit: { colors: ["#c8202a", "#e0303a"], size: 0.008, share: 0.25 }, shoots: 0.06, flat: 0.1 },
+  // flat fans of scales standing up, bright emerald
+  thuja: { seed: 739, shape: "scale", leaf: 0.05, body: "#24401a", leaves: ["#5c8a2e", "#6a9a36", "#4e7a28", "#78a83e"], evergreen: true, shoots: 0.08, flat: 0.9 },
   // tiny leaves packed close: a low edging
-  boxwood: { seed: 743, shape: "small", leaf: 0.025, body: "#1a3318", leaves: ["#2e5228", "#385e2f", "#426a36", "#28482a"], evergreen: true, shoots: 0.04 },
-  // evergreen, its new shoots bright red in spring
-  photinia: { seed: 751, shape: "ovate", leaf: 0.08, body: "#1d381b", leaves: ["#2f5a2a", "#3a6832", "#457539", "#5a2a22"], evergreen: true, spring: ["#b8282a", "#c83a2c", "#a02024", "#3a6832"], shoots: 0.15 },
+  boxwood: { seed: 743, shape: "small", leaf: 0.022, body: "#1a3318", leaves: ["#2c5226", "#36602c", "#28482a", "#406a34"], evergreen: true, shoots: 0.04, roughness: 0.6 },
+  // glossy evergreen, its new shoots bright red in spring
+  photinia: { seed: 751, shape: "ovate", leaf: 0.1, body: "#1d381b", leaves: ["#2f5a2a", "#3a6832", "#457539", "#5a2a22"], evergreen: true, spring: ["#b8282a", "#c83a2c", "#a02024", "#3a6832"], shoots: 0.15, roughness: 0.45, flat: 0.6 },
   // a country hedge: white blossom in May, red haws in autumn, bare in winter
   hawthorn: { seed: 757, shape: "oak", leaf: 0.04, body: "#203c1c", leaves: ["#3c6a2e", "#477634", "#53823b", "#33602a"], autumn: ["#a8662a", "#c07a30", "#8e5424", "#6a7a2c"], blossom: { shape: "blossom", colors: ["#fbf8f2", "#f4ecec", "#ffffff"] }, fruit: { colors: ["#a8141c", "#c02028"], size: 0.01, share: 0.35, cluster: 4 }, shoots: 0.22 },
   // glossy spiny leaves, red berries through winter
-  holly: { seed: 761, shape: "holly", leaf: 0.06, body: "#142e15", leaves: ["#1f4420", "#285028", "#2f5c2e", "#1a3a1b"], evergreen: true, fruit: { colors: ["#c0141c", "#d8242a"], size: 0.009, share: 0.3, cluster: 3 }, shoots: 0.12 },
+  holly: { seed: 761, shape: "holly", leaf: 0.06, body: "#142e15", leaves: ["#1f4420", "#285028", "#2f5c2e", "#1a3a1b"], evergreen: true, fruit: { colors: ["#c0141c", "#d8242a"], size: 0.009, share: 0.3, cluster: 3 }, shoots: 0.12, roughness: 0.4, flat: 0.6 },
 };
 
 /** A smooth wobble along x (and a little in y): a few waves of their own lengths and phases. */
@@ -62,6 +66,19 @@ function wobble(rand: () => number, waves = 3) {
   const w = Array.from({ length: waves }, (_, i) => ({ k: (2 + rand() * 3) * (i + 1), p: rand() * 6.3, a: 1 / (i + 1) }));
   const total = w.reduce((s, x) => s + x.a, 0);
   return (x: number, y = 0) => w.reduce((s, q) => s + q.a * Math.sin(q.k * x + q.p + y * q.k * 0.7), 0) / total;
+}
+
+/**
+ * How a card is turned (Euler x, y, z in YXZ): every way, or with `flat` near 1 lying along the
+ * face, its spray facing out (a laurel's leaves, a thuja's fans), a little tilted.
+ */
+function facing(out: THREE.Vector3, flat: number, rand: () => number): [number, number, number] {
+  const free: [number, number, number] = [(rand() - 0.5) * 1.6, rand() * Math.PI * 2, (rand() - 0.5) * 1.4];
+  if (rand() > flat) return free;
+  // the card's own z (its face) along out: turned about y to face it, tipped about x for up or down
+  const ry = Math.atan2(out.x, out.z);
+  const rx = -Math.asin(Math.max(-1, Math.min(1, out.y)));
+  return [rx + (rand() - 0.5) * 0.7, ry + (rand() - 0.5) * 0.7, rand() * Math.PI * 2];
 }
 
 /** What a hedge looks like at a stage: its leaves' colours and how full it is (0 bare). */
@@ -79,10 +96,19 @@ function look(sp: Hedge, stage: TreeStage, clipped: boolean): { colors: string[]
 }
 
 /** Leaf cards in three tones (patches along the hedge): the same leaves, a little lighter or darker. */
-function tones(lk: ReturnType<typeof look>) {
+function tones(lk: ReturnType<typeof look>, sp: Hedge) {
   // (flowering: as many leaves as flowers on the cards)
-  return [1, 1.05, 0.95].map((k, i) => leafCards(lk.shape, lk.colors.map((c) => vary(c, k)), lk.full < 1, lk.greens ?? [], lk.greens ? 0.55 : 0.3, i, lk.fruit));
+  return [1, 1.05, 0.95].map((k, i) => {
+    const m = leafCards(lk.shape, lk.colors.map((c) => vary(c, k)), lk.full < 1, lk.greens ?? [], lk.greens ? 0.55 : 0.3, i, lk.fruit);
+    // glossy leaves (a laurel's) shine: their own copy of the cards' material
+    if (!m || sp.roughness === undefined) return m;
+    const key = `${m.uuid}|${sp.roughness}`;
+    let own = glossy.get(key);
+    if (!own) glossy.set(key, (own = Object.assign(m.clone(), { roughness: sp.roughness })));
+    return own;
+  });
 }
+const glossy = new Map<string, THREE.MeshStandardMaterial>();
 
 /** Bare stems at the foot, and in winter a mesh of twigs where the leaves were. */
 function stems(b: Builder, rand: () => number, w: number, d: number, h: number, bare: boolean) {
@@ -112,9 +138,8 @@ const COVER = 10;
 
 /** The card size for a species, made bigger where a long hedge would need more than the budget. */
 function cardSize(sp: Hedge, shape: LeafShape, area: number) {
-  // a spray of leaves at their real size (a hedge is a wall of them: sprays, not single leaves)
-  // (big-leaved ones, a laurel's, no bigger than a hand's spray)
-  const card = Math.min(0.16, (0.7 * sp.leaf) / leafFraction(shape));
+  // a spray of leaves at their real size: a laurel's big leaves, a yew's fine needles
+  const card = sp.leaf / leafFraction(shape);
   return Math.max(card, Math.sqrt((area * COVER) / 12000));
 }
 
@@ -134,7 +159,7 @@ function clipped(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: 
   const card = cardSize(sp, lk.shape, area);
   const full = Math.max(lk.full, 0.25);
   const count = Math.min(12000, Math.round(((area * COVER) / (card * card)) * full));
-  const sets = tones(lk).map((m) => ({ m, cards: new Cards(0.35) }));
+  const sets = tones(lk, sp).map((m) => ({ m, cards: new Cards(0.35) }));
   const tone = wobble(rand, 2);
   const faces = [w * top, w * h, w * h, d * h, d * h];
   const sum = faces.reduce((s, a) => s + a, 0);
@@ -168,7 +193,7 @@ function clipped(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: 
     const depth = -Math.pow(rand(), 1.8) * SHELL;
     at.addScaledVector(out, depth + 0.025 * bulge(at.x, at.y) + foot + shoot + growth * 0.3);
     const set = sets[Math.abs(Math.floor(tone(at.x * 0.35) * 2.2 + rand() * 0.9)) % sets.length];
-    set.cards.add(at, card * (0.75 + rand() * 0.5), (rand() - 0.5) * 1.4, rand() * Math.PI * 2, (rand() - 0.5) * 1.4, at.clone().addScaledVector(out, -1));
+    set.cards.add(at, card * (0.75 + rand() * 0.5), ...facing(out, sp.flat ?? 0, rand), at.clone().addScaledVector(out, -1));
   }
   // (without a browser no cards are painted: plain leaves, the same shape)
   for (const s of sets) if (!s.cards.empty) b.add(s.cards.geometry(), s.m ?? leafMat(lk.colors[0]));
@@ -198,7 +223,7 @@ function natural(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: 
   const area = clumps.reduce((s, k) => s + 4 * Math.PI * ((k.r.x * k.r.y + k.r.y * k.r.z + k.r.x * k.r.z) / 3), 0);
   const card = cardSize(sp, lk.shape, area);
   const full = Math.max(lk.full, 0.25);
-  const sets = tones(lk).map((m) => ({ m, cards: new Cards(0.5) }));
+  const sets = tones(lk, sp).map((m) => ({ m, cards: new Cards(0.5) }));
   const tone = wobble(rand, 2);
   for (const k of clumps) {
     const own = 4 * Math.PI * ((k.r.x * k.r.y + k.r.y * k.r.z + k.r.x * k.r.z) / 3);
@@ -211,7 +236,7 @@ function natural(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: 
       const kk = 1.08 - Math.pow(rand(), 1.8) * 0.4;
       const at = v(k.c.x + sw * Math.cos(u) * k.r.x * kk, Math.max(0.05, k.c.y + cw * k.r.y * kk), k.c.z + sw * Math.sin(u) * k.r.z * kk);
       const set = sets[Math.abs(Math.floor(tone(at.x * 0.35) * 2.2 + rand() * 0.9)) % sets.length];
-      set.cards.add(at, card * (0.75 + rand() * 0.5), (rand() - 0.5) * 1.6, rand() * Math.PI * 2, (rand() - 0.5) * 1.2, k.c);
+      set.cards.add(at, card * (0.75 + rand() * 0.5), ...facing(at.clone().sub(k.c).normalize(), (sp.flat ?? 0) * 0.7, rand), k.c);
     }
   }
   // (without a browser no cards are painted: plain leaves, the same shape)
