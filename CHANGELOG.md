@@ -5,6 +5,15 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.4.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.4.0) – 2026-12-10
+
+Sections that show whole rooms, a garden that grows: a section now shows the rooms its line
+passes through, whole and seen from the front, also flat on the floor plan. Trees, bushes and
+hedges are grown per species from single leaves and real branches, and hedges, fences, paths
+and LED strips can follow a line, rounded if you like. The card gets controls you can move to
+any corner, room labels you can hide, an *All floors* button on the floor plan, and Simplified
+Chinese.
+
 - Hedges, fences and paths can follow a line instead of standing straight: their points dragged in
   the editor, corners added, and rounded into curves if you like (`line` and `smooth` in the
   house format). A path along a line plants a hedge beside it and runs an LED strip along its
