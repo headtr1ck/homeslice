@@ -85,7 +85,7 @@ export function canes(
     const ox = Math.cos(a);
     const oz = Math.sin(a);
     // from one crown on the ground (a clump, not canes coming up one by one across the lawn)
-    const foot = v(ox * rm * 0.12 * Math.sqrt(rand()), 0, oz * rm * 0.12 * Math.sqrt(rand()));
+    const foot = v(ox * rm * 0.22 * Math.sqrt(rand()), 0, oz * rm * 0.22 * Math.sqrt(rand()));
     const top = h * tall;
     // leaning out from the ground already, curving up and over
     const mid = v(ox * rx * reach * 0.55, Math.min(h * 0.98, top * (0.8 + 0.4 * arch)), oz * rz * reach * 0.55);
@@ -156,7 +156,8 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   const rm = Math.min(rx, rz);
   const base = h * sp.clear * (0.75 + 0.25 * age);
   const span = h - base;
-  const r0 = Math.max(sp.stems ? 0.006 : 0.012, sp.stout * h);
+  // (a tree's trunk as stout as its crown asks: a big crown on a pole reads as a lollipop)
+  const r0 = Math.max(sp.stems ? 0.006 : 0.012, sp.stout * h * (sp.stems ? 1 : 1.25));
   const levels = sp.stems ? (h < 0.6 ? 1 : h < 1.5 ? 2 : 3) : h < 1.6 ? 1 : h < 3.5 ? 2 : h < 8 ? 3 : 4;
   // an evergreen keeps its leaves: never bare, turning or budding
   if (sp.evergreen && stage !== "blossom" && stage !== "fruit") stage = "summer";
@@ -223,24 +224,28 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   // small clumps along the last twigs and on short side twigs: the leaves sit along the
   // branches, not as balls at the ends of bare sticks
   const twigTips: Tip[] = [];
+  /** Short side twigs along a branch, each with a small clump of leaves. */
+  const leafAlong = (from: V, to: V, r: number, s: number) => {
+    const len = from.distanceTo(to);
+    if (len < s * 1.1) return;
+    const dir = to.clone().sub(from).normalize();
+    const side = v(-dir.z, 0, dir.x).normalize();
+    const cnt = Math.min(3, Math.floor(len / (s * 0.9)));
+    for (let q = 0; q < cnt; q++) {
+      const p = from.clone().lerp(to, 0.3 + (0.5 * (q + rand() * 0.6)) / cnt);
+      const out = side.clone().multiplyScalar(rand() < 0.5 ? -1 : 1).addScaledVector(dir, 0.5).add(v(0, 0.35, 0)).normalize();
+      const tip = p.clone().addScaledVector(out, s * (0.5 + rand() * 0.4));
+      limb(b, p, tip, Math.max(0.004, r * 0.3), 0.003, twig, 3);
+      twigTips.push({ p: tip, s: s * (0.45 + rand() * 0.2) });
+    }
+  };
   const branch = (from: V, r: number, group: Tip[], level: number, upTrunk = 0) => {
     if (level >= levels || group.length === 1) {
       for (const t of group) {
         const at = from.clone().lerp(t.p, 0.85);
         seg(from, at, r, Math.max(0.006, r * 0.5));
         ends.push({ at, dir: at.clone().sub(from).normalize() });
-        const len = from.distanceTo(at);
-        if (sp.canes || len < t.s * 1.1) continue;
-        const dir = at.clone().sub(from).normalize();
-        const side = v(-dir.z, 0, dir.x).normalize();
-        const cnt = Math.min(3, Math.floor(len / (t.s * 0.9)));
-        for (let q = 0; q < cnt; q++) {
-          const p = from.clone().lerp(at, 0.3 + (0.5 * (q + rand() * 0.6)) / cnt);
-          const out = side.clone().multiplyScalar(rand() < 0.5 ? -1 : 1).addScaledVector(dir, 0.5).add(v(0, 0.35, 0)).normalize();
-          const tip = p.clone().addScaledVector(out, t.s * (0.5 + rand() * 0.4));
-          limb(b, p, tip, Math.max(0.004, r * 0.3), 0.003, twig, 3);
-          twigTips.push({ p: tip, s: t.s * (0.45 + rand() * 0.2) });
-        }
+        if (!sp.canes) leafAlong(from, at, r, t.s);
       }
       return;
     }
@@ -268,6 +273,8 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
       joint.y = Math.max(joint.y, start.y + level * 0.5, start.y + 0.02);
       seg(start, joint, rs, rs * 0.78);
       joints.push(joint);
+      // leaves along the inner branches too, inside the crown: no hollow shell, no bare sticks to the clumps
+      if (!sp.canes && level >= 1 && joint.y > base) leafAlong(start, joint, rs * 0.78, cs * 0.55);
       branch(joint, rs * 0.62, sub, level + 1);
     }
   };
@@ -287,7 +294,8 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
       const group = sorted.slice(Math.floor((i * sorted.length) / k), Math.floor(((i + 1) * sorted.length) / k));
       if (!group.length) continue;
       const c = group.reduce((s2, t) => s2.add(t.p), v(0, 0, 0)).multiplyScalar(1 / group.length);
-      const foot = v(c.x, 0, c.z).normalize().multiplyScalar(r0 * 3 * rand());
+      // (from a crown a quarter of the bush wide, not one point: no V of stems, no stilts)
+      const foot = v(c.x, 0, c.z).normalize().multiplyScalar(rm * 0.25 * (0.4 + rand() * 0.6));
       branch(foot, r0, group, levels > 1 ? 1 : 0);
     }
   } else if (sp.leader && levels > 1) {

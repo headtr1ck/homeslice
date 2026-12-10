@@ -189,8 +189,13 @@ interface SpruceStyle {
   reach: number;
   /** How much of the foliage there is (a larch while its needles come or go). */
   grown: number;
+  /** How far its side shoots hang below the branch (a Norway spruce's curtains), a share of its reach. */
+  hang?: number;
+  /** How much its branches' lengths vary (a ragged outline; a fir's is neat), default 0.42. */
+  ragged?: number;
 }
-const SPRUCE: SpruceStyle = { seed: 53, droop: [0.06, 0.22], lift: 0.08, needle: 0.035, reach: 1, grown: 1 };
+/** A Norway spruce: branches dipping and turning up at their tips, curtains of shoots hanging from them, a ragged outline. */
+const SPRUCE: SpruceStyle = { seed: 53, droop: [0.14, 0.32], lift: 0.14, needle: 0.035, reach: 1, grown: 1, hang: 0.28, ragged: 0.5 };
 
 export function spruceCards(b: Builder, w: number, d: number, h: number, mats: THREE.Material[], style: SpruceStyle = SPRUCE) {
   const rand = random(style.seed + variantOf(b));
@@ -221,7 +226,8 @@ export function spruceCards(b: Builder, w: number, d: number, h: number, mats: T
     for (let k = 0; k < n; k++) {
       const a = turn + (k / n) * Math.PI * 2 + (rand() - 0.5) * (Math.PI / n) * 1.4;
       // each branch its own length (a ragged outline) and droop; in-between branches shorter
-      const reach = (R * Math.pow(1 - f, 0.95) + Math.min(0.06, R * 0.1)) * (0.72 + rand() * 0.42) * (whorl ? 1 : 0.6) * style.reach;
+      const ragged = style.ragged ?? 0.42;
+      const reach = (R * Math.pow(1 - f, 0.95) + Math.min(0.06, R * 0.1)) * (1 - ragged * 0.66 + rand() * ragged) * (whorl ? 1 : 0.6) * style.reach;
       const droop = style.droop[0] + rand() * (style.droop[1] - style.droop[0]);
       const lift = rand() * style.lift;
       const dir = v(Math.cos(a), 0, Math.sin(a));
@@ -239,6 +245,8 @@ export function spruceCards(b: Builder, w: number, d: number, h: number, mats: T
         const p = curve.getPoint(t);
         const spread = Math.max(card * 0.4, reach * 0.32 * Math.sin(Math.PI * t));
         p.add(v(-dir.z, 0, dir.x).multiplyScalar((rand() - 0.5) * 2 * spread)).add(v(0, (rand() - 0.5) * card * 0.4, 0));
+        // (a spruce's shoots hang from the branch in curtains, more towards its tip)
+        if (style.hang) p.y -= rand() * reach * style.hang * t;
         const set = sets[Math.floor(rand() * sets.length)];
         set.add(p, card * (0.7 + rand() * 0.6), -Math.PI / 2 + (rand() - 0.5) * 1.1, flatAlong(a) + (rand() - 0.5) * 1.3, (rand() - 0.5) * 0.9, v(0, y, 0), rand() < 0.5);
       }

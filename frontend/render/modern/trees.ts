@@ -44,7 +44,7 @@ export const BUILDERS: Record<string, Build> = {
       else if (species === "black_pine") blackPineCards(b, w, d, h, cards);
       else if (larch) spruceCards(b, w, d, h, [cards], { seed: 347, droop: [-0.05, 0.08], lift: 0.12, needle: 0.03, reach: 0.9, grown: stage === "winter" ? 0 : sparse ? 0.5 : 1 });
       // a fir: its branches level and turning up at their tips, darker and denser than a spruce
-      else spruceCards(b, w, d, h, [cards, leafCards("needles", greens, false, [], 0.3, 1)!], { seed: 359, droop: [-0.04, 0.06], lift: 0.16, needle: 0.03, reach: 1, grown: 1 });
+      else spruceCards(b, w, d, h, [cards, leafCards("needles", greens, false, [], 0.3, 1)!], { seed: 359, droop: [-0.06, 0.03], lift: 0.22, needle: 0.028, reach: 1.05, grown: 1, ragged: 0.14 });
       return;
     }
     // needles on leaf cards where there is a canvas, the solid shapes where there isn't
