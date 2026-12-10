@@ -2,6 +2,7 @@
 // defaults and elevations. Problems are collected as issues instead of thrown, so a
 // partly broken file still renders and the user sees every problem at once.
 
+import { lineMiddle } from "./lines";
 import { roomsOutlines } from "./faces";
 import { bbox, bendEdges, edges, labelPoint, normalizeOrientation, offsetEdges, outwardNormal, pointInPolygon, rectPolygon, sideOf, signedArea } from "./geometry";
 import { facadeHalves } from "./walls";
@@ -176,6 +177,10 @@ export function expandHouse(input: unknown): ExpandResult {
   const waiting: { level: Level; path: string }[] = [];
   if (h.facade !== undefined && !finishOk(h.facade, WALL_FINISHES)) err("facade", `facade must be ${WALL_HINT}, got ${JSON.stringify(h.facade)}.`);
 
+  /** The pieces that can be laid along a line. */
+  const LINE_TYPES: string[] = ["hedge", "fence", "garden_path"];
+  const isLine = (v: unknown): v is [number, number][] => Array.isArray(v) && v.length >= 2 && v.every((p) => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === "number" && Number.isFinite(n)));
+
   /** Pieces in a room or on a roof part: `at` from the shape's north-west corner (`min`). */
   const parseFurniture = (list: FurnitureInput[] | undefined, rp: string, min: Vec2) => {
     const furniture: Room["furniture"] = [];
@@ -183,7 +188,15 @@ export function expandHouse(input: unknown): ExpandResult {
       const fp = `${rp}.furniture.${j}`;
       const def = FURNITURE[fi?.type as FurnitureType];
       if (!def) return err(fp, `type must be one of ${Object.keys(FURNITURE).join(", ")}, got ${JSON.stringify(fi?.type)}.`);
+      if (fi.line !== undefined) {
+        if (!LINE_TYPES.includes(fi.type)) return err(fp, `line is for hedges, fences and paths (type hedge, fence or garden_path), got ${JSON.stringify(fi.type)}.`);
+        if (!isLine(fi.line)) return err(`${fp}.line`, "line must be at least two points [[x, y], [x, y], …], metres from the room's north-west corner.");
+        const close = fi.line.findIndex((p, k) => k > 0 && Math.hypot(p[0] - fi.line![k - 1][0], p[1] - fi.line![k - 1][1]) < 0.2);
+        if (close > 0) return err(`${fp}.line.${close}`, "line's points must be at least 0.2 m apart.");
+      }
+      if (fi.smooth !== undefined && typeof fi.smooth !== "boolean") return err(fp, "smooth must be true or false.");
       if (!Array.isArray(fi.at) || fi.at.length !== 2) return err(fp, "at must be [metres east, metres south] of the room's north-west corner (the piece's centre).");
+      const at = fi.at;
       // a house piece comes at its own size
       const own = typeof fi.model === "string" && fi.model.startsWith("piece:") ? h.pieces?.find((x) => x.id === fi.model!.slice(6)) : undefined;
       const size = fi.size ?? (own ? [own.size[0], own.size[1]] : def.size);
@@ -211,7 +224,9 @@ export function expandHouse(input: unknown): ExpandResult {
       const about = info(fi.info, fp);
       furniture.push({
         type: fi.type,
-        at: [min[0] + fi.at[0], min[1] + fi.at[1]],
+        at: [min[0] + at[0], min[1] + at[1]],
+        ...(fi.line ? { line: fi.line.map(([x, y]) => [min[0] + x, min[1] + y] as Vec2) } : {}),
+        ...(fi.line && fi.smooth ? { smooth: true } : {}),
         rotation: (((fi.rotation ?? 0) % 360) + 360) % 360,
         size: [size[0], size[1]],
         height: fi.height ?? own?.size[2] ?? def.height,
@@ -345,17 +360,27 @@ export function expandHouse(input: unknown): ExpandResult {
           return err(`${rp}.lights.${j}.spots`, "spots must be a list of [metres east, metres south] of the room's north-west corner.");
         if (li.to !== undefined && !point(li.to)) return err(`${rp}.lights.${j}.to`, "to must be [metres east, metres south] of the room's north-west corner.");
         if (li.height !== undefined && !(typeof li.height === "number" && li.height >= 0 && li.height <= 6)) return err(`${rp}.lights.${j}.height`, "height must be metres above the floor (0–6).");
-        if (li.type === "strip" && (li.at === undefined || li.to === undefined)) return err(`${rp}.lights.${j}`, "A strip needs at and to: its two ends.");
+        if (li.line !== undefined) {
+          if (li.type !== "strip") return err(`${rp}.lights.${j}.line`, "line is for strips (type: strip).");
+          if (!isLine(li.line)) return err(`${rp}.lights.${j}.line`, "line must be at least two points [[x, y], [x, y], …], metres from the room's north-west corner.");
+          const close = li.line.findIndex((p, k) => k > 0 && Math.hypot(p[0] - li.line![k - 1][0], p[1] - li.line![k - 1][1]) < 0.2);
+          if (close > 0) return err(`${rp}.lights.${j}.line.${close}`, "line's points must be at least 0.2 m apart.");
+        }
+        if (li.smooth !== undefined && typeof li.smooth !== "boolean") return err(`${rp}.lights.${j}`, "smooth must be true or false.");
+        if (li.type === "strip" && li.line === undefined && (li.at === undefined || li.to === undefined)) return err(`${rp}.lights.${j}`, "A strip needs at and to (its two ends) or line (its points).");
         if (li.with !== undefined && !(Array.isArray(li.with) && li.with.every((e) => typeof e === "string" && e.startsWith("light."))))
           return err(`${rp}.lights.${j}.with`, "with must be a list of light entities, e.g. [light.b, light.c].");
         const abs = (p: [number, number]): Vec2 => [min[0] + p[0], min[1] + p[1]];
         lights.push({
           entity: li.entity,
-          at: li.at ? abs(li.at) : undefined,
+          // (a strip along a line: at its middle unless given)
+          at: li.at ? abs(li.at) : li.line ? abs(lineMiddle(li.line)) : undefined,
           hidden: !!li.hidden,
           type: li.type ?? "lamp",
           spots: (li.spots ?? []).map(abs),
           ...(li.to ? { to: abs(li.to) } : {}),
+          ...(li.line ? { line: li.line.map(abs) } : {}),
+          ...(li.line && li.smooth ? { smooth: true } : {}),
           ...(li.height !== undefined ? { height: li.height } : {}),
           ...(li.with?.length ? { with: li.with } : {}),
         });

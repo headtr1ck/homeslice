@@ -20,6 +20,7 @@ import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { InfoInput, RoofPart, Room, House, Level, LightType, PieceInput, Section, Side, Vec2, Vertical } from "../model/types";
 import { innerPolygon, type Wall, type WallOpening } from "../model/walls";
+import { alongLine, lineStretches } from "../model/lines";
 import { bbox, clipHalfPlane, innermost, labelPoint, nestedIn, overlap, pointInPolygon } from "../model/geometry";
 import { type Column, type CutSource, type Strip, LOOK, acrossAxis, columnAt, pieceInSection, sectionColumns, sectionOpenings, sectionShows, sectionStrips, stripFaces } from "../model/sections";
 import { galleryRails, stairStringers, stairFrame, stairHoleOn, stairRail, stairTreads } from "../model/stairs";
@@ -484,6 +485,9 @@ export interface LampPlace {
   type?: LightType;
   spots?: Vec2[];
   to?: Vec2;
+  /** A strip along a line: its points, corners rounded if smooth. */
+  line?: Vec2[];
+  smooth?: boolean;
   height?: number;
   /** Indirect light: the room's floor inside its walls, whose walls it washes. */
   outline?: Vec2[];
@@ -1150,7 +1154,8 @@ if (snowCover > 0.05) {
     for (const room of level.rooms) if (room.underfloor && room.kind === "room") g.add(this.underfloorLoops(room.underfloor, innerPolygon(room.polygon, walls)));
 
     for (const room of level.rooms)
-      for (const f of room.furniture) {
+      // (a piece along a line, a hedge or a path, is drawn stretch by stretch)
+      for (const f of room.furniture.flatMap(alongLine)) {
         // (under a sloped roof a pendant hangs from the slope)
         const piece = this.furniture(f, f.mount === "ceiling" ? this.ceilingUnderRoof(level, f.at) : level.height, room.kind === "outdoor");
         // in a garden: on the ground, a slab lower than the house's floor (what hangs on a wall stays)
@@ -2345,19 +2350,23 @@ if (snowCover > 0.05) {
           cone.position.set(at[0], (top - 0.05) / 2, at[1]);
           places.push(at);
         }
-      } else if (type === "strip" && lamp.to) {
-        // an LED strip: the strip itself, and a long pool of light under it
-        const [a, b] = [lamp.at, lamp.to];
-        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        const turn = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
-        const y = lamp.height ?? Math.min(this.ceilingAt(i, a), this.ceilingAt(i, b)) - 0.06;
-        const bar = glow(new THREE.BoxGeometry(len, 0.02, 0.03), 2.2, this.whiteTexture());
-        bar.position.set((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2);
-        bar.rotation.y = turn;
-        const pool = glow(new THREE.PlaneGeometry(len + 1.2, 1.4).rotateX(-Math.PI / 2), 0.9);
-        pool.position.set((a[0] + b[0]) / 2, 0.02, (a[1] + b[1]) / 2);
-        pool.rotation.y = turn;
-        places.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+      } else if (type === "strip" && (lamp.to || lamp.line)) {
+        // an LED strip, from one end to the other or along a line (stretch by stretch): the strip
+        // itself, and a long pool of light under it
+        const stretches = lamp.line ? lineStretches(lamp.line, lamp.smooth, 0.01) : lineStretches([lamp.at, lamp.to!]);
+        const ends = lamp.line ?? [lamp.at, lamp.to!];
+        const y = lamp.height ?? Math.min(...ends.map((p) => this.ceilingAt(i, p))) - 0.06;
+        for (const st of stretches) {
+          const turn = -(st.rotation * Math.PI) / 180;
+          const bar = glow(new THREE.BoxGeometry(st.length, 0.02, 0.03), 2.2, this.whiteTexture());
+          bar.position.set(st.at[0], y, st.at[1]);
+          bar.rotation.y = turn;
+          // (along a line the pools overlap less: each a little longer than its stretch)
+          const pool = glow(new THREE.PlaneGeometry(st.length + (lamp.line ? 0.4 : 1.2), lamp.line ? 1 : 1.4).rotateX(-Math.PI / 2), 0.9);
+          pool.position.set(st.at[0], 0.02, st.at[1]);
+          pool.rotation.y = turn;
+          places.push(st.at);
+        }
       } else if (type === "indirect" && lamp.outline?.length) {
         // light washing the walls from the ceiling down, all round the room
         const poly = lamp.outline;

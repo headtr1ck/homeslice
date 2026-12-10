@@ -16,6 +16,10 @@ import en from "../i18n/en.json";
 import de from "../i18n/de.json";
 import { DEFAULTS, LIGHT_TYPES, expandHouse } from "../model/expand";
 import { bbox, bendEdges, edgeDistance, labelPoint, normalizeOrientation, pointInPolygon, project, signedArea, within } from "../model/geometry";
+import { alongLine } from "../model/lines";
+
+/** The pieces that can be laid along a line. */
+const LINE_TYPES: string[] = ["hedge", "fence", "garden_path"];
 import { closedFaces, faceAt } from "../model/faces";
 import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, House, HouseInput, InfoInput, Issue, LightType, NoteInput, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
 import { deriveWalls, innerPolygon, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
@@ -116,6 +120,12 @@ import {
   removeLight,
   setLightHidden,
   setLightShape,
+  setPieceLine,
+  layAlongLine,
+  withPointAdded,
+  straightenPiece,
+  plantAlong,
+  stripAlong,
   addCamera,
   updateCamera,
   removeCamera,
@@ -407,7 +417,8 @@ type Drag =
   | { kind: "furniture"; origin: HouseInput; room: string; index: number; startWorld: Vec2; centre: Vec2; moved: boolean }
   | { kind: "energy"; origin: HouseInput; index: number; startWorld: Vec2; at: Vec2; moved: boolean }
   | { kind: "camera"; origin: HouseInput; room: string; index: number; startWorld: Vec2; moved: boolean }
-  | { kind: "light"; origin: HouseInput; entity: string; room: string; startWorld: Vec2; ctx: SnapContext; moved: boolean; part?: number | "to" }
+  | { kind: "light"; origin: HouseInput; entity: string; room: string; startWorld: Vec2; ctx: SnapContext; moved: boolean; part?: number | "to" | { line: number } }
+  | { kind: "line-point"; origin: HouseInput; room: string; index: number; point: number; ctx: SnapContext }
   | { kind: "wall"; origin: HouseInput; a: Vec2; b: Vec2; startWorld: Vec2; normal: Vec2; thickness: number; faces: number[] }
   | { kind: "opening"; origin: HouseInput; base?: HouseInput; src: OpeningSource; axis: 0 | 1; startWorld: Vec2; at: number; snaps: OpeningSnaps; room: string }
   | { kind: "measure"; ctx: SnapContext }
@@ -2427,7 +2438,7 @@ export class HomeslicePanel extends LitElement {
     }
     const hitLight = target.closest("[data-light]") as SVGElement | null;
     if (hitLight) {
-      const { entity, room, part } = JSON.parse(hitLight.dataset.light!) as { entity: string; room: string; part?: number | "to" };
+      const { entity, room, part } = JSON.parse(hitLight.dataset.light!) as { entity: string; room: string; part?: number | "to" | { line: number } };
       const lamps = this.levelLamps();
       const ctx = this.snapContext();
       // line up with the other lamps and the rooms' centres
@@ -2462,6 +2473,18 @@ export class HomeslicePanel extends LitElement {
       this.clearSelection();
       this._drag = { kind: "pan", start: this.eventScreen(e), offset: [this._view.ox, this._view.oy] };
       return;
+    }
+    // a point of the selected piece's line (a hedge, a fence, a path): dragged
+    const linePoint = target.closest("[data-line-point]") as SVGElement | null;
+    if (linePoint && this._furn) {
+      const f = this.levelInput?.rooms.find((r) => r.id === this._furn!.room)?.furniture?.[this._furn.index];
+      const room = this.levelInput?.rooms.find((r) => r.id === this._furn!.room);
+      if (f?.line && room) {
+        const point = Number(linePoint.dataset.linePoint);
+        const { min } = bbox(roomPolygon(this._model, room));
+        this._drag = { kind: "line-point", origin: clone(this._model), room: room.id, index: this._furn.index, point, ctx: this.snapContext([min[0] + f.line[point][0], min[1] + f.line[point][1]]) };
+        return;
+      }
     }
     const hitFurn = target.closest("[data-furniture]") as SVGElement | null;
     if (hitFurn) {
@@ -2704,7 +2727,9 @@ export class HomeslicePanel extends LitElement {
         const { min } = bbox(roomPolygon(this._model!, room));
         const p: [number, number] = [s.p[0] - min[0], s.p[1] - min[1]];
         this._guides = { x: s.alignX, y: s.alignY, ring: s.target };
-        const shape = drag.part === "to" ? { to: p } : { spots: (entry.spots ?? []).map((q, i) => (i === drag.part ? p : q)) };
+        const part = drag.part;
+        const shape =
+          part === "to" ? { to: p } : typeof part === "object" ? { line: (entry.line ?? []).map((q, i) => (i === part.line ? p : q)) } : { spots: (entry.spots ?? []).map((q, i) => (i === part ? p : q)) };
         this._model = setLightShape(drag.origin, this._level, room.id, drag.entity, shape);
         return;
       }
@@ -2840,6 +2865,21 @@ export class HomeslicePanel extends LitElement {
       this._hint = { x: screen[0], y: screen[1], lines: [this.moveReadout(by)] };
       return;
     }
+    if (drag.kind === "line-point") {
+      const room = drag.origin.levels.find((l) => l.id === this._level)?.rooms.find((r) => r.id === drag.room);
+      const f = room?.furniture?.[drag.index];
+      if (!room || !f?.line) return;
+      const { min } = bbox(roomPolygon(drag.origin, room));
+      // its neighbours line it up: a stretch straight along a wall or the path beside it
+      const near = [f.line[drag.point - 1], f.line[drag.point + 1]].filter(Boolean).map(([x, y]) => [min[0] + x, min[1] + y] as Vec2);
+      const s = snapped(world, { ...drag.ctx, anchors: near });
+      const line = f.line.map((p, k) => (k === drag.point ? ([s.p[0] - min[0], s.p[1] - min[1]] as [number, number]) : p));
+      this._guides = { x: s.alignX, y: s.alignY, ring: s.target, rays: s.rays };
+      this._model = setPieceLine(drag.origin, this._level, room.id, drag.index, line);
+      const other = near[0];
+      if (other) this._hint = { x: screen[0], y: screen[1], lines: [this.fmtM(Math.hypot(s.p[0] - other[0], s.p[1] - other[1]))] };
+      return;
+    }
     if (drag.kind === "section-point") {
       const sec = drag.origin.sections?.[drag.index];
       if (!sec) return;
@@ -2967,7 +3007,7 @@ export class HomeslicePanel extends LitElement {
         return;
       }
     }
-    if (drag.kind === "vertex" || drag.kind === "edge" || drag.kind === "opening" || drag.kind === "wall" || drag.kind === "stair-move" || drag.kind === "stair-resize" || drag.kind === "light" || drag.kind === "energy" || drag.kind === "furniture" || drag.kind === "freewall-end" || drag.kind === "section-point" || drag.kind === "freewall-move" || drag.kind === "robot" || drag.kind === "camera") {
+    if (drag.kind === "vertex" || drag.kind === "edge" || drag.kind === "opening" || drag.kind === "wall" || drag.kind === "stair-move" || drag.kind === "stair-resize" || drag.kind === "light" || drag.kind === "energy" || drag.kind === "furniture" || drag.kind === "freewall-end" || drag.kind === "section-point" || drag.kind === "line-point" || drag.kind === "freewall-move" || drag.kind === "robot" || drag.kind === "camera") {
       if (JSON.stringify(drag.origin) !== JSON.stringify(this._model)) this.commit(this._model, drag.origin);
     } else if (drag.kind === "rect" && this._rectPreview && this._tool === "stairs") {
       const [[x0, y0], , [x1, y1]] = this._rectPreview;
@@ -4104,12 +4144,14 @@ export class HomeslicePanel extends LitElement {
       const on = this._hass?.states[l.entity]?.state === "on";
       const sel = this._room === l.roomId;
       // a strip's line and far end, a row's further spots: each dragged on its own
-      const part = (p: Vec2, which: number | "to") => {
+      const part = (p: Vec2, which: number | "to" | { line: number }) => {
         const [px, py] = this.toScreen(p);
         return svg`<circle class="lamp-part ${on ? "on" : ""}" cx=${px} cy=${py} r="6" data-light=${JSON.stringify({ entity: l.entity, room: l.roomId, part: which })}><title>${this.entityName(l.entity)}</title></circle>`;
       };
       const extra =
-        l.type === "strip" && l.to
+        l.type === "strip" && l.line
+          ? svg`<polyline class="lamp-strip ${on ? "on" : ""}" points=${l.line.map((p) => this.toScreen(p).join(",")).join(" ")}></polyline>${l.line.map((p, k) => part(p, { line: k }))}`
+          : l.type === "strip" && l.to
           ? svg`<line class="lamp-strip ${on ? "on" : ""}" x1=${x} y1=${y} x2=${this.toScreen(l.to)[0]} y2=${this.toScreen(l.to)[1]}></line>${part(l.to, "to")}`
           : l.type === "spot"
             ? svg`${l.spots.map((p, i) => part(p, i))}`
@@ -4206,12 +4248,42 @@ export class HomeslicePanel extends LitElement {
       ${value && hint ? html`<p class="muted">${this.t("editor.visible_during_hint")}</p>` : nothing}`;
   }
 
+  /**
+   * A hedge, fence or path along a line on the plan: drawn stretch by stretch (as the house
+   * draws it), and while selected, its points to drag.
+   */
+  private renderLinePiece(roomId: string, index: number, f: FurnitureInput, min: Vec2) {
+    const k = this._view.scale;
+    const d = (f.size ?? FURNITURE[f.type]?.size ?? [1, 1])[1];
+    const sel = this._furn?.room === roomId && this._furn.index === index;
+    const abs = f.line!.map(([x, y]) => [min[0] + x, min[1] + y] as Vec2);
+    const stretches = alongLine({ type: f.type, at: f.at, line: abs, smooth: f.smooth, rotation: 0, size: [1, d] as [number, number] });
+    const length = abs.slice(1).reduce((t, p, j) => t + Math.hypot(p[0] - abs[j][0], p[1] - abs[j][1]), 0);
+    const label = `${this.t(`furniture.${f.type}` as StringKey)} · ${this.n(length)} m`;
+    const conditional = f.visible_when || f.visible_during ? "conditional" : "";
+    const pts = abs.map((p) => this.toScreen(p));
+    return svg`${stretches.map((st) => {
+      const [cx, cy] = this.toScreen(st.at);
+      const w = st.size[0];
+      return svg`<g class="furniture mount-floor editable ${sel ? "selected" : ""} ${conditional}" data-furniture=${JSON.stringify({ room: roomId, index })} transform="translate(${cx} ${cy}) rotate(${st.rotation})">
+          <image href=${planPicture(f)} x=${(-w * k) / 2} y=${(-d * k) / 2} width=${w * k} height=${d * k} preserveAspectRatio="none"></image>
+          <rect x=${(-w * k) / 2} y=${(-d * k) / 2} width=${w * k} height=${d * k} rx="2"><title>${label}</title></rect>
+        </g>`;
+    })}
+      ${sel
+        ? svg`<polyline class="piece-line" points=${pts.map(([x, y]) => `${x},${y}`).join(" ")}></polyline>
+            ${pts.map(([x, y], j) => svg`<circle class="section-end" data-line-point=${j} cx=${x} cy=${y} r="6"><title>${this.t("editor.line_hint")}</title></circle>`)}
+            <text class="furniture-label" x=${pts[0][0]} y=${pts[0][1] - 12} text-anchor="middle">${label}</text>`
+        : nothing}`;
+  }
+
   /** Furniture on the plan: the piece seen from above at its size, an arrow at its front, its name and size when selected. */
   private renderFurniture() {
     const m = this._model!;
     return svg`${(this.levelInput?.rooms ?? []).flatMap((r) => {
       const { min } = bbox(roomPolygon(m, r));
       return (r.furniture ?? []).map((f, i) => {
+        if (f.line?.length) return this.renderLinePiece(r.id, i, f, min);
         const [w, d] = f.size ?? FURNITURE[f.type]?.size ?? [1, 1];
         const [cx, cy] = this.toScreen([min[0] + f.at[0], min[1] + f.at[1]]);
         const k = this._view.scale;
@@ -4241,6 +4313,42 @@ export class HomeslicePanel extends LitElement {
     if (a < 2.5) return nothing;
     const y = d / 2;
     return svg`<path class="front" d="M ${-a} ${y - a} L 0 ${y} L ${a} ${y - a}"></path>`;
+  }
+
+  /**
+   * A hedge, fence or path: laid along a line (points to drag, corners to add, rounded or not)
+   * or straight again; a path along a line plants a hedge beside it or an LED strip along it.
+   */
+  private renderLineControls(roomId: string, index: number, f: FurnitureInput) {
+    const m = this._model!;
+    if (!f.line) return html`<div class="row"><button data-line-lay @click=${() => this.commit(layAlongLine(m, this._level, roomId, index))}>${this.t("editor.line_lay")}</button></div>`;
+    const lights = Object.keys(this._hass?.states ?? {}).filter((e) => e.startsWith("light."));
+    return html`<p class="muted">${this.t("editor.line_hint")}</p>
+      <div class="row">
+        <button data-line-add @click=${() => this.commit(setPieceLine(m, this._level, roomId, index, withPointAdded(f.line!)))}>${this.t("editor.line_point_add")}</button>
+        <label class="check"><input type="checkbox" data-line-smooth .checked=${!!f.smooth} @change=${(e: Event) => this.commit(setPieceLine(m, this._level, roomId, index, f.line!, (e.target as HTMLInputElement).checked))} />${this.t("editor.line_smooth")}</label>
+        <button data-line-straight @click=${() => this.commit(straightenPiece(m, this._level, roomId, index))}>${this.t("editor.line_straight")}</button>
+      </div>
+      ${f.type === "garden_path"
+        ? html`<div class="row">
+            ${([1, -1] as const).map(
+              (side) => html`<button data-plant-hedge=${side} @click=${() => {
+                const out = plantAlong(m, this._level, roomId, index, side, { type: "hedge", model: "modern:hedge_trimmed", size: [3, 0.6], height: 1.2 });
+                this.commit(out.model);
+                this._furn = { room: roomId, index: out.index };
+              }}>${this.t(side === 1 ? "editor.plant_hedge_left" : "editor.plant_hedge_right")}</button>`,
+            )}
+          </div>
+          <label>${this.t("editor.strip_along")}
+            <select data-strip-along @change=${(e: Event) => {
+              const entity = (e.target as HTMLSelectElement).value;
+              if (entity) this.commit(stripAlong(m, this._level, roomId, index, 1, entity));
+            }}>
+              <option value="">${this.t("editor.strip_along_pick")}</option>
+              ${lights.map((e) => html`<option value=${e}>${this.entityName(e)}</option>`)}
+            </select>
+          </label>`
+        : nothing}`;
   }
 
   private renderFurnitureInspector(sel: { room: string; index: number }) {
@@ -4278,6 +4386,7 @@ export class HomeslicePanel extends LitElement {
           if (v > 0) set({ height: v === FURNITURE[f.type].height ? undefined : v });
         }} /></label>
       </div>
+      ${LINE_TYPES.includes(f.type) ? this.renderLineControls(r.id, sel.index, f) : nothing}
       ${kind?.widths
         ? html`<div class="widths" role="radiogroup" aria-label=${this.t("editor.furniture_widths")}>
             <span class="muted">${this.t("editor.furniture_widths")}</span>
@@ -6822,6 +6931,12 @@ export class HomeslicePanel extends LitElement {
               set({ spots: [...spots, [last[0] + step[0], last[1] + step[1]]] });
             }}>+</button>
             <button ?disabled=${!spots.length} title=${this.t("editor.light_spot_remove")} @click=${() => set({ spots: spots.slice(0, -1) })}>−</button>`
+        : nothing}
+      ${l.type === "strip"
+        ? l.line
+          ? html`<button data-strip-add title=${this.t("editor.line_point_add")} @click=${() => set({ line: withPointAdded(l.line!.map(rel)) })}>+</button>
+              <label class="check inline"><input type="checkbox" data-strip-smooth .checked=${!!l.smooth} @change=${(e: Event) => set({ smooth: (e.target as HTMLInputElement).checked })} />${this.t("editor.line_smooth")}</label>`
+          : html`<button data-strip-line @click=${() => set({ line: [rel(l.at), rel(l.to ?? [l.at[0] + 1.5, l.at[1]])] })}>${this.t("editor.line_lay")}</button>`
         : nothing}
       ${l.type === "strip"
         ? html`<label class="inline">${this.t("editor.light_height")}
@@ -10112,6 +10227,14 @@ export class HomeslicePanel extends LitElement {
       paint-order: stroke;
       stroke: var(--plan-bg, #fff);
       stroke-width: 3px;
+    }
+    /* a piece along a line, selected: its line through the points to drag */
+    .piece-line {
+      fill: none;
+      stroke: var(--primary-color, #03a9f4);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 3;
+      pointer-events: none;
     }
     .section-end {
       fill: var(--card-background-color, #fff);

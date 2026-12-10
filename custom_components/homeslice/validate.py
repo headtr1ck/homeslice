@@ -404,6 +404,26 @@ def validate(house: Any) -> list[dict[str, str]]:
             if not definition:
                 err(fp, f"type must be one of {', '.join(furniture_types)}, got {stringify(ftype)}.")
                 continue
+            line = get(fi, "line")
+            if line is not MISSING:
+                if ftype not in ("hedge", "fence", "garden_path"):
+                    err(fp, f"line is for hedges, fences and paths (type hedge, fence or garden_path), got {stringify(ftype)}.")
+                    continue
+                if not (
+                    isinstance(line, list)
+                    and len(line) >= 2
+                    and all(isinstance(q, list) and len(q) == 2 and all(is_num(n) and math.isfinite(n) for n in q) for q in line)
+                ):
+                    err(f"{fp}.line", "line must be at least two points [[x, y], [x, y], …], metres from the room's north-west corner.")
+                    continue
+                close = next((k for k in range(1, len(line)) if math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]) < 0.2), 0)
+                if close:
+                    err(f"{fp}.line.{close}", "line's points must be at least 0.2 m apart.")
+                    continue
+            smooth = get(fi, "smooth")
+            if smooth is not MISSING and not isinstance(smooth, bool):
+                err(fp, "smooth must be true or false.")
+                continue
             at = get(fi, "at")
             if not isinstance(at, list) or len(at) != 2:
                 err(fp, "at must be [metres east, metres south] of the room's north-west corner (the piece's centre).")
@@ -636,8 +656,20 @@ def validate(house: Any) -> list[dict[str, str]]:
                     err(f"{rp}.lights.{j}.to", "to must be [metres east, metres south] of the room's north-west corner.")
                 elif height is not MISSING and not (is_num(height) and 0 <= height <= 6):
                     err(f"{rp}.lights.{j}.height", "height must be metres above the floor (0–6).")
-                elif ltype == "strip" and (at is MISSING or to is MISSING):
-                    err(f"{rp}.lights.{j}", "A strip needs at and to: its two ends.")
+                elif (line := get(light, "line")) is not MISSING and ltype != "strip":
+                    err(f"{rp}.lights.{j}.line", "line is for strips (type: strip).")
+                elif line is not MISSING and not (
+                    isinstance(line, list)
+                    and len(line) >= 2
+                    and all(isinstance(q, list) and len(q) == 2 and all(is_num(n) and math.isfinite(n) for n in q) for q in line)
+                ):
+                    err(f"{rp}.lights.{j}.line", "line must be at least two points [[x, y], [x, y], …], metres from the room's north-west corner.")
+                elif line is not MISSING and (close := next((k for k in range(1, len(line)) if math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]) < 0.2), 0)):
+                    err(f"{rp}.lights.{j}.line.{close}", "line's points must be at least 0.2 m apart.")
+                elif (smooth := get(light, "smooth")) is not MISSING and not isinstance(smooth, bool):
+                    err(f"{rp}.lights.{j}", "smooth must be true or false.")
+                elif ltype == "strip" and line is MISSING and (at is MISSING or to is MISSING):
+                    err(f"{rp}.lights.{j}", "A strip needs at and to (its two ends) or line (its points).")
                 elif (group := get(light, "with")) is not MISSING and not (
                     isinstance(group, list) and all(isinstance(e, str) and e.startswith("light.") for e in group)
                 ):

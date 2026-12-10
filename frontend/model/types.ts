@@ -205,8 +205,16 @@ export type FurnitureMount = "floor" | "wall" | "ceiling";
 /** A piece of furniture: simple shapes, or a detailed model if the card asks for one. */
 export interface FurnitureInput {
   type: FurnitureType;
-  /** Centre, metres from the room's north-west corner. */
+  /** Centre, metres from the room's north-west corner (with `line`: its handle, e.g. the line's middle). */
   at: [number, number];
+  /**
+   * Hedges, fences and paths: laid along a line instead of standing at `at`, its points (two or
+   * more, at least 0.2 m apart) from the room's north-west corner like `at`. The piece follows it
+   * stretch by stretch; its size's depth is its thickness (a hedge's, a path's width).
+   */
+  line?: [number, number][];
+  /** With `line`: its corners rounded into curves (a winding path, a curved border hedge). */
+  smooth?: boolean;
   /** Degrees clockwise (0: the back is to the north, e.g. a sofa facing south). */
   rotation?: number;
   /** Width and depth in metres (default by type). */
@@ -288,6 +296,10 @@ export interface CameraInput {
 
 export interface LightInput {
   entity: string;
+  /** Strips: laid along these points instead of from `at` to `to` (along a path, round a kitchen island), positions like `at`. */
+  line?: [number, number][];
+  /** Strips along a line: its corners rounded into curves. */
+  smooth?: boolean;
   /** Metres east and south of the room's north-west corner (its bounding box). */
   at?: [number, number];
   /** Leave this light out of the house view. */
@@ -764,11 +776,11 @@ export interface Room {
   /** As in the input, with `at` in plan coordinates. */
   /** `piece`: the light of a piece of furniture (placed where the piece is). */
   /** `spots` and `to` in plan coordinates too. */
-  lights: { entity: string; at?: Vec2; hidden: boolean; piece?: boolean; type: LightType; spots: Vec2[]; to?: Vec2; height?: number; with?: string[] }[];
+  lights: { entity: string; at?: Vec2; hidden: boolean; piece?: boolean; type: LightType; spots: Vec2[]; to?: Vec2; line?: Vec2[]; smooth?: boolean; height?: number; with?: string[] }[];
   /** `at` in plan coordinates; defaults filled in. */
   cameras: { entity: string; at: Vec2; direction: number; fov: number; range: number; height: number; motion?: string }[];
   /** `elevation`: bottom above the floor in metres (ceiling pieces: null, they hang from the ceiling). */
-  furniture: { type: FurnitureType; at: Vec2; rotation: number; size: [number, number]; height: number; mount: FurnitureMount; elevation: number | null; mirror: boolean; entity?: string; model?: string; finish?: string; accent?: string; options?: Record<string, string>; readings?: string[]; visibleWhen?: string; visibleDuring?: string; picture?: string; info?: InfoInput }[];
+  furniture: { type: FurnitureType; at: Vec2; line?: Vec2[]; smooth?: boolean; rotation: number; size: [number, number]; height: number; mount: FurnitureMount; elevation: number | null; mirror: boolean; entity?: string; model?: string; finish?: string; accent?: string; options?: Record<string, string>; readings?: string[]; visibleWhen?: string; visibleDuring?: string; picture?: string; info?: InfoInput }[];
 }
 
 /** Where an opening is defined: a level's own list, or a façade entry shared by levels. */

@@ -100,8 +100,9 @@ vertical:
 - `lights` are optional: the area's lights are placed automatically. List one only to
   place it (`at`), hide it (`hidden: true`) or add a light from another area. `type`
   says how it looks: `lamp` (default), `spot` (ceiling downlights; `spots: [[x, y], …]`
-  adds more downlights on the same light), `strip` (an LED strip from `at` to `to`,
-  optional `height` in metres) or `indirect` (light washing the room's walls).
+  adds more downlights on the same light), `strip` (an LED strip from `at` to `to`, or along
+  `line: [[x, y], …]` with `smooth: true` for rounded corners; optional `height` in metres) or
+  `indirect` (light washing the room's walls).
   `with: [light.b, light.c]` makes a lamp group: its button switches and dims those too (their
   own buttons go). Several pieces linked to one light (an HA light group) share one button.
 - `awning: cover.…` on an outdoor room: an awning on the house wall over it.
@@ -198,6 +199,10 @@ accent, options, entity, readings}]`.
   defaults). `at` is the piece's centre (room coordinates). `rotation` in degrees
   clockwise; 0 means the piece's back is to the **north** (a sofa at 0 faces south).
 - `size: [width, depth]` and `height` in metres (default by type or model).
+- Hedges, fences and paths (`hedge`, `fence`, `garden_path`) can follow a line instead:
+  `line: [[x, y], …]` (room coordinates, two or more points at least 0.2 m apart),
+  `smooth: true` to round its corners; `size`'s depth is then its thickness and `at` its handle
+  (e.g. the line's middle). A hedge beside a winding path takes the path's line moved sideways.
 - `mount`: `floor`, `wall` (back against a wall, `elevation` above the floor) or `ceiling`.
   A floor piece with an `elevation` stands that high: the editor writes it for small
   things put on a worktop, table, desk or shelf (a toaster at `elevation: 0.91`).

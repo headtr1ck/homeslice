@@ -120,6 +120,12 @@ name (a fridge, a bed or a sofa with its back to a wall). Place solar,
 battery, grid and power-measured devices for the energy overlay (`E`), and robot vacuums
 and mowers (`O`, see [robots](robots.md)).
 
+Hedges, fences and paths can follow a line: select one and click *Along a line*, then drag its
+points on the plan, *Add a corner* where it turns and tick *Rounded* for curves (*Straight
+again* undoes it). A path along a line plants a hedge beside it (*Hedge on the left / right*)
+and runs an LED strip along its edge (*LED strip along it*, choosing the light). An LED strip
+light can follow a line of its own the same way (its *Along a line* in the light's shape).
+
 ## Keyboard shortcuts
 
 Press `?` in the editor for this overview.

@@ -179,10 +179,10 @@ function migrate(h: HouseInput): HouseInput {
         const room: RoomInput = write(r, next);
         // pieces are placed from the room's north-west corner
         const by = (p: Vec2): Vec2 => (Array.isArray(p) ? [round(p[0] + shift[0]), round(p[1] + shift[1])] : p);
-        if (room.furniture && (shift[0] || shift[1])) room.furniture = room.furniture.map((f) => ({ ...f, at: by(f.at) }));
+        if (room.furniture && (shift[0] || shift[1])) room.furniture = room.furniture.map((f) => ({ ...f, at: by(f.at), ...(f.line ? { line: f.line.map(by) } : {}) }));
         // and its lights (a strip's end, a row's spots) and cameras
         if (room.lights && (shift[0] || shift[1]))
-          room.lights = room.lights.map((x) => ({ ...x, ...(x.at ? { at: by(x.at) } : {}), ...(x.to ? { to: by(x.to) } : {}), ...(x.spots ? { spots: x.spots.map(by) } : {}) }));
+          room.lights = room.lights.map((x) => ({ ...x, ...(x.at ? { at: by(x.at) } : {}), ...(x.to ? { to: by(x.to) } : {}), ...(x.spots ? { spots: x.spots.map(by) } : {}), ...(x.line ? { line: x.line.map(by) } : {}) }));
         if (room.cameras && (shift[0] || shift[1])) room.cameras = room.cameras.map((c) => ({ ...c, at: by(c.at) }));
         // so are its doors and windows, along their side
         if (shift[0] || shift[1])

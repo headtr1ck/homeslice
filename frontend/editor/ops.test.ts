@@ -98,6 +98,12 @@ import {
   deleteRobot,
   setOpeningLevels,
   editInfo,
+  layAlongLine,
+  setPieceLine,
+  withPointAdded,
+  straightenPiece,
+  plantAlong,
+  stripAlong,
 } from "./ops";
 import { expandHouse } from "../model/expand";
 import { deriveWalls } from "../model/walls";
@@ -1272,3 +1278,54 @@ describe("the house book's info in the editor", () => {
     expect(editInfo({ tasks: [{ task: "Winterize", every: "11-01" }] }, { name: "Spigot" })).toEqual({ tasks: [{ task: "Winterize", every: "11-01" }], name: "Spigot" });
   });
 });
+
+describe("pieces and strips along a line", () => {
+  const garden = (): HouseInput => {
+    const m = house();
+    m.levels[0].rooms[1].furniture = [{ type: "garden_path", at: [2, 4], size: [3, 1], rotation: 90 }];
+    return m;
+  };
+  const path = (m: HouseInput) => rooms(m).right.furniture![0];
+
+  it("lays a path along a line where it stood, adds a corner, keeps its handle at the middle", () => {
+    let m = layAlongLine(garden(), "g", "right", 0);
+    // 3 m long, turned to run north–south
+    expect(path(m).line).toEqual([[2, 2.5], [2, 5.5]]);
+    m = setPieceLine(m, "g", "right", 0, withPointAdded(path(m).line!).map((p, i) => (i === 1 ? [3, 4] : p)), true);
+    expect(path(m).line).toEqual([[2, 2.5], [3, 4], [2, 5.5]]);
+    expect(path(m).at).toEqual([2.5, 4]);
+    expect(path(m).smooth).toBe(true);
+    // the house rules accept it
+    expect(expandHouse(m).issues.filter((i) => i.severity === "error")).toEqual([]);
+  });
+
+  it("moves and turns the line with the piece, into another room too", () => {
+    let m = layAlongLine(garden(), "g", "right", 0);
+    m = updateFurniture(m, "g", "right", 0, { at: [3, 4] });
+    expect(path(m).line).toEqual([[3, 2.5], [3, 5.5]]);
+    m = updateFurniture(m, "g", "right", 0, { rotation: 0 });
+    // (a quarter turn back: the south end swings round to the west)
+    expect(path(m).line).toEqual([[1.5, 4], [4.5, 4]]);
+    // into the left room (5 m further west): the same place on the plan
+    const moved = moveFurniture(m, "g", "right", 0, [5 + 3, 4], "left");
+    expect(rooms(moved.model).left.furniture![0].line).toEqual([[6.5, 4], [9.5, 4]]);
+    // straight again: from its first point to its last
+    const straight = straightenPiece(m, "g", "right", 0);
+    expect(path(straight).line).toBeUndefined();
+    expect(path(straight).size).toEqual([3, 1]);
+  });
+
+  it("plants a hedge beside a path and runs an LED strip along its edge", () => {
+    const m = layAlongLine(garden(), "g", "right", 0);
+    // the path runs south: its left is east
+    const planted = plantAlong(m, "g", "right", 0, 1, { type: "hedge", size: [3, 0.6] });
+    const hedge = rooms(planted.model).right.furniture![planted.index];
+    expect(hedge.line).toEqual([[2.85, 2.5], [2.85, 5.5]]);
+    const lit = stripAlong(m, "g", "right", 0, -1, "light.path");
+    const strip = rooms(lit).right.lights![0];
+    expect(strip).toMatchObject({ entity: "light.path", type: "strip", height: 0.05 });
+    expect(strip.line).toEqual([[1.53, 2.5], [1.53, 5.5]]);
+    expect(expandHouse(lit).issues.filter((i) => i.severity === "error")).toEqual([]);
+  });
+});
+

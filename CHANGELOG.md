@@ -5,6 +5,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- Hedges, fences and paths can follow a line instead of standing straight: their points dragged in
+  the editor, corners added, and rounded into curves if you like (`line` and `smooth` in the
+  house format). A path along a line plants a hedge beside it and runs an LED strip along its
+  edge in one click; LED strip lights can follow a line of their own (along a path, round a
+  kitchen island). Each stretch of a long hedge grows its own way, so it doesn't repeat.
 - Trees and bushes look more grown: their branches carry the leaves (leaves along the twigs, not
   balls at the ends of bare sticks; no bare stubs poking out of the crown), the main limbs leave
   the trunk one above another and bend smoothly, a Lombardy poplar's rise along its stem, and a

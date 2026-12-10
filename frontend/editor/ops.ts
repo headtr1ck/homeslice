@@ -5,6 +5,7 @@ import { bbox, dist, edgeDistance, labelPoint, normalizeOrientation, pointInPoly
 import { expandHouse } from "../model/expand";
 import { LOOK } from "../model/sections";
 import { FURNITURE, mountOf, surfaceUnder } from "../model/furniture";
+import { lineMiddle, offsetLine } from "../model/lines";
 import { closedFaces, roomsOutline } from "../model/faces";
 import type {
   RoofPartInput, CameraInput, Coord, EnergyInput, FacadeOpeningInput, FurnitureInput, HouseInput, InfoInput, LevelInput, LightType, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, RobotInput, RoofInput, Side, Vec2, VerticalInput, WallInput, WallThickness } from "../model/types";
@@ -1509,7 +1510,14 @@ export function placeLight(model: HouseInput, levelId: string, roomId: string, e
  * their extra points. `at` (room-relative) pins a light that was placed automatically, as
  * spots and strips need one. Switching back to a lamp drops what only the others use.
  */
-export function setLightShape(model: HouseInput, levelId: string, roomId: string, entity: string, shape: { type?: LightType; spots?: [number, number][]; to?: [number, number] | null; height?: number | null }, at?: [number, number]): HouseInput {
+export function setLightShape(
+  model: HouseInput,
+  levelId: string,
+  roomId: string,
+  entity: string,
+  shape: { type?: LightType; spots?: [number, number][]; to?: [number, number] | null; height?: number | null; line?: [number, number][] | null; smooth?: boolean },
+  at?: [number, number],
+): HouseInput {
   const m = clone(model);
   const room = level(m, levelId).rooms.find((r) => r.id === roomId);
   if (!room) return m;
@@ -1522,6 +1530,8 @@ export function setLightShape(model: HouseInput, levelId: string, roomId: string
     if (shape.type !== "strip") {
       delete entry.to;
       delete entry.height;
+      delete entry.line;
+      delete entry.smooth;
     }
     // a new strip runs 1.5 m east from where the light is
     if (shape.type === "strip" && !entry.to && entry.at) entry.to = [round(entry.at[0] + 1.5), entry.at[1]];
@@ -1534,6 +1544,20 @@ export function setLightShape(model: HouseInput, levelId: string, roomId: string
   else if (shape.to) entry.to = [round(shape.to[0]), round(shape.to[1])];
   if (shape.height === null) delete entry.height;
   else if (shape.height !== undefined) entry.height = shape.height;
+  // a strip along a line: its points instead of its two ends, its handle at the line's middle
+  if (shape.line === null) {
+    delete entry.line;
+    delete entry.smooth;
+  } else if (shape.line) {
+    entry.line = shape.line.map(([x, y]) => [round(x), round(y)] as [number, number]);
+    const mid = lineMiddle(entry.line);
+    entry.at = [round(mid[0]), round(mid[1])];
+    delete entry.to;
+  }
+  if (shape.smooth !== undefined) {
+    if (shape.smooth && entry.line) entry.smooth = true;
+    else delete entry.smooth;
+  }
   room.lights = [...(room.lights ?? []).filter((x) => x.entity !== entity), entry];
   return m;
 }
@@ -1877,12 +1901,27 @@ export function updateFurniture(model: HouseInput, levelId: string, roomId: stri
   const m = clone(model);
   const f = level(m, levelId).rooms.find((r) => r.id === roomId)?.furniture?.[index];
   if (!f) return m;
+  // a piece along a line: its line moves as it moves and turns round it as it turns
+  if (f.line && !patch.line) {
+    if (patch.at) f.line = f.line.map(([x, y]) => [round(x + patch.at![0] - f.at[0]), round(y + patch.at![1] - f.at[1])]);
+    if (patch.rotation !== undefined) f.line = turnPoints(f.line, (patch.at ?? f.at) as Vec2, patch.rotation - (f.rotation ?? 0));
+  }
   Object.assign(f, patch);
   for (const [k, v] of Object.entries(patch)) if (v === undefined || (k === "rotation" && v === 0)) delete (f as unknown as Record<string, unknown>)[k];
   f.at = [round(f.at[0]), round(f.at[1])];
   if (f.rotation !== undefined) f.rotation = ((f.rotation % 360) + 360) % 360 || undefined;
   if (f.rotation === undefined) delete f.rotation;
   return m;
+}
+
+/** Points turned `deg` clockwise (seen from above) round a point, rounded to the centimetre. */
+function turnPoints(points: [number, number][], about: Vec2, deg: number): [number, number][] {
+  const a = (deg * Math.PI) / 180;
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  return points.map(([x, y]) => {
+    const [dx, dy] = [x - about[0], y - about[1]];
+    return [round(about[0] + dx * c - dy * s), round(about[1] + dx * s + dy * c)];
+  });
 }
 
 export function deleteFurniture(model: HouseInput, levelId: string, roomId: string, index: number): HouseInput {
@@ -1908,7 +1947,10 @@ export function moveFurniture(model: HouseInput, levelId: string, roomId: string
     return { model: m, room: roomId, index };
   }
   const removed = deleteFurniture(model, levelId, roomId, index);
-  const added = addFurniture(removed, levelId, toRoom, { ...piece, at });
+  // (a line's points from the new room's corner, moved as the piece is)
+  const from = bbox(roomPolygon(model, src)).min;
+  const line = piece.line?.map(([x, y]) => [round(from[0] + x + to[0] - (from[0] + piece.at[0]) - min[0]), round(from[1] + y + to[1] - (from[1] + piece.at[1]) - min[1])] as [number, number]);
+  const added = addFurniture(removed, levelId, toRoom, { ...piece, at, ...(line ? { line } : {}) });
   return { model: added.model, room: toRoom, index: added.index };
 }
 
@@ -2032,7 +2074,7 @@ function splitInto(m: HouseInput, l: LevelInput, roomId: string, keep: Vec2[], p
   const rebase = (rel: [number, number], to: number): [number, number] => [round(oldMin[0] + rel[0] - mins[to][0]), round(oldMin[1] + rel[1] - mins[to][1])];
   for (const f of furniture ?? []) {
     const to = pick(f.at);
-    (rooms[to].furniture ??= []).push({ ...f, at: rebase(f.at, to) });
+    (rooms[to].furniture ??= []).push({ ...f, at: rebase(f.at, to), ...(f.line ? { line: f.line.map((p) => rebase(p, to)) } : {}) });
   }
   for (const c of cameras ?? []) {
     const to = pick(c.at);
@@ -2381,10 +2423,10 @@ export function transformLevel(model: HouseInput, levelId: string, t: { turn: 0 
       return [round(w[0] - to[0]), round(w[1] - to[1])];
     };
     const next = setRoomPolygon({ ...r }, moved);
-    if (r.furniture) next.furniture = r.furniture.map((f) => ({ ...f, at: rel(f.at), ...(t.turn || f.rotation ? { rotation: ((f.rotation ?? 0) + t.turn) % 360 } : {}) }));
+    if (r.furniture) next.furniture = r.furniture.map((f) => ({ ...f, at: rel(f.at), ...(f.line ? { line: f.line.map(rel) } : {}), ...(t.turn || f.rotation ? { rotation: ((f.rotation ?? 0) + t.turn) % 360 } : {}) }));
     if (r.cameras) next.cameras = r.cameras.map((c) => ({ ...c, at: rel(c.at), ...(c.direction !== undefined || t.turn ? { direction: ((c.direction ?? 180) + t.turn) % 360 } : {}) }));
     if (r.roof_windows) next.roof_windows = r.roof_windows.map((w) => ({ ...w, at: rel(w.at) }));
-    if (r.lights) next.lights = r.lights.map((li) => ({ ...li, ...(li.at ? { at: rel(li.at) } : {}), ...(li.to ? { to: rel(li.to) } : {}), ...(li.spots ? { spots: li.spots.map(rel) } : {}) }));
+    if (r.lights) next.lights = r.lights.map((li) => ({ ...li, ...(li.at ? { at: rel(li.at) } : {}), ...(li.to ? { to: rel(li.to) } : {}), ...(li.spots ? { spots: li.spots.map(rel) } : {}), ...(li.line ? { line: li.line.map(rel) } : {}) }));
     if (r.wall_sides) next.wall_sides = Object.fromEntries(Object.entries(r.wall_sides).map(([s, v]) => [side(s as Side), v]));
     return next;
   });
@@ -2463,4 +2505,75 @@ export function straightenSection(model: HouseInput, index: number): HouseInput 
   // the end comes forward or back to the start's line
   s.line = [a, s.look === "north" || s.look === "south" ? [b[0], a[1]] : [a[0], b[1]]];
   return next;
+}
+
+// ----- pieces and strips along a line -----
+
+/** A line with a point added in the middle of its longest stretch (a corner to drag). */
+export function withPointAdded(line: [number, number][]): [number, number][] {
+  let k = 0;
+  let best = -1;
+  for (let i = 0; i + 1 < line.length; i++) {
+    const len = Math.hypot(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]);
+    if (len > best) [best, k] = [len, i];
+  }
+  const [a, b] = [line[k], line[k + 1]];
+  return [...line.slice(0, k + 1), [round((a[0] + b[0]) / 2), round((a[1] + b[1]) / 2)], ...line.slice(k + 1)];
+}
+
+/** A hedge, fence or path laid along a line: its two ends where it stood (along its width), then more points can be added. */
+export function layAlongLine(model: HouseInput, levelId: string, roomId: string, index: number): HouseInput {
+  const f = level(model, levelId).rooms.find((r) => r.id === roomId)?.furniture?.[index];
+  if (!f || f.line) return model;
+  const w = (f.size ?? FURNITURE[f.type].size)[0];
+  const a = ((f.rotation ?? 0) * Math.PI) / 180;
+  const [dx, dy] = [(Math.cos(a) * w) / 2, (Math.sin(a) * w) / 2];
+  return updateFurniture(model, levelId, roomId, index, { line: [[round(f.at[0] - dx), round(f.at[1] - dy)], [round(f.at[0] + dx), round(f.at[1] + dy)]] });
+}
+
+/** A piece's line changed (a point moved, one added, rounded or not): its handle stays at the line's middle. */
+export function setPieceLine(model: HouseInput, levelId: string, roomId: string, index: number, line: [number, number][], smooth?: boolean): HouseInput {
+  const mid = lineMiddle(line);
+  const rounded = line.map(([x, y]) => [round(x), round(y)] as [number, number]);
+  return updateFurniture(model, levelId, roomId, index, { line: rounded, at: [round(mid[0]), round(mid[1])], ...(smooth !== undefined ? { smooth: smooth || undefined } : {}) });
+}
+
+/** A piece along a line standing straight again: from its line's first point to its last. */
+export function straightenPiece(model: HouseInput, levelId: string, roomId: string, index: number): HouseInput {
+  const f = level(model, levelId).rooms.find((r) => r.id === roomId)?.furniture?.[index];
+  if (!f?.line) return model;
+  const [a, b] = [f.line[0], f.line[f.line.length - 1]];
+  const d = (f.size ?? FURNITURE[f.type].size)[1];
+  return updateFurniture(model, levelId, roomId, index, {
+    line: undefined,
+    smooth: undefined,
+    at: [round((a[0] + b[0]) / 2), round((a[1] + b[1]) / 2)],
+    size: [Math.max(0.2, round(Math.hypot(b[0] - a[0], b[1] - a[1]))), d],
+    rotation: round((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI),
+  });
+}
+
+/**
+ * A hedge planted along a path (or another piece along a line), on one side of it (`side` 1:
+ * left looking along it, −1: right), just clear of it: the path's line moved out by half of
+ * each one's depth. Returns the model and the new hedge's index.
+ */
+export function plantAlong(model: HouseInput, levelId: string, roomId: string, index: number, side: 1 | -1, item: Omit<FurnitureInput, "at">): { model: HouseInput; index: number } {
+  const f = level(model, levelId).rooms.find((r) => r.id === roomId)?.furniture?.[index];
+  if (!f?.line) return { model, index: -1 };
+  const own = (f.size ?? FURNITURE[f.type].size)[1];
+  const depth = (item.size ?? FURNITURE[item.type].size)[1];
+  const line = offsetLine(f.line, side * (own / 2 + depth / 2 + 0.05)).map(([x, y]) => [round(x), round(y)] as [number, number]);
+  const mid = lineMiddle(line);
+  return addFurniture(model, levelId, roomId, { ...item, at: [round(mid[0]), round(mid[1])], line, ...(f.smooth ? { smooth: true } : {}) });
+}
+
+/** An LED strip along a path's edge (`side` as plantAlong), a few centimetres above the ground: a light on that line. */
+export function stripAlong(model: HouseInput, levelId: string, roomId: string, index: number, side: 1 | -1, entity: string): HouseInput {
+  const f = level(model, levelId).rooms.find((r) => r.id === roomId)?.furniture?.[index];
+  if (!f?.line) return model;
+  const own = (f.size ?? FURNITURE[f.type].size)[1];
+  const line = offsetLine(f.line, side * Math.max(0, own / 2 - 0.03));
+  const m = setLightShape(model, levelId, roomId, entity, { type: "strip", line, height: 0.05, ...(f.smooth ? { smooth: true } : {}) }, lineMiddle(line));
+  return m;
 }

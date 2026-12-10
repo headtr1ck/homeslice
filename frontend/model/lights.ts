@@ -17,6 +17,9 @@ export interface PlacedLight {
   type: LightType;
   spots: Vec2[];
   to?: Vec2;
+  /** A strip along a line: its points (corners rounded if smooth). */
+  line?: Vec2[];
+  smooth?: boolean;
   height?: number;
   /** A lamp group: more lights its button switches. */
   with?: string[];
@@ -87,6 +90,7 @@ export function placeLights(levelId: string, room: Room, polygon: Vec2[], areaLi
     type: e.type,
     spots: e.spots,
     ...("to" in e && e.to ? { to: e.to } : {}),
+    ...("line" in e && e.line ? { line: e.line, ...(e.smooth ? { smooth: true } : {}) } : {}),
     ...("height" in e && e.height !== undefined ? { height: e.height } : {}),
     ...("with" in e && e.with?.length ? { with: e.with } : {}),
   }));

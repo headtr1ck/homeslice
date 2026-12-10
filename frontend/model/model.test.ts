@@ -489,7 +489,7 @@ describe("lights", () => {
     expect(r.lights[0]).toMatchObject({ type: "spot", spots: [[min[0] + 2, min[1] + 1], [min[0] + 3, min[1] + 1]] });
     expect(r.lights[1]).toMatchObject({ type: "strip", to: [min[0] + 3, min[1] + 0.2], height: 0.9 });
     input.levels[0].rooms[1].lights = [{ entity: "light.strip", type: "strip", at: [0.5, 0.2] }];
-    expect(expandHouse(input).issues.map((i) => i.message)).toContain("A strip needs at and to: its two ends.");
+    expect(expandHouse(input).issues.map((i) => i.message)).toContain("A strip needs at and to (its two ends) or line (its points).");
     input.levels[0].rooms[1].lights = [{ entity: "switch.x" }];
     expect(expandHouse(input).issues[0].message).toContain("A light needs entity: light.");
   });

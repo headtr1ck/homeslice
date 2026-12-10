@@ -9391,7 +9391,7 @@
   "errors": [
    {
     "path": "levels.g.rooms.a.lights.0",
-    "message": "A strip needs at and to: its two ends."
+    "message": "A strip needs at and to (its two ends) or line (its points)."
    }
   ]
  },
@@ -50268,6 +50268,1909 @@
    {
     "path": "levels.g.rooms.a.furniture.0",
     "message": "readings must be a list of entity ids, e.g. [sensor.car_battery]."
+   }
+  ]
+ },
+ {
+  "name": "valid: a hedge along a line, rounded",
+  "house": {
+   "schema": 2,
+   "id": "full",
+   "grid": {
+    "x": {
+     "a": 0,
+     "b": 4,
+     "c": 8
+    },
+    "y": {
+     "top": 0,
+     "mid": 5,
+     "bottom": 10
+    }
+   },
+   "outline": {
+    "rect": [
+     "a",
+     "top",
+     8,
+     10
+    ]
+   },
+   "facade_openings": [
+    {
+     "id": "col",
+     "side": "west",
+     "at": 1,
+     "width": 1.2,
+     "levels": [
+      "g",
+      "f"
+     ]
+    }
+   ],
+   "vertical": [
+    {
+     "id": "st",
+     "rect": [
+      5,
+      1,
+      3,
+      1.2
+     ],
+     "from": "g",
+     "to": "f",
+     "shape": "u_turn"
+    }
+   ],
+   "levels": [
+    {
+     "id": "g",
+     "rooms": [
+      {
+       "id": "a",
+       "rect": [
+        "a",
+        "top",
+        4,
+        5
+       ],
+       "lights": [
+        {
+         "entity": "light.a",
+         "at": [
+          1,
+          1
+         ]
+        }
+       ],
+       "furniture": [
+        {
+         "type": "hedge",
+         "at": [
+          2,
+          1
+         ],
+         "line": [
+          [
+           0.5,
+           0.5
+          ],
+          [
+           3.5,
+           0.5
+          ],
+          [
+           3.5,
+           3
+          ]
+         ],
+         "smooth": true
+        }
+       ]
+      },
+      {
+       "id": "b",
+       "polygon": [
+        [
+         "b",
+         "top"
+        ],
+        [
+         "c",
+         "top"
+        ],
+        [
+         "c",
+         "mid"
+        ],
+        [
+         "b",
+         "mid"
+        ]
+       ]
+      },
+      {
+       "id": "c",
+       "rect": [
+        0,
+        5,
+        8,
+        5
+       ],
+       "floor": "oak_herringbone",
+       "wall": "paint_sage",
+       "wall_sides": {
+        "north": "acoustic_oak"
+       }
+      }
+     ],
+     "openings": [
+      {
+       "room": "a",
+       "side": "north",
+       "at": 1,
+       "width": 1,
+       "type": "door",
+       "style": "glass"
+      }
+     ],
+     "walls": [
+      {
+       "between": [
+        "a",
+        "b"
+       ]
+      },
+      {
+       "between": [
+        "a",
+        "c"
+       ],
+       "type": "wall",
+       "thickness": 0.2
+      },
+      {
+       "line": [
+        [
+         1,
+         7
+        ],
+        [
+         3,
+         7
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f",
+     "rooms": [
+      {
+       "id": "x",
+       "rect": [
+        0,
+        0,
+        8,
+        10
+       ]
+      }
+     ]
+    }
+   ],
+   "roof": {
+    "ridge": "east_west",
+    "pitch": 30
+   },
+   "energy": [
+    {
+     "kind": "solar",
+     "roof": "south"
+    },
+    {
+     "kind": "battery",
+     "level": "g",
+     "at": [
+      1,
+      1
+     ]
+    },
+    {
+     "kind": "device",
+     "name": "Washer",
+     "level": "g",
+     "at": [
+      2,
+      2
+     ],
+     "power": "sensor.washer_power",
+     "to": "battery"
+    }
+   ],
+   "robots": [
+    {
+     "entity": "vacuum.robo",
+     "level": "g",
+     "dock": [
+      1,
+      1
+     ]
+    }
+   ],
+   "inverted_covers": [
+    "cover.awning"
+   ],
+   "north": 20,
+   "facade": "brick_red"
+  },
+  "errors": []
+ },
+ {
+  "name": "a sofa along a line",
+  "house": {
+   "schema": 2,
+   "id": "full",
+   "grid": {
+    "x": {
+     "a": 0,
+     "b": 4,
+     "c": 8
+    },
+    "y": {
+     "top": 0,
+     "mid": 5,
+     "bottom": 10
+    }
+   },
+   "outline": {
+    "rect": [
+     "a",
+     "top",
+     8,
+     10
+    ]
+   },
+   "facade_openings": [
+    {
+     "id": "col",
+     "side": "west",
+     "at": 1,
+     "width": 1.2,
+     "levels": [
+      "g",
+      "f"
+     ]
+    }
+   ],
+   "vertical": [
+    {
+     "id": "st",
+     "rect": [
+      5,
+      1,
+      3,
+      1.2
+     ],
+     "from": "g",
+     "to": "f",
+     "shape": "u_turn"
+    }
+   ],
+   "levels": [
+    {
+     "id": "g",
+     "rooms": [
+      {
+       "id": "a",
+       "rect": [
+        "a",
+        "top",
+        4,
+        5
+       ],
+       "lights": [
+        {
+         "entity": "light.a",
+         "at": [
+          1,
+          1
+         ]
+        }
+       ],
+       "furniture": [
+        {
+         "type": "sofa",
+         "at": [
+          2,
+          2
+         ],
+         "line": [
+          [
+           0,
+           0
+          ],
+          [
+           2,
+           0
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "id": "b",
+       "polygon": [
+        [
+         "b",
+         "top"
+        ],
+        [
+         "c",
+         "top"
+        ],
+        [
+         "c",
+         "mid"
+        ],
+        [
+         "b",
+         "mid"
+        ]
+       ]
+      },
+      {
+       "id": "c",
+       "rect": [
+        0,
+        5,
+        8,
+        5
+       ],
+       "floor": "oak_herringbone",
+       "wall": "paint_sage",
+       "wall_sides": {
+        "north": "acoustic_oak"
+       }
+      }
+     ],
+     "openings": [
+      {
+       "room": "a",
+       "side": "north",
+       "at": 1,
+       "width": 1,
+       "type": "door",
+       "style": "glass"
+      }
+     ],
+     "walls": [
+      {
+       "between": [
+        "a",
+        "b"
+       ]
+      },
+      {
+       "between": [
+        "a",
+        "c"
+       ],
+       "type": "wall",
+       "thickness": 0.2
+      },
+      {
+       "line": [
+        [
+         1,
+         7
+        ],
+        [
+         3,
+         7
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f",
+     "rooms": [
+      {
+       "id": "x",
+       "rect": [
+        0,
+        0,
+        8,
+        10
+       ]
+      }
+     ]
+    }
+   ],
+   "roof": {
+    "ridge": "east_west",
+    "pitch": 30
+   },
+   "energy": [
+    {
+     "kind": "solar",
+     "roof": "south"
+    },
+    {
+     "kind": "battery",
+     "level": "g",
+     "at": [
+      1,
+      1
+     ]
+    },
+    {
+     "kind": "device",
+     "name": "Washer",
+     "level": "g",
+     "at": [
+      2,
+      2
+     ],
+     "power": "sensor.washer_power",
+     "to": "battery"
+    }
+   ],
+   "robots": [
+    {
+     "entity": "vacuum.robo",
+     "level": "g",
+     "dock": [
+      1,
+      1
+     ]
+    }
+   ],
+   "inverted_covers": [
+    "cover.awning"
+   ],
+   "north": 20,
+   "facade": "brick_red"
+  },
+  "errors": [
+   {
+    "path": "levels.g.rooms.a.furniture.0",
+    "message": "line is for hedges, fences and paths (type hedge, fence or garden_path), got \"sofa\"."
+   }
+  ]
+ },
+ {
+  "name": "a line of one point",
+  "house": {
+   "schema": 2,
+   "id": "full",
+   "grid": {
+    "x": {
+     "a": 0,
+     "b": 4,
+     "c": 8
+    },
+    "y": {
+     "top": 0,
+     "mid": 5,
+     "bottom": 10
+    }
+   },
+   "outline": {
+    "rect": [
+     "a",
+     "top",
+     8,
+     10
+    ]
+   },
+   "facade_openings": [
+    {
+     "id": "col",
+     "side": "west",
+     "at": 1,
+     "width": 1.2,
+     "levels": [
+      "g",
+      "f"
+     ]
+    }
+   ],
+   "vertical": [
+    {
+     "id": "st",
+     "rect": [
+      5,
+      1,
+      3,
+      1.2
+     ],
+     "from": "g",
+     "to": "f",
+     "shape": "u_turn"
+    }
+   ],
+   "levels": [
+    {
+     "id": "g",
+     "rooms": [
+      {
+       "id": "a",
+       "rect": [
+        "a",
+        "top",
+        4,
+        5
+       ],
+       "lights": [
+        {
+         "entity": "light.a",
+         "at": [
+          1,
+          1
+         ]
+        }
+       ],
+       "furniture": [
+        {
+         "type": "fence",
+         "at": [
+          2,
+          2
+         ],
+         "line": [
+          [
+           0,
+           0
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "id": "b",
+       "polygon": [
+        [
+         "b",
+         "top"
+        ],
+        [
+         "c",
+         "top"
+        ],
+        [
+         "c",
+         "mid"
+        ],
+        [
+         "b",
+         "mid"
+        ]
+       ]
+      },
+      {
+       "id": "c",
+       "rect": [
+        0,
+        5,
+        8,
+        5
+       ],
+       "floor": "oak_herringbone",
+       "wall": "paint_sage",
+       "wall_sides": {
+        "north": "acoustic_oak"
+       }
+      }
+     ],
+     "openings": [
+      {
+       "room": "a",
+       "side": "north",
+       "at": 1,
+       "width": 1,
+       "type": "door",
+       "style": "glass"
+      }
+     ],
+     "walls": [
+      {
+       "between": [
+        "a",
+        "b"
+       ]
+      },
+      {
+       "between": [
+        "a",
+        "c"
+       ],
+       "type": "wall",
+       "thickness": 0.2
+      },
+      {
+       "line": [
+        [
+         1,
+         7
+        ],
+        [
+         3,
+         7
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f",
+     "rooms": [
+      {
+       "id": "x",
+       "rect": [
+        0,
+        0,
+        8,
+        10
+       ]
+      }
+     ]
+    }
+   ],
+   "roof": {
+    "ridge": "east_west",
+    "pitch": 30
+   },
+   "energy": [
+    {
+     "kind": "solar",
+     "roof": "south"
+    },
+    {
+     "kind": "battery",
+     "level": "g",
+     "at": [
+      1,
+      1
+     ]
+    },
+    {
+     "kind": "device",
+     "name": "Washer",
+     "level": "g",
+     "at": [
+      2,
+      2
+     ],
+     "power": "sensor.washer_power",
+     "to": "battery"
+    }
+   ],
+   "robots": [
+    {
+     "entity": "vacuum.robo",
+     "level": "g",
+     "dock": [
+      1,
+      1
+     ]
+    }
+   ],
+   "inverted_covers": [
+    "cover.awning"
+   ],
+   "north": 20,
+   "facade": "brick_red"
+  },
+  "errors": [
+   {
+    "path": "levels.g.rooms.a.furniture.0.line",
+    "message": "line must be at least two points [[x, y], [x, y], …], metres from the room's north-west corner."
+   }
+  ]
+ },
+ {
+  "name": "a line with points too close",
+  "house": {
+   "schema": 2,
+   "id": "full",
+   "grid": {
+    "x": {
+     "a": 0,
+     "b": 4,
+     "c": 8
+    },
+    "y": {
+     "top": 0,
+     "mid": 5,
+     "bottom": 10
+    }
+   },
+   "outline": {
+    "rect": [
+     "a",
+     "top",
+     8,
+     10
+    ]
+   },
+   "facade_openings": [
+    {
+     "id": "col",
+     "side": "west",
+     "at": 1,
+     "width": 1.2,
+     "levels": [
+      "g",
+      "f"
+     ]
+    }
+   ],
+   "vertical": [
+    {
+     "id": "st",
+     "rect": [
+      5,
+      1,
+      3,
+      1.2
+     ],
+     "from": "g",
+     "to": "f",
+     "shape": "u_turn"
+    }
+   ],
+   "levels": [
+    {
+     "id": "g",
+     "rooms": [
+      {
+       "id": "a",
+       "rect": [
+        "a",
+        "top",
+        4,
+        5
+       ],
+       "lights": [
+        {
+         "entity": "light.a",
+         "at": [
+          1,
+          1
+         ]
+        }
+       ],
+       "furniture": [
+        {
+         "type": "garden_path",
+         "at": [
+          2,
+          2
+         ],
+         "line": [
+          [
+           0,
+           0
+          ],
+          [
+           2,
+           0
+          ],
+          [
+           2.1,
+           0
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "id": "b",
+       "polygon": [
+        [
+         "b",
+         "top"
+        ],
+        [
+         "c",
+         "top"
+        ],
+        [
+         "c",
+         "mid"
+        ],
+        [
+         "b",
+         "mid"
+        ]
+       ]
+      },
+      {
+       "id": "c",
+       "rect": [
+        0,
+        5,
+        8,
+        5
+       ],
+       "floor": "oak_herringbone",
+       "wall": "paint_sage",
+       "wall_sides": {
+        "north": "acoustic_oak"
+       }
+      }
+     ],
+     "openings": [
+      {
+       "room": "a",
+       "side": "north",
+       "at": 1,
+       "width": 1,
+       "type": "door",
+       "style": "glass"
+      }
+     ],
+     "walls": [
+      {
+       "between": [
+        "a",
+        "b"
+       ]
+      },
+      {
+       "between": [
+        "a",
+        "c"
+       ],
+       "type": "wall",
+       "thickness": 0.2
+      },
+      {
+       "line": [
+        [
+         1,
+         7
+        ],
+        [
+         3,
+         7
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f",
+     "rooms": [
+      {
+       "id": "x",
+       "rect": [
+        0,
+        0,
+        8,
+        10
+       ]
+      }
+     ]
+    }
+   ],
+   "roof": {
+    "ridge": "east_west",
+    "pitch": 30
+   },
+   "energy": [
+    {
+     "kind": "solar",
+     "roof": "south"
+    },
+    {
+     "kind": "battery",
+     "level": "g",
+     "at": [
+      1,
+      1
+     ]
+    },
+    {
+     "kind": "device",
+     "name": "Washer",
+     "level": "g",
+     "at": [
+      2,
+      2
+     ],
+     "power": "sensor.washer_power",
+     "to": "battery"
+    }
+   ],
+   "robots": [
+    {
+     "entity": "vacuum.robo",
+     "level": "g",
+     "dock": [
+      1,
+      1
+     ]
+    }
+   ],
+   "inverted_covers": [
+    "cover.awning"
+   ],
+   "north": 20,
+   "facade": "brick_red"
+  },
+  "errors": [
+   {
+    "path": "levels.g.rooms.a.furniture.0.line.2",
+    "message": "line's points must be at least 0.2 m apart."
+   }
+  ]
+ },
+ {
+  "name": "smooth not true or false",
+  "house": {
+   "schema": 2,
+   "id": "full",
+   "grid": {
+    "x": {
+     "a": 0,
+     "b": 4,
+     "c": 8
+    },
+    "y": {
+     "top": 0,
+     "mid": 5,
+     "bottom": 10
+    }
+   },
+   "outline": {
+    "rect": [
+     "a",
+     "top",
+     8,
+     10
+    ]
+   },
+   "facade_openings": [
+    {
+     "id": "col",
+     "side": "west",
+     "at": 1,
+     "width": 1.2,
+     "levels": [
+      "g",
+      "f"
+     ]
+    }
+   ],
+   "vertical": [
+    {
+     "id": "st",
+     "rect": [
+      5,
+      1,
+      3,
+      1.2
+     ],
+     "from": "g",
+     "to": "f",
+     "shape": "u_turn"
+    }
+   ],
+   "levels": [
+    {
+     "id": "g",
+     "rooms": [
+      {
+       "id": "a",
+       "rect": [
+        "a",
+        "top",
+        4,
+        5
+       ],
+       "lights": [
+        {
+         "entity": "light.a",
+         "at": [
+          1,
+          1
+         ]
+        }
+       ],
+       "furniture": [
+        {
+         "type": "hedge",
+         "at": [
+          2,
+          2
+         ],
+         "line": [
+          [
+           0,
+           0
+          ],
+          [
+           2,
+           0
+          ]
+         ],
+         "smooth": "yes"
+        }
+       ]
+      },
+      {
+       "id": "b",
+       "polygon": [
+        [
+         "b",
+         "top"
+        ],
+        [
+         "c",
+         "top"
+        ],
+        [
+         "c",
+         "mid"
+        ],
+        [
+         "b",
+         "mid"
+        ]
+       ]
+      },
+      {
+       "id": "c",
+       "rect": [
+        0,
+        5,
+        8,
+        5
+       ],
+       "floor": "oak_herringbone",
+       "wall": "paint_sage",
+       "wall_sides": {
+        "north": "acoustic_oak"
+       }
+      }
+     ],
+     "openings": [
+      {
+       "room": "a",
+       "side": "north",
+       "at": 1,
+       "width": 1,
+       "type": "door",
+       "style": "glass"
+      }
+     ],
+     "walls": [
+      {
+       "between": [
+        "a",
+        "b"
+       ]
+      },
+      {
+       "between": [
+        "a",
+        "c"
+       ],
+       "type": "wall",
+       "thickness": 0.2
+      },
+      {
+       "line": [
+        [
+         1,
+         7
+        ],
+        [
+         3,
+         7
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f",
+     "rooms": [
+      {
+       "id": "x",
+       "rect": [
+        0,
+        0,
+        8,
+        10
+       ]
+      }
+     ]
+    }
+   ],
+   "roof": {
+    "ridge": "east_west",
+    "pitch": 30
+   },
+   "energy": [
+    {
+     "kind": "solar",
+     "roof": "south"
+    },
+    {
+     "kind": "battery",
+     "level": "g",
+     "at": [
+      1,
+      1
+     ]
+    },
+    {
+     "kind": "device",
+     "name": "Washer",
+     "level": "g",
+     "at": [
+      2,
+      2
+     ],
+     "power": "sensor.washer_power",
+     "to": "battery"
+    }
+   ],
+   "robots": [
+    {
+     "entity": "vacuum.robo",
+     "level": "g",
+     "dock": [
+      1,
+      1
+     ]
+    }
+   ],
+   "inverted_covers": [
+    "cover.awning"
+   ],
+   "north": 20,
+   "facade": "brick_red"
+  },
+  "errors": [
+   {
+    "path": "levels.g.rooms.a.furniture.0",
+    "message": "smooth must be true or false."
+   }
+  ]
+ },
+ {
+  "name": "valid: an LED strip along a line",
+  "house": {
+   "schema": 2,
+   "id": "full",
+   "grid": {
+    "x": {
+     "a": 0,
+     "b": 4,
+     "c": 8
+    },
+    "y": {
+     "top": 0,
+     "mid": 5,
+     "bottom": 10
+    }
+   },
+   "outline": {
+    "rect": [
+     "a",
+     "top",
+     8,
+     10
+    ]
+   },
+   "facade_openings": [
+    {
+     "id": "col",
+     "side": "west",
+     "at": 1,
+     "width": 1.2,
+     "levels": [
+      "g",
+      "f"
+     ]
+    }
+   ],
+   "vertical": [
+    {
+     "id": "st",
+     "rect": [
+      5,
+      1,
+      3,
+      1.2
+     ],
+     "from": "g",
+     "to": "f",
+     "shape": "u_turn"
+    }
+   ],
+   "levels": [
+    {
+     "id": "g",
+     "rooms": [
+      {
+       "id": "a",
+       "rect": [
+        "a",
+        "top",
+        4,
+        5
+       ],
+       "lights": [
+        {
+         "entity": "light.a",
+         "type": "strip",
+         "line": [
+          [
+           0.5,
+           0.5
+          ],
+          [
+           3,
+           0.5
+          ],
+          [
+           3,
+           4
+          ]
+         ],
+         "smooth": true
+        }
+       ],
+       "furniture": [
+        {
+         "type": "sofa",
+         "at": [
+          2,
+          2
+         ],
+         "model": "modern:sofa",
+         "finish": "grey",
+         "accent": "oak"
+        },
+        {
+         "type": "kitchen",
+         "at": [
+          1,
+          1
+         ],
+         "model": "modern:kitchen_base",
+         "options": {
+          "handle": "knob"
+         }
+        }
+       ]
+      },
+      {
+       "id": "b",
+       "polygon": [
+        [
+         "b",
+         "top"
+        ],
+        [
+         "c",
+         "top"
+        ],
+        [
+         "c",
+         "mid"
+        ],
+        [
+         "b",
+         "mid"
+        ]
+       ]
+      },
+      {
+       "id": "c",
+       "rect": [
+        0,
+        5,
+        8,
+        5
+       ],
+       "floor": "oak_herringbone",
+       "wall": "paint_sage",
+       "wall_sides": {
+        "north": "acoustic_oak"
+       }
+      }
+     ],
+     "openings": [
+      {
+       "room": "a",
+       "side": "north",
+       "at": 1,
+       "width": 1,
+       "type": "door",
+       "style": "glass"
+      }
+     ],
+     "walls": [
+      {
+       "between": [
+        "a",
+        "b"
+       ]
+      },
+      {
+       "between": [
+        "a",
+        "c"
+       ],
+       "type": "wall",
+       "thickness": 0.2
+      },
+      {
+       "line": [
+        [
+         1,
+         7
+        ],
+        [
+         3,
+         7
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f",
+     "rooms": [
+      {
+       "id": "x",
+       "rect": [
+        0,
+        0,
+        8,
+        10
+       ]
+      }
+     ]
+    }
+   ],
+   "roof": {
+    "ridge": "east_west",
+    "pitch": 30
+   },
+   "energy": [
+    {
+     "kind": "solar",
+     "roof": "south"
+    },
+    {
+     "kind": "battery",
+     "level": "g",
+     "at": [
+      1,
+      1
+     ]
+    },
+    {
+     "kind": "device",
+     "name": "Washer",
+     "level": "g",
+     "at": [
+      2,
+      2
+     ],
+     "power": "sensor.washer_power",
+     "to": "battery"
+    }
+   ],
+   "robots": [
+    {
+     "entity": "vacuum.robo",
+     "level": "g",
+     "dock": [
+      1,
+      1
+     ]
+    }
+   ],
+   "inverted_covers": [
+    "cover.awning"
+   ],
+   "north": 20,
+   "facade": "brick_red"
+  },
+  "errors": []
+ },
+ {
+  "name": "a lamp along a line",
+  "house": {
+   "schema": 2,
+   "id": "full",
+   "grid": {
+    "x": {
+     "a": 0,
+     "b": 4,
+     "c": 8
+    },
+    "y": {
+     "top": 0,
+     "mid": 5,
+     "bottom": 10
+    }
+   },
+   "outline": {
+    "rect": [
+     "a",
+     "top",
+     8,
+     10
+    ]
+   },
+   "facade_openings": [
+    {
+     "id": "col",
+     "side": "west",
+     "at": 1,
+     "width": 1.2,
+     "levels": [
+      "g",
+      "f"
+     ]
+    }
+   ],
+   "vertical": [
+    {
+     "id": "st",
+     "rect": [
+      5,
+      1,
+      3,
+      1.2
+     ],
+     "from": "g",
+     "to": "f",
+     "shape": "u_turn"
+    }
+   ],
+   "levels": [
+    {
+     "id": "g",
+     "rooms": [
+      {
+       "id": "a",
+       "rect": [
+        "a",
+        "top",
+        4,
+        5
+       ],
+       "lights": [
+        {
+         "entity": "light.a",
+         "at": [
+          1,
+          1
+         ],
+         "line": [
+          [
+           0,
+           0
+          ],
+          [
+           2,
+           0
+          ]
+         ]
+        }
+       ],
+       "furniture": [
+        {
+         "type": "sofa",
+         "at": [
+          2,
+          2
+         ],
+         "model": "modern:sofa",
+         "finish": "grey",
+         "accent": "oak"
+        },
+        {
+         "type": "kitchen",
+         "at": [
+          1,
+          1
+         ],
+         "model": "modern:kitchen_base",
+         "options": {
+          "handle": "knob"
+         }
+        }
+       ]
+      },
+      {
+       "id": "b",
+       "polygon": [
+        [
+         "b",
+         "top"
+        ],
+        [
+         "c",
+         "top"
+        ],
+        [
+         "c",
+         "mid"
+        ],
+        [
+         "b",
+         "mid"
+        ]
+       ]
+      },
+      {
+       "id": "c",
+       "rect": [
+        0,
+        5,
+        8,
+        5
+       ],
+       "floor": "oak_herringbone",
+       "wall": "paint_sage",
+       "wall_sides": {
+        "north": "acoustic_oak"
+       }
+      }
+     ],
+     "openings": [
+      {
+       "room": "a",
+       "side": "north",
+       "at": 1,
+       "width": 1,
+       "type": "door",
+       "style": "glass"
+      }
+     ],
+     "walls": [
+      {
+       "between": [
+        "a",
+        "b"
+       ]
+      },
+      {
+       "between": [
+        "a",
+        "c"
+       ],
+       "type": "wall",
+       "thickness": 0.2
+      },
+      {
+       "line": [
+        [
+         1,
+         7
+        ],
+        [
+         3,
+         7
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f",
+     "rooms": [
+      {
+       "id": "x",
+       "rect": [
+        0,
+        0,
+        8,
+        10
+       ]
+      }
+     ]
+    }
+   ],
+   "roof": {
+    "ridge": "east_west",
+    "pitch": 30
+   },
+   "energy": [
+    {
+     "kind": "solar",
+     "roof": "south"
+    },
+    {
+     "kind": "battery",
+     "level": "g",
+     "at": [
+      1,
+      1
+     ]
+    },
+    {
+     "kind": "device",
+     "name": "Washer",
+     "level": "g",
+     "at": [
+      2,
+      2
+     ],
+     "power": "sensor.washer_power",
+     "to": "battery"
+    }
+   ],
+   "robots": [
+    {
+     "entity": "vacuum.robo",
+     "level": "g",
+     "dock": [
+      1,
+      1
+     ]
+    }
+   ],
+   "inverted_covers": [
+    "cover.awning"
+   ],
+   "north": 20,
+   "facade": "brick_red"
+  },
+  "errors": [
+   {
+    "path": "levels.g.rooms.a.lights.0.line",
+    "message": "line is for strips (type: strip)."
+   }
+  ]
+ },
+ {
+  "name": "a strip without ends or a line",
+  "house": {
+   "schema": 2,
+   "id": "full",
+   "grid": {
+    "x": {
+     "a": 0,
+     "b": 4,
+     "c": 8
+    },
+    "y": {
+     "top": 0,
+     "mid": 5,
+     "bottom": 10
+    }
+   },
+   "outline": {
+    "rect": [
+     "a",
+     "top",
+     8,
+     10
+    ]
+   },
+   "facade_openings": [
+    {
+     "id": "col",
+     "side": "west",
+     "at": 1,
+     "width": 1.2,
+     "levels": [
+      "g",
+      "f"
+     ]
+    }
+   ],
+   "vertical": [
+    {
+     "id": "st",
+     "rect": [
+      5,
+      1,
+      3,
+      1.2
+     ],
+     "from": "g",
+     "to": "f",
+     "shape": "u_turn"
+    }
+   ],
+   "levels": [
+    {
+     "id": "g",
+     "rooms": [
+      {
+       "id": "a",
+       "rect": [
+        "a",
+        "top",
+        4,
+        5
+       ],
+       "lights": [
+        {
+         "entity": "light.a",
+         "type": "strip",
+         "at": [
+          1,
+          1
+         ]
+        }
+       ],
+       "furniture": [
+        {
+         "type": "sofa",
+         "at": [
+          2,
+          2
+         ],
+         "model": "modern:sofa",
+         "finish": "grey",
+         "accent": "oak"
+        },
+        {
+         "type": "kitchen",
+         "at": [
+          1,
+          1
+         ],
+         "model": "modern:kitchen_base",
+         "options": {
+          "handle": "knob"
+         }
+        }
+       ]
+      },
+      {
+       "id": "b",
+       "polygon": [
+        [
+         "b",
+         "top"
+        ],
+        [
+         "c",
+         "top"
+        ],
+        [
+         "c",
+         "mid"
+        ],
+        [
+         "b",
+         "mid"
+        ]
+       ]
+      },
+      {
+       "id": "c",
+       "rect": [
+        0,
+        5,
+        8,
+        5
+       ],
+       "floor": "oak_herringbone",
+       "wall": "paint_sage",
+       "wall_sides": {
+        "north": "acoustic_oak"
+       }
+      }
+     ],
+     "openings": [
+      {
+       "room": "a",
+       "side": "north",
+       "at": 1,
+       "width": 1,
+       "type": "door",
+       "style": "glass"
+      }
+     ],
+     "walls": [
+      {
+       "between": [
+        "a",
+        "b"
+       ]
+      },
+      {
+       "between": [
+        "a",
+        "c"
+       ],
+       "type": "wall",
+       "thickness": 0.2
+      },
+      {
+       "line": [
+        [
+         1,
+         7
+        ],
+        [
+         3,
+         7
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "id": "f",
+     "rooms": [
+      {
+       "id": "x",
+       "rect": [
+        0,
+        0,
+        8,
+        10
+       ]
+      }
+     ]
+    }
+   ],
+   "roof": {
+    "ridge": "east_west",
+    "pitch": 30
+   },
+   "energy": [
+    {
+     "kind": "solar",
+     "roof": "south"
+    },
+    {
+     "kind": "battery",
+     "level": "g",
+     "at": [
+      1,
+      1
+     ]
+    },
+    {
+     "kind": "device",
+     "name": "Washer",
+     "level": "g",
+     "at": [
+      2,
+      2
+     ],
+     "power": "sensor.washer_power",
+     "to": "battery"
+    }
+   ],
+   "robots": [
+    {
+     "entity": "vacuum.robo",
+     "level": "g",
+     "dock": [
+      1,
+      1
+     ]
+    }
+   ],
+   "inverted_covers": [
+    "cover.awning"
+   ],
+   "north": 20,
+   "facade": "brick_red"
+  },
+  "errors": [
+   {
+    "path": "levels.g.rooms.a.lights.0",
+    "message": "A strip needs at and to (its two ends) or line (its points)."
    }
   ]
  },

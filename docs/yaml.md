@@ -113,6 +113,7 @@ levels:
           - { entity: light.reading_lamp, at: [1, 2] }   # metres from the room's north-west corner
           - { entity: light.downlights, type: spot, at: [1, 1], spots: [[2, 1], [3, 1]] }  # a row on one light
           - { entity: light.cove, type: strip, at: [0.2, 0.2], to: [4, 0.2], height: 2.4 }  # also: indirect
+          - { entity: light.path, type: strip, line: [[0.5, 1], [3, 1], [4, 3]], smooth: true, height: 0.05 }  # along a line, rounded
         cameras:                        # optional: what it sees, red while motion is on; a tap shows it
           - { entity: camera.hall, at: [0.3, 0.3], direction: 135, fov: 90, motion: binary_sensor.hall_motion }
         furniture:                      # optional; the editor's library shows every type
@@ -121,6 +122,7 @@ levels:
           - { type: tv, at: [3, 7.8], rotation: 180, mount: wall, elevation: 1 }  # wall, ceiling
           - { type: item, model: modern:toaster, at: [1, 0.3], elevation: 0.91 }  # on the worktop (the editor writes it)
           - { type: sofa_corner, at: [2, 3], mirror: true }                    # flipped left to right
+          - { type: garden_path, at: [2.5, 2], line: [[0.5, 1], [3, 1], [4, 3]], smooth: true, size: [1, 0.9] }  # hedge, fence, path along a line (rounded); depth = its width
           - { type: sofa, at: [3, 4], model: polyhaven:Sofa_01, size: [1.57, 0.66], height: 0.8 }
           - { type: wardrobe, at: [5, 0.4], model: modern:wardrobe_sliding, finish: walnut, accent: black, size: [2, 0.65], height: 2.2 }
           - { type: kitchen, at: [7, 0.3], model: modern:kitchen_base, size: [0.8, 0.62], options: { top: sink, fronts: panel_drawer, handle: handleless } }
