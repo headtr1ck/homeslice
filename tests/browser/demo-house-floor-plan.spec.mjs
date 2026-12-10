@@ -38,4 +38,41 @@ test.describe.serial("demo house, floor plan", () => {
     await shot(page, "demo-plan-first");
     assert(errors.length === 0, errors.join(" | "));
   });
+
+  test("a section on a plan: flat, straight from the side, cut walls and slabs in the plan's colour; back to the floor after", async () => {
+    await act(page, () =>
+      page.evaluate(() => {
+        const m = structuredClone(window.__demoModel);
+        m.sections = [
+          { id: "stepped", name: "Hall and stairs", line: [[-1, 2], [4, 2], [4, 5], [9, 5]], look: "north" },
+          { id: "front", name: "Living and kids", line: [[-1, 8], [9, 8]], look: "north" },
+        ];
+        window.card.hass.pushModel(m);
+      }),
+    );
+    const button = page.locator("homeslice-card button[data-section=stepped]");
+    await act(page, () => button.click());
+    await page.waitForTimeout(700);
+    const state = await page.evaluate(() => ({
+      o: window.card.renderer.orientation,
+      floors: window.card.renderer.levels.map((l) => [l.group.position.y, l.opacity]),
+      real: window.card.house.levels.map((l) => l.elevation),
+      labels: window.card._labels.map((l) => l.key),
+    }));
+    // straight from the side, no perspective; every floor, where it really is
+    assert(state.o.elevation === 0 && state.o.azimuth === 180 && state.o.fov === 3, `camera ${JSON.stringify(state.o)}`);
+    assert(state.floors.every(([y, o], i) => Math.abs(y - state.real[i]) < 1e-6 && o === 1), `floors ${JSON.stringify(state.floors)}`);
+    assert(state.labels.includes("ground/hall") && state.labels.includes("first/bedroom"), JSON.stringify(state.labels));
+    await shot(page, "demo-plan-section");
+    await act(page, () => page.locator("homeslice-card button[data-section=front]").click());
+    await page.waitForTimeout(700);
+    await shot(page, "demo-plan-section-front");
+    // again: the plan of the floor it showed
+    await act(page, () => page.locator("homeslice-card button[data-section=front]").click());
+    await page.waitForTimeout(700);
+    const back = await page.evaluate(() => ({ o: window.card.renderer.orientation, focus: window.card.renderer.focusedIndex, level: window.card._level }));
+    assert(back.o.elevation === 90 && back.focus === 1 && back.level === "first", `back: ${JSON.stringify(back)}`);
+    await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
+    assert(errors.length === 0, errors.join(" | "));
+  });
 });

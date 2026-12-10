@@ -10,7 +10,13 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   so far (*How far it looks*): what lies further back is drawn faded. The editor tints the
   rooms a section shows and the checklist names rooms no section shows; on the card a
   sideways swipe goes to the next section, and the floors stand on each other as they really
-  are instead of apart ([#20](https://github.com/headtr1ck/homeslice/issues/20)).
+  are instead of apart. Walls and slabs a section cuts are drawn solid, and only the rooms it
+  shows (or that stand in plain view) keep their labels ([#20](https://github.com/headtr1ck/homeslice/issues/20)).
+- Sections on the floor plan: a plan card (`mode: plan`) has the section buttons too, and draws
+  a section like the plan, flat and straight from the side, the cut walls and slabs solid in the
+  plan's wall colour.
+- Fixed: on a slow device, doors and windows crawled open (several seconds for one that takes
+  0.6 s); they now move in real time.
 
 - Simplified Chinese, translated with AI help and reviewed by a native speaker (thanks
   @zhangguangjin, [#78](https://github.com/headtr1ck/homeslice/pull/78)).

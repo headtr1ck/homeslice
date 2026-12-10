@@ -112,3 +112,105 @@ export function roomsNoSectionShows(house: House): Map<string, string[]> {
       if (r.kind === "room" && !caught.has(`${level.id}/${r.id}`)) (out.get(level.id) ?? out.set(level.id, []).get(level.id)!).push(r.id);
   return out;
 }
+
+/** Where a line (p0 + t·d) runs inside a polygon with holes: its stretches, as [t0, t1]. */
+export function lineInside(p0: Vec2, d: Vec2, outer: Vec2[], holes: Vec2[][] = []): [number, number][] {
+  const crossings = (poly: Vec2[]) => {
+    const ts: number[] = [];
+    poly.forEach((a, i) => {
+      const b = poly[(i + 1) % poly.length];
+      const e: Vec2 = [b[0] - a[0], b[1] - a[1]];
+      const den = d[0] * e[1] - d[1] * e[0];
+      if (Math.abs(den) < 1e-12) return;
+      const w: Vec2 = [a[0] - p0[0], a[1] - p0[1]];
+      const t = (w[0] * e[1] - w[1] * e[0]) / den;
+      const s = (w[0] * d[1] - w[1] * d[0]) / den;
+      // (a corner counts once: its edges meet it at s = 0 and s = 1)
+      if (s >= 0 && s < 1) ts.push(t);
+    });
+    ts.sort((x, y) => x - y);
+    const out: [number, number][] = [];
+    for (let i = 0; i + 1 < ts.length; i += 2) if (ts[i + 1] - ts[i] > 1e-9) out.push([ts[i], ts[i + 1]]);
+    return out;
+  };
+  let inside = crossings(outer);
+  for (const h of holes)
+    for (const [h0, h1] of crossings(h))
+      inside = inside.flatMap(([t0, t1]): [number, number][] => (h1 <= t0 || h0 >= t1 ? [[t0, t1]] : [...(h0 > t0 ? [[t0, h0] as [number, number]] : []), ...(h1 < t1 ? [[h1, t1] as [number, number]] : [])]));
+  return inside;
+}
+
+/** What a floor offers a cut: its walls (with their doors and windows) and its slabs. */
+export interface CutSource {
+  walls: { a: Vec2; b: Vec2; normal: Vec2; thickness: number; height: number; extendStart: number; extendEnd: number; openings: { start: number; end: number; sill: number; height: number }[] }[];
+  slabs: { outer: Vec2[]; holes: Vec2[][] }[];
+  slab: number;
+}
+
+/** A face where a section cuts a wall or a slab: from a to b on the plan (in the cut), from y0 to y1 above the floor. */
+export interface CutFace {
+  a: Vec2;
+  b: Vec2;
+  y0: number;
+  y1: number;
+}
+
+/**
+ * The faces where a section cuts a floor's walls and slabs, a hair beyond its line (so they
+ * stay): solid, as an architect draws a section, with gaps where a door or window is cut.
+ */
+export function sectionFaces(s: Section, src: CutSource): CutFace[] {
+  const faces: CutFace[] = [];
+  for (const st of sectionStrips(s)) {
+    const p0: Vec2 = [st.n[0] * (0.002 - st.c), st.n[1] * (0.002 - st.c)];
+    const d: Vec2 = [-st.n[1], st.n[0]];
+    // the strip's stretch of the line
+    const du = d[0] * st.axis[0] + d[1] * st.axis[1];
+    const u0 = p0[0] * st.axis[0] + p0[1] * st.axis[1];
+    const ends = [(st.from - u0) / du, (st.to - u0) / du].map((t) => (Number.isFinite(t) ? t : t > 0 ? 1e6 : -1e6));
+    const [lo, hi] = [Math.min(...ends), Math.max(...ends)];
+    const at = (t: number): Vec2 => [p0[0] + d[0] * t, p0[1] + d[1] * t];
+    const stretches = (intervals: [number, number][]) => intervals.map(([t0, t1]): [number, number] => [Math.max(t0, lo), Math.min(t1, hi)]).filter(([t0, t1]) => t1 - t0 > 1e-4);
+    for (const w of src.walls) {
+      const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
+      const u: Vec2 = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
+      const t = w.thickness / 2;
+      const p = (along: number, side: number): Vec2 => [w.a[0] + u[0] * along + w.normal[0] * t * side, w.a[1] + u[1] * along + w.normal[1] * t * side];
+      const body = [p(-w.extendStart, -1), p(len + w.extendEnd, -1), p(len + w.extendEnd, 1), p(-w.extendStart, 1)];
+      for (const [t0, t1] of stretches(lineInside(p0, d, body))) {
+        // a door or window where the line crosses the wall: only below and above it
+        const m = at((t0 + t1) / 2);
+        const along = (m[0] - w.a[0]) * u[0] + (m[1] - w.a[1]) * u[1];
+        const o = w.openings.find((x) => along > x.start && along < x.end);
+        const solid: [number, number][] = o ? [[0, o.sill], [o.sill + o.height, w.height]] : [[0, w.height]];
+        for (const [y0, y1] of solid) if (y1 - y0 > 1e-3) faces.push({ a: at(t0), b: at(t1), y0, y1: Math.min(y1, w.height) });
+      }
+    }
+    for (const sl of src.slabs) for (const [t0, t1] of stretches(lineInside(p0, d, sl.outer, sl.holes))) faces.push({ a: at(t0), b: at(t1), y0: -src.slab, y1: 0 });
+  }
+  return faces;
+}
+
+/**
+ * The rooms that get a label while a section is shown: those it shows, and rooms it keeps
+ * whole that none of those stands in front of (across the view they would share a place).
+ */
+export function sectionLabelled(house: House, s: Section): Set<string> {
+  const shown = sectionRooms(house, s);
+  const axis = acrossAxis(s.look);
+  const span = (poly: Vec2[]) => {
+    const us = poly.map((p) => p[0] * axis[0] + p[1] * axis[1]);
+    return [Math.min(...us), Math.max(...us)];
+  };
+  const out = new Set(shown);
+  for (const level of house.levels) {
+    const front = level.rooms.filter((r) => shown.has(`${level.id}/${r.id}`)).map((r) => span(r.polygon));
+    for (const r of level.rooms) {
+      const key = `${level.id}/${r.id}`;
+      if (shown.has(key) || area(sectionParts(s, r.polygon)) < 0.05) continue;
+      const [a, b] = span(r.polygon);
+      if (!front.some(([c, d]) => Math.min(b, d) - Math.max(a, c) > 0.3)) out.add(key);
+    }
+  }
+  return out;
+}

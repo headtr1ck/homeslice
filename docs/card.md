@@ -67,7 +67,10 @@ highlights it and makes the floors above see-through. A house with sections (dra
 editor with the Section tool) has a button for each: all floors cut along its line, seen
 from the side, like an architect's section; again (or a floor) shows the whole house. A
 stepped section cuts each stretch at its own depth; one with a depth draws what lies further
-back faded. Swipe sideways to go to the next section (unless dragging turns the house).
+back faded. Swipe sideways to go to the next section (unless dragging turns the house). On a
+floor plan (`mode: plan`, one floor at a time) a section is drawn like the plan: flat, straight
+from the side, the walls and slabs it cuts solid in the plan's wall colour, what lies behind
+seen face on; again goes back to the floor's plan.
 
 ## All options
 

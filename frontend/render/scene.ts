@@ -21,7 +21,7 @@ import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeome
 import type { InfoInput, RoofPart, Room, House, Level, LightType, PieceInput, Section, Side, Vec2, Vertical } from "../model/types";
 import { innerPolygon, type Wall, type WallOpening } from "../model/walls";
 import { bbox, innermost, labelPoint, nestedIn, overlap, pointInPolygon, signedArea } from "../model/geometry";
-import { sectionAt, sectionParts, sectionStrips } from "../model/sections";
+import { type CutSource, sectionAt, sectionFaces, sectionParts, sectionStrips } from "../model/sections";
 import { galleryRails, stairStringers, stairFrame, stairHoleOn, stairRail, stairTreads } from "../model/stairs";
 
 /** `isometric`: parallel lines stay parallel; `perspective`: walls lean, like a photo. */
@@ -130,7 +130,9 @@ export const DEFAULT_ACCENT = "#4fc3f7";
 const SECTION_ELEVATION = 18;
 /** What lies beyond a section's depth: a faint ghost. */
 const GHOST_COLOR = "#8f9aa6";
-/** The cut faces of walls and slabs (linear RGB, as the shader writes it). */
+/** The faces a section cuts through walls and slabs. */
+const CUT_FACE = "#090a0d";
+/** The cut faces of walls and slabs (as the shader writes it, after the colour space). */
 const CUT_COLOR = "0.035, 0.04, 0.05";
 
 const COLORS = {
@@ -530,6 +532,11 @@ export class HouseRenderer {
    */
   private sectionPasses: { near: THREE.Plane[]; far: THREE.Plane[] | null }[] = [];
   private ghost: THREE.MeshBasicMaterial | null = null;
+  /** Each floor's walls and slabs, for the faces a section cuts (built with the floor). */
+  private cutSources: CutSource[] = [];
+  private cutBuilding: CutSource | null = null;
+  /** The faces the section shown cuts, one mesh per floor. */
+  private cutFaces: THREE.Mesh[] = [];
   private sun = new THREE.DirectionalLight(0xffffff, 2.2);
   private sky = new THREE.HemisphereLight(0xffffff, 0x50555c, 1.4);
   private ambient = new THREE.AmbientLight(0xffffff, 0.35);
@@ -589,6 +596,8 @@ export class HouseRenderer {
   /** Door leaves and window panes that open with their contact, by opening. */
   private leaves = new Map<string, LeafView[]>();
   private lastSpin = 0;
+  /** Whether something moved at the last frame (a gap after it is slowness, not a pause). */
+  private spunLast = false;
   private turnFrame = 0;
   /** Where the next floor starts when floors are side by side. */
   private sideX = 0;
@@ -887,6 +896,8 @@ if (snowCover > 0.05) {
       this.windowsBelow = level.kind === "roof" && below ? this.roomRoofWindows(house, below) : [];
       const group = this.buildLevel(level, walls.get(level.id) ?? [], house.vertical);
       this.building = null;
+      this.cutSources[level.index] = this.cutBuilding ?? { walls: [], slabs: [], slab: 0 };
+      this.cutBuilding = null;
       const baseY = this.view.sideBySide ? 0 : level.elevation + level.index * this.view.explode;
       group.position.y = baseY;
       if (this.view.sideBySide) {
@@ -1001,6 +1012,7 @@ if (snowCover > 0.05) {
   private buildLevel(level: Level, walls: Wall[], vertical: Vertical[]): THREE.Group {
     const g = new THREE.Group();
     this.furnitureMaterials.clear();
+    this.cutBuilding = { walls: walls.filter((w) => w.type !== "open"), slabs: [], slab: level.slab };
     // the snow's own material per floor too (floors fade on their own)
     this.snowSlab = null;
     this.modelMaterials = new Map();
@@ -1021,6 +1033,7 @@ if (snowCover > 0.05) {
       // (under the outside walls too)
       // (a stairwell in a building of its own cuts that one's floor)
       const slab = new THREE.ExtrudeGeometry(shapeOf(level.outer, holes.filter((h) => pointInPolygon(labelPoint(h), level.outer))), { depth: level.slab, bevelEnabled: false });
+      this.cutBuilding?.slabs.push({ outer: level.outer, holes: holes.filter((h) => pointInPolygon(labelPoint(h), level.outer)) });
       slab.rotateX(-Math.PI / 2);
       slab.translate(0, -level.slab, 0);
       g.add(this.mesh(slab, this.lambert(COLORS.slab)));
@@ -1031,6 +1044,7 @@ if (snowCover > 0.05) {
       // a loft over a garage: its stairs come up through it
       const own = holes.filter((h) => pointInPolygon(labelPoint(h), level.annexes[i]));
       const slab = new THREE.ExtrudeGeometry(shapeOf(outer, own), { depth: level.slab, bevelEnabled: false });
+      this.cutBuilding?.slabs.push({ outer, holes: own });
       slab.rotateX(-Math.PI / 2);
       slab.translate(0, -level.slab, 0);
       g.add(this.mesh(slab, this.lambert(COLORS.slab)));
@@ -1141,6 +1155,8 @@ if (snowCover > 0.05) {
     // walls, split around openings; each face in its room's finish (or the facade's)
     // a drawn plan shows walls dark from above
     const wallMat = this.lambert(this.view.plan ? COLORS.planWall : COLORS.wall);
+    // (a plan's section, seen from the side: these walls show their faces, light)
+    if (this.view.plan) wallMat.userData.planWall = true;
     const finishMats = new Map<string, THREE.MeshLambertMaterial>();
     const finishMat = (id: string | undefined) => {
       if (!id) return wallMat;
@@ -2658,12 +2674,14 @@ if (snowCover > 0.05) {
 
   private spin(now: number) {
     // after a pause (nothing moved, no frames) start again with one frame's step; slow
-    // devices still move in real time
+    // devices still move in real time (frames far apart while something moves: their gap,
+    // up to the 0.6 s a leaf takes)
     const gap = (now - this.lastSpin) / 1000;
-    const dt = gap > 0.5 ? 1 / 30 : gap;
+    const dt = gap > 0.5 && !this.spunLast ? 1 / 30 : Math.min(gap, 0.6);
     this.lastSpin = now;
     if (!dt) return;
     this.moveLeaves(dt);
+    this.spunLast = this.leavesMoving || this.spinning;
     for (const [entity, list] of this.devices) {
       const look = this.deviceLooks.get(entity);
       if (!look?.active) continue;
@@ -3819,7 +3837,12 @@ if (snowCover > 0.05) {
         })
       : [];
     this.renderer.clippingPlanes = this.sectionPasses.length === 1 && !this.sectionPasses[0].far ? this.sectionPasses[0].near : [];
-    this.capCuts(!!s);
+    // a plan's section is drawn like the plan: flat, straight from the side, what is cut
+    // solid in the plan's wall colour, what lies behind seen face on
+    const flat = !!s && this.view.plan;
+    this.capCuts(!!s, flat);
+    this.faceWalls(flat);
+    this.drawCutFaces(s, flat);
     // a section stacks the floors as they really are (no gaps between them), framed so
     const lifts = this.levels.map((_, i) => (s && !this.view.sideBySide ? -i * this.view.explode : 0));
     const from = { lifts: this.levels.map((l) => l.lift), box: this.box.clone() };
@@ -3834,7 +3857,8 @@ if (snowCover > 0.05) {
     };
     // the camera on the near side, looking across the cut (none: where it is)
     const azimuth = s ? { south: 0, west: 90, north: 180, east: 270 }[s.look] : this.orientation.azimuth;
-    const elevation = s ? SECTION_ELEVATION : this.orientation.elevation;
+    const elevation = flat ? 0 : s ? SECTION_ELEVATION : this.orientation.elevation;
+    if (flat) this.orientation = { ...this.orientation, fov: FOV.isometric };
     if (!animate || matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
       settle(1);
       this.orientation = { ...this.orientation, azimuth, elevation };
@@ -3858,27 +3882,71 @@ if (snowCover > 0.05) {
     return this.section;
   }
 
-  /** Back faces of the house's own (closed) pieces drawn dark: the cut faces of walls and slabs. */
-  private capCuts(on: boolean) {
+  /** Back faces of the house's own (closed) pieces drawn dark: the cut faces of walls and slabs (flat: in the plan's wall colour). */
+  private capCuts(on: boolean, flat = false) {
+    // (written after the colour space: the colour's own sRGB values)
+    const plan = new THREE.Color(COLORS.planWall).getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);
+    const color = flat ? `${plan.r.toFixed(4)}, ${plan.g.toFixed(4)}, ${plan.b.toFixed(4)}` : CUT_COLOR;
     for (const l of this.levels)
       for (const m of l.materials) {
         if (!(m instanceof THREE.MeshLambertMaterial) || m.transparent) continue;
-        if (on && m.side === THREE.FrontSide) {
+        if (on && (m.side === THREE.FrontSide || (m.userData.capped && m.userData.cutColor !== color))) {
           m.side = THREE.DoubleSide;
           m.userData.capped = true;
+          m.userData.cutColor = color;
           m.onBeforeCompile = (shader) => {
-            shader.fragmentShader = shader.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>\n  if (!gl_FrontFacing) gl_FragColor = vec4(${CUT_COLOR}, 1.0);`);
+            shader.fragmentShader = shader.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>\n  if (!gl_FrontFacing) gl_FragColor = vec4(${color}, 1.0);`);
           };
-          m.customProgramCacheKey = () => "section-cut";
+          m.customProgramCacheKey = () => `section-cut-${color}`;
           m.needsUpdate = true;
         } else if (!on && m.userData.capped) {
           m.side = THREE.FrontSide;
           delete m.userData.capped;
+          delete m.userData.cutColor;
           m.onBeforeCompile = () => {};
           m.customProgramCacheKey = () => "";
           m.needsUpdate = true;
         }
       }
+  }
+
+  /**
+   * The faces a section cuts through walls and slabs, solid (flat: in the plan's wall
+   * colour). Seen straight from the side a hollow wall shows no inside of its own.
+   */
+  private drawCutFaces(s: Section | null, flat: boolean) {
+    for (const m of this.cutFaces) {
+      m.removeFromParent();
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+    }
+    this.cutFaces = [];
+    if (!s) return;
+    this.levels.forEach((l, i) => {
+      const faces = this.cutSources[i] ? sectionFaces(s, this.cutSources[i]) : [];
+      if (!faces.length) return;
+      const pos: number[] = [];
+      for (const f of faces) {
+        const q = [
+          [f.a[0], f.y0, f.a[1]],
+          [f.b[0], f.y0, f.b[1]],
+          [f.b[0], f.y1, f.b[1]],
+          [f.a[0], f.y1, f.a[1]],
+        ];
+        for (const k of [0, 1, 2, 0, 2, 3]) pos.push(...q[k]);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: flat ? COLORS.planWall : CUT_FACE, side: THREE.DoubleSide }));
+      mesh.userData.cutFace = true;
+      l.group.add(mesh);
+      this.cutFaces.push(mesh);
+    });
+  }
+
+  /** A plan's walls light while its section is seen from the side (their faces are what one sees), dark again after. */
+  private faceWalls(on: boolean) {
+    for (const l of this.levels) for (const m of l.materials) if (m.userData.planWall && m instanceof THREE.MeshLambertMaterial) m.color.set(on ? COLORS.wall : COLORS.planWall);
   }
 
   /** For tests: whether the roof is drawn. */

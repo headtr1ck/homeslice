@@ -1,4 +1,5 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
+import { sectionLabelled } from "../model/sections";
 import { HEATMAP_STEPS, areaEntities, areaValues, type AreaValue, areaIlluminance, areaPopup, areaReading, areaTemperature, daylight, stepColor, stepBlend, contactOpen, coverFeatures, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName } from "../ha/hass";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
@@ -512,6 +513,8 @@ export class HomesliceCard extends LitElement {
   private swallowClick = false;
   private holdFrom: { x: number; y: number } | null = null;
   private swipeFrom: { x: number; y: number; at: number } | null = null;
+  /** The floor a plan showed before a section: shown again after it. */
+  private sectionFrom: string | null = null;
   private _energyLabels: EnergyLabel[] = [];
   private _robotLabels: { key: string; entity: string; x: number; y: number; name: string; text: string; battery: number | null; color: string; icon: string }[] = [];
   /** Warnings at robots' docks: what each needs (water, bag, maintenance, errors). */
@@ -974,7 +977,7 @@ export class HomesliceCard extends LitElement {
     // pieces linked to something other than a light (lights glow with the lamps)
     this.devices = [...new Set(house.levels.flatMap((l) => l.rooms.flatMap((r) => r.furniture.map((f) => f.entity ?? "")))).values()].filter((e) => e && !e.startsWith("light."));
     // keep the focused floor across model updates, if it still exists; a plan always shows one
-    if (!this._level && (this.plan || this.config.level)) this._level = this.startLevel(house);
+    if (!this._level && !this._section && (this.plan || this.config.level)) this._level = this.startLevel(house);
     const focused = this._level ? house.levels.find((l) => l.id === this._level) : undefined;
     this._level = focused?.id ?? null;
     this._hover = null;
@@ -2313,6 +2316,8 @@ export class HomesliceCard extends LitElement {
   private async selectSection(id: string) {
     if (!this.renderer || !this.house) return;
     const section = this._section === id ? null : (this.house.sections.find((s) => s.id === id) ?? null);
+    // a plan goes back to the floor it showed
+    if (section && !this._section) this.sectionFrom = this._level;
     this._section = section?.id ?? null;
     this._labels = [];
     this._lampButtons = [];
@@ -2323,7 +2328,9 @@ export class HomesliceCard extends LitElement {
       await this.renderer.setSection(section);
     } else {
       await this.renderer.setSection(null);
-      await this.renderer.setFocus(null);
+      const back = this.plan ? this.house.levels.find((l) => l.id === this.sectionFrom) ?? this.house.levels.find((l) => l.id === this.startLevel(this.house!)) : undefined;
+      this._level = back?.id ?? null;
+      await this.renderer.setFocus(back ? back.index : null);
     }
     this.transitioning = false;
     this.placeLabels();
@@ -2948,6 +2955,11 @@ export class HomesliceCard extends LitElement {
     return this.config.interactive === true;
   }
 
+  /** Section buttons: in 3D (cut in 3D) and on a plan of one floor (cut flat, drawn like the plan). */
+  private get showsSections() {
+    return !this._walking && !(this.plan && this.config.floors === "all");
+  }
+
   /** A section shown, others to go to, and dragging doesn't turn the house: a swipe goes on to the next. */
   private get swipesSections() {
     return !!this._section && !this.interactive && (this.house?.sections.length ?? 0) > 1;
@@ -3254,6 +3266,8 @@ export class HomesliceCard extends LitElement {
     const labels: Label[] = [];
     // the side view: a label in each drawn room, a little over its floor
     const side = this._side ? this.sideDrawingFor(this._side) : null;
+    const cut = this.renderer.sectionShown;
+    const shows = cut && this.house ? sectionLabelled(this.house, cut) : null;
     for (const r of this.rooms) {
       if (side) {
         const box = side.rooms.find((x) => x.key === r.key);
@@ -3267,7 +3281,9 @@ export class HomesliceCard extends LitElement {
       if (this._level && r.levelId !== this._level) continue;
       // under the roof nothing can be seen
       if (roofed && !this._section && !this._side && r.levelIndex === this.house!.levels.length - 1) continue;
-      // cut by a section: the label goes into the part that stays
+      // a section labels the rooms it shows and those in plain view (not rooms behind them:
+      // their labels would pile up on theirs), in the part that stays
+      if (shows && !shows.has(r.key)) continue;
       const at = this.renderer.sectionShown ? this.renderer.sectionLabelPoint(r.room.polygon) : r.point;
       const p = at && this.renderer.project(r.levelId, at, 0.05);
       if (!p) continue;
@@ -3347,7 +3363,7 @@ export class HomesliceCard extends LitElement {
       <ha-card class="${this.config.lamp_style === "circle" ? "" : "bare-lamps"} ${this._night ? "night-dim" : ""}" style=${this._night ? `--night-brightness:${Math.min(1, Math.max(0.1, this.config.night_brightness ?? 0.4))}` : ""}>
         ${this.config.clock && this._clock ? html`<div class="clock" role="timer">${this._clock}</div>` : nothing}
         ${this.renderWeather()}
-          ${this.house && !this._side && (levels.length > 1 || (!this.plan && this.house.sections?.length))
+          ${this.house && !this._side && (levels.length > 1 || (this.showsSections && this.house.sections?.length))
           ? html`<nav class="levels">
               ${(levels.length > 1 ? levels : []).map(
                 (l) => html`<button
@@ -3364,7 +3380,7 @@ export class HomesliceCard extends LitElement {
                 : html`<button class=${this._level === null && !this._section ? "active" : ""} @click=${() => this.selectLevel(null)}>
                     ${this.t("card.all_floors")}
                   </button>`}
-              ${this.plan || this._walking
+              ${!this.showsSections
                 ? nothing
                 : (this.house.sections ?? []).map(
                     (s) => html`<button class="section ${this._section === s.id ? "active" : ""}" data-section=${s.id} title=${this.t("card.section")} @click=${() => this.selectSection(s.id)}>
