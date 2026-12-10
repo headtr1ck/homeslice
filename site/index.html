@@ -57,7 +57,7 @@
   await customElements.whenDefined("homeslice-card");
   let card;
   let hass;
-  const base = { type: "custom:homeslice-card", interactive: true, weather: "weather.home", snow_depth: "sensor.snow_depth", view: { azimuth: 200, elevation: 38, furniture: "detailed" } };
+  const base = { type: "custom:homeslice-card", interactive: true, room_labels: "toggle", weather: "weather.home", snow_depth: "sensor.snow_depth", view: { azimuth: 200, elevation: 38, furniture: "detailed" } };
   let config = { ...base, view: { ...base.view, ...houses[house][2] } };
   const mount = () => {
     const el = document.createElement("homeslice-card");
