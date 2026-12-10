@@ -1079,7 +1079,7 @@ export class HomesliceCard extends LitElement {
 
   /** Whether something moves: energy flowing, a linked fan or drum turning, a door opening. */
   private get moving() {
-    return !!this.renderer && ((!!this.config.energy && this.renderer.flowing) || this.renderer.spinning || this.renderer.leavesMoving || this.renderer.weatherFalling);
+    return !!this.renderer && ((!!this.config.energy && this.renderer.flowing) || this.renderer.spinning || this.renderer.leavesMoving || this.renderer.weatherFalling || this.renderer.gliding);
   }
 
   /**
@@ -1094,7 +1094,10 @@ export class HomesliceCard extends LitElement {
       const frame = this.quality === "low" ? 66 : (this.config.energy && this.renderer.flowing) || this.renderer.leavesMoving ? 33 : 66;
       if (now - this.lastFlowFrame >= frame && !this.transitioning) {
         this.lastFlowFrame = now;
+        const gliding = this.renderer.gliding;
         this.renderer.draw(now);
+        // a robot's label goes with it (the rest of the labels stay where they are)
+        if (gliding) this.placeRobotLabels();
       }
       this.flowFrame = requestAnimationFrame(step);
     };
@@ -3365,6 +3368,11 @@ export class HomesliceCard extends LitElement {
     });
   }
 
+  private placeRobotLabels() {
+    const hide = this.config.hide;
+    this._robotLabels = this.robotLabels().filter((r) => !hide?.length || !hiddenEntity(hide, r.entity));
+  }
+
   private placeLabels() {
     if (!this.renderer || !this.hass) return;
     if (this._walking) {
@@ -3467,7 +3475,7 @@ export class HomesliceCard extends LitElement {
     }
     this._lampButtons = buttons;
     this._energyLabels = this.energyLabels();
-    this._robotLabels = shown(this.robotLabels());
+    this.placeRobotLabels();
     this._dockAlerts = shown(this.dockAlerts());
     this._badges = shown([...this.pieceBadges(), ...this.attentionBadges()]);
     this._openingBadges = shown(this.openingBadges());

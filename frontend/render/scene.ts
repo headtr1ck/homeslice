@@ -1766,6 +1766,12 @@ if (snowCover > 0.05) {
   }
 
   /** Moves robots along to where they were last seen. */
+  /** Whether a robot is on its way to where it was last reported. */
+  get gliding() {
+    for (const r of this.robots.values()) if (r.glide) return true;
+    return false;
+  }
+
   private glideRobots(now: number) {
     for (const r of this.robots.values()) {
       const g = r.glide;
