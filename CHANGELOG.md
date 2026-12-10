@@ -5,6 +5,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- Trees and bushes look more grown: their branches carry the leaves (leaves along the twigs, not
+  balls at the ends of bare sticks; no bare stubs poking out of the crown), the main limbs leave
+  the trunk one above another and bend smoothly, a Lombardy poplar's rise along its stem, and a
+  bush's canes come up together from one crown instead of across the lawn.
 - Hedges grow like the new trees and bushes: leaves all the way through instead of a green
   block, a clipped one never quite straight (bulges, a sagging top, shoots since the last cut),
   a natural one a row of uneven bushes, their tone drifting along the length. Each has a
