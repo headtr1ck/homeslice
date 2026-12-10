@@ -602,9 +602,11 @@ export class HomesliceCard extends LitElement {
 
   setConfig(config: HomesliceCardConfig) {
     const previous = this.config as HomesliceCardConfig | undefined;
+    // the viewer's choice of a plan's floors lasts until the card's own changes
+    if (this.baseConfig.mode !== config.mode || this.baseConfig.floors !== config.floors) this._planAll = null;
     this.baseConfig = config;
-    // the viewer's own layer choices (this device) over the card's
-    this.config = { house: "home", ...config, ...this.layerChoices(config) };
+    // the viewer's own layer choices (this device) over the card's, and the floors chosen on a plan
+    this.config = { house: "home", ...config, ...this.layerChoices(config), ...(config.mode === "plan" && this._planAll !== null ? { floors: this._planAll ? ("all" as const) : undefined } : {}) };
     clearInterval(this.kioskTimer);
     this.kioskTimer = this.isConnected && this.kiosk ? window.setInterval(this.kioskTick, 1000) : 0;
     if (!this.kiosk) this._night = false;
@@ -624,7 +626,7 @@ export class HomesliceCard extends LitElement {
       this.view.levels = {};
       this.view.roof = false;
       this.view.plan = true;
-      if (config.floors === "all") {
+      if (this.config.floors === "all") {
         // every floor at once, next to each other, from straight above
         this.view.sideBySide = true;
         Object.assign(this.view, { azimuth: 180, elevation: 90, projection: "isometric" });
@@ -2365,6 +2367,26 @@ export class HomesliceCard extends LitElement {
     return (this.config?.mode === "plan" && this.config.floors !== "all") || this.config?.mode === "tilted";
   }
 
+  /** A plan's floors as the viewer chose them (its floor buttons), over the card's `floors`; null: as the card says. */
+  private _planAll: boolean | null = null;
+
+  /** A plan's floor buttons: one floor, or every floor side by side (the plan is built again). */
+  private planFloors(levelId: string | null) {
+    const all = levelId === null;
+    if (all === (this.config.floors === "all")) {
+      if (levelId) this.selectLevel(levelId);
+      return;
+    }
+    this._planAll = all;
+    if (this._section) {
+      this._section = null;
+      void this.renderer?.setSection(null, false);
+    }
+    this._level = levelId;
+    this.setConfig(this.baseConfig);
+    this.hass = this.hass;
+  }
+
   /** The floor shown first: the configured one, else the entrance floor (HA floor level 0), else the lowest. */
   private startLevel(house: House): string | null {
     if (this.config.level && house.levels.some((l) => l.id === this.config.level)) return this.config.level;
@@ -3498,16 +3520,16 @@ export class HomesliceCard extends LitElement {
               ${(levels.length > 1 ? levels : []).map(
                 (l) => html`<button
                   class="${this._level === l.id ? "active" : ""} ${this._hover === l.index ? "hover" : ""}"
-                  @click=${() => this.selectLevel(l.id)}
+                  @click=${() => (this.config.mode === "plan" ? this.planFloors(l.id) : this.selectLevel(l.id))}
                   @pointerenter=${(e: PointerEvent) => e.pointerType === "mouse" && this.hoverLevel(l.index)}
                   @pointerleave=${() => this.hoverLevel(null)}
                 >
                   ${this.levelName(l.id)}
                 </button>`,
               )}
-              ${this.plan || levels.length < 2
+              ${this.config.mode === "tilted" || levels.length < 2
                 ? nothing
-                : html`<button class=${this._level === null && !this._section ? "active" : ""} @click=${() => this.selectLevel(null)}>
+                : html`<button class=${this._level === null && !this._section ? "active" : ""} @click=${() => (this.config.mode === "plan" ? this.planFloors(null) : this.selectLevel(null))}>
                     ${this.t("card.all_floors")}
                   </button>`}
               ${!this.showsSections

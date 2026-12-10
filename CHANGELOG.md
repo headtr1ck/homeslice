@@ -5,6 +5,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- A floor plan has an *All floors* button like the 3D house: every floor side by side, and a
+  floor's button goes back to that floor. `floors: all` now only sets where the plan starts.
 - A robot's label moves with it while it drives, instead of jumping after it about once a second.
 - The card's controls (turning, walk, time travel, layers, roof, labels) are together in one
   corner, without gaps between them, and can move: `controls_corner` picks the corner (past the

@@ -77,7 +77,6 @@
       ["3D", () => (config = { ...config, mode: undefined, floors: undefined })],
       ["2.5D", () => (config = { ...config, mode: "tilted", floors: undefined })],
       ["2D plan", () => (config = { ...config, mode: "plan", floors: undefined })],
-      ["All floors", () => (config = { ...config, mode: "plan", floors: "all" })],
     ] },
     { name: "Look", items: [
       ["Day", () => { config = { ...config, look: "day" }; setState("sun.sun", "above_horizon", { elevation: 35 }); }],
