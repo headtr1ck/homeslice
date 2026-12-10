@@ -5,6 +5,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- Room labels can be hidden: the card option `room_labels` (*Room labels* in the card's
+  editor) shows them (the default), hides them, or gives the viewer a labels button next to
+  the roof's, starting hidden on a phone, where labels crowd the house, and remembered on
+  that device. Rooms with an alert keep their label
+  ([#79](https://github.com/headtr1ck/homeslice/issues/79)).
 - Sections show rooms, not slices: on every floor the rooms the line passes through are shown
   whole, seen from the front, their furniture whole; the floors stand on each other as they
   really are. Doors and windows in the removed front walls are dashed outlines, those in side

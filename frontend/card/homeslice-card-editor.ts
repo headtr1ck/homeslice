@@ -445,6 +445,12 @@ export class HomesliceCardEditor extends LitElement {
         </select>
       </label>
       <label
+        >${this.t("cardeditor.room_labels")}
+        <select data-room-labels @change=${(e: Event) => this.change({ room_labels: (e.target as HTMLSelectElement).value === "show" ? undefined : ((e.target as HTMLSelectElement).value as HomesliceCardConfig["room_labels"]) })}>
+          ${(["show", "hide", "toggle"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.room_labels ?? "show") === v}>${this.t(`cardeditor.room_labels_${v}`)}</option>`)}
+        </select>
+      </label>
+      <label
         >${this.t("cardeditor.lamp_style")}
         <select @change=${(e: Event) => this.change({ lamp_style: (e.target as HTMLSelectElement).value === "circle" ? "circle" : undefined })}>
           ${(["icon", "circle"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.lamp_style ?? "icon") === v}>${this.t(`cardeditor.lamp_style_${v}`)}</option>`)}

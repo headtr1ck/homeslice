@@ -102,6 +102,13 @@ export interface HomesliceCardConfig {
    * (`toggle`) or hidden (`toggle_hidden`); the choice stays on that device. Default: as `view.roof` says.
    */
   roof?: "show" | "hide" | "toggle" | "toggle_hidden";
+  /**
+   * The rooms' labels (name, readings, a lights button): `show` (default), `hide` (a room
+   * with an alert keeps its label), or `toggle`: a labels button for the viewer, the choice
+   * staying on that device; until it is used, hidden on a narrow card (a phone, up to 640 px)
+   * and shown on a wider one.
+   */
+  room_labels?: "show" | "hide" | "toggle";
   /** Show the energy overlay: solar on the roof, battery, grid and devices with their power flows. */
   energy?: boolean;
   /** Light the house from the real sun (HA's sun.sun) and dim it at night (default true). */
@@ -469,6 +476,8 @@ export class HomesliceCard extends LitElement {
     _replay: { state: true },
     _walking: { state: true },
     _layersOpen: { state: true },
+    _labelsChoice: { state: true },
+    _narrow: { state: true },
     _people: { state: true },
     _summaries: { state: true },
     _search: { state: true },
@@ -599,6 +608,7 @@ export class HomesliceCard extends LitElement {
     if (config.energy && config.view?.roof === undefined) this.view.roof = true;
     if (config.roof === "show" || config.roof === "hide") this.view.roof = config.roof === "show";
     else if (config.roof === "toggle" || config.roof === "toggle_hidden") this.view.roof = this.savedRoof() ?? config.roof === "toggle";
+    this._labelsChoice = config.room_labels === "toggle" ? this.savedLabels() : null;
     // weak devices: simple furniture unless the card asks for detailed
     if (this.quality === "low" && config.view?.furniture === undefined) this.view.furniture = "simple";
     if (config.mode === "plan") {
@@ -1729,6 +1739,48 @@ export class HomesliceCard extends LitElement {
       )}
       ${list.length > shown.length ? html`<span class="more">+${list.length - shown.length}</span>` : nothing}
     </div>`;
+  }
+
+  // ----- the labels button -----
+
+  /** This device's choice for the room labels (`toggle`): shown, hidden, or not chosen yet. */
+  private _labelsChoice: boolean | null = null;
+  /** A narrow card (a phone): labels start hidden there. */
+  private _narrow = false;
+
+  private labelsKey() {
+    return `homeslice-labels:${this.config.house ?? "home"}`;
+  }
+
+  private savedLabels(): boolean | null {
+    try {
+      const v = localStorage.getItem(this.labelsKey());
+      return v === null ? null : v === "1";
+    } catch {
+      return null;
+    }
+  }
+
+  /** Whether the rooms' labels are hidden (those of rooms with an alert still show). */
+  get labelsHidden() {
+    const mode = this.config.room_labels;
+    if (mode === "hide") return true;
+    if (mode !== "toggle") return false;
+    return !(this._labelsChoice ?? !this._narrow);
+  }
+
+  private renderLabelsToggle() {
+    if (this.config.room_labels !== "toggle" || this._walking) return nothing;
+    const on = !this.labelsHidden;
+    return html`<button class="labels-toggle ${on ? "on" : ""}" title=${this.t("card.labels_toggle")} aria-label=${this.t("card.labels_toggle")} aria-pressed=${on}
+      @click=${() => {
+        this._labelsChoice = !on;
+        try {
+          localStorage.setItem(this.labelsKey(), on ? "0" : "1");
+        } catch {
+          // private mode: until the page reloads
+        }
+      }}><ha-icon icon=${on ? "mdi:label-outline" : "mdi:label-off-outline"}></ha-icon></button>`;
   }
 
   // ----- the roof button -----
@@ -3232,6 +3284,7 @@ export class HomesliceCard extends LitElement {
       if (!wrap || !this.renderer || this.transitioning) return;
       const width = wrap.clientWidth;
       if (!width) return;
+      this._narrow = width <= 640;
       // follow the house's shape, but never taller than the space left below the card's top
       const below = this.renderRoot.querySelector<HTMLElement>(".summaries-below")?.offsetHeight ?? 0;
       const available = window.innerHeight - Math.max(0, wrap.getBoundingClientRect().top) - 16 - below;
@@ -3335,7 +3388,8 @@ export class HomesliceCard extends LitElement {
         const p = this.renderer.project(l.levelId, at, Math.max(...list.map((x) => this.lampHeight(x))));
         if (!p) continue;
         // keep clear of the room's label (lamp button over the name, centred on its point)
-        const label = labels.find((x) => x.key === `${l.levelId}/${l.roomId}`);
+        // (if it shows: hidden labels are those without an alert)
+        const label = labels.find((x) => x.key === `${l.levelId}/${l.roomId}` && (!this.labelsHidden || x.alerts.length));
         if (label && Math.abs(p.x - label.x) < 62 && Math.abs(p.y - label.y) < 64) p.y = label.y + (p.y < label.y ? -64 : 54);
         const entities = [...new Set([entity, ...list.flatMap((x) => x.with ?? [])])];
         const state = this.hass.states[entity];
@@ -3419,6 +3473,7 @@ export class HomesliceCard extends LitElement {
           ${this.renderTimeTravel()}
           ${this.renderWalk()}
           ${this.renderRoofToggle()}
+          ${this.renderLabelsToggle()}
           ${this.renderLayers()}
           ${this._side
             ? html`<div class="views">
@@ -3434,7 +3489,7 @@ export class HomesliceCard extends LitElement {
                 <button title=${this.t("card.view_save")} @click=${() => this.saveView()}><ha-icon icon="mdi:pin-outline"></ha-icon></button>
               </div>`
             : nothing}
-          ${this._labels.map(
+          ${(this.labelsHidden ? this._labels.filter((l) => l.alerts.length) : this._labels).map(
             (l) => html`<div class="label ${this._hover !== null && l.levelIndex > this._hover ? "faded" : ""} ${hardAlerts(l.alerts).length ? "alert" : l.alerts.length ? "note" : ""}" style="left:${l.x}px;top:${l.y}px">
               ${l.hasLights
                 ? html`<button
@@ -4161,6 +4216,24 @@ export class HomesliceCard extends LitElement {
       cursor: pointer;
     }
     .roof-toggle.on {
+      color: var(--primary-color, #03a9f4);
+    }
+    .labels-toggle {
+      position: absolute;
+      left: 188px;
+      bottom: 56px;
+      z-index: 2;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2));
+      background: var(--card-background-color, rgba(20, 24, 28, 0.85));
+      color: var(--primary-text-color, #ddd);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .labels-toggle.on {
       color: var(--primary-color, #03a9f4);
     }
     .walk-open {
