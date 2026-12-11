@@ -17,7 +17,7 @@ import de from "../i18n/de.json";
 import { DEFAULTS, LIGHT_TYPES, expandHouse } from "../model/expand";
 import { bbox, bendEdges, edgeDistance, labelPoint, normalizeOrientation, pointInPolygon, project, signedArea, within } from "../model/geometry";
 import { alongLine, offsetLine, ringArea, smoothLine, smoothRing } from "../model/lines";
-import { contours, groundOf, terrain, type HeightAt } from "../model/terrain";
+import { contours, gardenGround, groundOf, levelsGround, type GroundPiece, type HeightAt } from "../model/terrain";
 
 /** The pieces that can be laid along a line. */
 const LINE_TYPES: string[] = ["hedge", "fence", "garden_path", "water"];
@@ -4394,11 +4394,21 @@ export class HomeslicePanel extends LitElement {
   /** A garden's ground as the house draws it (built once per shape and heights: a few kept). */
   private terrainOf(r: RoomInput): HeightAt {
     const m = this._model!;
-    const ground = groundOf(r, writtenCorners(r, m), bbox(roomPolygon(m, r)).min);
-    const key = JSON.stringify(ground);
+    const { min } = bbox(roomPolygon(m, r));
+    const ground = groundOf(r, writtenCorners(r, m), min);
+    // its pieces as the house places them (a pond, a terrace: level ground under them)
+    const pieces: GroundPiece[] = (r.furniture ?? []).map((f) => ({
+      type: f.type,
+      model: f.model,
+      at: [min[0] + f.at[0], min[1] + f.at[1]],
+      ...(f.area ? { area: f.area.map(([x, y]) => [min[0] + x, min[1] + y] as Vec2), smooth: f.smooth } : {}),
+      size: f.size ?? FURNITURE[f.type].size,
+      rotation: f.rotation ?? 0,
+    }));
+    const key = JSON.stringify([ground, pieces.filter(levelsGround)]);
     let f = this._terrains.get(key);
     if (!f) {
-      f = terrain(ground);
+      f = gardenGround(ground, pieces);
       this._terrains.set(key, f);
       if (this._terrains.size > 8) this._terrains.delete(this._terrains.keys().next().value!);
     }

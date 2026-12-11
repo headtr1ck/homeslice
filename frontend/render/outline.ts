@@ -2,6 +2,7 @@
 // pond, a pool, a bed or a path of its own shape (an area) and a stream along its line are
 // built from. Points are [x, z]; THREE shapes lie in x/y, so y is −z before they are laid flat.
 import * as THREE from "three";
+import { TessellateModifier } from "three/examples/jsm/modifiers/TessellateModifier.js";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { insideRing } from "../model/lines";
 import type { Vec2 } from "../model/types";
@@ -273,4 +274,26 @@ function skinDown(ring: Vec2[], heightAt: (p: Vec2) => number, bottom: number): 
     }
     return new THREE.Vector3(best.out[0], 0, best.out[1]);
   });
+}
+
+/**
+ * A geometry bent over the ground: its faces split until no edge is longer than `step`, then
+ * each corner moved up by `dy` where it lies on the plan. `toPlan` takes the geometry's own
+ * coordinates to the plan's (x east, y up, z south); the result is a new geometry.
+ */
+export function drapeGeometry(geo: THREE.BufferGeometry, toPlan: THREE.Matrix4, dy: (x: number, z: number) => number, step = 0.5): THREE.BufferGeometry {
+  const g = new TessellateModifier(step, 8).modify(geo.index ? geo.toNonIndexed() : geo.clone());
+  const back = toPlan.clone().invert();
+  const pos = g.getAttribute("position") as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).applyMatrix4(toPlan);
+    v.y += dy(v.x, v.z);
+    v.applyMatrix4(back);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  pos.needsUpdate = true;
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return g;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contours, isFlat, terrain } from "./terrain";
+import { contours, followsGround, groundWith, isFlat, levelsGround, terrain } from "./terrain";
 import type { Ground, Vec2 } from "./types";
 
 const square = (h: number[]): Ground => ({ corners: ([[0, 0], [10, 0], [10, 10], [0, 10]] as Vec2[]).map((at, i) => ({ at, height: h[i] })), points: [] });
@@ -68,5 +68,38 @@ describe("a garden's terrain", () => {
     expect(heights).toEqual([-0.75, -0.5, -0.25]);
     // each runs east–west: both its ends at the same y
     for (const l of lines) expect(Math.abs(l.a[1] - l.b[1])).toBeLessThan(1e-6);
+  });
+});
+
+describe("what lies on the slope and what is level", () => {
+  const piece = (type: string, model?: string, extra = {}) => ({ type, model, at: [5, 5] as Vec2, size: [2, 2] as [number, number], rotation: 0, ...extra });
+
+  it("ponds, pools, terraces and decks level the ground; paths, beds, gravel and streams follow it", () => {
+    expect(levelsGround(piece("water"))).toBe(true);
+    expect(levelsGround(piece("water", "modern:pool_frame"))).toBe(true);
+    expect(levelsGround(piece("water", "modern:stream"))).toBe(false);
+    expect(followsGround(piece("water", "modern:stream"))).toBe(true);
+    // a terrace or a deck of its own shape is level; a paved path, gravel, crazy paving follow the slope
+    const area = { area: [[4, 4], [6, 4], [6, 6], [4, 6]] as Vec2[] };
+    expect(levelsGround(piece("garden_path", undefined, area))).toBe(true);
+    expect(levelsGround(piece("garden_path", "modern:path_boardwalk", area))).toBe(true);
+    expect(followsGround(piece("garden_path", "modern:path_gravel", area))).toBe(true);
+    expect(followsGround(piece("garden_path", "modern:path_paving"))).toBe(true);
+    expect(followsGround(piece("flower_bed"))).toBe(true);
+    // a raised bed, a bench, a tree stand upright where they are
+    expect(followsGround(piece("flower_bed", "modern:raised_bed"))).toBe(false);
+    expect(followsGround(piece("bench"))).toBe(false);
+  });
+
+  it("a level spot: flat under the piece at the ground's height at its middle, back to the slope beyond 1.5 m", () => {
+    const slope = terrain(square([0, 0, -2, -2]));
+    const f = groundWith(slope, [piece("water", "modern:pool_inground")]);
+    // the pool from (4, 4) to (6, 6): level at the slope's height at (5, 5)
+    for (const p of [[4.1, 4.1], [5.9, 5.9], [5, 5]] as Vec2[]) expect(f(p)).toBeCloseTo(-1, 6);
+    expect(f([5, 8])).toBeCloseTo(slope([5, 8]), 9);
+    // in between, between the two
+    const h = f([5, 6.7]);
+    expect(h).toBeLessThan(-1);
+    expect(h).toBeGreaterThan(slope([5, 6.7]));
   });
 });

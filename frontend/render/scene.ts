@@ -22,8 +22,8 @@ import type { InfoInput, RoofPart, Room, House, Level, LightType, PieceInput, Se
 import { innerPolygon, type Wall, type WallOpening } from "../model/walls";
 import { alongLine, lineStretches, pieceShape } from "../model/lines";
 import { bbox, clipHalfPlane, innermost, labelPoint, nestedIn, normalizeOrientation, overlap, pointInPolygon, signedArea } from "../model/geometry";
-import { isFlat, terrain } from "../model/terrain";
-import { earthSides, liftedGround } from "./outline";
+import { followsGround, gardenGround, isFlat } from "../model/terrain";
+import { drapeGeometry, earthSides, liftedGround } from "./outline";
 import { type Column, type CutSource, type Strip, LOOK, acrossAxis, columnAt, pieceInSection, sectionColumns, sectionOpenings, sectionShows, sectionStrips, stripFaces } from "../model/sections";
 import { galleryRails, stairStringers, stairFrame, stairHoleOn, stairRail, stairTreads } from "../model/stairs";
 
@@ -807,7 +807,7 @@ if (snowCover > 0.05) {
   /** How deep the snow lies (metres); the layers on roofs and gardens follow it. */
   private snowDepth = 0;
   /** The layers of snow: each a face's outline (in its own plane), which edges meet another face, how much its slope holds. */
-  private snowLayers: { mesh: THREE.Mesh; flat: THREE.Vector2[]; shared: boolean[]; factor: number; built: number }[] = [];
+  private snowLayers: { mesh: THREE.Mesh; flat: THREE.Vector2[]; shared: boolean[]; factor: number; built: number; drape?: (geo: THREE.BufferGeometry) => THREE.BufferGeometry }[] = [];
   /** What stands in the garden low enough to be buried: a mound of snow lies over it. */
   private snowMounds: { mesh: THREE.Mesh; height: number; size: [number, number] }[] = [];
 
@@ -822,7 +822,8 @@ if (snowCover > 0.05) {
       layer.mesh.visible = t > 0.03;
       if (!layer.mesh.visible || Math.abs(t - layer.built) < 0.005) continue;
       layer.mesh.geometry.dispose();
-      layer.mesh.geometry = snowSlabGeometry(layer.flat, layer.shared, t);
+      const geo = snowSlabGeometry(layer.flat, layer.shared, t);
+      layer.mesh.geometry = layer.drape ? layer.drape(geo) : geo;
       layer.built = t;
     }
     for (const m of this.snowMounds) this.placeMound(m);
@@ -844,7 +845,7 @@ if (snowCover > 0.05) {
    * its outer edges rounded off, the edges `shared` with another face (a ridge, a hip) left
    * square so the layers join; on a roof as much as its slope holds.
    */
-  private snowLayer(pts: THREE.Vector3[], roof: boolean, shared: boolean[] = pts.map(() => false)): THREE.Object3D | null {
+  private snowLayer(pts: THREE.Vector3[], roof: boolean, shared: boolean[] = pts.map(() => false), ground?: (p: Vec2) => number): THREE.Object3D | null {
     if (pts.length < 3) return null;
     const n = new THREE.Vector3().subVectors(pts[1], pts[0]).cross(new THREE.Vector3().subVectors(pts[2], pts[0])).normalize();
     if (n.y < 0) n.negate();
@@ -860,14 +861,17 @@ if (snowCover > 0.05) {
     }
     const factor = roof ? THREE.MathUtils.smoothstep(n.y, 0.35, 0.85) : 1;
     const t = this.snowDepth * factor;
-    const mesh = this.mesh(snowSlabGeometry(flat, edges, Math.max(0.03, t)), this.snowSlab ?? (this.snowSlab = this.snowy(this.lambert("#e6ebf1"))), false);
-    mesh.userData.outdoor = true; // not a tap target
-    mesh.visible = t > 0.03;
     const holder = new THREE.Group();
     holder.matrixAutoUpdate = false;
     holder.matrix.makeBasis(u, v, new THREE.Vector3(0, 1, 0)).setPosition(pts[0].clone().add(new THREE.Vector3(0, 0.004, 0)));
+    // on a garden's slope: the layer lies along its ground
+    const drape = ground ? (geo: THREE.BufferGeometry) => drapeGeometry(geo, holder.matrix, (x, z) => ground([x, z]), 0.6) : undefined;
+    const geo = snowSlabGeometry(flat, edges, Math.max(0.03, t));
+    const mesh = this.mesh(drape ? drape(geo) : geo, this.snowSlab ?? (this.snowSlab = this.snowy(this.lambert("#e6ebf1"))), false);
+    mesh.userData.outdoor = true; // not a tap target
+    mesh.visible = t > 0.03;
     holder.add(mesh);
-    this.snowLayers.push({ mesh, flat, shared: edges, factor, built: Math.max(0.03, t) });
+    this.snowLayers.push({ mesh, flat, shared: edges, factor, built: Math.max(0.03, t), drape });
     return holder;
   }
 
@@ -1140,8 +1144,8 @@ if (snowCover > 0.05) {
       const terrace = room.kind === "outdoor" && level.outline.length > 0 && pointInPolygon(labelPoint(room.polygon), level.outline);
       // a garden whose ground rises and falls: a lifted grid on earth, else a flat floor
       const hilly = room.kind === "outdoor" && !terrace && !isFlat(room.ground);
-      const heightAt = terrain(room.ground);
-      const cell = Math.max(0.4, Math.sqrt(Math.abs(signedArea(floorPoly)) / 15000));
+      const heightAt = gardenGround(room.ground, room.furniture);
+      const cell = Math.max(0.3, Math.sqrt(Math.abs(signedArea(floorPoly)) / 20000));
       const geo = hilly ? liftedGround(floorPoly, inside, heightAt, cell) : new THREE.ShapeGeometry(shapeOf(floorPoly, inside)).rotateX(-Math.PI / 2);
       geo.translate(0, room.kind === "outdoor" && !terrace ? -level.slab + 0.01 : 0.004, 0);
       if (hilly) {
@@ -1164,7 +1168,7 @@ if (snowCover > 0.05) {
         this.snowy(material);
         // deep snow lies on it as a layer, burying what is lower than the snow (on a flat ground)
         const gy = !terrace ? -level.slab + 0.01 : 0.004;
-        const layer = hilly ? null : this.snowLayer(room.polygon.map(([x, z]) => new THREE.Vector3(x, gy, z)), false);
+        const layer = this.snowLayer(room.polygon.map(([x, z]) => new THREE.Vector3(x, gy, z)), false, undefined, hilly ? heightAt : undefined);
         if (layer) g.add(layer);
       }
       this.floors.set(`${level.id}/${room.id}`, floor);
@@ -1180,6 +1184,8 @@ if (snowCover > 0.05) {
         const piece = this.furniture(f, f.mount === "ceiling" ? this.ceilingUnderRoof(level, f.at) : level.height, room.kind === "outdoor");
         // in a garden: on the ground, a slab lower than the house's floor (what hangs on a wall stays)
         if (f.mount !== "wall" && f.mount !== "ceiling") piece.position.y += this.groundY(level, f.at);
+        // a path, a bed, a stream on a garden's slope: bent along it (its detailed model too, once it comes)
+        if (room.kind === "outdoor" && room.ground && !isFlat(room.ground) && followsGround(f)) this.drapePiece(piece, gardenGround(room.ground, room.furniture), f.at);
         // (a section draws it as it is, as an outline or not at all, by where it stands)
         piece.userData.sectionRoom = room.id;
         g.add(piece);
@@ -1753,7 +1759,33 @@ if (snowCover > 0.05) {
     if (!level.outline.length || pointInPolygon(p, level.outline) || level.annexes.some((a) => pointInPolygon(p, a))) return 0;
     const garden = level.rooms.find((r) => r.kind === "outdoor" && pointInPolygon(p, r.polygon));
     // (on a garden's terrain: as high as its ground is there)
-    return garden ? -level.slab + terrain(garden.ground)(p) : 0;
+    return garden ? -level.slab + gardenGround(garden.ground, garden.furniture)(p) : 0;
+  }
+
+  /**
+   * A piece lying on a slope (a path, a bed, a stream): its meshes bent so each part lies on the
+   * ground where it is, from the ground's height at the piece's spot; what replaces them later
+   * (its detailed model) is bent the same way.
+   */
+  private drapePiece(g: THREE.Group, heightAt: (p: Vec2) => number, at: Vec2) {
+    const base = heightAt(at);
+    const drape = (obj: THREE.Object3D) => {
+      g.updateMatrix();
+      obj.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        // the mesh's coordinates to the plan's: its frames up to the piece, then the piece's place
+        const m = new THREE.Matrix4();
+        for (let p: THREE.Object3D | null = o; p && p !== g; p = p.parent) {
+          p.updateMatrix();
+          m.premultiply(p.matrix);
+        }
+        m.premultiply(g.matrix);
+        // (a centimetre over the ground: its grid and the piece's bend round curves a little differently)
+        o.geometry = drapeGeometry(o.geometry, m, (x, z) => heightAt([x, z]) - base + 0.01, 0.25);
+      });
+    };
+    for (const child of g.children) drape(child);
+    g.userData.drape = drape;
   }
 
   /** How far a garden's ground falls below the house's ground anywhere along an outline (0: nowhere): how deep its plinth goes. */
@@ -1770,7 +1802,7 @@ if (snowCover > 0.05) {
       for (let t = 0; t <= len; t += 0.5) {
         const p: Vec2 = [a[0] + ((b[0] - a[0]) * t) / len + out[0], a[1] + ((b[1] - a[1]) * t) / len + out[1]];
         const garden = gardens.find((r) => pointInPolygon(p, r.polygon));
-        if (garden) low = Math.min(low, terrain(garden.ground)(p));
+        if (garden) low = Math.min(low, gardenGround(garden.ground, garden.furniture)(p));
       }
     });
     return low;
@@ -3874,6 +3906,7 @@ if (snowCover > 0.05) {
       // its own picture (a picture frame's) wins over a linked image entity's
       if (f.picture) this.ownPicture(piece, `${PHOTOS_URL}/${f.picture}`, materials);
       g.add(piece);
+      if (g.userData.drape) g.userData.drape(piece);
       // a faded tree's new model fades too (checked again on the next frame)
       if (g.userData.faded) this.refreshOccluders();
       const level = this.levels.find((l) => l.materials === materials);

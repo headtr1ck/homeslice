@@ -9,7 +9,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   on the plan (two corners lowered make an even slope), add points for hills and hollows (a reach
   keeps a mound local). The ground follows smoothly between them, contour lines show it on the
   plan, everything in the garden stands on it and the house shows its plinth where the ground
-  falls away (`ground` on an outdoor room). Paths, beds and water lying along the slope come next.
+  falls away (`ground` on an outdoor room). Paths, beds, gravel, streams and snow lie along the
+  slope; ponds, pools and terraces or decks of their own shape stay level, the ground flattened
+  under them.
 
 - Ponds, pools, flower beds and paths can take a shape of their own: drag their corners in the
   editor, add more and round them (`area` and `smooth` in the house format) for a kidney-shaped

@@ -106,6 +106,8 @@ its height on the plan: drag it up or down (5 cm steps, Alt freely) or type it i
 corners lowered make an even slope. *Add a point* for a hill or a hollow and drag it where it
 belongs; give it a *Reach* to keep its mound local. Contour lines show the ground every 25 cm,
 and everything in the garden stands on it; the house shows its plinth where the ground falls away.
+Paths, beds, gravel, streams and snow lie along the slope; ponds, pools and a terrace or deck of
+its own shape stay level, the ground flattened under them as if dug in or built up.
 
 **Finishes.** Select a room to give its floor and walls a finish (wood, tiles, stone,
 paint, acoustic panels, brick…), one wall a different one, and the outline for the facade.

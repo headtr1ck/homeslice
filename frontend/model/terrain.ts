@@ -6,8 +6,9 @@
 //  - the points: a thin-plate spline through them, held at the corners' surface along the edge
 //    (the smoothest sheet through them all: hills, no cones);
 //  - a point with a reach: lifts the ground round it only that far, fading out smoothly.
-import { insideRing } from "./lines";
-import type { Ground, Vec2 } from "./types";
+import { insideRing, smoothRing } from "./lines";
+import { DEFAULT_KIND } from "./modern";
+import type { FurnitureType, Ground, Vec2 } from "./types";
 
 /** The ground's height at a point of the garden, in metres above (−: below) the house's ground. */
 export type HeightAt = (p: Vec2) => number;
@@ -213,4 +214,103 @@ export function contours(f: HeightAt, poly: Vec2[], interval = 0.25, cell = 0.25
       }
   }
   return out;
+}
+
+// ----- what lies on the slope, what is level -----
+
+/** What the terrain needs of a piece of the garden (the expanded house's, plan coordinates). */
+export interface GroundPiece {
+  type: string;
+  model?: string;
+  at: Vec2;
+  area?: Vec2[];
+  smooth?: boolean;
+  line?: Vec2[];
+  size: [number, number];
+  rotation: number;
+}
+
+/** The built-in piece a garden piece is drawn as (its own, or its type's). */
+function kindOf(f: GroundPiece): string | undefined {
+  return f.model?.startsWith("modern:") ? f.model.slice(7) : f.model ? undefined : DEFAULT_KIND[f.type as FurnitureType];
+}
+
+/**
+ * Pieces that make the ground under them level, as built on a slope: a pond or a pool (water
+ * lies level), a paved terrace or a deck of its own shape.
+ */
+export function levelsGround(f: GroundPiece): boolean {
+  const kind = kindOf(f);
+  if (f.type === "water") return kind !== "stream";
+  return f.type === "garden_path" && !!f.area && (kind === "path_paving" || kind === "path_boardwalk");
+}
+
+/** Pieces that lie along the slope, bent with the ground: paths, beds, gravel, streams. */
+export function followsGround(f: GroundPiece): boolean {
+  if (levelsGround(f)) return false;
+  const kind = kindOf(f);
+  return f.type === "garden_path" || (f.type === "flower_bed" && kind === "flower_bed") || (f.type === "water" && kind === "stream");
+}
+
+/** A piece's outline on the plan: its own area (rounded if smooth), or its turned rectangle. */
+function outlineOf(f: GroundPiece): Vec2[] {
+  if (f.area) return f.smooth ? smoothRing(f.area) : f.area;
+  const a = (f.rotation * Math.PI) / 180;
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  const [w, d] = [f.size[0] / 2, f.size[1] / 2];
+  return ([[-w, -d], [w, -d], [w, d], [-w, d]] as Vec2[]).map(([x, y]) => [f.at[0] + x * c - y * s, f.at[1] + x * s + y * c]);
+}
+
+/** How far a point is from an outline's edge. */
+function edgeDistance(ring: Vec2[], p: Vec2): number {
+  let best = Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const [a, b] = [ring[i], ring[(i + 1) % ring.length]];
+    const len2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / len2));
+    best = Math.min(best, Math.hypot(p[0] - (a[0] + (b[0] - a[0]) * t), p[1] - (a[1] + (b[1] - a[1]) * t)));
+  }
+  return best;
+}
+
+/** How wide the ground blends from a level spot back into the slope round it, in metres. */
+const BLEND = 1.5;
+
+/**
+ * The garden's ground with its level spots: under a pond, a pool, a terrace or a deck, level at
+ * the ground's height at its middle, blending back into the slope within 1.5 m round it.
+ */
+export function groundWith(base: HeightAt, pieces: GroundPiece[]): HeightAt {
+  const spots = pieces.filter(levelsGround).map((f) => ({ ring: outlineOf(f), height: base(f.at) }));
+  if (!spots.length) return base;
+  return (p) => {
+    // the nearest spot wins (inside one: its height)
+    let best: { height: number; d: number } | null = null;
+    for (const s of spots) {
+      if (insideRing(s.ring, p)) return s.height;
+      const d = edgeDistance(s.ring, p);
+      if (d < BLEND && (!best || d < best.d)) best = { height: s.height, d };
+    }
+    if (!best) return base(p);
+    const t = best.d / BLEND;
+    const k = t * t * (3 - 2 * t);
+    return best.height * (1 - k) + base(p) * k;
+  };
+}
+
+const withPieces = new Map<string, HeightAt>();
+
+/** A garden's ground with its level spots (built once per ground and level pieces: a few kept). */
+export function gardenGround(ground: Ground | undefined, pieces: GroundPiece[]): HeightAt {
+  if (!ground) return flat;
+  const level = pieces.filter(levelsGround).map((f) => [f.at, f.area, f.smooth, f.size, f.rotation]);
+  if (!level.length) return terrain(ground);
+  const key = JSON.stringify([ground, level]);
+  let f = withPieces.get(key);
+  if (!f) {
+    f = groundWith(terrain(ground), pieces);
+    withPieces.set(key, f);
+    if (withPieces.size > 16) withPieces.delete(withPieces.keys().next().value!);
+  }
+  return f;
 }

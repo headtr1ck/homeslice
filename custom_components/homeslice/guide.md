@@ -112,7 +112,9 @@ vertical:
   order (a rect's north-west, north-east, south-east, south-west); `points: [{at, height, reach}]`
   inside it (`at` from its north-west corner). The ground passes through them all, straight
   along the edges, smooth between; `reach` keeps a point's mound or hollow local. Two corners
-  lowered make an even slope: `ground: {corners: [0, 0, -1.5, -1.5]}`. Its pieces stand on it.
+  lowered make an even slope: `ground: {corners: [0, 0, -1.5, -1.5]}`. Its pieces stand on it;
+  paths, beds, gravel and streams lie along the slope; ponds, pools and paved terraces or decks
+  of their own shape (`area`) are level, the ground flat under them and blending back round them.
 - `roof_windows: [{at: [x, y], width, height, cover: cover.…, contact: binary_sensor.…}]` on a
   room of the floor under the roof: windows in the slope above that spot (`at` like lights). The
   roof's own `windows:` (by slope side) still work; a room's are easier to link to its area.
