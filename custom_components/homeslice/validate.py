@@ -396,6 +396,39 @@ def validate(house: Any) -> list[dict[str, str]]:
         if problem:
             err(*problem)
 
+    def check_ground(ri: Any, rp: str) -> None:
+        """A garden's terrain: a height per corner (as the room's corners are written), points inside."""
+        gi = get(ri, "ground")
+        if gi is MISSING:
+            return
+        polygon = get(ri, "polygon")
+        count = len(polygon) if truthy(polygon) and isinstance(polygon, list) else 4
+
+        def is_height(v: Any) -> bool:
+            return is_num(v) and math.isfinite(v)
+
+        corners = get(gi, "corners") if isinstance(gi, dict) else MISSING
+        if nullish(get(ri, "kind"), "room") != "outdoor":
+            err(f"{rp}.ground", "ground is for gardens (kind: outdoor).")
+        elif not isinstance(gi, dict):
+            err(f"{rp}.ground", "ground must be {corners: [heights], points: [{at, height}]}.")
+        elif corners is not MISSING and not (isinstance(corners, list) and len(corners) == count and all(is_height(c) for c in corners)):
+            err(f"{rp}.ground.corners", f"corners must be one height per corner of the room ({count}), in metres.")
+        else:
+            points = get(gi, "points")
+            if points is not MISSING and not isinstance(points, list):
+                err(f"{rp}.ground.points", "points must be a list of {at: [x, y], height}.")
+                return
+            for k, pt in enumerate(points if isinstance(points, list) else []):
+                at = get(pt, "at")
+                if not (isinstance(pt, dict) and isinstance(at, list) and len(at) == 2 and all(is_height(v) for v in at) and is_height(get(pt, "height"))):
+                    err(f"{rp}.ground.points.{k}", "A ground point needs at: [x, y] (metres from the room's north-west corner) and height (metres).")
+                    break
+                reach = get(pt, "reach")
+                if reach is not MISSING and not (is_height(reach) and reach > 0):
+                    err(f"{rp}.ground.points.{k}.reach", "reach must be metres (more than 0).")
+                    break
+
     def check_furniture(list_in: Any, rp: str) -> None:
         for j, fi in enumerate(items(list_in)):
             fp = f"{rp}.furniture.{j}"
@@ -740,6 +773,7 @@ def validate(house: Any) -> list[dict[str, str]]:
                     err(f"{wp}.contact", "contact must be an entity id, e.g. binary_sensor.….")
                     break
             check_info(get(ri, "info"), rp)
+            check_ground(ri, rp)
 
         for i, oi in enumerate(items(get(li, "openings"))):
             op = f"{lp}.openings[{i}]"

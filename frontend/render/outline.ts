@@ -2,6 +2,8 @@
 // pond, a pool, a bed or a path of its own shape (an area) and a stream along its line are
 // built from. Points are [x, z]; THREE shapes lie in x/y, so y is −z before they are laid flat.
 import * as THREE from "three";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { insideRing } from "../model/lines";
 import type { Vec2 } from "../model/types";
 
 /** The outline turned one way round (counter-clockwise in x/z), so outward is always to the same side. */
@@ -175,4 +177,100 @@ export function densify(line: Vec2[], step: number): Vec2[] {
     for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
   }
   return out;
+}
+
+/** The part of an outline inside a convex box (Sutherland–Hodgman: the box's four sides cut it in turn). */
+export function clipToBox(ring: Vec2[], x0: number, z0: number, x1: number, z1: number): Vec2[] {
+  let pts = ring;
+  const sides: [(p: Vec2) => boolean, (a: Vec2, c: Vec2) => Vec2][] = [
+    [(p) => p[0] >= x0, (a, c) => [x0, a[1] + ((c[1] - a[1]) * (x0 - a[0])) / (c[0] - a[0])]],
+    [(p) => p[0] <= x1, (a, c) => [x1, a[1] + ((c[1] - a[1]) * (x1 - a[0])) / (c[0] - a[0])]],
+    [(p) => p[1] >= z0, (a, c) => [a[0] + ((c[0] - a[0]) * (z0 - a[1])) / (c[1] - a[1]), z0]],
+    [(p) => p[1] <= z1, (a, c) => [a[0] + ((c[0] - a[0]) * (z1 - a[1])) / (c[1] - a[1]), z1]],
+  ];
+  for (const [inside, cross] of sides) {
+    if (!pts.length) break;
+    const out: Vec2[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [a, c] = [pts[(i - 1 + pts.length) % pts.length], pts[i]];
+      if (inside(c)) {
+        if (!inside(a)) out.push(cross(a, c));
+        out.push(c);
+      } else if (inside(a)) out.push(cross(a, c));
+    }
+    pts = out;
+  }
+  return pts;
+}
+
+/**
+ * A ground that rises and falls (a garden's terrain): its outline filled with a grid of `cell`
+ * metres, each cell cut along the outline, every corner lifted to its height (x east, z south,
+ * plan coordinates); holes (a room inside it) left out. Texture coordinates in plan metres, as
+ * a flat floor's.
+ */
+export function liftedGround(outline: Vec2[], holes: Vec2[][], heightAt: (p: Vec2) => number, cell: number): THREE.BufferGeometry {
+  const xs = outline.map((p) => p[0]);
+  const zs = outline.map((p) => p[1]);
+  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const inHole = (p: Vec2) => holes.some((h) => insideRing(h, p));
+  for (let z = z0; z < z1 - 1e-6; z += cell)
+    for (let x = x0; x < x1 - 1e-6; x += cell) {
+      if (inHole([x + cell / 2, z + cell / 2])) continue;
+      const part = clipToBox(outline, x, z, Math.min(x + cell, x1), Math.min(z + cell, z1));
+      if (part.length < 3) continue;
+      const tris = THREE.ShapeUtils.triangulateShape(part.map(([px, pz]) => new THREE.Vector2(px, pz)), []);
+      for (const t of tris)
+        // (wound to face up: x east, z south)
+        for (const k of [t[0], t[2], t[1]]) {
+          const [px, pz] = part[k];
+          pos.push(px, heightAt([px, pz]), pz);
+          uv.push(px, -pz);
+        }
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  // (one surface: shared corners shade smoothly across the cells)
+  const merged = mergeVertices(g, 1e-4);
+  merged.computeVertexNormals();
+  // the faces up whichever way the outline ran
+  const n = merged.getAttribute("normal");
+  let up = 0;
+  for (let i = 0; i < n.count; i++) up += n.getY(i);
+  if (up < 0) {
+    const index = merged.getIndex()!;
+    for (let i = 0; i < index.count; i += 3) {
+      const a = index.getX(i + 1);
+      index.setX(i + 1, index.getX(i + 2));
+      index.setX(i + 2, a);
+    }
+    merged.computeVertexNormals();
+  }
+  return merged;
+}
+
+/** The earth under a ground that rises and falls: its sides, from its edge (at its heights) down to `bottom`. */
+export function earthSides(outline: Vec2[], heightAt: (p: Vec2) => number, bottom: number): THREE.BufferGeometry {
+  return skinDown(densifyRing(ccw(outline), 0.4), heightAt, bottom);
+}
+
+/** An outline with points added so none are further apart than `step`. */
+function densifyRing(ring: Vec2[], step: number): Vec2[] {
+  return densify([...ring, ring[0]], step).slice(0, -1);
+}
+
+function skinDown(ring: Vec2[], heightAt: (p: Vec2) => number, bottom: number): THREE.BufferGeometry {
+  const frames = ringFrames(ring);
+  return skin(at3(ring, (i) => heightAt(ring[i])), at3(ring, bottom), true, (mid) => {
+    let best = frames[0];
+    let bd = Infinity;
+    for (const f of frames) {
+      const dd = (f.p[0] - mid.x) ** 2 + (f.p[1] - mid.z) ** 2;
+      if (dd < bd) (bd = dd), (best = f);
+    }
+    return new THREE.Vector3(best.out[0], 0, best.out[1]);
+  });
 }

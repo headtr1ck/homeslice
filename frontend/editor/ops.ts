@@ -6,6 +6,7 @@ import { expandHouse } from "../model/expand";
 import { LOOK } from "../model/sections";
 import { FURNITURE, mountOf, surfaceUnder } from "../model/furniture";
 import { lineMiddle, offsetLine, pointsBox } from "../model/lines";
+import { edgeBlend } from "../model/terrain";
 import { closedFaces, roomsOutline } from "../model/faces";
 import type {
   RoofPartInput, CameraInput, Coord, EnergyInput, FacadeOpeningInput, FurnitureInput, HouseInput, InfoInput, LevelInput, LightType, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, RobotInput, RoofInput, Side, Vec2, VerticalInput, WallInput, WallThickness } from "../model/types";
@@ -47,7 +48,115 @@ export function setRoomPolygon(room: RoomInput, poly: Vec2[]): RoomInput {
   delete out.polygon;
   if (isRect) out.rect = [min[0], min[1], round(max[0] - min[0]), round(max[1] - min[1])];
   else out.polygon = p;
+  // a garden's corner heights follow their corners (stored in another order, or one added)
+  if (room.ground?.corners) out.ground = { ...room.ground, corners: carriedHeights(room, out) };
   return out;
+}
+
+/** A room's corners as written: a rect's from the north-west (north-east, south-east, south-west), a polygon's as listed. */
+export function writtenCorners(room: RoomInput, model?: HouseInput): Vec2[] {
+  const c = (v: Coord, axis: "x" | "y") => (model ? coord(model, v, axis) : typeof v === "number" ? v : 0);
+  if (room.polygon) return room.polygon.map(([x, y]) => [c(x, "x"), c(y, "y")] as Vec2);
+  if (room.rect) {
+    const [x, y, w, d] = room.rect;
+    const [x0, y0] = [c(x, "x"), c(y, "y")];
+    return [[x0, y0], [x0 + w, y0], [x0 + w, y0 + d], [x0, y0 + d]];
+  }
+  return [];
+}
+
+/**
+ * A garden's corner heights for its new shape: a corner where one was keeps its height; corners
+ * moved (one dragged, the room moved, its corners stored the other way round) take the height of
+ * the old corner nearest where they came from; a new corner the height of the ground where it is.
+ * `from` maps an old corner to where it went (a turn, a mirror), if it is known.
+ */
+function carriedHeights(before: RoomInput, after: RoomInput, from?: (p: Vec2) => Vec2): number[] {
+  const old = writtenCorners(before).map((p) => (from ? from(p) : p));
+  const hs = old.map((_, k) => before.ground?.corners?.[k] ?? 0);
+  const now = writtenCorners(after);
+  const out: (number | undefined)[] = now.map(() => undefined);
+  const used = new Set<number>();
+  now.forEach((p, i) => {
+    const k = old.findIndex((o, j) => !used.has(j) && dist(o, p) < 0.01);
+    if (k >= 0) (out[i] = hs[k]), used.add(k);
+  });
+  const freeNew = now.map((_, i) => i).filter((i) => out[i] === undefined);
+  const freeOld = old.map((_, j) => j).filter((j) => !used.has(j));
+  if (freeNew.length && freeNew.length === freeOld.length) {
+    // moved together: matched after the shift between where they were and where they are
+    const mid = (pts: Vec2[]) => [pts.reduce((t, p) => t + p[0], 0) / pts.length, pts.reduce((t, p) => t + p[1], 0) / pts.length] as Vec2;
+    const [a, b] = [mid(freeOld.map((j) => old[j])), mid(freeNew.map((i) => now[i]))];
+    for (const i of freeNew) {
+      let best = -1;
+      for (const j of freeOld) if (!used.has(j) && (best < 0 || dist([old[j][0] + b[0] - a[0], old[j][1] + b[1] - a[1]], now[i]) < dist([old[best][0] + b[0] - a[0], old[best][1] + b[1] - a[1]], now[i]))) best = j;
+      out[i] = hs[best];
+      used.add(best);
+    }
+  } else for (const i of freeNew) out[i] = Math.round(edgeBlend(old, hs, now[i]) * 100) / 100;
+  return out.map((h) => h ?? 0);
+}
+
+// ----- a garden's terrain -----
+
+/** A room of a level, by id (for the terrain's operations). */
+function roomOf(m: HouseInput, levelId: string, roomId: string): RoomInput | undefined {
+  return level(m, levelId).rooms.find((r) => r.id === roomId);
+}
+
+/** A garden's terrain on (every corner at the house's ground, to drag up or down) or off (flat again). */
+export function setTerrain(model: HouseInput, levelId: string, roomId: string, on: boolean): HouseInput {
+  const m = clone(model);
+  const room = roomOf(m, levelId, roomId);
+  if (!room) return m;
+  if (on) room.ground = { corners: writtenCorners(room, m).map(() => 0), ...(room.ground?.points ? { points: room.ground.points } : {}) };
+  else delete room.ground;
+  return m;
+}
+
+/** One corner of a garden's terrain at a height (metres above, −: below, the house's ground). */
+export function setCornerHeight(model: HouseInput, levelId: string, roomId: string, corner: number, height: number): HouseInput {
+  const m = clone(model);
+  const room = roomOf(m, levelId, roomId);
+  if (!room?.ground) return m;
+  const corners = room.ground.corners ?? writtenCorners(room, m).map(() => 0);
+  corners[corner] = round(height);
+  room.ground.corners = corners;
+  return m;
+}
+
+/** A point of a garden's terrain added where `at` is on the plan, at the ground's height there plus `lift`; returns its index. */
+export function addGroundPoint(model: HouseInput, levelId: string, roomId: string, at: Vec2, height: number): { model: HouseInput; index: number } {
+  const m = clone(model);
+  const room = roomOf(m, levelId, roomId);
+  if (!room?.ground) return { model: m, index: -1 };
+  const { min } = bbox(roomPolygon(m, room));
+  const points = [...(room.ground.points ?? []), { at: [round(at[0] - min[0]), round(at[1] - min[1])] as [number, number], height: round(height) }];
+  room.ground.points = points;
+  return { model: m, index: points.length - 1 };
+}
+
+/** A point of a garden's terrain moved (`at` on the plan), lifted or lowered, its reach set (null: none). */
+export function setGroundPoint(model: HouseInput, levelId: string, roomId: string, index: number, patch: { at?: Vec2; height?: number; reach?: number | null }): HouseInput {
+  const m = clone(model);
+  const room = roomOf(m, levelId, roomId);
+  const point = room?.ground?.points?.[index];
+  if (!room || !point) return m;
+  const { min } = bbox(roomPolygon(m, room));
+  if (patch.at) point.at = [round(patch.at[0] - min[0]), round(patch.at[1] - min[1])];
+  if (patch.height !== undefined) point.height = round(patch.height);
+  if (patch.reach === null) delete point.reach;
+  else if (patch.reach !== undefined) point.reach = round(Math.max(0.2, patch.reach));
+  return m;
+}
+
+export function deleteGroundPoint(model: HouseInput, levelId: string, roomId: string, index: number): HouseInput {
+  const m = clone(model);
+  const room = roomOf(m, levelId, roomId);
+  if (!room?.ground?.points) return m;
+  room.ground.points = room.ground.points.filter((_, i) => i !== index);
+  if (!room.ground.points.length) delete room.ground.points;
+  return m;
 }
 
 export function level(model: HouseInput, levelId: string): LevelInput {
@@ -2428,6 +2537,9 @@ export function transformLevel(model: HouseInput, levelId: string, t: { turn: 0 
       return [round(w[0] - to[0]), round(w[1] - to[1])];
     };
     const next = setRoomPolygon({ ...r }, moved);
+    // a garden's terrain: its corners' heights go where its corners went, its points as its pieces
+    if (r.ground?.corners) next.ground = { ...next.ground, corners: carriedHeights(r, next, at) };
+    if (r.ground?.points) next.ground = { ...next.ground, points: r.ground.points.map((pt) => ({ ...pt, at: rel(pt.at) })) };
     if (r.furniture) next.furniture = r.furniture.map((f) => ({ ...f, at: rel(f.at), ...(f.line ? { line: f.line.map(rel) } : {}), ...(f.area ? { area: f.area.map(rel) } : {}), ...(t.turn || f.rotation ? { rotation: ((f.rotation ?? 0) + t.turn) % 360 } : {}) }));
     if (r.cameras) next.cameras = r.cameras.map((c) => ({ ...c, at: rel(c.at), ...(c.direction !== undefined || t.turn ? { direction: ((c.direction ?? 180) + t.turn) % 360 } : {}) }));
     if (r.roof_windows) next.roof_windows = r.roof_windows.map((w) => ({ ...w, at: rel(w.at) }));

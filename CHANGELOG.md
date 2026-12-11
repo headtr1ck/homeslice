@@ -5,6 +5,12 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- Gardens can have terrain: tick *Terrain* on a garden and drag its corners' heights up or down
+  on the plan (two corners lowered make an even slope), add points for hills and hollows (a reach
+  keeps a mound local). The ground follows smoothly between them, contour lines show it on the
+  plan, everything in the garden stands on it and the house shows its plinth where the ground
+  falls away (`ground` on an outdoor room). Paths, beds and water lying along the slope come next.
+
 - Ponds, pools, flower beds and paths can take a shape of their own: drag their corners in the
   editor, add more and round them (`area` and `smooth` in the house format) for a kidney-shaped
   pond or pool, a curved bed or an L-shaped terrace. Every pool can (in-ground, frame,

@@ -101,6 +101,12 @@ parts and solar panels. Roof parts can have any angle, roofs can start a floor l
 cut along them), with coverings, dormers, roof terraces (an outdoor room under the slope,
 the roof cut away above it), roof windows with shutters and solar panels on the slope.
 
+**Terrain.** A garden's ground can rise and fall: select it and tick *Terrain*. Each corner gets
+its height on the plan: drag it up or down (5 cm steps, Alt freely) or type it in the list. Two
+corners lowered make an even slope. *Add a point* for a hill or a hollow and drag it where it
+belongs; give it a *Reach* to keep its mound local. Contour lines show the ground every 25 cm,
+and everything in the garden stands on it; the house shows its plinth where the ground falls away.
+
 **Finishes.** Select a room to give its floor and walls a finish (wood, tiles, stone,
 paint, acoustic panels, brick…), one wall a different one, and the outline for the facade.
 Besides the built-in finishes, the picker offers Poly Haven's photo textures (CC0), which

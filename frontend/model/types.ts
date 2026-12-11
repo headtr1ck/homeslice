@@ -16,6 +16,12 @@ export type WallType = "exterior" | "party" | "interior" | "open";
 
 // ----- input (short form) -----
 
+/** A garden's terrain as the house draws it: heights at its corners and at points (plan coordinates); see RoomInput.ground. */
+export interface Ground {
+  corners: { at: Vec2; height: number }[];
+  points: { at: Vec2; height: number; reach?: number }[];
+}
+
 export interface ShapeInput {
   /** [x, y, width, depth]; x/y may be grid names. */
   rect?: [Coord, Coord, number, number];
@@ -109,6 +115,16 @@ export interface RoomInput extends ShapeInput {
   awning?: string;
   /** An outdoor area as a balcony or roof terrace: a solid floor and a railing on its free edges (`glass`, `metal` or `wood`). */
   railing?: "glass" | "metal" | "wood";
+  /**
+   * A garden's terrain (an outdoor room outside the house): the ground's height in metres above
+   * (+) or below (−) the house's ground at each of its corners (`corners`, in the room's corner
+   * order: a rect's north-west, north-east, south-east, south-west; default 0) and at points
+   * inside it (`points`, `at` from the room's north-west corner like furniture). The ground
+   * passes through them all, straight along the edges between corners and smooth between; a
+   * point with `reach` (metres) lifts the ground only that far around it (a mound, a hollow).
+   * Two corners lowered make an even slope. Everything in the garden stands on it.
+   */
+  ground?: { corners?: number[]; points?: { at: [number, number]; height: number; reach?: number }[] };
   /** On a room of a building standing on its own (a shed, a garage, a carport): that building's roof and walls. */
   building?: BuildingInput;
   /**
@@ -774,6 +790,8 @@ export interface Room {
   /** Positive shoelace area in plan coordinates (see geometry.signedArea). */
   polygon: Vec2[];
   awning?: string;
+  /** A garden's terrain: its corners' heights (at their plan positions) and its points (`at` in plan coordinates); see RoomInput.ground. */
+  ground?: Ground;
   railing?: "glass" | "metal" | "wood";
   /** Windows in the roof above it, `at` in plan coordinates. */
   roofWindows?: { at: Vec2; width: number; height: number; cover?: string; contact?: string }[];

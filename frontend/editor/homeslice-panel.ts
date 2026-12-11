@@ -17,6 +17,7 @@ import de from "../i18n/de.json";
 import { DEFAULTS, LIGHT_TYPES, expandHouse } from "../model/expand";
 import { bbox, bendEdges, edgeDistance, labelPoint, normalizeOrientation, pointInPolygon, project, signedArea, within } from "../model/geometry";
 import { alongLine, offsetLine, ringArea, smoothLine, smoothRing } from "../model/lines";
+import { contours, groundOf, terrain, type HeightAt } from "../model/terrain";
 
 /** The pieces that can be laid along a line. */
 const LINE_TYPES: string[] = ["hedge", "fence", "garden_path", "water"];
@@ -126,6 +127,12 @@ import {
   setPieceArea,
   drawAsArea,
   rectangleAgain,
+  setTerrain,
+  setCornerHeight,
+  addGroundPoint,
+  setGroundPoint,
+  deleteGroundPoint,
+  writtenCorners,
   withCornerAdded,
   layAlongLine,
   withPointAdded,
@@ -426,6 +433,8 @@ type Drag =
   | { kind: "light"; origin: HouseInput; entity: string; room: string; startWorld: Vec2; ctx: SnapContext; moved: boolean; part?: number | "to" | { line: number } }
   | { kind: "line-point"; origin: HouseInput; room: string; index: number; point: number; ctx: SnapContext }
   | { kind: "area-point"; origin: HouseInput; room: string; index: number; point: number; ctx: SnapContext }
+  | { kind: "ground-point"; origin: HouseInput; room: string; index: number }
+  | { kind: "ground-height"; origin: HouseInput; room: string; corner?: number; point?: number; startY: number; start: number }
   | { kind: "wall"; origin: HouseInput; a: Vec2; b: Vec2; startWorld: Vec2; normal: Vec2; thickness: number; faces: number[] }
   | { kind: "opening"; origin: HouseInput; base?: HouseInput; src: OpeningSource; axis: 0 | 1; startWorld: Vec2; at: number; snaps: OpeningSnaps; room: string }
   | { kind: "measure"; ctx: SnapContext }
@@ -2493,6 +2502,23 @@ export class HomeslicePanel extends LitElement {
         return;
       }
     }
+    // a height of the selected garden's terrain (a corner's, a point's): dragged up or down
+    const heightBadge = target.closest("[data-ground-height]") as SVGElement | null;
+    if (heightBadge && this._room) {
+      const room = this.levelInput?.rooms.find((r) => r.id === this._room);
+      const which = JSON.parse(heightBadge.dataset.groundHeight!) as { corner?: number; point?: number };
+      const start = which.corner !== undefined ? (room?.ground?.corners?.[which.corner] ?? 0) : (room?.ground?.points?.[which.point!]?.height ?? 0);
+      if (room?.ground) {
+        this._drag = { kind: "ground-height", origin: clone(this._model), room: room.id, ...which, startY: this.eventScreen(e)[1], start };
+        return;
+      }
+    }
+    // a point of the selected garden's terrain: moved
+    const groundPoint = target.closest("[data-ground-point]") as SVGElement | null;
+    if (groundPoint && this._room) {
+      this._drag = { kind: "ground-point", origin: clone(this._model), room: this._room, index: Number(groundPoint.dataset.groundPoint) };
+      return;
+    }
     // a corner of the selected piece's area (a pond, a pool, a bed, a terrace): dragged
     const areaPoint = target.closest("[data-area-point]") as SVGElement | null;
     if (areaPoint && this._furn) {
@@ -2899,6 +2925,19 @@ export class HomeslicePanel extends LitElement {
       if (other) this._hint = { x: screen[0], y: screen[1], lines: [this.fmtM(Math.hypot(s.p[0] - other[0], s.p[1] - other[1]))] };
       return;
     }
+    if (drag.kind === "ground-height") {
+      // a centimetre per pixel up, in 5 cm steps (Alt: freely)
+      const raw = drag.start - (screen[1] - drag.startY) * 0.01;
+      const h = free ? Math.round(raw * 100) / 100 : Math.round(raw / 0.05) * 0.05;
+      this._model =
+        drag.corner !== undefined ? setCornerHeight(drag.origin, this._level, drag.room, drag.corner, h) : setGroundPoint(drag.origin, this._level, drag.room, drag.point!, { height: h });
+      this._hint = { x: screen[0], y: screen[1], lines: [this.heightLabel(h)] };
+      return;
+    }
+    if (drag.kind === "ground-point") {
+      this._model = setGroundPoint(drag.origin, this._level, drag.room, drag.index, { at: world });
+      return;
+    }
     if (drag.kind === "area-point") {
       const room = drag.origin.levels.find((l) => l.id === this._level)?.rooms.find((r) => r.id === drag.room);
       const f = room?.furniture?.[drag.index];
@@ -3041,7 +3080,7 @@ export class HomeslicePanel extends LitElement {
         return;
       }
     }
-    if (drag.kind === "vertex" || drag.kind === "edge" || drag.kind === "opening" || drag.kind === "wall" || drag.kind === "stair-move" || drag.kind === "stair-resize" || drag.kind === "light" || drag.kind === "energy" || drag.kind === "furniture" || drag.kind === "freewall-end" || drag.kind === "section-point" || drag.kind === "line-point" || drag.kind === "area-point" || drag.kind === "freewall-move" || drag.kind === "robot" || drag.kind === "camera") {
+    if (drag.kind === "vertex" || drag.kind === "edge" || drag.kind === "opening" || drag.kind === "wall" || drag.kind === "stair-move" || drag.kind === "stair-resize" || drag.kind === "light" || drag.kind === "energy" || drag.kind === "furniture" || drag.kind === "freewall-end" || drag.kind === "section-point" || drag.kind === "line-point" || drag.kind === "area-point" || drag.kind === "ground-point" || drag.kind === "ground-height" || drag.kind === "freewall-move" || drag.kind === "robot" || drag.kind === "camera") {
       if (JSON.stringify(drag.origin) !== JSON.stringify(this._model)) this.commit(this._model, drag.origin);
     } else if (drag.kind === "rect" && this._rectPreview && this._tool === "stairs") {
       const [[x0, y0], , [x1, y1]] = this._rectPreview;
@@ -4025,6 +4064,7 @@ export class HomeslicePanel extends LitElement {
         return svg`<g data-room=${r.id}>
           <polygon class="room ${r.kind ?? "room"} ${r.id === this._room ? "selected" : ""}" points=${pts(poly)} fill=${planColor(r.floor ?? (r.kind === "outdoor" ? "lawn" : "wood"))}></polygon>
           ${caught?.has(`${this._level}/${r.id}`) ? svg`<polygon class="section-caught" points=${pts(poly)}></polygon>` : nothing}
+          ${r.kind === "outdoor" && r.ground ? this.renderContours(r) : nothing}
         </g>`;
       })}
       ${[...walls]
@@ -4078,6 +4118,10 @@ export class HomeslicePanel extends LitElement {
       ${this._show.devices ? this.renderEnergyMarkers() : nothing}
       ${this._show.devices ? this.renderRobotMarkers() : nothing}
       ${selPoly.length && this._tool !== "opening" ? this.renderHandles(selPoly, selected ? this.inner(selected, walls) : selPoly) : nothing}
+      ${
+        // the selected garden's terrain: over its pieces, so its heights can be dragged
+        this.renderTerrainHandles()
+      }
       ${this._rectPreview ? svg`<polygon class="rect-preview" points=${pts(this._rectPreview)}></polygon>` : nothing}
       ${this.renderArriving()}
       ${
@@ -4344,6 +4388,98 @@ export class HomeslicePanel extends LitElement {
         ? svg`<polygon class="piece-line" points=${corners.map(([x, y]) => `${x},${y}`).join(" ")}></polygon>
             ${corners.map(([x, y], j) => svg`<circle class="section-end" data-area-point=${j} cx=${x} cy=${y} r="6"><title>${this.t("editor.area_hint")}</title></circle>`)}
             <text class="furniture-label" x=${lx} y=${ly} text-anchor="middle">${label}</text>`
+        : nothing}`;
+  }
+
+  /** A garden's ground as the house draws it (built once per shape and heights: a few kept). */
+  private terrainOf(r: RoomInput): HeightAt {
+    const m = this._model!;
+    const ground = groundOf(r, writtenCorners(r, m), bbox(roomPolygon(m, r)).min);
+    const key = JSON.stringify(ground);
+    let f = this._terrains.get(key);
+    if (!f) {
+      f = terrain(ground);
+      this._terrains.set(key, f);
+      if (this._terrains.size > 8) this._terrains.delete(this._terrains.keys().next().value!);
+    }
+    return f;
+  }
+  private _terrains = new Map<string, HeightAt>();
+
+  /** A height as the terrain shows it: signed, in metres (0 for the house's ground). */
+  private heightLabel(h: number) {
+    return `${h > 0 ? "+" : h < 0 ? "−" : ""}${this.n(Math.abs(h))} m`;
+  }
+
+  /** A garden's terrain on the plan: contour lines every 25 cm (every half metre labelled), lighter where it is low. */
+  private renderContours(r: RoomInput) {
+    const m = this._model!;
+    const lines = contours(this.terrainOf(r), roomPolygon(m, r));
+    return svg`<g class="contours">${lines.map((c) => {
+      const [a, b] = [this.toScreen(c.a), this.toScreen(c.b)];
+      return svg`<line class=${Math.abs(c.height * 2 - Math.round(c.height * 2)) < 1e-6 ? "contour major" : "contour"} x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]}></line>`;
+    })}</g>`;
+  }
+
+  /** The selected garden's terrain: each corner's height and each point, their heights to drag up or down, the points to move. */
+  private renderTerrainHandles() {
+    const m = this._model!;
+    const r = this.levelInput?.rooms.find((x) => x.id === this._room);
+    if (!r?.ground || r.kind !== "outdoor" || this._tool !== "select") return nothing;
+    const corners = writtenCorners(r, m);
+    const centre = this.toScreen(labelPoint(roomPolygon(m, r)));
+    const { min } = bbox(roomPolygon(m, r));
+    const badge = (x: number, y: number, h: number, which: object, title: string) =>
+      svg`<g class="ground-height" data-ground-height=${JSON.stringify(which)} transform="translate(${x} ${y})"><title>${title}</title>
+          <rect x="-24" y="-10" width="48" height="20" rx="10"></rect><text text-anchor="middle" y="4">${this.heightLabel(h)}</text></g>`;
+    return svg`<g class="terrain-handles">
+      ${corners.map((p, k) => {
+        const [x, y] = this.toScreen(p);
+        // a little in from the corner, towards the middle (the corner itself drags the room)
+        const d = Math.hypot(centre[0] - x, centre[1] - y) || 1;
+        const k28 = Math.min(34, d / 2) / d;
+        return badge(x + (centre[0] - x) * k28, y + (centre[1] - y) * k28, r.ground!.corners?.[k] ?? 0, { corner: k }, this.t("editor.terrain_corner", { n: k + 1 }));
+      })}
+      ${(r.ground.points ?? []).map((pt, k) => {
+        const [x, y] = this.toScreen([min[0] + pt.at[0], min[1] + pt.at[1]]);
+        return svg`${pt.reach ? svg`<circle class="ground-reach" cx=${x} cy=${y} r=${pt.reach * this._view.scale}></circle>` : nothing}
+          <circle class="ground-point" data-ground-point=${k} cx=${x} cy=${y} r="7"><title>${this.t("editor.terrain_point", { n: k + 1 })}</title></circle>
+          ${badge(x, y - 22, pt.height, { point: k }, this.t("editor.terrain_point", { n: k + 1 }))}`;
+      })}
+    </g>`;
+  }
+
+  /** A garden's terrain in its inspector: on or off, each corner's height, its points (height, reach), one added. */
+  private renderTerrainControls(r: RoomInput) {
+    const m = this._model!;
+    const on = !!r.ground;
+    const num = (v: number | undefined, onChange: (v: number | undefined) => void, data: string, min?: number) =>
+      html`<input type="number" step="0.05" min=${min ?? nothing} data-terrain-input=${data} .value=${v === undefined ? "" : String(v)} @change=${(e: Event) => {
+        const raw = (e.target as HTMLInputElement).value;
+        onChange(raw === "" ? undefined : Number(raw));
+      }} />`;
+    return html`<label class="check"><input type="checkbox" data-terrain .checked=${on} @change=${(e: Event) => this.commit(setTerrain(m, this._level, r.id, (e.target as HTMLInputElement).checked))} />${this.t("editor.terrain")}</label>
+      ${on
+        ? html`<p class="muted">${this.t("editor.terrain_hint")}</p>
+            <div class="terrain-corners">
+              ${writtenCorners(r, m).map(
+                (_, k) => html`<label>${this.t("editor.terrain_corner", { n: k + 1 })}${num(r.ground!.corners?.[k] ?? 0, (v) => this.commit(setCornerHeight(m, this._level, r.id, k, v ?? 0)), `corner-${k}`)}</label>`,
+              )}
+            </div>
+            ${(r.ground!.points ?? []).map(
+              (pt, k) => html`<div class="row terrain-point">
+                <span>${this.t("editor.terrain_point", { n: k + 1 })}</span>
+                <label>${this.t("editor.terrain_height")}${num(pt.height, (v) => this.commit(setGroundPoint(m, this._level, r.id, k, { height: v ?? 0 })), `point-${k}-height`)}</label>
+                <label>${this.t("editor.terrain_reach")}${num(pt.reach, (v) => this.commit(setGroundPoint(m, this._level, r.id, k, { reach: v === undefined || v <= 0 ? null : v })), `point-${k}-reach`, 0)}</label>
+                <button data-terrain-point-delete=${k} @click=${() => this.commit(deleteGroundPoint(m, this._level, r.id, k))}>${this.t("editor.opening_delete")}</button>
+              </div>`,
+            )}
+            <button data-terrain-point-add @click=${() => {
+              // in the middle of the garden, half a metre above the ground there
+              const at = labelPoint(roomPolygon(m, r));
+              this.commit(addGroundPoint(m, this._level, r.id, at, Math.round((this.terrainOf(r)(at) + 0.5) * 100) / 100).model);
+            }}>${this.t("editor.terrain_point_add")}</button>
+            <p class="muted">${this.t("editor.terrain_reach_hint")}</p>`
         : nothing}`;
   }
 
@@ -5508,6 +5644,7 @@ export class HomeslicePanel extends LitElement {
                 ${(["", "glass", "metal", "wood"] as const).map((v) => html`<option value=${v} ?selected=${(r.railing ?? "") === v}>${this.t(`editor.railing_${v || "none"}`)}</option>`)}
               </select>
             </label>
+            ${this.renderTerrainControls(r)}
             ${this.entitySelect(this.t("editor.awning"), "cover", r.area_id, r.awning, (awning) => set({ awning }))}
             ${r.awning ? this.invertedToggle(r.awning, "editor.awning_inverted") : nothing}
             <p class="muted">${this.t("editor.awning_hint")}</p>`
@@ -10313,6 +10450,47 @@ export class HomeslicePanel extends LitElement {
       paint-order: stroke;
       stroke: var(--plan-bg, #fff);
       stroke-width: 3px;
+    }
+    /* a garden's terrain: contour lines; its heights to drag, its points */
+    .contours line {
+      stroke: rgba(25, 35, 20, 0.5);
+      stroke-width: 1;
+      pointer-events: none;
+    }
+    .contours line.major {
+      stroke: rgba(25, 35, 20, 0.85);
+      stroke-width: 1.6;
+    }
+    .ground-height {
+      cursor: ns-resize;
+    }
+    .ground-height rect {
+      fill: var(--card-background-color, #fff);
+      stroke: var(--accent);
+      stroke-width: 1.5;
+    }
+    .ground-height text {
+      font-size: 11px;
+      font-weight: 600;
+      fill: var(--primary-text-color, #222);
+      pointer-events: none;
+    }
+    .ground-point {
+      fill: var(--accent);
+      stroke: #fff;
+      stroke-width: 2;
+      cursor: grab;
+    }
+    .ground-reach {
+      fill: rgba(80, 120, 60, 0.08);
+      stroke: var(--accent);
+      stroke-dasharray: 4 3;
+      pointer-events: none;
+    }
+    .terrain-corners {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+      gap: 6px;
     }
     /* a pond, a pool, a bed or a path of its own shape (a stream: its band) */
     .furniture.area-piece path.area {

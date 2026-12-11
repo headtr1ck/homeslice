@@ -6,33 +6,9 @@ import { insideRing } from "../../model/lines";
 import type { Vec2 } from "../../model/types";
 import { mat, random } from "../modern";
 import type { Build, Builder } from "../modern";
-import { ccw, offsetRing, slab, wall } from "../outline";
+import { ccw, clipToBox, offsetRing, slab, wall } from "../outline";
 import { BUILDERS as GARDEN_EXTRA } from "./garden-extra";
 import { bbox, BUILDERS as OUTSIDE } from "./outside";
-
-/** The part of an outline inside a convex box (Sutherland–Hodgman: the box's four sides cut it in turn). */
-export function clipToBox(ring: Vec2[], x0: number, z0: number, x1: number, z1: number): Vec2[] {
-  let pts = ring;
-  const sides: [(p: Vec2) => boolean, (a: Vec2, c: Vec2) => Vec2][] = [
-    [(p) => p[0] >= x0, (a, c) => [x0, a[1] + ((c[1] - a[1]) * (x0 - a[0])) / (c[0] - a[0])]],
-    [(p) => p[0] <= x1, (a, c) => [x1, a[1] + ((c[1] - a[1]) * (x1 - a[0])) / (c[0] - a[0])]],
-    [(p) => p[1] >= z0, (a, c) => [a[0] + ((c[0] - a[0]) * (z0 - a[1])) / (c[1] - a[1]), z0]],
-    [(p) => p[1] <= z1, (a, c) => [a[0] + ((c[0] - a[0]) * (z1 - a[1])) / (c[1] - a[1]), z1]],
-  ];
-  for (const [inside, cross] of sides) {
-    if (!pts.length) break;
-    const out: Vec2[] = [];
-    for (let i = 0; i < pts.length; i++) {
-      const [a, c] = [pts[(i - 1 + pts.length) % pts.length], pts[i]];
-      if (inside(c)) {
-        if (!inside(a)) out.push(cross(a, c));
-        out.push(c);
-      } else if (inside(a)) out.push(cross(a, c));
-    }
-    pts = out;
-  }
-  return pts;
-}
 
 /** An outline's box. */
 function box(ring: Vec2[]) {

@@ -23,6 +23,7 @@ const MODEL_REF = /^(builtin|(kenney|polyhaven|custom|modern|piece):[A-Za-z0-9_-
 /** How a light can look (see LightInput.type). */
 export const LIGHT_TYPES: LightType[] = ["lamp", "spot", "strip", "indirect"];
 import type {
+  Ground,
   DormerInput,
   RoofPart,
   RoofWindowInput,
@@ -128,6 +129,12 @@ export function expandHouse(input: unknown): ExpandResult {
     return v;
   };
 
+  /** A rect's corners in their written order: north-west, north-east, south-east, south-west. */
+  const polygonOfRect = (s: ShapeInput): Vec2[] => {
+    const [x, y, w, d] = s.rect ?? [0, 0, 0, 0];
+    const [x0, y0] = [coord(x, "x", "rect"), coord(y, "y", "rect")];
+    return [[x0, y0], [x0 + w, y0], [x0 + w, y0 + d], [x0, y0 + d]];
+  };
   const shape = (s: ShapeInput | undefined, path: string): Vec2[] | null => {
     if (!s) return null;
     if (s.rect && s.polygon) warn(path, "Both rect and polygon given; using polygon.");
@@ -448,7 +455,37 @@ export function expandHouse(input: unknown): ExpandResult {
         roofWindows.push({ at: [min[0] + w.at[0], min[1] + w.at[1]], width: w.width ?? 0.78, height: w.height ?? 1.18, ...(w.cover ? { cover: w.cover } : {}), ...(w.contact ? { contact: w.contact } : {}) });
       }
       const about = info(ri.info, rp);
+      // a garden's terrain: a height per corner (as written: a rect's from the north-west), points inside
+      let ground: Ground | undefined;
+      if (ri.ground !== undefined) {
+        const gi = ri.ground;
+        const corners: Vec2[] = ri.polygon ? ri.polygon.map(([x, y], k) => [coord(x, "x", `${rp}.polygon[${k}]`), coord(y, "y", `${rp}.polygon[${k}]`)]) : polygonOfRect(ri);
+        const isHeight = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+        const isAt = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every(isHeight);
+        if (kind !== "outdoor") err(`${rp}.ground`, "ground is for gardens (kind: outdoor).");
+        else if (!gi || typeof gi !== "object" || Array.isArray(gi)) err(`${rp}.ground`, "ground must be {corners: [heights], points: [{at, height}]}.");
+        else if (gi.corners !== undefined && !(Array.isArray(gi.corners) && gi.corners.length === corners.length && gi.corners.every(isHeight)))
+          err(`${rp}.ground.corners`, `corners must be one height per corner of the room (${corners.length}), in metres.`);
+        else {
+          const points: Ground["points"] = [];
+          const list = Array.isArray(gi.points) ? gi.points : gi.points === undefined ? [] : null;
+          if (!list) err(`${rp}.ground.points`, "points must be a list of {at: [x, y], height}.");
+          for (const [k, pt] of (list ?? []).entries()) {
+            if (!(pt && isAt(pt.at) && isHeight(pt.height))) {
+              err(`${rp}.ground.points.${k}`, "A ground point needs at: [x, y] (metres from the room's north-west corner) and height (metres).");
+              break;
+            }
+            if (pt.reach !== undefined && !(isHeight(pt.reach) && pt.reach > 0)) {
+              err(`${rp}.ground.points.${k}.reach`, "reach must be metres (more than 0).");
+              break;
+            }
+            points.push({ at: [min[0] + pt.at[0], min[1] + pt.at[1]], height: pt.height, ...(pt.reach !== undefined ? { reach: pt.reach } : {}) });
+          }
+          if (list && points.length === list.length) ground = { corners: corners.map((at, k) => ({ at, height: gi.corners?.[k] ?? 0 })), points };
+        }
+      }
       const room: Room = { id: ri.id, areaId: ri.area_id, name: ri.name, kind, floor: ri.floor ?? DEFAULTS.floor[kind], polygon, lights, furniture, cameras };
+      if (ground) room.ground = ground;
       if (roofWindows.length) room.roofWindows = roofWindows;
       if (about) room.info = about;
       if (ri.awning) room.awning = ri.awning;

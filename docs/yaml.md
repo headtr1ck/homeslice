@@ -147,6 +147,8 @@ levels:
         info: { note: "Paint: Farrow & Ball No. 2005", facts: { floor: oak } }   # rooms and doors/windows too
       - { id: kitchen, area_id: kitchen, rect: [6, 0, 4, 8], floor: terrazzo, wall: tile_subway }
       - { id: garden, area_id: garden, kind: outdoor, rect: [0, 8, 10, 6], awning: cover.awning }
+        # terrain (optional): heights at its corners (NW, NE, SE, SW for a rect) and points inside;
+        # reach keeps a point's mound local: ground: { corners: [0, 0, -1.5, -1.5], points: [{ at: [3, 2], height: 0.4, reach: 1.5 }] }
     walls:
       - { between: [living, kitchen] }  # no wall here (open plan); side: north opens one side only
       # - { between: [living, kitchen], along: [[3, 4], [5, 4]] }   # or just the wall on this line

@@ -21,7 +21,9 @@ import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeome
 import type { InfoInput, RoofPart, Room, House, Level, LightType, PieceInput, Section, Side, Vec2, Vertical } from "../model/types";
 import { innerPolygon, type Wall, type WallOpening } from "../model/walls";
 import { alongLine, lineStretches, pieceShape } from "../model/lines";
-import { bbox, clipHalfPlane, innermost, labelPoint, nestedIn, overlap, pointInPolygon } from "../model/geometry";
+import { bbox, clipHalfPlane, innermost, labelPoint, nestedIn, normalizeOrientation, overlap, pointInPolygon, signedArea } from "../model/geometry";
+import { isFlat, terrain } from "../model/terrain";
+import { earthSides, liftedGround } from "./outline";
 import { type Column, type CutSource, type Strip, LOOK, acrossAxis, columnAt, pieceInSection, sectionColumns, sectionOpenings, sectionShows, sectionStrips, stripFaces } from "../model/sections";
 import { galleryRails, stairStringers, stairFrame, stairHoleOn, stairRail, stairTreads } from "../model/stairs";
 
@@ -137,6 +139,8 @@ const CUT_FACE = "#090a0d";
 const CUT_COLOR = "0.035, 0.04, 0.05";
 
 const COLORS = {
+  earth: "#6b5a46",
+  plinth: "#9a958c",
   wall: "#eeeae3",
   planWall: "#3a3f45",
   cameraView: "#4fa3ff",
@@ -1059,6 +1063,12 @@ if (snowCover > 0.05) {
       slab.rotateX(-Math.PI / 2);
       slab.translate(0, -level.slab, 0);
       g.add(this.mesh(slab, this.lambert(COLORS.slab)));
+      // where a garden's ground falls away beside the house: its plinth down to the ground
+      const drop = this.groundBeside(level, level.outer);
+      if (drop < -0.02) {
+        const plinth = new THREE.ExtrudeGeometry(shapeOf(level.outer), { depth: -drop, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -level.slab + drop, 0);
+        g.add(this.mesh(plinth, this.lambert(COLORS.plinth)));
+      }
     }
     // buildings of their own (a shed, a detached garage): their slab, and a roof where
     // nothing stands on them
@@ -1126,11 +1136,21 @@ if (snowCover > 0.05) {
       const inside = holes.map((h) => overlap(h, floorPoly)).filter((h): h is Vec2[] => !!h);
       // a room inside this one (a closet, a shaft) is a hole in its floor: it has its own
       for (const n of nestedIn(room, level.rooms)) inside.push(n.polygon);
-      const geo = new THREE.ShapeGeometry(shapeOf(floorPoly, inside));
-      geo.rotateX(-Math.PI / 2);
       // a terrace inside the house (under the roof) is a floor of this storey; gardens lie on the ground
       const terrace = room.kind === "outdoor" && level.outline.length > 0 && pointInPolygon(labelPoint(room.polygon), level.outline);
+      // a garden whose ground rises and falls: a lifted grid on earth, else a flat floor
+      const hilly = room.kind === "outdoor" && !terrace && !isFlat(room.ground);
+      const heightAt = terrain(room.ground);
+      const cell = Math.max(0.4, Math.sqrt(Math.abs(signedArea(floorPoly)) / 15000));
+      const geo = hilly ? liftedGround(floorPoly, inside, heightAt, cell) : new THREE.ShapeGeometry(shapeOf(floorPoly, inside)).rotateX(-Math.PI / 2);
       geo.translate(0, room.kind === "outdoor" && !terrace ? -level.slab + 0.01 : 0.004, 0);
+      if (hilly) {
+        // its earth: the sides down to a little below its lowest edge
+        let low = 0;
+        for (const p of floorPoly) low = Math.min(low, heightAt(p));
+        const earth = earthSides(floorPoly, heightAt, low - 0.3).translate(0, -level.slab + 0.01, 0);
+        g.add(this.mesh(earth, this.lambert(COLORS.earth)));
+      }
       // its finish: a texture in plan metres, or a colour
       const { map, color } = this.finish(room.floor);
       // outdoor areas reach over the floors below in the exploded view: keep them see-through
@@ -1142,9 +1162,9 @@ if (snowCover > 0.05) {
       floor.userData.outdoor = room.kind === "outdoor";
       if (room.kind === "outdoor") {
         this.snowy(material);
-        // deep snow lies on it as a layer, burying what is lower than the snow
+        // deep snow lies on it as a layer, burying what is lower than the snow (on a flat ground)
         const gy = !terrace ? -level.slab + 0.01 : 0.004;
-        const layer = this.snowLayer(room.polygon.map(([x, z]) => new THREE.Vector3(x, gy, z)), false);
+        const layer = hilly ? null : this.snowLayer(room.polygon.map(([x, z]) => new THREE.Vector3(x, gy, z)), false);
         if (layer) g.add(layer);
       }
       this.floors.set(`${level.id}/${room.id}`, floor);
@@ -1731,7 +1751,29 @@ if (snowCover > 0.05) {
    */
   private groundY(level: Level, p: Vec2): number {
     if (!level.outline.length || pointInPolygon(p, level.outline) || level.annexes.some((a) => pointInPolygon(p, a))) return 0;
-    return level.rooms.some((r) => r.kind === "outdoor" && pointInPolygon(p, r.polygon)) ? -level.slab : 0;
+    const garden = level.rooms.find((r) => r.kind === "outdoor" && pointInPolygon(p, r.polygon));
+    // (on a garden's terrain: as high as its ground is there)
+    return garden ? -level.slab + terrain(garden.ground)(p) : 0;
+  }
+
+  /** How far a garden's ground falls below the house's ground anywhere along an outline (0: nowhere): how deep its plinth goes. */
+  private groundBeside(level: Level, outline: Vec2[]): number {
+    const gardens = level.rooms.filter((r) => r.kind === "outdoor" && r.ground && !isFlat(r.ground));
+    if (!gardens.length) return 0;
+    let low = 0;
+    const ring = normalizeOrientation(outline);
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      // just outside the outline, every half metre along it
+      const out: Vec2 = [((b[1] - a[1]) / len) * 0.3, (-(b[0] - a[0]) / len) * 0.3];
+      for (let t = 0; t <= len; t += 0.5) {
+        const p: Vec2 = [a[0] + ((b[0] - a[0]) * t) / len + out[0], a[1] + ((b[1] - a[1]) * t) / len + out[1]];
+        const garden = gardens.find((r) => pointInPolygon(p, r.polygon));
+        if (garden) low = Math.min(low, terrain(garden.ground)(p));
+      }
+    });
+    return low;
   }
 
   /** Turns, tilts or slides a leaf to how far open it is now (0 closed … 1 open). */
@@ -4575,7 +4617,7 @@ if (snowCover > 0.05) {
     geo.rotateX(-Math.PI / 2);
     geo.translate(0, 0, depth / 2);
     const mesh = new THREE.Mesh(geo, m);
-    mesh.position.set(base[0], -level.slab + 0.03, base[1]);
+    mesh.position.set(base[0], this.groundY(level, base) + 0.03, base[1]);
     mesh.rotation.y = Math.atan2(w.normal[0], w.normal[1]);
     mesh.renderOrder = 3;
     mesh.visible = false;

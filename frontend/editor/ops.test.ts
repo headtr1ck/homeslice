@@ -99,6 +99,12 @@ import {
   setOpeningLevels,
   editInfo,
   layAlongLine,
+  setTerrain,
+  setCornerHeight,
+  addGroundPoint,
+  setGroundPoint,
+  deleteGroundPoint,
+  writtenCorners,
   drawAsArea,
   setPieceArea,
   withCornerAdded,
@@ -1368,5 +1374,52 @@ describe("pieces filling an area of their own shape", () => {
     expect(pond(m).area).toEqual([[3.5, 3], [3.5, 5], [2.5, 5], [2.5, 3]]);
     const moved = moveFurniture(m, "g", "right", 0, [5 + 3, 4], "left");
     expect(rooms(moved.model).left.furniture![0].area).toEqual([[8.5, 3], [8.5, 5], [7.5, 5], [7.5, 3]]);
+  });
+});
+
+describe("a garden's terrain in the editor", () => {
+  const withGarden = (): HouseInput => {
+    const m = house();
+    m.levels[0].rooms.push({ id: "garden", kind: "outdoor", rect: [0, 8, 10, 6] });
+    return m;
+  };
+  const garden = (m: HouseInput) => rooms(m).garden;
+  /** Each corner's height by where it is. */
+  const heights = (m: HouseInput) => Object.fromEntries(writtenCorners(garden(m)).map((p, k) => [p.join(","), garden(m).ground!.corners![k]]));
+
+  it("turns on with every corner at the house's ground; two corners lowered make a slope the house takes", () => {
+    let m = setTerrain(withGarden(), "g", "garden", true);
+    expect(garden(m).ground).toEqual({ corners: [0, 0, 0, 0] });
+    m = setCornerHeight(setCornerHeight(m, "g", "garden", 2, -1), "g", "garden", 3, -1);
+    expect(garden(m).ground!.corners).toEqual([0, 0, -1, -1]);
+    expect(expandHouse(m).issues.filter((i) => i.severity === "error")).toEqual([]);
+    expect(setTerrain(m, "g", "garden", false).levels[0].rooms[2].ground).toBeUndefined();
+  });
+
+  it("keeps each corner's height with its corner when the garden changes shape", () => {
+    let m = setTerrain(withGarden(), "g", "garden", true);
+    m = setCornerHeight(setCornerHeight(m, "g", "garden", 2, -1), "g", "garden", 3, -1);
+    // the south-east corner dragged out: a polygon now, its corners maybe in another order
+    m = moveVertex(m, "g", [10, 14], [11, 15]);
+    expect(garden(m).polygon).toBeDefined();
+    expect(heights(m)).toEqual({ "0,8": 0, "10,8": 0, "11,15": -1, "0,14": -1 });
+    // a corner added halfway down the east side: halfway down the slope
+    m = splitEdge(m, "g", [10, 8], [11, 15], [10.5, 11.5]);
+    expect(heights(m)["10.5,11.5"]).toBeCloseTo(-0.5, 2);
+    expect(expandHouse(m).issues.filter((i) => i.severity === "error")).toEqual([]);
+  });
+
+  it("adds a point where it is on the plan, moves it, gives it a reach, removes it", () => {
+    let m = setTerrain(withGarden(), "g", "garden", true);
+    const added = addGroundPoint(m, "g", "garden", [5, 11], 0.4);
+    m = added.model;
+    // (from the garden's north-west corner, like its pieces)
+    expect(garden(m).ground!.points).toEqual([{ at: [5, 3], height: 0.4 }]);
+    m = setGroundPoint(m, "g", "garden", added.index, { at: [6, 12], reach: 1.5 });
+    expect(garden(m).ground!.points![0]).toEqual({ at: [6, 4], height: 0.4, reach: 1.5 });
+    expect(expandHouse(m).issues.filter((i) => i.severity === "error")).toEqual([]);
+    m = setGroundPoint(m, "g", "garden", 0, { reach: null });
+    expect(garden(m).ground!.points![0].reach).toBeUndefined();
+    expect(garden(deleteGroundPoint(m, "g", "garden", 0)).ground!.points).toBeUndefined();
   });
 });
