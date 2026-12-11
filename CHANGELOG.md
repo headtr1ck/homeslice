@@ -5,6 +5,14 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.5.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.5.0) – 2026-12-11
+
+The house comes alive in more ways, and the editor takes on renovations: lights run their
+effects, smart locks open the door, gates swing and slide, appliances count down their time left,
+and one *Everything off* button (with undo) leaves the house dark. In the editor, keep named
+versions of the house and compare the plan with them, bring in an architect's DXF drawing, put
+triangle windows in the gables, and download the house for a 3D printer.
+
 - Named versions of a house: editor → ⚙ → *Versions* keeps the house as it is under a name
   ("Before the renovation"). *Compare* draws that version's rooms dashed over the plan and lists
   what changed since (rooms grown, added or taken away, doors and windows, furniture), *Restore*
