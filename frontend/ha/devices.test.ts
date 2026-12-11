@@ -15,6 +15,13 @@ describe("linked devices", () => {
     expect(deviceLook(h, "cover.c", true)?.open).toBeCloseTo(0.7);
     expect(deviceLook(h, "light.missing")).toBeNull();
   });
+  it("reads a gate's lock: open only while it has opened the gate", () => {
+    const h = hass({ "lock.gate": ["open"], "lock.shut": ["locked"], "lock.free": ["unlocked"] });
+    expect(deviceLook(h, "lock.gate")).toEqual({ on: true, active: false, open: 1 });
+    expect(deviceLook(h, "lock.shut")?.open).toBe(0);
+    expect(deviceLook(h, "lock.free")?.open).toBe(0);
+    expect(linkDomain("fence", "garden_gate")).toBe("cover");
+  });
   it("reads climate's action as heating or cooling", () => {
     const h = hass({ "climate.a": ["cool", { hvac_action: "cooling" }], "climate.b": ["heat", { hvac_action: "idle" }], "climate.c": ["off"] });
     expect(deviceLook(h, "climate.a")).toEqual({ on: true, active: true, tone: "cool" });

@@ -1272,32 +1272,36 @@ const slidingGate: Build = (b, w, d, h, f, color) => {
   const yt = h - 0.06;
   const tb = Math.min(0.07, h * 0.06);
   const td = Math.min(d * 0.7, 0.06);
-  box(b, lw, tb, td, xm, yb, 0, metal);
-  box(b, lw, tb * 0.7, td, xm, yt - tb * 0.7, 0, metal);
-  for (const x of [x0 + tb / 2, x1 - tb / 2]) box(b, tb, yt - yb, td, x, yb, 0, metal);
-  const ix0 = x0 + tb;
-  const ix1 = x1 - tb;
-  const iy0 = yb + tb;
-  const iy1 = yt - tb * 0.7;
-  if (oak) {
-    const n = Math.max(3, Math.round((iy1 - iy0) / 0.12));
-    const bh = (iy1 - iy0) / n;
-    for (let i = 0; i < n; i++) box(b, ix1 - ix0, bh - 0.018, td * 0.6, (ix0 + ix1) / 2, iy0 + bh * i + 0.009, 0, f);
-    for (const x of [ix0 + (ix1 - ix0) / 3, ix0 + (2 * (ix1 - ix0)) / 3]) box(b, 0.04, iy1 - iy0, td * 0.4, x, iy0, -td * 0.25, metal);
-  } else {
-    const n = Math.max(4, Math.round((ix1 - ix0) / 0.11));
-    const s = (ix1 - ix0) / n;
-    const bar = Math.min(0.035, s * 0.35);
-    for (let i = 0; i < n - 1; i++) box(b, bar, iy1 - iy0, Math.min(0.03, td), ix0 + s * (i + 1), iy0, 0, metal);
-    box(b, ix1 - ix0, 0.03, td * 0.6, (ix0 + ix1) / 2, iy0 + (iy1 - iy0) * 0.22, 0, metal);
-  }
-  // rollers on a ground rail, the gear rack along the bottom
+  // the leaf runs back along its rail (behind the fence on the left) when its cover opens
+  b.leaf(0, 0, { slide: -(lw - 0.15) }, () => {
+    box(b, lw, tb, td, xm, yb, 0, metal);
+    box(b, lw, tb * 0.7, td, xm, yt - tb * 0.7, 0, metal);
+    for (const x of [x0 + tb / 2, x1 - tb / 2]) box(b, tb, yt - yb, td, x, yb, 0, metal);
+    const ix0 = x0 + tb;
+    const ix1 = x1 - tb;
+    const iy0 = yb + tb;
+    const iy1 = yt - tb * 0.7;
+    if (oak) {
+      const n = Math.max(3, Math.round((iy1 - iy0) / 0.12));
+      const bh = (iy1 - iy0) / n;
+      for (let i = 0; i < n; i++) box(b, ix1 - ix0, bh - 0.018, td * 0.6, (ix0 + ix1) / 2, iy0 + bh * i + 0.009, 0, f);
+      for (const x of [ix0 + (ix1 - ix0) / 3, ix0 + (2 * (ix1 - ix0)) / 3]) box(b, 0.04, iy1 - iy0, td * 0.4, x, iy0, -td * 0.25, metal);
+    } else {
+      const n = Math.max(4, Math.round((ix1 - ix0) / 0.11));
+      const s = (ix1 - ix0) / n;
+      const bar = Math.min(0.035, s * 0.35);
+      for (let i = 0; i < n - 1; i++) box(b, bar, iy1 - iy0, Math.min(0.03, td), ix0 + s * (i + 1), iy0, 0, metal);
+      box(b, ix1 - ix0, 0.03, td * 0.6, (ix0 + ix1) / 2, iy0 + (iy1 - iy0) * 0.22, 0, metal);
+    }
+    // its rollers and the gear rack along the bottom
+    for (const x of [x0 + 0.3, x1 - 0.3]) {
+      b.add(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 16).rotateX(Math.PI / 2), dark, x, 0.055, 0);
+      box(b, 0.1, 0.03, 0.04, x, yb - 0.02, 0, metal);
+    }
+    box(b, lw - 0.1, 0.025, 0.012, xm, yb + 0.005, -td / 2 - 0.006, dark);
+  });
+  // the ground rail it runs on
   box(b, w - pw, 0.012, 0.035, (x0 + w / 2 - pw) / 2, 0, 0, steel);
-  for (const x of [x0 + 0.3, x1 - 0.3]) {
-    b.add(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 16).rotateX(Math.PI / 2), dark, x, 0.055, 0);
-    box(b, 0.1, 0.03, 0.04, x, yb - 0.02, 0, metal);
-  }
-  box(b, lw - 0.1, 0.025, 0.012, xm, yb + 0.005, -td / 2 - 0.006, dark);
 };
 
 const snowman: Build = (b, w, d, h) => {

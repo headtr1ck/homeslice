@@ -1105,6 +1105,38 @@ test.describe.serial("demo house, roof (2)", () => {
     await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
   });
 
+  test("gates open with their cover or contact: a garden gate swings, a sliding gate runs back", async () => {
+    await act(page, async () => {
+      await page.evaluate(() => {
+        const h = window.card.hass;
+        h.states = { ...h.states, "binary_sensor.gate": { entity_id: "binary_sensor.gate", state: "off", attributes: { device_class: "door" } }, "cover.drive": { entity_id: "cover.drive", state: "closed", attributes: { current_position: 0 } } };
+        window.card.hass = h;
+        const m = structuredClone(window.__demoModel);
+        const garden = m.levels[0].rooms.find((r) => r.kind === "outdoor");
+        garden.furniture = [
+          { type: "fence", model: "modern:garden_gate", at: [1.5, 1], entity: "binary_sensor.gate" },
+          { type: "fence", model: "modern:sliding_gate", at: [4, 3], entity: "cover.drive" },
+        ];
+        window.card.hass.pushModel(m);
+      });
+      await page.evaluate(() => window.card.renderer.modelsReady());
+    });
+    const leaves = (e) => page.evaluate((e) => window.card.renderer.deviceState(e).leaves, e);
+    assert(JSON.stringify(await leaves("binary_sensor.gate")) !== "[]", "the garden gate has no leaf");
+    const [gate, drive] = [await leaves("binary_sensor.gate"), await leaves("cover.drive")];
+    await act(page, () =>
+      page.evaluate(() => {
+        window.card.hass.setState("binary_sensor.gate", "on");
+        window.card.hass.setState("cover.drive", "open", { current_position: 50 });
+      }),
+    );
+    const [gate2, drive2] = [await leaves("binary_sensor.gate"), await leaves("cover.drive")];
+    assert(Math.abs(gate2[0] - gate[0] - 1.75) < 0.01, `garden gate swing: ${gate} → ${gate2}`);
+    assert(drive2[0] < drive[0] - 1, `sliding gate half open: ${drive} → ${drive2}`);
+    await shot(page, "demo-gates-open");
+    await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
+  });
+
   test("weather: its badge, rain falling around the house, nothing when it clears", async () => {
     const set = (condition) =>
       page.evaluate((condition) => {

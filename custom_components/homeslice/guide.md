@@ -276,7 +276,9 @@ accent, options, entity, readings}]`.
 - `entity`: what the piece is in Home Assistant, and the card shows its state: a lamp's
   `light.…` glows, a TV's `media_player.…` lights its screen, a fireplace's `switch.…`
   burns, a fan's `fan.…` or an air conditioner's `climate.…` turns and shows heating or
-  cooling, a washer's power `sensor.…` runs its drum, curtains follow a `cover.…`.
+  cooling, a washer's power `sensor.…` runs its drum, curtains follow a `cover.…`, a
+  `modern:garden_gate` swings open and a `modern:sliding_gate` runs back with its `cover.…`
+  (as far as it is open), contact `binary_sensor.…`, `switch.…` or a lock that opens it.
   What a piece does follows its catalogue `tags` (each kind lists them): `screen` shows
   the cover art of what plays, `speaker` pulses with the music, `vehicle` is drawn only
   while its `device_tracker.…`/`person.…` is home, `bin` tells its pickup day (a days

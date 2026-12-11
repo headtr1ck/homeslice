@@ -529,6 +529,8 @@ interface DeviceParts {
   pulsers: THREE.Object3D[];
   /** Shown (and turning) only while it runs: a sprinkler's spray. */
   sprays: THREE.Object3D[];
+  /** A gate's leaf: swings or slides open with its device (Builder.leaf). */
+  leaves: THREE.Object3D[];
   piece: THREE.Object3D;
 }
 
@@ -2563,13 +2565,14 @@ if (snowCover > 0.05) {
    * follow the cover.
    */
   private linkDevice(entity: string, piece: THREE.Object3D, materials: Set<THREE.Material>) {
-    const parts: DeviceParts = { materials: [], spinners: [], curtains: [], pulsers: [], sprays: [], piece };
+    const parts: DeviceParts = { materials: [], spinners: [], curtains: [], pulsers: [], sprays: [], leaves: [], piece };
     const own = new Map<THREE.Material, THREE.MeshLambertMaterial>();
     piece.traverse((o) => {
       if (o.userData.spin) parts.spinners.push(o);
       if (o.userData.pulse) parts.pulsers.push(o);
       if (o.userData.spray) parts.sprays.push(o);
       if (o.userData.curtain) parts.curtains.push(o);
+      if (o.userData.leaf) parts.leaves.push(o);
       if (!(o instanceof THREE.Mesh)) return;
       const swap = (m: THREE.Material) => {
         if (!m.userData.part && !m.userData.glow) return m;
@@ -2656,6 +2659,15 @@ if (snowCover > 0.05) {
         // open: drawn back to the sides; closed: each panel to the middle
         const open = look?.open ?? 1;
         c.scale.x = 1 + (1 - open) * ((c.userData.curtain as number) - 1);
+      }
+      for (const o of parts.leaves) {
+        // a gate: as far open as its cover, else open while its contact, switch or lock says so
+        const k = Math.min(1, Math.max(0, look?.open ?? (look?.on ? 1 : 0)));
+        const move = o.userData.leaf as { swing?: number; slide?: number };
+        o.userData.shut ??= { x: o.position.x, ry: o.rotation.y };
+        const shut = o.userData.shut as { x: number; ry: number };
+        o.rotation.y = shut.ry + k * (move.swing ?? 0);
+        o.position.x = shut.x + k * (move.slide ?? 0);
       }
     }
   }
@@ -2818,6 +2830,7 @@ if (snowCover > 0.05) {
       picture: parts.some((m) => !!m.emissiveMap),
       pulse: list.flatMap((p) => p.pulsers).map((o) => o.scale.x),
       spraying: list.some((p) => p.sprays.some((o) => o.visible)),
+      leaves: list.flatMap((p) => p.leaves).map((o) => Math.round((o.rotation.y + o.position.x) * 1000) / 1000),
     };
   }
 

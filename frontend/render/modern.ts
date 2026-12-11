@@ -186,6 +186,26 @@ export class Builder {
     part.visible = false;
     return part;
   }
+  /**
+   * Draws a gate's leaf, which opens with its device: `swing` radians round a hinge at (x, z)
+   * (positive: the free end goes to the back), or `slide` metres along x. Drawn shut, in the
+   * piece's coordinates; its batches merge within it, so it moves as one (scene.ts linkDevice).
+   */
+  leaf(x: number, z: number, move: { swing: number } | { slide: number }, draw: () => void) {
+    const part = this.spinner(x, 0, z, "y", () => {
+      const outer = this.batches;
+      this.batches = new Map();
+      draw();
+      for (const [m, list] of this.batches) {
+        const merged = mergeGeometries(list, false);
+        if (merged) this.into.add(new THREE.Mesh(merged, m));
+      }
+      this.batches = outer;
+    });
+    delete part.userData.spin;
+    part.userData.leaf = move;
+    return part;
+  }
   /** Draws a part that pulses (a speaker's cone) around (x, y, z) while its device plays. */
   pulser(x: number, y: number, z: number, draw: () => void) {
     const part = this.spinner(x, y, z, "y", draw);

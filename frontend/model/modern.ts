@@ -838,7 +838,7 @@ const TAG_RULES: [RegExp, Tag[]][] = [
   [/^(ac_|heat_pump|thermostat|hot_tub)/, ["climate"]],
   [/^(fan_|air_purifier|ceiling_fan|ventilation_unit|kitchen_hood)/, ["fan"]],
   [/^(de)?humidifier/, ["humidifier"]],
-  [/^(curtains|blind|sliding_gate)/, ["cover"]],
+  [/^(curtains|blind|sliding_gate|garden_gate)/, ["cover"]],
   [/^(fireplace|fire_pit)/, ["fire"]],
   [/^(garden_light|string_lights|lantern|aquarium|christmas_tree|pumpkin|advent_wreath|christmas_reindeer|christmas_star_window|candle_arch|menorah|diwali_diyas|ramadan_lantern|chinese_lanterns|halloween_ghost|halloween_cauldron)/, ["light"]],
   [/^(smoke_detector|co_detector|leak_sensor|motion_sensor|contact_sensor)/, ["detector"]],

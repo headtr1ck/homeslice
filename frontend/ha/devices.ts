@@ -46,6 +46,11 @@ export function deviceLook(hass: Hass, entityId: string, inverted = false): Devi
       // a picture frame: the image entity's picture
       return { on: true, active: false, picture: (s.attributes.entity_picture as string | undefined) ?? null };
     }
+    case "lock": {
+      // a gate's lock: the gate open only while the lock has opened it
+      const open = state === "open" || state === "opening";
+      return { on: open, active: false, open: open ? 1 : 0 };
+    }
     case "fan": {
       const pct = s.attributes.percentage;
       return { on: state === "on", active: state === "on", speed: typeof pct === "number" ? pct / 100 : null };

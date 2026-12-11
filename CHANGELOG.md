@@ -19,6 +19,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   the lights, fans and media of the floor shown, or of the whole house, go off in one tap, and for
   ten seconds *Undo* brings each back as it was (its brightness and colour, the fan's speed, the
   music playing). Plugs and other switches stay on unless they are a lamp's.
+- Gates open on the house: a garden gate swings open on its hinges and a sliding gate runs back
+  along its rail with what it is linked to (a gate drive's cover, as far as it is open; a contact;
+  a switch; a lock that opens it).
 
 ## [0.4.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.4.1) – 2026-12-11
 

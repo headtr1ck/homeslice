@@ -197,28 +197,32 @@ export const BUILDERS: Record<string, Build> = {
     const n = Math.max(5, Math.round(gw / 0.1));
     const bw = gw / n;
     const zf = 0.012;
-    for (let i = 0; i < n; i++) {
-      const x = -gw / 2 + bw * (i + 0.5);
-      const u = x / (gw / 2);
-      const bh = top - bow - y0 + bow * (1 - u * u);
-      rbox(b, bw - 0.008, bh, 0.02, x, y0, zf, f, 0.004);
-    }
-    // ledges and the brace behind the boards (rising from the hinge side at the bottom)
-    const ledge = tint(f, 0.9);
     const lb = y0 + 0.12;
     const lt = top - bow - 0.18;
-    for (const y of [lb, lt]) bbox(b, gw - 0.04, 0.09, 0.025, 0, y, -0.012, ledge);
-    beam(b, v(-gw / 2 + 0.1, lb + 0.09, -0.012), v(gw / 2 - 0.1, lt, -0.012), 0.08, 0.025, ledge);
-    // strap hinges on the left post side, wrapping over the front
     const hw = a;
-    for (const y of [lb + 0.045, lt + 0.045]) {
-      bbox(b, gw * 0.42, 0.03, 0.006, -gw / 2 + gw * 0.21, y - 0.015, zf + 0.022, hw);
-      b.batch(new THREE.CylinderGeometry(0.012, 0.012, 0.07, 8), hw, matrix(-gw / 2 - 0.012, y - 0.035, zf + 0.012));
-    }
-    // a ring latch and a keeper on the opening side
+    // a ring latch on the leaf, its keeper on the post, at this height
     const ly = (lb + lt) / 2 + 0.12;
-    bbox(b, 0.05, 0.08, 0.006, gw / 2 - 0.06, ly - 0.04, zf + 0.022, hw);
-    b.batch(new THREE.TorusGeometry(0.03, 0.006, 6, 16), hw, matrix(gw / 2 - 0.06, ly - 0.055, zf + 0.03));
+    // the leaf swings on its hinges (about 100°, to the back) when its cover or contact opens
+    b.leaf(-gw / 2 - 0.012, 0, { swing: 1.75 }, () => {
+      for (let i = 0; i < n; i++) {
+        const x = -gw / 2 + bw * (i + 0.5);
+        const u = x / (gw / 2);
+        const bh = top - bow - y0 + bow * (1 - u * u);
+        rbox(b, bw - 0.008, bh, 0.02, x, y0, zf, f, 0.004);
+      }
+      // ledges and the brace behind the boards (rising from the hinge side at the bottom)
+      const ledge = tint(f, 0.9);
+      for (const y of [lb, lt]) bbox(b, gw - 0.04, 0.09, 0.025, 0, y, -0.012, ledge);
+      beam(b, v(-gw / 2 + 0.1, lb + 0.09, -0.012), v(gw / 2 - 0.1, lt, -0.012), 0.08, 0.025, ledge);
+      // strap hinges on the left post side, wrapping over the front
+      for (const y of [lb + 0.045, lt + 0.045]) {
+        bbox(b, gw * 0.42, 0.03, 0.006, -gw / 2 + gw * 0.21, y - 0.015, zf + 0.022, hw);
+        b.batch(new THREE.CylinderGeometry(0.012, 0.012, 0.07, 8), hw, matrix(-gw / 2 - 0.012, y - 0.035, zf + 0.012));
+      }
+      // the ring latch on the opening side
+      bbox(b, 0.05, 0.08, 0.006, gw / 2 - 0.06, ly - 0.04, zf + 0.022, hw);
+      b.batch(new THREE.TorusGeometry(0.03, 0.006, 6, 16), hw, matrix(gw / 2 - 0.06, ly - 0.055, zf + 0.03));
+    });
     bbox(b, 0.07, 0.025, 0.02, gw / 2 + 0.005, ly + 0.01, zf + 0.01, hw);
     void d;
   },
