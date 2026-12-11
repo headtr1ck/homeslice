@@ -272,6 +272,11 @@ Editor → ⚙ → *Import*:
   rooms (named by their label or id), and elements whose id or class names an entity
   (`light.kitchen`) become that light or device in the room under them. You say how wide
   the drawing is in reality.
+- **iPhone room scan (.usdz)**, a room scanned with an iPhone or iPad with a LiDAR sensor
+  (Apple RoomPlan; its JSON export is read too): the room (or the rooms of a multi-room scan,
+  named as scanned), its doors, windows and openings in their walls, and the furniture it
+  recognised (beds, sofas, tables, storage, kitchen appliances, bathroom fittings…) where it
+  stood. The scan is turned so its walls run square to the plan; set where north is afterwards.
 - **CAD drawing (.dxf)**, an architect's plan saved as DXF (a DWG must be saved as DXF
   first): closed polylines become rooms, or, where the walls are drawn as loose lines, the areas
   they close off; a text inside a room names it. Rooms drawn on their walls' inner faces grow

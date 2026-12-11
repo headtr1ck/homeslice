@@ -411,11 +411,23 @@ interface StartKept {
   watches: Record<string, { map: string; robot: string | null; since: number }>;
 }
 
+/** Whether a JSON file is a RoomPlan scan (its walls, doors, objects), not another card's export. */
+function isRoomScan(text: string): boolean {
+  try {
+    const data = JSON.parse(text);
+    const room = Array.isArray(data?.rooms) ? data.rooms[0] : data;
+    return Array.isArray(room?.walls) && (Array.isArray(room?.doors) || Array.isArray(room?.objects));
+  } catch {
+    return false;
+  }
+}
+
 /** What the start page's file import reads, each with its file types (the texts: editor.start_file_<id>). */
 const START_FILES = [
   { id: "backup", icon: "mdi:archive-arrow-up-outline", accept: ".zip" },
   { id: "yaml", icon: "mdi:file-code-outline", accept: ".yaml,.yml" },
   { id: "sh3d", icon: "mdi:sofa-outline", accept: ".sh3d" },
+  { id: "scan", icon: "mdi:cellphone-screenshot", accept: ".usdz,.usd,.usda,.usdc" },
   { id: "dxf", icon: "mdi:vector-square", accept: ".dxf" },
   { id: "svg", icon: "mdi:draw", accept: ".svg" },
   { id: "card", icon: "mdi:floor-plan", accept: ".json" },
@@ -1253,6 +1265,9 @@ export class HomeslicePanel extends LitElement {
       } else if (name.endsWith(".dxf")) {
         const { dxfToHouse } = await import("../import/dxf");
         model = dxfToHouse(await file.text()).house as HouseInput;
+      } else if (/\.usd[zac]?$/.test(name) || (name.endsWith(".json") && isRoomScan(await file.text()))) {
+        const { roomScanToHouse } = await import("../import/roomplan");
+        model = (await roomScanToHouse(await file.arrayBuffer(), name)).house as HouseInput;
       } else if (name.endsWith(".svg")) {
         const width = parseFloat((prompt(this.t("editor.import_svg_width"), "12") ?? "").replace(",", "."));
         if (!(width > 0)) return this.setStart({ busy: false });
@@ -8557,6 +8572,21 @@ export class HomeslicePanel extends LitElement {
             const { svgToHouse } = await import("../import/svgplan");
             const found = svgToHouse(await file.text(), width, m.id);
             this._settings = { ...st, paste: toYaml(found.house, { lineWidth: 0, flowCollectionPadding: false }), problems: undefined, notice: this.t("editor.import_svg_done", { rooms: found.rooms, entities: found.entities }) };
+          } catch (err) {
+            this._settings = { ...st, problems: [String((err as Error).message)] };
+          }
+        }} />
+      </label>
+      <label class="file"
+        >${this.t("editor.import_scan")}
+        <input type="file" accept=".usdz,.usd,.usda,.usdc,.json" data-import-scan @change=${async (e: Event) => {
+          const file = (e.target as HTMLInputElement).files?.[0];
+          (e.target as HTMLInputElement).value = "";
+          if (!file) return;
+          try {
+            const { roomScanToHouse } = await import("../import/roomplan");
+            const found = await roomScanToHouse(await file.arrayBuffer(), file.name, m.id);
+            this._settings = { ...st, paste: toYaml(found.house, { lineWidth: 0, flowCollectionPadding: false }), problems: undefined, notice: this.t("editor.import_scan_done", { rooms: found.rooms, openings: found.openings, furniture: found.furniture }) };
           } catch (err) {
             this._settings = { ...st, problems: [String((err as Error).message)] };
           }

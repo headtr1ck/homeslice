@@ -10,8 +10,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 The house comes alive in more ways, and the editor takes on renovations: lights run their
 effects, smart locks open the door, gates swing and slide, appliances count down their time left,
 and one *Everything off* button (with undo) leaves the house dark. In the editor, keep named
-versions of the house and compare the plan with them, bring in an architect's DXF drawing, put
-triangle windows in the gables, and download the house for a 3D printer.
+versions of the house and compare the plan with them, bring in an iPhone room scan or an
+architect's DXF drawing, put triangle windows in the gables, and download the house for a 3D
+printer.
 
 - Named versions of a house: editor → ⚙ → *Versions* keeps the house as it is under a name
   ("Before the renovation"). *Compare* draws that version's rooms dashed over the plan and lists
@@ -25,9 +26,12 @@ triangle windows in the gables, and download the house for a 3D printer.
 - CAD drawings come in: a DXF of an architect's plan (*CAD drawing (.dxf)* in ⚙, or on the start
   page) becomes rooms, from its closed shapes or from the areas its wall lines close off, named by
   the texts inside them, grown from the walls' inner faces to their centres, at the drawing's scale.
+- iPhone and iPad room scans come in (Apple RoomPlan's USDZ, or its JSON; *iPhone room scan* on the
+  start page or in ⚙): the rooms with their doors, windows and openings, and the furniture the
+  scan recognised where it stood, squared to the plan.
 - The start page's *Restore or import a file* shows what it reads: a tile for each kind of file
-  (Homeslice backup, house file, Sweet Home 3D, CAD drawing, SVG floor plan, another floor-plan
-  card) with what comes in, each picking its own kind; a file dropped on them is read too.
+  (Homeslice backup, house file, Sweet Home 3D, iPhone room scan, CAD drawing, SVG floor plan,
+  another floor-plan card) with what comes in, each picking its own kind; a file dropped on them is read too.
 - Lights run their effects on the house: a colour loop or rainbow turns through the colours, a
   breathing or pulsing light breathes, a candle or fire flickers, a strobe flashes (from the
   light's effect in Home Assistant, whatever the make calls it; a steady light for viewers who

@@ -77,8 +77,8 @@ const slug = (s: string, taken: Set<string>) => {
   return id;
 };
 
-/** The room side an opening sits on, and where along it, or null if it is on none. */
-function placeOnRoom(rooms: { id: string; poly: Vec2[] }[], p: Vec2, angle: number): { room: string; side: Side; at: number } | null {
+/** The room side an opening sits on, and where along it, or null if it is on none (also for room scans, roomplan.ts). */
+export function placeOnRoom(rooms: { id: string; poly: Vec2[] }[], p: Vec2, angle: number): { room: string; side: Side; at: number } | null {
   // an opening's angle says which way its wall runs: along x (north/south sides) or along y
   const alongX = Math.abs(Math.cos(angle)) > 0.5;
   let best: { room: string; side: Side; at: number; dist: number } | null = null;

@@ -156,9 +156,9 @@ function outFrom(a: Vec2, b: Vec2, normal: Vec2, c: Vec2, d: Vec2): number | nul
 /**
  * Rooms drawn on their walls' inner faces, grown to where a house file has them: halfway to
  * the room across an inner wall, and out to the outer face of an outside wall (the farthest line
- * drawn beside it), which `onWallCentres` then puts on the wall's centre.
+ * drawn beside it, or `outside` metres if none is), which `onWallCentres` then puts on the wall's centre.
  */
-function ontoWalls(rooms: Vec2[][], lines: [Vec2, Vec2][]): Vec2[][] {
+export function ontoWalls(rooms: Vec2[][], lines: [Vec2, Vec2][], outside = 0): Vec2[][] {
   return rooms.map((poly, r) =>
     offsetEdges(
       poly,
@@ -168,7 +168,7 @@ function ontoWalls(rooms: Vec2[][], lines: [Vec2, Vec2][]): Vec2[][] {
         const across = rooms.flatMap((q, k) => (k === r ? [] : q.map((c, j) => outFrom(a, b, n, c, q[(j + 1) % q.length])))).filter((x): x is number => x !== null);
         if (across.length) return Math.min(...across) / 2;
         const out = lines.map(([c, d]) => outFrom(a, b, n, c, d)).filter((x): x is number => x !== null);
-        return out.length ? Math.max(...out) : 0;
+        return out.length ? Math.max(...out) : outside;
       }),
     ).map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100] as Vec2),
   );
