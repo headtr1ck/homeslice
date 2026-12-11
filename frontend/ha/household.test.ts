@@ -40,4 +40,19 @@ describe("piece notes", () => {
     expect(pieceBadge(h, "binary_sensor.mailbox", ["mailbox"])).toMatchObject({ key: "post" });
     expect(pieceBadge(h, "binary_sensor.door", [])).toBeNull();
   });
+
+  it("appliances that say when they are done: the time until then", () => {
+    const now = Date.parse("2026-12-11T12:00:00Z");
+    const h = hass({
+      "sensor.dishwasher_done": { state: "2026-12-11T12:42:20+00:00", attributes: { device_class: "timestamp" } },
+      "sensor.oven_done": { state: "2026-12-11T14:05:00+00:00", attributes: { device_class: "timestamp" } },
+      "sensor.washer_done": { state: "2026-12-11T11:30:00+00:00", attributes: { device_class: "timestamp" } },
+      "sensor.next_service": { state: "2027-03-01T00:00:00+00:00", attributes: { device_class: "timestamp" } },
+    });
+    expect(pieceBadge(h, "sensor.dishwasher_done", [], now)).toMatchObject({ key: "time_left", vars: { time: "42 min" } });
+    expect(pieceBadge(h, "sensor.oven_done", [], now)).toMatchObject({ vars: { time: "2 h 5 min" } });
+    // done already, or a date far off (not a programme): nothing
+    expect(pieceBadge(h, "sensor.washer_done", [], now)).toBeNull();
+    expect(pieceBadge(h, "sensor.next_service", [], now)).toBeNull();
+  });
 });

@@ -939,7 +939,11 @@ export class HomesliceCard extends LitElement {
       if (wrap) this.intersection.observe(wrap);
     });
     document.addEventListener("visibilitychange", this.onVisibility);
+    // what counts down without its state changing (an appliance done at 14:05) moves on each minute
+    this.minuteTimer = window.setInterval(() => this.syncStates(), 60000);
   }
+
+  private minuteTimer = 0;
 
   override disconnectedCallback() {
     super.disconnectedCallback();
@@ -950,6 +954,7 @@ export class HomesliceCard extends LitElement {
     this.removeEventListener("pointerdown", this.onTouch, { capture: true });
     clearInterval(this.kioskTimer);
     this.kioskTimer = 0;
+    clearInterval(this.minuteTimer);
     clearInterval(this.replayTimer);
     void this.unsubscribeShow?.();
     this.unsubscribeShow = undefined;
@@ -1698,8 +1703,13 @@ export class HomesliceCard extends LitElement {
           // a car that is away: no piece, no note
           if (f.entity && deviceLook(this.hass!, f.entity)?.present === false) return [];
           const badge = f.entity ? pieceBadge(this.hass!, f.entity, tags) : null;
-          // else its readings (a car's charge and range)
-          const readings = (f.readings ?? []).map((r) => this.detailText({ entity: r, name: "" }, "")).filter(Boolean);
+          // else its readings (a car's charge and range; a washer's time left, counted down)
+          const readings = (f.readings ?? [])
+            .map((r) => {
+              const left = pieceBadge(this.hass!, r);
+              return left?.key === "time_left" ? this.t("card.badge_time_left", left.vars) : this.detailText({ entity: r, name: "" }, "");
+            })
+            .filter(Boolean);
           if (!badge && !readings.length) return [];
           const p = this.renderer!.project(level.id, f.at, (f.elevation ?? 0) + f.height + 0.1);
           if (!p) return [];
@@ -2044,7 +2054,7 @@ export class HomesliceCard extends LitElement {
     const energyDetails = this.config.energy ? this.house.energy.flatMap((e) => e.details.map((d) => hass.states[d.entity]?.state)) : [];
     // rain, snow or fog around the house, from the card's weather entity
     const weather = this.config.weather && this.config.weather_effects !== false ? weatherEffect(hass.states[this.config.weather]?.state) : null;
-    const badges = this.config.badges === false ? [] : this.house.levels.flatMap((l) => l.rooms.flatMap((r) => r.furniture.map((f) => [f.entity ? JSON.stringify(pieceBadge(hass, f.entity, this.pieceTags(f))) : null, ...(f.readings ?? []).map((e) => hass.states[e]?.state)])));
+    const badges = this.config.badges === false ? [] : this.house.levels.flatMap((l) => l.rooms.flatMap((r) => r.furniture.map((f) => [f.entity ? JSON.stringify(pieceBadge(hass, f.entity, this.pieceTags(f))) : null, ...(f.readings ?? []).map((e) => [hass.states[e]?.state, pieceBadge(hass, e)?.vars?.time])])));
     // underfloor heating: a climate entity heating, or a valve/switch/sensor on
     const underfloor = [...new Set(this.rooms.map((r) => r.room.underfloor).filter((e): e is string => !!e))].map((entity) => {
       const look = deviceLook(hass, entity);

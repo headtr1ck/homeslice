@@ -1087,6 +1087,24 @@ test.describe.serial("demo house, roof (2)", () => {
     await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
   });
 
+  test("a washer done at a time: its time left, counted down", async () => {
+    await act(page, async () => {
+      await page.evaluate(() => {
+        const h = window.card.hass;
+        const done = new Date(Date.now() + 42 * 60000 + 20000).toISOString();
+        h.states = { ...h.states, "switch.washer": { entity_id: "switch.washer", state: "on", attributes: {} }, "sensor.washer_done": { entity_id: "sensor.washer_done", state: done, attributes: { device_class: "timestamp" } } };
+        window.card.hass = h;
+        const m = structuredClone(window.__demoModel);
+        m.levels[0].rooms.find((r) => r.id === "kitchen").furniture = [{ type: "washer", at: [1, 1], entity: "switch.washer", readings: ["sensor.washer_done"] }];
+        window.card.hass.pushModel(m);
+      });
+    });
+    await page.waitForSelector("homeslice-card .piece-badge", { timeout: 5000 });
+    const note = await page.locator("homeslice-card .piece-badge").textContent();
+    assert(note.includes("42 min left"), `washer note: ${note}`);
+    await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
+  });
+
   test("weather: its badge, rain falling around the house, nothing when it clears", async () => {
     const set = (condition) =>
       page.evaluate((condition) => {

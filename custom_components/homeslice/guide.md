@@ -281,8 +281,9 @@ accent, options, entity, readings}]`.
   the cover art of what plays, `speaker` pulses with the music, `vehicle` is drawn only
   while its `device_tracker.…`/`person.…` is home, `bin` tells its pickup day (a days
   sensor), `plant` a `plant.…` problem, `mailbox` post (a binary sensor), `appliance` its
-  time left (a duration sensor).
-- `readings: [sensor.…]`: values in a note above the piece, e.g. a car's charge and range.
+  time left (a duration sensor, or a timestamp sensor of when it is done, like Home Connect's).
+- `readings: [sensor.…]`: values in a note above the piece, e.g. a car's charge and range; a
+  time-left sensor (duration or finish time) counts down ("42 min left").
 - `visible_when: input_boolean.…`: the piece is only there while that entity is on (a guest
   bed); also a schedule, calendar, binary sensor or switch.
 - `visible_during: christmas`: the piece is only there in that season: christmas (Advent to

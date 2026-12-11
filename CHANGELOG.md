@@ -12,6 +12,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - Smart locks that can open the door (unlatch it, like a Nuki) offer *Open door* on a long press
   of their sign on the door, with Home Assistant's own "really?" step, and so do room panels. A
   piece linked to a lock (on a gate, a shed) locks and unlocks with a tap like a door's lock.
+- Appliances that say when they are done (a timestamp sensor, like Home Connect's remaining
+  programme time for Bosch and Siemens) show their time left above the piece, counted down each
+  minute, also as one of a piece's `readings` (a washer linked to its plug).
 
 ## [0.4.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.4.1) – 2026-12-11
 

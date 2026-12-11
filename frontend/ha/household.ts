@@ -16,7 +16,7 @@ export interface Badge {
 const minutes = (value: number, unit: string) => (unit === "h" ? value * 60 : unit === "s" ? value / 60 : unit === "d" ? value * 1440 : value);
 
 /** The note for a piece linked to an entity, or null. `tags`: the piece's (model/modern.ts). */
-export function pieceBadge(hass: Hass, entity: string, tags: Tag[] = []): Badge | null {
+export function pieceBadge(hass: Hass, entity: string, tags: Tag[] = [], now = Date.now()): Badge | null {
   const s = hass.states[entity];
   if (!s || s.state === "unavailable" || s.state === "unknown") return null;
   const domain = entity.split(".")[0];
@@ -38,11 +38,12 @@ export function pieceBadge(hass: Hass, entity: string, tags: Tag[] = []): Badge 
     // a waste collection: days until pickup (Waste Collection Schedule's daysTo, or a duration in days)
     const days = typeof a.daysTo === "number" ? a.daysTo : unit === "d" && Number.isFinite(n) ? n : null;
     if (days !== null) return days === 0 ? { icon: "mdi:delete-alert", key: "pickup_today", urgent: true } : days === 1 ? { icon: "mdi:delete-clock", key: "pickup_tomorrow", urgent: false } : null;
-    // an appliance's time left
-    if (a.device_class === "duration" && Number.isFinite(n) && n > 0 && ["min", "h", "s"].includes(unit)) {
-      const m = Math.round(minutes(n, unit));
-      return m > 0 ? { icon: "mdi:timer-sand", key: "time_left", vars: { time: m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min` }, urgent: false } : null;
-    }
+    // an appliance's time left: as a duration, or as the time it is done (Home Connect's
+    // "remaining program time"; only a finish in the next day counts, not a last run's)
+    const done = a.device_class === "timestamp" ? Date.parse(s.state) : NaN;
+    const left = a.device_class === "duration" && Number.isFinite(n) && n > 0 && ["min", "h", "s"].includes(unit) ? minutes(n, unit) : done > now && done - now < 86400000 ? (done - now) / 60000 : 0;
+    const m = Math.round(left);
+    if (m > 0) return { icon: "mdi:timer-sand", key: "time_left", vars: { time: m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min` }, urgent: false };
   }
   return null;
 }
