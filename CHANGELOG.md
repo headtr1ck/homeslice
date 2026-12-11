@@ -5,6 +5,13 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.4.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.4.1) – 2026-12-11
+
+Gardens get shape and terrain: ponds, pools, flower beds and terraces can take any outline,
+rounded if you like, and streams follow a line. A garden can slope and roll: drag its corners'
+heights, add hills and hollows, and paths, beds and snow lie along the ground while ponds, pools
+and terraces stay level.
+
 - Gardens can have terrain: tick *Terrain* on a garden and drag its corners' heights up or down
   on the plan (two corners lowered make an even slope), add points for hills and hollows (a reach
   keeps a mound local). The ground follows smoothly between them, contour lines show it on the
