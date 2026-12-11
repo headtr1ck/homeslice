@@ -320,6 +320,24 @@ test.describe.serial("editor, starting from scratch", () => {
     assert(await page.evaluate(() => window.panel._hass.restored?.startsWith("data:")), "the backup was not sent");
   });
 
+  test("for a 3D printer: the house as an STL at 1:100 in millimetres", async () => {
+    if (!(await page.evaluate(() => !!window.panel._settings))) await page.locator("homeslice-panel header button[aria-label='House settings']").click();
+    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 10000 }), page.locator("homeslice-panel button[data-export-stl]").click()]);
+    assert(download.suggestedFilename().endsWith("-1-100.stl"), `file: ${download.suggestedFilename()}`);
+    const stl = readFileSync(await download.path());
+    const triangles = stl.readUInt32LE(80);
+    assert(triangles > 100 && stl.length === 84 + triangles * 50, `triangles: ${triangles}, bytes ${stl.length}`);
+    // every corner within the house's size at 1:100 (a few metres: a few centimetres), standing on z 0
+    let [minZ, maxX] = [Infinity, 0];
+    for (let t = 0; t < triangles; t++)
+      for (let v = 0; v < 3; v++) {
+        const at = 84 + t * 50 + 12 + v * 12;
+        minZ = Math.min(minZ, stl.readFloatLE(at + 8));
+        maxX = Math.max(maxX, Math.abs(stl.readFloatLE(at)));
+      }
+    assert(Math.abs(minZ) < 0.01 && maxX > 10 && maxX < 300, `size: min z ${minZ}, half width ${maxX} mm`);
+  });
+
   test("import from Sweet Home 3D: rooms on the wall centres, doors, windows, furniture", async () => {
     await page.keyboard.press("Escape");
     await page.locator("homeslice-panel header button[aria-label='House settings']").click();

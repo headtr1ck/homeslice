@@ -249,7 +249,9 @@ light once (to about 50,000 triangles) and stay as they are.
   curl -H "Authorization: Bearer $TOKEN" -o homeslice-$(date +%F).zip http://homeassistant:8123/api/homeslice/backup
   curl -X POST --data-binary @homeslice-2026-12-07.zip -H "Authorization: Bearer $TOKEN" http://homeassistant:8123/api/homeslice/backup   # restore
   ```
-- A 3D export of the house (*Download .glb*).
+- A 3D export of the house (*Download .glb*), and one for a 3D printer (*For a 3D printer (STL,
+  1:100)*): walls, floors, the roof and stairs in millimetres at 1:100, standing on the bed, without
+  furniture, glass or the garden.
 - Editor → ⚙ → *House book*: a printable book of what the [house book](yaml.md#the-house-book)
   knows. Per floor, the card's 2D plan with every entry numbered where it is; then each
   entry with what you tick: notes (with when they apply), photos, facts, tasks, links, and

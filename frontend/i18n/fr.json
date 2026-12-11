@@ -360,6 +360,8 @@
   "editor.book_preparing": "Dessin des plans…",
   "editor.export_3d_hint": "La maison au format glTF, p. ex. pour Blender.",
   "editor.export_glb": "Télécharger .glb",
+  "editor.export_stl": "Pour une imprimante 3D (STL, 1:100)",
+  "editor.export_stl_hint": "Murs, sols, toit et escaliers au 1:100 en millimètres, sans meubles ni jardin",
   "editor.draft": "Des modifications non enregistrées du {time} existent dans ce navigateur.",
   "editor.draft_stale": "Des modifications non enregistrées du {time} existent dans ce navigateur, faites avant le dernier enregistrement de la maison (les restaurer remplace la version plus récente).",
   "editor.draft_restore": "Restaurer",

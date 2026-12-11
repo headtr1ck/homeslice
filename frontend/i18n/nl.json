@@ -360,6 +360,8 @@
   "editor.book_preparing": "Plattegronden tekenen…",
   "editor.export_3d_hint": "Het huis als glTF-bestand, bijv. voor Blender.",
   "editor.export_glb": ".glb downloaden",
+  "editor.export_stl": "Voor een 3D-printer (STL, 1:100)",
+  "editor.export_stl_hint": "Muren, vloeren, dak en trappen op 1:100 in millimeters, zonder meubels of tuin",
   "editor.draft": "Er zijn niet-opgeslagen wijzigingen van {time} in deze browser.",
   "editor.draft_stale": "Er zijn niet-opgeslagen wijzigingen van {time} in deze browser, gemaakt voordat het huis voor het laatst werd opgeslagen (herstellen vervangt de nieuwere versie).",
   "editor.draft_restore": "Herstellen",

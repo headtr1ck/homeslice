@@ -360,6 +360,8 @@
   "editor.book_preparing": "Drawing the plans…",
   "editor.export_3d_hint": "The house as a glTF file, e.g. for Blender.",
   "editor.export_glb": "Download .glb",
+  "editor.export_stl": "For a 3D printer (STL, 1:100)",
+  "editor.export_stl_hint": "Walls, floors, the roof and stairs at 1:100 in millimetres, without furniture or garden",
   "editor.draft": "There are unsaved changes from {time} in this browser.",
   "editor.draft_stale": "There are unsaved changes from {time} in this browser, made before the house was last saved (restoring them replaces the newer version).",
   "editor.draft_restore": "Restore",

@@ -11,6 +11,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   brings it back into the editor to undo or save. Up to 30 per house, kept in backups.
 - Triangle windows for gables: *Triangle window (gable)* in the editor's windows, its tip anywhere
   from the left end to the right (`style: triangle`, `tip`).
+- The house for a 3D printer: editor → ⚙ → *For a 3D printer (STL, 1:100)* downloads its walls,
+  floors, roof and stairs as an STL in millimetres at 1:100, ready for the slicer (no furniture,
+  glass or garden).
 - Lights run their effects on the house: a colour loop or rainbow turns through the colours, a
   breathing or pulsing light breathes, a candle or fire flickers, a strobe flashes (from the
   light's effect in Home Assistant, whatever the make calls it; a steady light for viewers who

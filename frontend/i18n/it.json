@@ -360,6 +360,8 @@
   "editor.book_preparing": "Disegno delle piante…",
   "editor.export_3d_hint": "La casa come file glTF, ad es. per Blender.",
   "editor.export_glb": "Scarica .glb",
+  "editor.export_stl": "Per una stampante 3D (STL, 1:100)",
+  "editor.export_stl_hint": "Muri, pavimenti, tetto e scale in scala 1:100 in millimetri, senza mobili né giardino",
   "editor.draft": "Ci sono modifiche non salvate delle {time} in questo browser.",
   "editor.draft_stale": "Ci sono modifiche non salvate delle {time} in questo browser, fatte prima dell'ultimo salvataggio della casa (ripristinarle sostituisce la versione più recente).",
   "editor.draft_restore": "Ripristina",

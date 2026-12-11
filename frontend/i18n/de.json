@@ -360,6 +360,8 @@
   "editor.book_preparing": "Pläne werden gezeichnet…",
   "editor.export_3d_hint": "Das Haus als glTF-Datei, z. B. für Blender.",
   "editor.export_glb": ".glb herunterladen",
+  "editor.export_stl": "Für den 3D-Drucker (STL, 1:100)",
+  "editor.export_stl_hint": "Wände, Böden, Dach und Treppen im Maßstab 1:100 in Millimetern, ohne Möbel und Garten",
   "editor.draft": "In diesem Browser gibt es ungespeicherte Änderungen vom {time}.",
   "editor.draft_stale": "In diesem Browser gibt es ungespeicherte Änderungen vom {time}, die vor dem letzten Speichern des Hauses entstanden sind (Wiederherstellen ersetzt die neuere Version).",
   "editor.draft_restore": "Wiederherstellen",

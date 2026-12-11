@@ -8,6 +8,7 @@ import { ref } from "lit/directives/ref.js";
 import { type Command, searchCommands } from "./commands";
 import { OPENING_GROUPS, OPENING_PRESETS, applyPreset, kindOf, presetOf, type OpeningPreset } from "./openings";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
+import { toStl } from "../render/stl";
 import { parse as parseYaml, stringify as toYaml } from "yaml";
 import { areaEntities, entityName, type Hass } from "../ha/hass";
 import { linkDomain } from "../ha/devices";
@@ -8102,6 +8103,25 @@ export class HomeslicePanel extends LitElement {
     }
   }
 
+  /** The house for a 3D printer: walls, floors, the roof and stairs at 1:100 in millimetres, no furniture or garden. */
+  private async exportStl() {
+    const { house, issues } = expandHouse(this._model!);
+    if (!house) return;
+    const r = new HouseRenderer(document.createElement("canvas"));
+    try {
+      const walls = new Map(house.levels.map((l) => [l.id, deriveWalls(l, house.walls, issues)]));
+      r.setModel(house, walls, { explode: 0, roof: true, showOutdoor: false });
+      const stl = toStl(r.object);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([stl.buffer as ArrayBuffer], { type: "model/stl" }));
+      a.download = `${this._house}-1-100.stl`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } finally {
+      r.dispose();
+    }
+  }
+
   /** Everything the command search finds: tools, settings, floors, rooms. */
   private commands(): Command[] {
     const m = this._model!;
@@ -8394,7 +8414,10 @@ export class HomeslicePanel extends LitElement {
       <button data-book-open @click=${() => void this.openHouseBook()}>${this.t("editor.book_open")}</button>
       <h3>${this.t("editor.export_3d")}</h3>
       <p class="muted">${this.t("editor.export_3d_hint")}</p>
-      <button @click=${() => void this.exportGlb()}>${this.t("editor.export_glb")}</button>
+      <div class="row">
+        <button @click=${() => void this.exportGlb()}>${this.t("editor.export_glb")}</button>
+        <button data-export-stl title=${this.t("editor.export_stl_hint")} @click=${() => void this.exportStl()}>${this.t("editor.export_stl")}</button>
+      </div>
       <label>${this.t("editor.yaml_paste")}
         <textarea class="yaml" rows="8" spellcheck="false" .value=${st.paste ?? ""} @input=${(e: Event) => (this._settings = { ...st, paste: (e.target as HTMLTextAreaElement).value, problems: undefined })}></textarea>
       </label>

@@ -360,6 +360,8 @@
   "editor.book_preparing": "Rysowanie planów…",
   "editor.export_3d_hint": "Dom jako plik glTF, np. do Blendera.",
   "editor.export_glb": "Pobierz .glb",
+  "editor.export_stl": "Do drukarki 3D (STL, 1:100)",
+  "editor.export_stl_hint": "Ściany, podłogi, dach i schody w skali 1:100 w milimetrach, bez mebli i ogrodu",
   "editor.draft": "W tej przeglądarce są niezapisane zmiany z {time}.",
   "editor.draft_stale": "W tej przeglądarce są niezapisane zmiany z {time}, wprowadzone przed ostatnim zapisem domu (przywrócenie zastąpi nowszą wersję).",
   "editor.draft_restore": "Przywróć",

@@ -360,6 +360,8 @@
   "editor.book_preparing": "正在绘制平面图…",
   "editor.export_3d_hint": "把房屋导出为 glTF 文件，例如用于 Blender。",
   "editor.export_glb": "下载 .glb",
+  "editor.export_stl": "用于 3D 打印（STL，1:100）",
+  "editor.export_stl_hint": "墙体、楼板、屋顶和楼梯，1:100，单位毫米，不含家具和花园",
   "editor.draft": "此浏览器中有 {time} 的未保存修改。",
   "editor.draft_stale": "此浏览器中有 {time} 的未保存修改，早于房屋最后一次保存（恢复会覆盖较新的版本）。",
   "editor.draft_restore": "恢复",

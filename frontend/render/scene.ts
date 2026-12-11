@@ -3901,6 +3901,8 @@ if (snowCover > 0.05) {
     // mirrored in its own frame, before turning
     if (f.mirror) g.scale.x = -1;
     g.traverse((o) => (o.userData.outdoor = true)); // not a tap target for rooms: taps go to the room
+    // (left out of a 3D print: see stl.ts)
+    g.userData.furniturePiece = true;
     if (f.entity) {
       g.userData.entity = f.entity;
       this.linked.push(g);
