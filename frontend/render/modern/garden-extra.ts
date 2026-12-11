@@ -6,7 +6,7 @@
 // extrusions, batched per material (≤ 1,500 triangles per 3 m of fence).
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { C, glowMat, glowing, leafMat, mat, matrix, part, random, v } from "../modern";
+import { C, glowMat, mat, matrix, part, random, v } from "../modern";
 import type { Build, Builder } from "../modern";
 
 type M = THREE.Material;
@@ -264,71 +264,7 @@ export const BUILDERS: Record<string, Build> = {
     const fh = h - fy;
     lathe(b, [[0, 0], [0.035 * s, 0], [0.025 * s, fh * 0.3], [0.05 * s, fh * 0.45], [0.06 * s, fh * 0.6], [0.045 * s, fh * 0.78], [0.012 * s, fh * 0.95], [0, fh]], f, 0, fy, 0, 16);
   },
-  pond: (b, w, d, h, f) => {
-    // a pond in an irregular round: the water (lit by a linked pump or light), a ring of
-    // flat stones in two sizes, lily pads with a flower
-    const rand = random(313);
-    const edge = (a: number) => 0.84 + 0.06 * Math.sin(2 * a + 1) + 0.04 * Math.sin(3 * a + 2.2) + 0.02 * Math.sin(5 * a);
-    const s = new THREE.Shape();
-    const N = 40;
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * TAU;
-      const k = edge(a);
-      const p = new THREE.Vector2((Math.cos(a) * w * k) / 2, (-Math.sin(a) * d * k) / 2);
-      if (i === 0) s.moveTo(p.x, p.y);
-      else s.lineTo(p.x, p.y);
-    }
-    const wy = h * 0.4;
-    b.add(new THREE.ShapeGeometry(s, 4).rotateX(-Math.PI / 2), glowing(part(mat("#3f7f9a", { roughness: 0.05 }), "water")), 0, wy, 0);
-    // a dark band under the water's edge (the liner seen through the shallows)
-    const band = new THREE.Shape();
-    const hole = new THREE.Path();
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * TAU;
-      const k = edge(a);
-      const po = new THREE.Vector2((Math.cos(a) * w * (k + 0.06)) / 2, (-Math.sin(a) * d * (k + 0.06)) / 2);
-      const pi = new THREE.Vector2((Math.cos(a) * w * (k - 0.02)) / 2, (-Math.sin(a) * d * (k - 0.02)) / 2);
-      if (i === 0) (band.moveTo(po.x, po.y), hole.moveTo(pi.x, pi.y));
-      else (band.lineTo(po.x, po.y), hole.lineTo(pi.x, pi.y));
-    }
-    band.holes.push(hole);
-    b.batch(new THREE.ShapeGeometry(band, 1).rotateX(-Math.PI / 2), mat("#3b3f3a", { roughness: 1 }), matrix(0, wy - 0.004, 0));
-    // stones: big ones on the edge, smaller ones between and outside them, all growing with the
-    // pond (the band they cover is a share of its size), as many as close the ring
-    const ss = Math.min(2.2, Math.max(0.5, Math.sqrt((w * d) / (2.6 * 1.8))));
-    const stones = [f, tint(f, 0.85), tint(f, 1.12)];
-    const stone = (a: number, k: number, size: number, i: number) => {
-      const g = new THREE.IcosahedronGeometry(1, 0);
-      const x = (Math.cos(a) * w * k) / 2;
-      const z = (-Math.sin(a) * d * k) / 2;
-      b.batch(g, stones[i % 3], new THREE.Matrix4().compose(v(x, Math.min(size * 0.25, wy * 0.6), z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rand() * 0.3, rand() * TAU, rand() * 0.3)), v(size * (1.1 + rand() * 0.4), size * 0.5, size * (0.9 + rand() * 0.3))));
-    };
-    const ring = Math.max(14, Math.round((Math.PI * (w + d)) / 2 / (0.24 * ss)));
-    for (let i = 0; i < ring; i++) {
-      const a = (i / ring) * TAU + rand() * 0.08;
-      stone(a, edge(a) + 0.04, (0.1 + rand() * 0.05) * ss, i);
-      if (i % 2) stone(a + Math.PI / ring, edge(a) + 0.1 + rand() * 0.04, (0.06 + rand() * 0.03) * ss, i + 1);
-    }
-    // lily pads (each with its notch), a flower on one
-    const pad = leafMat("#4f8a3a");
-    const pad2 = leafMat("#5f9a44");
-    for (let i = 0; i < 7; i++) {
-      const pr = (0.07 + rand() * 0.06) * Math.sqrt(ss);
-      const x = (rand() - 0.2) * w * 0.4;
-      const z = (rand() - 0.5) * d * 0.45;
-      b.batch(new THREE.CircleGeometry(pr, 14, 0.25, TAU - 0.5).rotateX(-Math.PI / 2), i % 2 ? pad : pad2, matrix(x, wy + 0.004, z, 0, rand() * TAU));
-      if (i === 1 || i === 4) {
-        const petal = mat(i === 1 ? "#f4c6d6" : "#f6f2ea", { roughness: 0.7 });
-        for (let p = 0; p < 8; p++) {
-          const a = (p / 8) * TAU;
-          b.batch(new THREE.ConeGeometry(0.014, 0.05, 4).translate(0, 0.025, 0), petal, matrix(x + Math.cos(a) * 0.012, wy + 0.008, z + Math.sin(a) * 0.012, 0, -a, -0.9 + (p % 2) * 0.35));
-        }
-        b.batch(new THREE.SphereGeometry(0.012, 8, 4), mat("#e8c24a"), matrix(x, wy + 0.016, z));
-      }
-    }
-  },
-
-  // ----- seating -----
+  // (the pond: water.ts, drawn to an outline of its own)
   garden_sofa: (b, w, d, h, f, color, a) => {
     // a lounge sofa: a frame with slatted arms and back, thick seat and back cushions, two
     // scatter cushions (heights, slat counts and cushions all follow the size)

@@ -49,6 +49,7 @@ export const FURNITURE: Record<FurnitureType, FurnitureDefaults> = {
   flower_bed: { size: [2, 0.8], height: 0.4 },
   fence: { size: [3, 0.1], height: 1 },
   garden_path: { size: [3, 0.8], height: 0.05 },
+  water: { size: [2.6, 1.8], height: 0.15 },
   bench: { size: [1.5, 0.5], height: 0.45 },
   car: { size: [1.85, 4.6], height: 1.5 },
   side_table: { size: [0.5, 0.5], height: 0.55 },
@@ -69,7 +70,7 @@ export const FURNITURE_GROUPS: { id: string; types: FurnitureType[] }[] = [
   { id: "bathroom", types: ["bathtub", "shower", "toilet", "sink", "mirror"] },
   { id: "utility", types: ["washer", "dryer"] },
   { id: "lighting", types: ["ceiling_lamp", "wall_lamp", "ceiling_fan"] },
-  { id: "outside", types: ["tree", "tree_small", "pine", "bush", "hedge", "flower_bed", "fence", "garden_path", "bench", "car"] },
+  { id: "outside", types: ["tree", "tree_small", "pine", "bush", "hedge", "flower_bed", "fence", "garden_path", "water", "bench", "car"] },
 ];
 
 /** Where a piece hangs: its own mount, else its type's. */

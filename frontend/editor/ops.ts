@@ -5,7 +5,7 @@ import { bbox, dist, edgeDistance, labelPoint, normalizeOrientation, pointInPoly
 import { expandHouse } from "../model/expand";
 import { LOOK } from "../model/sections";
 import { FURNITURE, mountOf, surfaceUnder } from "../model/furniture";
-import { lineMiddle, offsetLine } from "../model/lines";
+import { lineMiddle, offsetLine, pointsBox } from "../model/lines";
 import { closedFaces, roomsOutline } from "../model/faces";
 import type {
   RoofPartInput, CameraInput, Coord, EnergyInput, FacadeOpeningInput, FurnitureInput, HouseInput, InfoInput, LevelInput, LightType, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, RobotInput, RoofInput, Side, Vec2, VerticalInput, WallInput, WallThickness } from "../model/types";
@@ -1906,6 +1906,11 @@ export function updateFurniture(model: HouseInput, levelId: string, roomId: stri
     if (patch.at) f.line = f.line.map(([x, y]) => [round(x + patch.at![0] - f.at[0]), round(y + patch.at![1] - f.at[1])]);
     if (patch.rotation !== undefined) f.line = turnPoints(f.line, (patch.at ?? f.at) as Vec2, patch.rotation - (f.rotation ?? 0));
   }
+  // so does a piece filling an area: its corners
+  if (f.area && !patch.area) {
+    if (patch.at) f.area = f.area.map(([x, y]) => [round(x + patch.at![0] - f.at[0]), round(y + patch.at![1] - f.at[1])]);
+    if (patch.rotation !== undefined) f.area = turnPoints(f.area, (patch.at ?? f.at) as Vec2, patch.rotation - (f.rotation ?? 0));
+  }
   Object.assign(f, patch);
   for (const [k, v] of Object.entries(patch)) if (v === undefined || (k === "rotation" && v === 0)) delete (f as unknown as Record<string, unknown>)[k];
   f.at = [round(f.at[0]), round(f.at[1])];
@@ -1949,8 +1954,8 @@ export function moveFurniture(model: HouseInput, levelId: string, roomId: string
   const removed = deleteFurniture(model, levelId, roomId, index);
   // (a line's points from the new room's corner, moved as the piece is)
   const from = bbox(roomPolygon(model, src)).min;
-  const line = piece.line?.map(([x, y]) => [round(from[0] + x + to[0] - (from[0] + piece.at[0]) - min[0]), round(from[1] + y + to[1] - (from[1] + piece.at[1]) - min[1])] as [number, number]);
-  const added = addFurniture(removed, levelId, toRoom, { ...piece, at, ...(line ? { line } : {}) });
+  const moved = (pts: [number, number][]) => pts.map(([x, y]) => [round(from[0] + x + to[0] - (from[0] + piece.at[0]) - min[0]), round(from[1] + y + to[1] - (from[1] + piece.at[1]) - min[1])] as [number, number]);
+  const added = addFurniture(removed, levelId, toRoom, { ...piece, at, ...(piece.line ? { line: moved(piece.line) } : {}), ...(piece.area ? { area: moved(piece.area) } : {}) });
   return { model: added.model, room: toRoom, index: added.index };
 }
 
@@ -2074,7 +2079,7 @@ function splitInto(m: HouseInput, l: LevelInput, roomId: string, keep: Vec2[], p
   const rebase = (rel: [number, number], to: number): [number, number] => [round(oldMin[0] + rel[0] - mins[to][0]), round(oldMin[1] + rel[1] - mins[to][1])];
   for (const f of furniture ?? []) {
     const to = pick(f.at);
-    (rooms[to].furniture ??= []).push({ ...f, at: rebase(f.at, to), ...(f.line ? { line: f.line.map((p) => rebase(p, to)) } : {}) });
+    (rooms[to].furniture ??= []).push({ ...f, at: rebase(f.at, to), ...(f.line ? { line: f.line.map((p) => rebase(p, to)) } : {}), ...(f.area ? { area: f.area.map((p) => rebase(p, to)) } : {}) });
   }
   for (const c of cameras ?? []) {
     const to = pick(c.at);
@@ -2423,7 +2428,7 @@ export function transformLevel(model: HouseInput, levelId: string, t: { turn: 0 
       return [round(w[0] - to[0]), round(w[1] - to[1])];
     };
     const next = setRoomPolygon({ ...r }, moved);
-    if (r.furniture) next.furniture = r.furniture.map((f) => ({ ...f, at: rel(f.at), ...(f.line ? { line: f.line.map(rel) } : {}), ...(t.turn || f.rotation ? { rotation: ((f.rotation ?? 0) + t.turn) % 360 } : {}) }));
+    if (r.furniture) next.furniture = r.furniture.map((f) => ({ ...f, at: rel(f.at), ...(f.line ? { line: f.line.map(rel) } : {}), ...(f.area ? { area: f.area.map(rel) } : {}), ...(t.turn || f.rotation ? { rotation: ((f.rotation ?? 0) + t.turn) % 360 } : {}) }));
     if (r.cameras) next.cameras = r.cameras.map((c) => ({ ...c, at: rel(c.at), ...(c.direction !== undefined || t.turn ? { direction: ((c.direction ?? 180) + t.turn) % 360 } : {}) }));
     if (r.roof_windows) next.roof_windows = r.roof_windows.map((w) => ({ ...w, at: rel(w.at) }));
     if (r.lights) next.lights = r.lights.map((li) => ({ ...li, ...(li.at ? { at: rel(li.at) } : {}), ...(li.to ? { to: rel(li.to) } : {}), ...(li.spots ? { spots: li.spots.map(rel) } : {}), ...(li.line ? { line: li.line.map(rel) } : {}) }));
@@ -2576,4 +2581,55 @@ export function stripAlong(model: HouseInput, levelId: string, roomId: string, i
   const line = offsetLine(f.line, side * Math.max(0, own / 2 - 0.03));
   const m = setLightShape(model, levelId, roomId, entity, { type: "strip", line, height: 0.05, ...(f.smooth ? { smooth: true } : {}) }, lineMiddle(line));
   return m;
+}
+
+// ----- pieces filling an area of their own shape -----
+
+/** An area with a corner added in the middle of its longest side (the closing side counts too). */
+export function withCornerAdded(area: [number, number][]): [number, number][] {
+  let k = 0;
+  let best = -1;
+  for (let i = 0; i < area.length; i++) {
+    const [a, b] = [area[i], area[(i + 1) % area.length]];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len > best) [best, k] = [len, i];
+  }
+  const [a, b] = [area[k], area[(k + 1) % area.length]];
+  return [...area.slice(0, k + 1), [round((a[0] + b[0]) / 2), round((a[1] + b[1]) / 2)], ...area.slice(k + 1)];
+}
+
+/**
+ * A pond, a pool, a bed or a path drawn as an area: its rectangle's four corners (as it stood,
+ * turned), then corners can be added and dragged. A pool or pond still of type item becomes
+ * water (an area is for water, beds and paths).
+ */
+export function drawAsArea(model: HouseInput, levelId: string, roomId: string, index: number): HouseInput {
+  const f = level(model, levelId).rooms.find((r) => r.id === roomId)?.furniture?.[index];
+  if (!f || f.area) return model;
+  const [w, d] = f.size ?? FURNITURE[f.type].size;
+  const corners: [number, number][] = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
+  const area = turnPoints(corners.map(([x, y]) => [f.at[0] + x, f.at[1] + y]), f.at as Vec2, f.rotation ?? 0);
+  // (its corners as it stood: turned already, so it turns no more)
+  return updateFurniture(model, levelId, roomId, index, { area, line: undefined, rotation: undefined, ...(f.type === "item" ? { type: "water" as const } : {}) });
+}
+
+/** A piece's area changed (a corner moved, one added, rounded or not): its handle stays in the middle of it. */
+export function setPieceArea(model: HouseInput, levelId: string, roomId: string, index: number, area: [number, number][], smooth?: boolean): HouseInput {
+  const mid = lineMiddle(area);
+  const rounded = area.map(([x, y]) => [round(x), round(y)] as [number, number]);
+  return updateFurniture(model, levelId, roomId, index, { area: rounded, at: [round(mid[0]), round(mid[1])], ...(smooth !== undefined ? { smooth: smooth || undefined } : {}) });
+}
+
+/** A piece of its own shape a rectangle again: the box round its area. */
+export function rectangleAgain(model: HouseInput, levelId: string, roomId: string, index: number): HouseInput {
+  const f = level(model, levelId).rooms.find((r) => r.id === roomId)?.furniture?.[index];
+  if (!f?.area) return model;
+  const { min, max } = pointsBox(f.area);
+  return updateFurniture(model, levelId, roomId, index, {
+    area: undefined,
+    smooth: undefined,
+    rotation: undefined,
+    at: [round((min[0] + max[0]) / 2), round((min[1] + max[1]) / 2)],
+    size: [Math.max(0.2, round(max[0] - min[0])), Math.max(0.2, round(max[1] - min[1]))],
+  });
 }

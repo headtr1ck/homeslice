@@ -2,13 +2,17 @@
 // to draw on any device; detailed models replace them where a card asks for those.
 
 import * as THREE from "three";
+import type { PieceShape } from "../model/lines";
 import type { FurnitureType } from "../model/types";
+import { densify, sideLine, slab } from "./outline";
 
 export interface SimpleSpec {
   type: FurnitureType;
   size: [number, number];
   height: number;
   mount?: string;
+  /** Its own shape (an area to fill, a stream's line), in its frame: see pieceShape. */
+  shape?: PieceShape;
 }
 
 /** One material per colour (the caller shares them, so they fade with their level). */
@@ -31,6 +35,13 @@ export function simplePiece(f: SimpleSpec, m: MaterialFor, mesh: MeshFor): THREE
     g.add(b);
   };
   const back = -d / 2;
+  // a pond, a pool, a bed or a path of its own shape: the shape, flat; a stream: a band along its line
+  if (f.shape?.area || f.shape?.line) {
+    const color = f.type === "water" ? "#5d9fbf" : f.type === "flower_bed" ? "#7a5b44" : "#bdb5a6";
+    const area = f.shape.area ?? [...sideLine(densify(f.shape.line!, 0.5), () => d / 2), ...sideLine(densify(f.shape.line!, 0.5), () => -d / 2).reverse()];
+    g.add(mesh(slab(area, 0, Math.min(f.height, 0.1)), m(color)));
+    return g;
+  }
   switch (f.type) {
     case "sofa":
     case "armchair": {
@@ -131,6 +142,9 @@ export function simplePiece(f: SimpleSpec, m: MaterialFor, mesh: MeshFor): THREE
       break;
     case "garden_path":
       box(w, f.height, d, 0, 0, 0, m("#bdb5a6"));
+      break;
+    case "water":
+      box(w, f.height, d, 0, 0, 0, m("#5d9fbf"));
       break;
     case "bench":
       box(w, f.height, d, 0, 0, 0, wood);

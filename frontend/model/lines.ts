@@ -112,10 +112,80 @@ interface Laid {
  * own variant (a long hedge doesn't repeat), unless the piece names one.
  */
 export function alongLine<T extends Laid>(f: T): T[] {
-  if (!f.line || f.line.length < 2) return [f];
+  // (a stream is drawn in one piece, its water running on)
+  if (!f.line || f.line.length < 2 || f.type === "water") return [f];
   const overlap = f.type === "fence" ? 0 : f.size[1] / 2;
   return lineStretches(f.line, f.smooth, overlap).map((st, i) => {
     const { line: _line, smooth: _smooth, ...rest } = f;
     return { ...rest, at: st.at, rotation: ((st.rotation % 360) + 360) % 360, size: [st.length, f.size[1]], options: { variant: String((i % 9) + 1), ...f.options } } as unknown as T;
   });
+}
+
+/** A closed shape (an area's corners) with its corners rounded: each round cuts every corner, the closing one too. */
+export function smoothRing(points: Vec2[], rounds = 4): Vec2[] {
+  let pts = points;
+  for (let r = 0; r < rounds && pts.length > 2; r++) {
+    const next: Vec2[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [a, b] = [pts[i], pts[(i + 1) % pts.length]];
+      next.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+    }
+    pts = next;
+  }
+  return pts;
+}
+
+/** A closed shape's area in square metres (its corners in either order). */
+export function ringArea(points: Vec2[]): number {
+  let s = 0;
+  for (let i = 0; i < points.length; i++) {
+    const [a, b] = [points[i], points[(i + 1) % points.length]];
+    s += a[0] * b[1] - b[0] * a[1];
+  }
+  return Math.abs(s) / 2;
+}
+
+/** Whether a point lies inside a closed shape (any shape, its corners in either order). */
+export function insideRing(points: Vec2[], p: Vec2): boolean {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [a, b] = [points[i], points[j]];
+    if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+}
+
+/** The box round some points: its smallest and largest corner. */
+export function pointsBox(points: Vec2[]): { min: Vec2; max: Vec2 } {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  return { min: [Math.min(...xs), Math.min(...ys)], max: [Math.max(...xs), Math.max(...ys)] };
+}
+
+/** A piece's own shape in its frame (x east, z south of its centre, before it turns): the area it fills or the line it follows, rounded if it is smooth. */
+export interface PieceShape {
+  area?: Vec2[];
+  line?: Vec2[];
+}
+
+/**
+ * The shape a pond, a pool, a bed or a path fills (its area), or the line a stream follows,
+ * in the piece's own frame: the builder draws it there and the piece then turns and moves
+ * as any other. Undefined for a piece of its plain rectangle (and for hedges, fences and
+ * paths along a line: they are drawn stretch by stretch).
+ */
+export function pieceShape(f: { type: string; at: Vec2; area?: Vec2[]; line?: Vec2[]; smooth?: boolean; rotation: number; mirror?: boolean }): PieceShape | undefined {
+  const pts = f.area ?? (f.type === "water" ? f.line : undefined);
+  if (!pts) return undefined;
+  const a = (-f.rotation * Math.PI) / 180;
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  const local = pts.map(([x, y]): Vec2 => {
+    const [dx, dy] = [x - f.at[0], y - f.at[1]];
+    const lx = dx * c - dy * s;
+    // (a mirrored piece flips its frame: its shape stays where it was drawn)
+    return [f.mirror ? -lx : lx, dx * s + dy * c];
+  });
+  const round = (v: number) => Math.round(v * 1000) / 1000;
+  if (f.area) return { area: (f.smooth ? smoothRing(local) : local).map(([x, z]) => [round(x), round(z)]) };
+  return { line: (f.smooth ? smoothLine(local) : local).map(([x, z]) => [round(x), round(z)]) };
 }

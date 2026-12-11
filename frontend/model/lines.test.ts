@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alongLine, lineMiddle, lineStretches, offsetLine, smoothLine } from "./lines";
+import { alongLine, insideRing, lineMiddle, lineStretches, offsetLine, pieceShape, ringArea, smoothLine, smoothRing } from "./lines";
 import type { Vec2 } from "./types";
 
 const L: Vec2[] = [[0, 0], [4, 0], [4, 3]];
@@ -58,5 +58,41 @@ describe("pieces along a line", () => {
     expect(alongLine({ ...hedge, type: "fence" })[0].size).toEqual([4, 0.6]);
     const lone = { ...hedge, line: undefined };
     expect(alongLine(lone)).toEqual([lone]);
+  });
+});
+
+describe("pieces filling an area of their own shape", () => {
+  const square: Vec2[] = [[0, 0], [2, 0], [2, 2], [0, 2]];
+
+  it("rounds an area's corners all the way round, measures it and tells what lies inside", () => {
+    const round = smoothRing(square);
+    expect(round.length).toBe(4 * 2 ** 4);
+    // (each round cuts every corner, the closing one too: no corner point is left)
+    expect(round.some(([x, y]) => (x === 0 || x === 2) && (y === 0 || y === 2))).toBe(false);
+    expect(ringArea(square)).toBe(4);
+    expect(ringArea([...square].reverse())).toBe(4);
+    expect(ringArea(round)).toBeLessThan(4);
+    expect(ringArea(round)).toBeGreaterThan(3);
+    // an L: inside its arms, not in the corner it leaves out
+    const L: Vec2[] = [[0, 0], [3, 0], [3, 1], [1, 1], [1, 3], [0, 3]];
+    expect(insideRing(L, [0.5, 2.5])).toBe(true);
+    expect(insideRing(L, [2.5, 0.5])).toBe(true);
+    expect(insideRing(L, [2, 2])).toBe(false);
+  });
+
+  it("gives a pond its area and a stream its line in its own frame: turned back, rounded if smooth", () => {
+    const pond = pieceShape({ type: "water", at: [1, 1], area: square, rotation: 0 });
+    expect(pond?.area).toEqual([[-1, -1], [1, -1], [1, 1], [-1, 1]]);
+    // a piece turned a quarter: its shape turned back, so it lands where it was drawn
+    const turned = pieceShape({ type: "water", at: [1, 1], area: [[1, 1], [3, 1], [1, 2]], rotation: 90 });
+    expect(turned?.area?.[1][0]).toBeCloseTo(0, 6);
+    expect(turned?.area?.[1][1]).toBeCloseTo(-2, 6);
+    expect(pieceShape({ type: "water", at: [1, 1], area: square, smooth: true, rotation: 0 })?.area?.length).toBe(64);
+    expect(pieceShape({ type: "water", at: [2, 0], line: [[0, 0], [4, 0]], rotation: 0 })?.line).toEqual([[-2, 0], [2, 0]]);
+    // a hedge along a line is drawn stretch by stretch; a plain piece is its rectangle
+    expect(pieceShape({ type: "hedge", at: [2, 0], line: [[0, 0], [4, 0]], rotation: 0 })).toBeUndefined();
+    expect(pieceShape({ type: "water", at: [2, 0], rotation: 0 })).toBeUndefined();
+    // and a stream is one piece, its water running on
+    expect(alongLine({ type: "water", at: [2, 0], line: [[0, 0], [4, 0]], rotation: 0, size: [1, 0.8] })).toHaveLength(1);
   });
 });

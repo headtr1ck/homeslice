@@ -431,6 +431,14 @@
    ],
    "height": 0.05
   },
+  "water": {
+   "name": "Water",
+   "size": [
+    2.6,
+    1.8
+   ],
+   "height": 0.15
+  },
   "bench": {
    "name": "Bench",
    "size": [
@@ -10274,10 +10282,27 @@
    ]
   },
   {
+   "model": "modern:path_gravel",
+   "name": "Gravel",
+   "group": "landscape",
+   "type": "garden_path",
+   "size": [
+    1.2,
+    3,
+    0.04
+   ],
+   "finishes": [
+    "grey",
+    "sand",
+    "anthracite",
+    "white"
+   ]
+  },
+  {
    "model": "modern:pond",
    "name": "Pond",
    "group": "landscape",
-   "type": "item",
+   "type": "water",
    "size": [
     2.6,
     1.8,
@@ -10290,7 +10315,41 @@
    ],
    "tags": [
     "water"
-   ]
+   ],
+   "options": {
+    "edge": [
+     "stones",
+     "coping",
+     "reeds"
+    ]
+   }
+  },
+  {
+   "model": "modern:stream",
+   "name": "Stream",
+   "group": "landscape",
+   "type": "water",
+   "size": [
+    4,
+    0.8,
+    0.3
+   ],
+   "finishes": [
+    "grey",
+    "sand",
+    "anthracite"
+   ],
+   "tags": [
+    "water"
+   ],
+   "options": {
+    "style": [
+     "brook",
+     "rocky",
+     "canal",
+     "dry"
+    ]
+   }
   },
   {
    "model": "modern:fountain",
@@ -10784,7 +10843,7 @@
    "model": "modern:pool",
    "name": "Pool",
    "group": "garden",
-   "type": "item",
+   "type": "water",
    "size": [
     4,
     2.2,
@@ -10804,7 +10863,7 @@
    "model": "modern:pool_inground",
    "name": "In-ground pool",
    "group": "garden",
-   "type": "item",
+   "type": "water",
    "size": [
     8,
     4,
@@ -10830,7 +10889,7 @@
    "model": "modern:pool_frame",
    "name": "Frame pool",
    "group": "garden",
-   "type": "item",
+   "type": "water",
    "size": [
     3,
     2,
@@ -10849,7 +10908,7 @@
    "model": "modern:pool_steel_wall",
    "name": "Steel-wall pool with cladding",
    "group": "garden",
-   "type": "item",
+   "type": "water",
    "size": [
     4.6,
     4.6,
@@ -10869,7 +10928,7 @@
    "model": "modern:pool_quickup",
    "name": "Inflatable-ring pool",
    "group": "garden",
-   "type": "item",
+   "type": "water",
    "size": [
     3.05,
     3.05,
@@ -10888,7 +10947,7 @@
    "model": "modern:paddling_pool",
    "name": "Paddling pool",
    "group": "garden",
-   "type": "item",
+   "type": "water",
    "size": [
     1.5,
     1.5,

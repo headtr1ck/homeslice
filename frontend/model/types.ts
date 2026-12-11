@@ -191,6 +191,7 @@ export type FurnitureType =
   | "flower_bed"
   | "fence"
   | "garden_path"
+  | "water"
   | "bench"
   | "car"
   | "side_table"
@@ -208,12 +209,19 @@ export interface FurnitureInput {
   /** Centre, metres from the room's north-west corner (with `line`: its handle, e.g. the line's middle). */
   at: [number, number];
   /**
-   * Hedges, fences and paths: laid along a line instead of standing at `at`, its points (two or
-   * more, at least 0.2 m apart) from the room's north-west corner like `at`. The piece follows it
-   * stretch by stretch; its size's depth is its thickness (a hedge's, a path's width).
+   * Hedges, fences, paths and streams (type water): laid along a line instead of standing at `at`,
+   * its points (two or more, at least 0.2 m apart) from the room's north-west corner like `at`. The
+   * piece follows it stretch by stretch (a stream in one piece); its size's depth is its thickness
+   * (a hedge's, a path's, a stream's width).
    */
   line?: [number, number][];
-  /** With `line`: its corners rounded into curves (a winding path, a curved border hedge). */
+  /**
+   * Ponds (type water), flower beds and paths (a terrace, a gravel garden): the shape they fill,
+   * its corners (three or more, at least 0.2 m apart) from the room's north-west corner like `at`,
+   * instead of a rectangle of `size`. `at` stays its handle (the editor keeps it in the middle).
+   */
+  area?: [number, number][];
+  /** With `line` or `area`: its corners rounded into curves (a winding path, a kidney-shaped pond). */
   smooth?: boolean;
   /** Degrees clockwise (0: the back is to the north, e.g. a sofa facing south). */
   rotation?: number;
@@ -780,7 +788,7 @@ export interface Room {
   /** `at` in plan coordinates; defaults filled in. */
   cameras: { entity: string; at: Vec2; direction: number; fov: number; range: number; height: number; motion?: string }[];
   /** `elevation`: bottom above the floor in metres (ceiling pieces: null, they hang from the ceiling). */
-  furniture: { type: FurnitureType; at: Vec2; line?: Vec2[]; smooth?: boolean; rotation: number; size: [number, number]; height: number; mount: FurnitureMount; elevation: number | null; mirror: boolean; entity?: string; model?: string; finish?: string; accent?: string; options?: Record<string, string>; readings?: string[]; visibleWhen?: string; visibleDuring?: string; picture?: string; info?: InfoInput }[];
+  furniture: { type: FurnitureType; at: Vec2; line?: Vec2[]; area?: Vec2[]; smooth?: boolean; rotation: number; size: [number, number]; height: number; mount: FurnitureMount; elevation: number | null; mirror: boolean; entity?: string; model?: string; finish?: string; accent?: string; options?: Record<string, string>; readings?: string[]; visibleWhen?: string; visibleDuring?: string; picture?: string; info?: InfoInput }[];
 }
 
 /** Where an opening is defined: a level's own list, or a façade entry shared by levels. */

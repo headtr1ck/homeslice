@@ -16,10 +16,12 @@ import en from "../i18n/en.json";
 import de from "../i18n/de.json";
 import { DEFAULTS, LIGHT_TYPES, expandHouse } from "../model/expand";
 import { bbox, bendEdges, edgeDistance, labelPoint, normalizeOrientation, pointInPolygon, project, signedArea, within } from "../model/geometry";
-import { alongLine } from "../model/lines";
+import { alongLine, offsetLine, ringArea, smoothLine, smoothRing } from "../model/lines";
 
 /** The pieces that can be laid along a line. */
-const LINE_TYPES: string[] = ["hedge", "fence", "garden_path"];
+const LINE_TYPES: string[] = ["hedge", "fence", "garden_path", "water"];
+/** Pieces that can fill an area of their own shape: ponds and pools, beds, paths (a terrace, a gravel garden). */
+const AREA_TYPES: string[] = ["water", "flower_bed", "garden_path"];
 import { closedFaces, faceAt } from "../model/faces";
 import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, House, HouseInput, InfoInput, Issue, LightType, NoteInput, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
 import { deriveWalls, innerPolygon, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
@@ -121,6 +123,10 @@ import {
   setLightHidden,
   setLightShape,
   setPieceLine,
+  setPieceArea,
+  drawAsArea,
+  rectangleAgain,
+  withCornerAdded,
   layAlongLine,
   withPointAdded,
   straightenPiece,
@@ -419,6 +425,7 @@ type Drag =
   | { kind: "camera"; origin: HouseInput; room: string; index: number; startWorld: Vec2; moved: boolean }
   | { kind: "light"; origin: HouseInput; entity: string; room: string; startWorld: Vec2; ctx: SnapContext; moved: boolean; part?: number | "to" | { line: number } }
   | { kind: "line-point"; origin: HouseInput; room: string; index: number; point: number; ctx: SnapContext }
+  | { kind: "area-point"; origin: HouseInput; room: string; index: number; point: number; ctx: SnapContext }
   | { kind: "wall"; origin: HouseInput; a: Vec2; b: Vec2; startWorld: Vec2; normal: Vec2; thickness: number; faces: number[] }
   | { kind: "opening"; origin: HouseInput; base?: HouseInput; src: OpeningSource; axis: 0 | 1; startWorld: Vec2; at: number; snaps: OpeningSnaps; room: string }
   | { kind: "measure"; ctx: SnapContext }
@@ -2486,6 +2493,18 @@ export class HomeslicePanel extends LitElement {
         return;
       }
     }
+    // a corner of the selected piece's area (a pond, a pool, a bed, a terrace): dragged
+    const areaPoint = target.closest("[data-area-point]") as SVGElement | null;
+    if (areaPoint && this._furn) {
+      const f = this.levelInput?.rooms.find((r) => r.id === this._furn!.room)?.furniture?.[this._furn.index];
+      const room = this.levelInput?.rooms.find((r) => r.id === this._furn!.room);
+      if (f?.area && room) {
+        const point = Number(areaPoint.dataset.areaPoint);
+        const { min } = bbox(roomPolygon(this._model, room));
+        this._drag = { kind: "area-point", origin: clone(this._model), room: room.id, index: this._furn.index, point, ctx: this.snapContext([min[0] + f.area[point][0], min[1] + f.area[point][1]]) };
+        return;
+      }
+    }
     const hitFurn = target.closest("[data-furniture]") as SVGElement | null;
     if (hitFurn) {
       const sel = JSON.parse(hitFurn.dataset.furniture!) as { room: string; index: number };
@@ -2880,6 +2899,21 @@ export class HomeslicePanel extends LitElement {
       if (other) this._hint = { x: screen[0], y: screen[1], lines: [this.fmtM(Math.hypot(s.p[0] - other[0], s.p[1] - other[1]))] };
       return;
     }
+    if (drag.kind === "area-point") {
+      const room = drag.origin.levels.find((l) => l.id === this._level)?.rooms.find((r) => r.id === drag.room);
+      const f = room?.furniture?.[drag.index];
+      if (!room || !f?.area) return;
+      const { min } = bbox(roomPolygon(drag.origin, room));
+      // its neighbours line it up (a side straight along a wall, a square corner)
+      const n = f.area.length;
+      const near = [f.area[(drag.point - 1 + n) % n], f.area[(drag.point + 1) % n]].map(([x, y]) => [min[0] + x, min[1] + y] as Vec2);
+      const s = snapped(world, { ...drag.ctx, anchors: near });
+      const area = f.area.map((p, k) => (k === drag.point ? ([s.p[0] - min[0], s.p[1] - min[1]] as [number, number]) : p));
+      this._guides = { x: s.alignX, y: s.alignY, ring: s.target, rays: s.rays };
+      this._model = setPieceArea(drag.origin, this._level, room.id, drag.index, area);
+      this._hint = { x: screen[0], y: screen[1], lines: [this.fmtM(Math.hypot(s.p[0] - near[0][0], s.p[1] - near[0][1]))] };
+      return;
+    }
     if (drag.kind === "section-point") {
       const sec = drag.origin.sections?.[drag.index];
       if (!sec) return;
@@ -3007,7 +3041,7 @@ export class HomeslicePanel extends LitElement {
         return;
       }
     }
-    if (drag.kind === "vertex" || drag.kind === "edge" || drag.kind === "opening" || drag.kind === "wall" || drag.kind === "stair-move" || drag.kind === "stair-resize" || drag.kind === "light" || drag.kind === "energy" || drag.kind === "furniture" || drag.kind === "freewall-end" || drag.kind === "section-point" || drag.kind === "line-point" || drag.kind === "freewall-move" || drag.kind === "robot" || drag.kind === "camera") {
+    if (drag.kind === "vertex" || drag.kind === "edge" || drag.kind === "opening" || drag.kind === "wall" || drag.kind === "stair-move" || drag.kind === "stair-resize" || drag.kind === "light" || drag.kind === "energy" || drag.kind === "furniture" || drag.kind === "freewall-end" || drag.kind === "section-point" || drag.kind === "line-point" || drag.kind === "area-point" || drag.kind === "freewall-move" || drag.kind === "robot" || drag.kind === "camera") {
       if (JSON.stringify(drag.origin) !== JSON.stringify(this._model)) this.commit(this._model, drag.origin);
     } else if (drag.kind === "rect" && this._rectPreview && this._tool === "stairs") {
       const [[x0, y0], , [x1, y1]] = this._rectPreview;
@@ -4262,6 +4296,19 @@ export class HomeslicePanel extends LitElement {
     const label = `${this.t(`furniture.${f.type}` as StringKey)} · ${this.n(length)} m`;
     const conditional = f.visible_when || f.visible_during ? "conditional" : "";
     const pts = abs.map((p) => this.toScreen(p));
+    // a stream: one band along its line (its water runs on), its width the piece's depth
+    if (f.type === "water") {
+      const mid = f.smooth ? smoothLine(abs) : abs;
+      const band = [...offsetLine(mid, d / 2), ...offsetLine(mid, -d / 2).reverse()].map((p) => this.toScreen(p));
+      return svg`<g class="furniture mount-floor editable area-piece type-water ${sel ? "selected" : ""} ${conditional}" data-furniture=${JSON.stringify({ room: roomId, index })}>
+          <path class="area" d=${`M ${band.map(([x, y]) => `${x} ${y}`).join(" L ")} Z`}><title>${label}</title></path>
+        </g>
+        ${sel
+          ? svg`<polyline class="piece-line" points=${pts.map(([x, y]) => `${x},${y}`).join(" ")}></polyline>
+              ${pts.map(([x, y], j) => svg`<circle class="section-end" data-line-point=${j} cx=${x} cy=${y} r="6"><title>${this.t("editor.line_hint")}</title></circle>`)}
+              <text class="furniture-label" x=${pts[0][0]} y=${pts[0][1] - 12} text-anchor="middle">${label}</text>`
+          : nothing}`;
+    }
     return svg`${stretches.map((st) => {
       const [cx, cy] = this.toScreen(st.at);
       const w = st.size[0];
@@ -4277,6 +4324,29 @@ export class HomeslicePanel extends LitElement {
         : nothing}`;
   }
 
+  /**
+   * A pond, a pool, a bed or a path of its own shape on the plan: its outline (rounded as the
+   * house draws it) filled, and while selected, its corners to drag.
+   */
+  private renderAreaPiece(roomId: string, index: number, f: FurnitureInput, min: Vec2) {
+    const sel = this._furn?.room === roomId && this._furn.index === index;
+    const abs = f.area!.map(([x, y]) => [min[0] + x, min[1] + y] as Vec2);
+    const outline = (f.smooth ? smoothRing(abs) : abs).map((p) => this.toScreen(p));
+    const corners = abs.map((p) => this.toScreen(p));
+    const kind = f.model?.startsWith("modern:") ? f.model.slice(7) : undefined;
+    const label = `${kind && MODERN[kind] ? this.t(`modern.${kind}` as StringKey) : this.t(`furniture.${f.type}` as StringKey)} · ${this.n(ringArea(abs))} m²`;
+    const conditional = f.visible_when || f.visible_during ? "conditional" : "";
+    const [lx, ly] = this.toScreen(f.at.map((v, k) => v + min[k]) as Vec2);
+    return svg`<g class="furniture mount-floor editable area-piece type-${f.type} ${sel ? "selected" : ""} ${conditional}" data-furniture=${JSON.stringify({ room: roomId, index })}>
+        <path class="area" d=${`M ${outline.map(([x, y]) => `${x} ${y}`).join(" L ")} Z`}><title>${label}</title></path>
+      </g>
+      ${sel
+        ? svg`<polygon class="piece-line" points=${corners.map(([x, y]) => `${x},${y}`).join(" ")}></polygon>
+            ${corners.map(([x, y], j) => svg`<circle class="section-end" data-area-point=${j} cx=${x} cy=${y} r="6"><title>${this.t("editor.area_hint")}</title></circle>`)}
+            <text class="furniture-label" x=${lx} y=${ly} text-anchor="middle">${label}</text>`
+        : nothing}`;
+  }
+
   /** Furniture on the plan: the piece seen from above at its size, an arrow at its front, its name and size when selected. */
   private renderFurniture() {
     const m = this._model!;
@@ -4284,6 +4354,7 @@ export class HomeslicePanel extends LitElement {
       const { min } = bbox(roomPolygon(m, r));
       return (r.furniture ?? []).map((f, i) => {
         if (f.line?.length) return this.renderLinePiece(r.id, i, f, min);
+        if (f.area?.length) return this.renderAreaPiece(r.id, i, f, min);
         const [w, d] = f.size ?? FURNITURE[f.type]?.size ?? [1, 1];
         const [cx, cy] = this.toScreen([min[0] + f.at[0], min[1] + f.at[1]]);
         const k = this._view.scale;
@@ -4351,6 +4422,18 @@ export class HomeslicePanel extends LitElement {
         : nothing}`;
   }
 
+  /** A pond, a pool, a bed or a path: drawn as an area of its own shape (corners to drag and add, rounded or not) or a rectangle again. */
+  private renderAreaControls(roomId: string, index: number, f: FurnitureInput) {
+    const m = this._model!;
+    if (!f.area) return html`<div class="row"><button data-area-draw @click=${() => this.commit(drawAsArea(m, this._level, roomId, index))}>${this.t("editor.area_draw")}</button></div>`;
+    return html`<p class="muted">${this.t("editor.area_hint")}</p>
+      <div class="row">
+        <button data-area-add @click=${() => this.commit(setPieceArea(m, this._level, roomId, index, withCornerAdded(f.area!)))}>${this.t("editor.area_corner_add")}</button>
+        <label class="check"><input type="checkbox" data-area-smooth .checked=${!!f.smooth} @change=${(e: Event) => this.commit(setPieceArea(m, this._level, roomId, index, f.area!, (e.target as HTMLInputElement).checked))} />${this.t("editor.area_smooth")}</label>
+        <button data-area-rect @click=${() => this.commit(rectangleAgain(m, this._level, roomId, index))}>${this.t("editor.area_rect")}</button>
+      </div>`;
+  }
+
   private renderFurnitureInspector(sel: { room: string; index: number }) {
     const m = this._model!;
     const r = this.levelInput?.rooms.find((x) => x.id === sel.room);
@@ -4379,14 +4462,17 @@ export class HomeslicePanel extends LitElement {
         </select>
       </label>
       <div class="row">
-        <label>${this.t("editor.furniture_width")}<input type="number" min="0.01" step="0.05" .value=${String(w)} @change=${size(0)} /></label>
-        <label>${this.t("editor.furniture_depth")}<input type="number" min="0.01" step="0.05" .value=${String(d)} @change=${size(1)} /></label>
+        ${f.area
+          ? nothing
+          : html`<label>${this.t("editor.furniture_width")}<input type="number" min="0.01" step="0.05" .value=${String(w)} @change=${size(0)} /></label>
+              <label>${this.t("editor.furniture_depth")}<input type="number" min="0.01" step="0.05" .value=${String(d)} @change=${size(1)} /></label>`}
         <label>${this.t("editor.furniture_height")}<input type="number" min="0.02" step="0.05" .value=${String(f.height ?? FURNITURE[f.type].height)} @change=${(e: Event) => {
           const v = Number((e.target as HTMLInputElement).value);
           if (v > 0) set({ height: v === FURNITURE[f.type].height ? undefined : v });
         }} /></label>
       </div>
-      ${LINE_TYPES.includes(f.type) ? this.renderLineControls(r.id, sel.index, f) : nothing}
+      ${LINE_TYPES.includes(f.type) && !f.area && (f.type !== "water" || kindId === "stream") ? this.renderLineControls(r.id, sel.index, f) : nothing}
+      ${(AREA_TYPES.includes(f.type) || kind?.type === "water") && !f.line && kindId !== "stream" ? this.renderAreaControls(r.id, sel.index, f) : nothing}
       ${kind?.widths
         ? html`<div class="widths" role="radiogroup" aria-label=${this.t("editor.furniture_widths")}>
             <span class="muted">${this.t("editor.furniture_widths")}</span>
@@ -10227,6 +10313,22 @@ export class HomeslicePanel extends LitElement {
       paint-order: stroke;
       stroke: var(--plan-bg, #fff);
       stroke-width: 3px;
+    }
+    /* a pond, a pool, a bed or a path of its own shape (a stream: its band) */
+    .furniture.area-piece path.area {
+      fill: rgba(176, 160, 136, 0.55);
+      stroke: rgba(60, 64, 70, 0.45);
+      stroke-width: 1;
+    }
+    .furniture.area-piece.type-water path.area {
+      fill: rgba(110, 175, 210, 0.7);
+    }
+    .furniture.area-piece.type-flower_bed path.area {
+      fill: rgba(150, 110, 80, 0.6);
+    }
+    .furniture.area-piece.selected path.area {
+      stroke: var(--accent);
+      stroke-width: 2.5;
     }
     /* a piece along a line, selected: its line through the points to drag */
     .piece-line {

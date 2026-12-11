@@ -125,6 +125,13 @@ points on the plan, *Add a corner* where it turns and tick *Rounded* for curves 
 again* undoes it). A path along a line plants a hedge beside it (*Hedge on the left / right*)
 and runs an LED strip along its edge (*LED strip along it*, choosing the light). An LED strip
 light can follow a line of its own the same way (its *Along a line* in the light's shape).
+A stream (*Water* in the library) follows a line the same way: a brook, a rocky stream, a canal
+or a dry creek bed.
+
+Ponds, pools, flower beds and paths can take a shape of their own: select one and click *Draw
+its own shape*, then drag its corners, *Add a corner* for more and tick *Rounded* for a kidney
+pond or a curved terrace (*Rectangle again* undoes it). A pond's edge can be stones, a stone
+coping or reeds; a path of its own shape is a terrace, a deck, crazy paving or gravel.
 
 ## Keyboard shortcuts
 

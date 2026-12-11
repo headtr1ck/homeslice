@@ -406,8 +406,8 @@ def validate(house: Any) -> list[dict[str, str]]:
                 continue
             line = get(fi, "line")
             if line is not MISSING:
-                if ftype not in ("hedge", "fence", "garden_path"):
-                    err(fp, f"line is for hedges, fences and paths (type hedge, fence or garden_path), got {stringify(ftype)}.")
+                if ftype not in ("hedge", "fence", "garden_path", "water"):
+                    err(fp, f"line is for hedges, fences, paths and streams (type hedge, fence, garden_path or water), got {stringify(ftype)}.")
                     continue
                 if not (
                     isinstance(line, list)
@@ -419,6 +419,29 @@ def validate(house: Any) -> list[dict[str, str]]:
                 close = next((k for k in range(1, len(line)) if math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]) < 0.2), 0)
                 if close:
                     err(f"{fp}.line.{close}", "line's points must be at least 0.2 m apart.")
+                    continue
+            area = get(fi, "area")
+            if area is not MISSING:
+                if line is not MISSING:
+                    err(fp, "A piece has line or area, not both.")
+                    continue
+                if ftype not in ("water", "flower_bed", "garden_path"):
+                    err(fp, f"area is for ponds, pools, flower beds and paths (type water, flower_bed or garden_path), got {stringify(ftype)}.")
+                    continue
+                if not (
+                    isinstance(area, list)
+                    and len(area) >= 3
+                    and all(isinstance(q, list) and len(q) == 2 and all(is_num(n) and math.isfinite(n) for n in q) for q in area)
+                ):
+                    err(f"{fp}.area", "area must be at least three corners [[x, y], [x, y], [x, y], …], metres from the room's north-west corner.")
+                    continue
+                close = next((k for k in range(1, len(area)) if math.hypot(area[k][0] - area[k - 1][0], area[k][1] - area[k - 1][1]) < 0.2), 0)
+                if close:
+                    err(f"{fp}.area.{close}", "area's corners must be at least 0.2 m apart.")
+                    continue
+                twice = sum(area[k][0] * area[(k + 1) % len(area)][1] - area[(k + 1) % len(area)][0] * area[k][1] for k in range(len(area)))
+                if abs(twice) / 2 < 0.04:
+                    err(f"{fp}.area", "The area has no room inside (corners on one line?).")
                     continue
             smooth = get(fi, "smooth")
             if smooth is not MISSING and not isinstance(smooth, bool):

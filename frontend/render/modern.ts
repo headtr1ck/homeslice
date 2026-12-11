@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { FABRIC, FINISHES, MODERN, resolveKind } from "../model/modern";
+import type { PieceShape } from "../model/lines";
 import { fabricTexture, finishLook } from "./finishes";
 import { BUILDERS as CAR_HATCHBACK } from "./modern/car-hatchback";
 import { BUILDERS as CAR_ESTATE } from "./modern/car-estate";
@@ -40,6 +41,8 @@ import { BUILDERS as BEDS } from "./modern/beds";
 import { BUILDERS as SEATING } from "./modern/seating";
 import { BUILDERS as AUDIO_ROBOTS } from "./modern/audio-robots";
 import { BUILDERS as POOLS_HALLOWEEN } from "./modern/pools-halloween";
+import { BUILDERS as WATER } from "./modern/water";
+import { BUILDERS as AREAS } from "./modern/areas";
 import { BUILDERS as FESTIVE } from "./modern/festive";
 import { BUILDERS as UPKEEP } from "./modern/upkeep";
 
@@ -133,6 +136,9 @@ export class Builder {
   private batches = new Map<THREE.Material, THREE.BufferGeometry[]>();
   /** Where new meshes go: the piece, or a part being drawn (see spinner). */
   private into: THREE.Object3D = this.g;
+
+  /** The area a pond, a pool, a bed or a path fills, or the line a stream follows, in the piece's frame (see pieceShape); none: its rectangle. */
+  shape: PieceShape = {};
 
   /** The piece's chosen options (e.g. handle: knob); see ModernKind.options. */
   constructor(readonly options: Record<string, string> = {}) {}
@@ -1640,11 +1646,14 @@ const BUILDERS: Record<string, Build> = {
   ...SEATING,
   ...AUDIO_ROBOTS,
   ...POOLS_HALLOWEEN,
+  // (ponds, streams, and pools drawn to an outline of their own: after the pools they draw)
+  ...WATER,
+  ...AREAS,
   ...FESTIVE,
   ...UPKEEP,
 };
 
-export function buildModern(name: string, size: [number, number], height: number, finish?: string, accent?: string, chosen: Record<string, string> = {}): THREE.Group | null {
+export function buildModern(name: string, size: [number, number], height: number, finish?: string, accent?: string, chosen: Record<string, string> = {}, shape?: PieceShape): THREE.Group | null {
   // an older name stands for a piece with options
   const { id: kind, options } = resolveKind(name, chosen);
   const def = MODERN[kind];
@@ -1660,8 +1669,11 @@ export function buildModern(name: string, size: [number, number], height: number
   const finishMat = fabric ? fabricMat(color, fabric) : surface(color, fabricLike ? 1 : color === "marble" || color === "white" ? 0.5 : 0.75);
   const metal = ["brass", "chrome", "silver"].includes(accentColor);
   const accentMat = metal ? mat(FINISHES[accentColor], { metalness: 0.7, roughness: 0.3 }) : surface(accentColor, 0.7);
+  if (shape) b.shape = shape;
   build(b, size[0], size[1], height, finishMat, color, accentMat, accentColor);
   const piece = b.done();
+  // a piece of its own shape is drawn where its shape is: nothing to fit
+  if (shape?.area || shape?.line) return piece;
   // never larger than asked for and never below the floor: squeeze and lift what sticks
   // out (taps, leaves, a sofa's fixed seat height in a lower box)
   // parts drawn above the piece (b.above) don't count

@@ -5,6 +5,17 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- Ponds, pools, flower beds and paths can take a shape of their own: drag their corners in the
+  editor, add more and round them (`area` and `smooth` in the house format) for a kidney-shaped
+  pond or pool, a curved bed or an L-shaped terrace. Every pool can (in-ground, frame,
+  steel-wall, quick-up, paddling). A pond's edge is stones, a stone coping or reeds. A path of its
+  own shape is a terrace with its slabs cut along the edge, a deck, crazy paving, or the new
+  gravel.
+- Streams follow a line like paths do: a brook, a rocky stream with white water, a canal between
+  stone walls, or a dry creek bed (*Water* in the editor's library, `modern:stream`).
+- Ponds and pools are a type of their own now, *Water* (`type: water`). Houses with a pond or
+  pool of `type: item` keep working; drawing its own shape makes it water.
+
 ## [0.4.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.4.0) – 2026-12-10
 
 Sections that show whole rooms, a garden that grows: a section now shows the rooms its line

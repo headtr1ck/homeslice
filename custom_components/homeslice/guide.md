@@ -199,10 +199,20 @@ accent, options, entity, readings}]`.
   defaults). `at` is the piece's centre (room coordinates). `rotation` in degrees
   clockwise; 0 means the piece's back is to the **north** (a sofa at 0 faces south).
 - `size: [width, depth]` and `height` in metres (default by type or model).
-- Hedges, fences and paths (`hedge`, `fence`, `garden_path`) can follow a line instead:
+- Hedges, fences, paths and streams (`hedge`, `fence`, `garden_path`, `water` with
+  `model: modern:stream`) can follow a line instead:
   `line: [[x, y], …]` (room coordinates, two or more points at least 0.2 m apart),
   `smooth: true` to round its corners; `size`'s depth is then its thickness and `at` its handle
   (e.g. the line's middle). A hedge beside a winding path takes the path's line moved sideways.
+  A stream's `options.style`: `brook`, `rocky`, `canal` or `dry` (a dry creek bed).
+- Ponds, pools, flower beds and paths (`water`, `flower_bed`, `garden_path`) can fill a shape
+  of their own: `area: [[x, y], …]` (its corners, three or more, room coordinates),
+  `smooth: true` for round shapes (a kidney-shaped pond or pool); `at` stays its handle (its
+  middle). Water is `type: water`: `modern:pond` (`options.edge`: `stones`, `coping`, `reeds`),
+  `modern:stream`, and the pools `pool_inground`, `pool_frame`, `pool_steel_wall`,
+  `pool_quickup`, `paddling_pool`, `pool`. A path of its own shape is a terrace
+  (`path_paving`), a deck (`path_boardwalk`), crazy paving (`path_stepping`) or gravel
+  (`path_gravel`).
 - `mount`: `floor`, `wall` (back against a wall, `elevation` above the floor) or `ceiling`.
   A floor piece with an `elevation` stands that high: the editor writes it for small
   things put on a worktop, table, desk or shelf (a toaster at `elevation: 0.91`).

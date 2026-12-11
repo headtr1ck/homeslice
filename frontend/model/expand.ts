@@ -2,7 +2,13 @@
 // defaults and elevations. Problems are collected as issues instead of thrown, so a
 // partly broken file still renders and the user sees every problem at once.
 
-import { lineMiddle } from "./lines";
+import { lineMiddle, pointsBox, ringArea } from "./lines";
+
+/** The size of the box round an area's corners (its width east, its depth south). */
+const areaSize = (area: [number, number][]): [number, number] | undefined => {
+  const { min, max } = pointsBox(area);
+  return max[0] - min[0] > 0 && max[1] - min[1] > 0 ? [max[0] - min[0], max[1] - min[1]] : undefined;
+};
 import { roomsOutlines } from "./faces";
 import { bbox, bendEdges, edges, labelPoint, normalizeOrientation, offsetEdges, outwardNormal, pointInPolygon, rectPolygon, sideOf, signedArea } from "./geometry";
 import { facadeHalves } from "./walls";
@@ -178,7 +184,9 @@ export function expandHouse(input: unknown): ExpandResult {
   if (h.facade !== undefined && !finishOk(h.facade, WALL_FINISHES)) err("facade", `facade must be ${WALL_HINT}, got ${JSON.stringify(h.facade)}.`);
 
   /** The pieces that can be laid along a line. */
-  const LINE_TYPES: string[] = ["hedge", "fence", "garden_path"];
+  const LINE_TYPES: string[] = ["hedge", "fence", "garden_path", "water"];
+  /** The pieces that can fill an area of their own shape. */
+  const AREA_TYPES: string[] = ["water", "flower_bed", "garden_path"];
   const isLine = (v: unknown): v is [number, number][] => Array.isArray(v) && v.length >= 2 && v.every((p) => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === "number" && Number.isFinite(n)));
 
   /** Pieces in a room or on a roof part: `at` from the shape's north-west corner (`min`). */
@@ -189,10 +197,18 @@ export function expandHouse(input: unknown): ExpandResult {
       const def = FURNITURE[fi?.type as FurnitureType];
       if (!def) return err(fp, `type must be one of ${Object.keys(FURNITURE).join(", ")}, got ${JSON.stringify(fi?.type)}.`);
       if (fi.line !== undefined) {
-        if (!LINE_TYPES.includes(fi.type)) return err(fp, `line is for hedges, fences and paths (type hedge, fence or garden_path), got ${JSON.stringify(fi.type)}.`);
+        if (!LINE_TYPES.includes(fi.type)) return err(fp, `line is for hedges, fences, paths and streams (type hedge, fence, garden_path or water), got ${JSON.stringify(fi.type)}.`);
         if (!isLine(fi.line)) return err(`${fp}.line`, "line must be at least two points [[x, y], [x, y], …], metres from the room's north-west corner.");
         const close = fi.line.findIndex((p, k) => k > 0 && Math.hypot(p[0] - fi.line![k - 1][0], p[1] - fi.line![k - 1][1]) < 0.2);
         if (close > 0) return err(`${fp}.line.${close}`, "line's points must be at least 0.2 m apart.");
+      }
+      if (fi.area !== undefined) {
+        if (fi.line !== undefined) return err(fp, "A piece has line or area, not both.");
+        if (!AREA_TYPES.includes(fi.type)) return err(fp, `area is for ponds, pools, flower beds and paths (type water, flower_bed or garden_path), got ${JSON.stringify(fi.type)}.`);
+        if (!isLine(fi.area) || fi.area.length < 3) return err(`${fp}.area`, "area must be at least three corners [[x, y], [x, y], [x, y], …], metres from the room's north-west corner.");
+        const close = fi.area.findIndex((p, k) => k > 0 && Math.hypot(p[0] - fi.area![k - 1][0], p[1] - fi.area![k - 1][1]) < 0.2);
+        if (close > 0) return err(`${fp}.area.${close}`, "area's corners must be at least 0.2 m apart.");
+        if (ringArea(fi.area) < 0.04) return err(`${fp}.area`, "The area has no room inside (corners on one line?).");
       }
       if (fi.smooth !== undefined && typeof fi.smooth !== "boolean") return err(fp, "smooth must be true or false.");
       if (!Array.isArray(fi.at) || fi.at.length !== 2) return err(fp, "at must be [metres east, metres south] of the room's north-west corner (the piece's centre).");
@@ -226,9 +242,11 @@ export function expandHouse(input: unknown): ExpandResult {
         type: fi.type,
         at: [min[0] + at[0], min[1] + at[1]],
         ...(fi.line ? { line: fi.line.map(([x, y]) => [min[0] + x, min[1] + y] as Vec2) } : {}),
-        ...(fi.line && fi.smooth ? { smooth: true } : {}),
+        ...(fi.area ? { area: fi.area.map(([x, y]) => [min[0] + x, min[1] + y] as Vec2) } : {}),
+        ...((fi.line || fi.area) && fi.smooth ? { smooth: true } : {}),
         rotation: (((fi.rotation ?? 0) % 360) + 360) % 360,
-        size: [size[0], size[1]],
+        // (a piece filling an area: the box round it)
+        size: fi.area && fi.line === undefined ? (areaSize(fi.area) ?? [size[0], size[1]]) : [size[0], size[1]],
         height: fi.height ?? own?.size[2] ?? def.height,
         mount,
         elevation,

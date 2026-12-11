@@ -20,7 +20,7 @@ import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { InfoInput, RoofPart, Room, House, Level, LightType, PieceInput, Section, Side, Vec2, Vertical } from "../model/types";
 import { innerPolygon, type Wall, type WallOpening } from "../model/walls";
-import { alongLine, lineStretches } from "../model/lines";
+import { alongLine, lineStretches, pieceShape } from "../model/lines";
 import { bbox, clipHalfPlane, innermost, labelPoint, nestedIn, overlap, pointInPolygon } from "../model/geometry";
 import { type Column, type CutSource, type Strip, LOOK, acrossAxis, columnAt, pieceInSection, sectionColumns, sectionOpenings, sectionShows, sectionStrips, stripFaces } from "../model/sections";
 import { galleryRails, stairStringers, stairFrame, stairHoleOn, stairRail, stairTreads } from "../model/stairs";
@@ -3736,7 +3736,7 @@ if (snowCover > 0.05) {
       }
       return mat;
     };
-    const g = simplePiece(f, m, (geometry, material) => this.mesh(geometry, material));
+    const g = simplePiece({ ...f, shape: pieceShape(f) }, m, (geometry, material) => this.mesh(geometry, material));
     // wall pieces hang at their height; ceiling pieces hang from the ceiling of their level
     g.position.set(f.at[0], f.elevation ?? Math.max(0, ceiling - f.height), f.at[1]);
     g.rotation.y = -(f.rotation * Math.PI) / 180;
@@ -3811,8 +3811,10 @@ if (snowCover > 0.05) {
           (kind.id === "tree_deciduous" || kind.id === "shrub" || kind.id === "flower_bed" || kind.id === "hedge_trimmed" || kind.id === "hedge_leafy" || (kind.id === "tree_conifer" && kind.options.species === "larch")) && (kind.options.season ?? "auto") === "auto" && f.finish !== "autumn"
             ? { ...kind.options, season: treeStage(kind.options.species ?? ({ shrub: "cherry_laurel", flower_bed: "mixed", hedge_trimmed: "privet", hedge_leafy: "cherry_laurel" } as Record<string, string>)[kind.id] ?? "oak", this.calendar.now, this.calendar.south) }
             : f.options;
-        const key = JSON.stringify([how.kind, f.size, f.height, f.finish, f.accent, options]);
-        if (!this.modernBuilt.has(key)) this.modernBuilt.set(key, (mod as typeof import("./modern")).buildModern(how.kind, f.size, f.height, f.finish, f.accent, options));
+        // (a pond, a pool, a bed or a path of its own shape, a stream along its line: built for it)
+        const shape = pieceShape(f);
+        const key = JSON.stringify([how.kind, f.size, f.height, f.finish, f.accent, options, shape]);
+        if (!this.modernBuilt.has(key)) this.modernBuilt.set(key, (mod as typeof import("./modern")).buildModern(how.kind, f.size, f.height, f.finish, f.accent, options, shape));
         piece = this.modernBuilt.get(key)?.clone() ?? null;
         piece?.traverse((o) => {
           if (o instanceof THREE.Mesh) o.material = Array.isArray(o.material) ? o.material.map(convert) : convert(o.material);

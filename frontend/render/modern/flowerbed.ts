@@ -4,6 +4,8 @@
 // (flowers.ts), the leaves as blades (a tulip's) or leaf cards (a peony's).
 import * as THREE from "three";
 import { TREE_STAGES, type TreeStage } from "../../model/seasons";
+import { insideRing } from "../../model/lines";
+import { ccw, offsetRing, slab, spaced } from "../outline";
 import { C, leafMat, mat, random, v } from "../modern";
 import type { Build, Builder } from "../modern";
 import { bbox, limb } from "./outside";
@@ -281,7 +283,24 @@ function flowerBed(b: Builder, w: number, d: number, h: number, finish: string, 
   // the edging and the soil inside it
   const eh = edging === "none" ? 0.03 : Math.min(0.12, h * 0.3);
   const rim = edging === "none" ? 0 : 0.04;
-  if (edging === "timber") {
+  // a bed of its own shape: the edging along its outline, the soil inside, plants only there
+  const ring = b.shape.area ? ccw(b.shape.area) : undefined;
+  let cx = 0;
+  let cz = 0;
+  if (ring) {
+    const xs = ring.map((p) => p[0]);
+    const zs = ring.map((p) => p[1]);
+    [cx, cz] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
+    [w, d] = [Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)];
+    if (edging === "timber") b.add(slab(ring, 0, eh, offsetRing(ring, -rim)), mat("#8a6a4c", { roughness: 1 }));
+    else if (edging === "stone") {
+      const stones = [mat("#a8a49a", { roughness: 0.95 }), mat("#9a968c", { roughness: 0.95 }), mat("#b4b0a6", { roughness: 0.95 })];
+      spaced(offsetRing(ring, -rim * 0.8), 0.18, true).forEach((st, i) =>
+        bbox(b, 0.18 * 0.92, eh * (0.85 + rand() * 0.3), rim * 1.6, st.p[0], 0, st.p[1], stones[i % 3], 0, -Math.atan2(st.along[1], st.along[0]) + (rand() - 0.5) * 0.1, 0),
+      );
+    }
+    b.add(slab(offsetRing(ring, -rim), 0, eh - 0.02), mat(C.soil, { roughness: 1 }));
+  } else if (edging === "timber") {
     const edge = mat("#8a6a4c", { roughness: 1 });
     for (const sz of [-1, 1]) bbox(b, w, eh, rim, 0, 0, sz * (d / 2 - rim / 2), edge);
     for (const sx of [-1, 1]) bbox(b, rim, eh, d - rim * 2, sx * (w / 2 - rim / 2), 0, 0, edge);
@@ -301,7 +320,8 @@ function flowerBed(b: Builder, w: number, d: number, h: number, finish: string, 
     for (const s of [-1, 1]) lay(w, "x", s * (d / 2 - rim * 0.8));
     for (const s of [-1, 1]) lay(d - rim * 3.2, "z", s * (w / 2 - rim * 0.8));
   }
-  bbox(b, w - rim * 2, eh - 0.02, d - rim * 2, 0, 0, 0, mat(C.soil, { roughness: 1 }));
+  if (!ring) bbox(b, w - rim * 2, eh - 0.02, d - rim * 2, 0, 0, 0, mat(C.soil, { roughness: 1 }));
+  const room = ring ? offsetRing(ring, -rim - 0.06) : undefined;
   const soil = eh - 0.02;
   // the plants: in a jittered grid, never so many that a big bed gets heavy
   const iw = w - rim * 2 - 0.04;
@@ -316,8 +336,9 @@ function flowerBed(b: Builder, w: number, d: number, h: number, finish: string, 
     const coloured = { ...f, head: tone(f) };
     for (let i = 0; i < nx; i++)
       for (let k = 0; k < nz; k++) {
-        const x = x0 + ((i + 0.5 + (rand() - 0.5) * 0.6) / nx) * (x1 - x0);
-        const z = z0 + ((k + 0.5 + (rand() - 0.5) * 0.6) / nz) * (z1 - z0);
+        const x = cx + x0 + ((i + 0.5 + (rand() - 0.5) * 0.6) / nx) * (x1 - x0);
+        const z = cz + z0 + ((k + 0.5 + (rand() - 0.5) * 0.6) / nz) * (z1 - z0);
+        if (room && !insideRing(room, [x, z])) continue;
         plant(b, rand, sp, coloured, v(x, soil, z), Math.min(h - soil, tall * (0.85 + rand() * 0.15)), s, stage, all);
       }
   };

@@ -123,6 +123,8 @@ levels:
           - { type: item, model: modern:toaster, at: [1, 0.3], elevation: 0.91 }  # on the worktop (the editor writes it)
           - { type: sofa_corner, at: [2, 3], mirror: true }                    # flipped left to right
           - { type: garden_path, at: [2.5, 2], line: [[0.5, 1], [3, 1], [4, 3]], smooth: true, size: [1, 0.9] }  # hedge, fence, path along a line (rounded); depth = its width
+          - { type: water, model: modern:stream, at: [4, 1], line: [[2, 1], [4, 0.5], [6, 1.5]], smooth: true, size: [1, 0.7], options: { style: brook } }  # brook, rocky, canal, dry
+          - { type: water, model: modern:pond, at: [2, 3], area: [[1, 2], [3, 2.2], [3.2, 3.8], [1.2, 4]], smooth: true, options: { edge: reeds } }  # its own shape (pools, flower beds, paths too); edge stones, coping, reeds
           - { type: sofa, at: [3, 4], model: polyhaven:Sofa_01, size: [1.57, 0.66], height: 0.8 }
           - { type: wardrobe, at: [5, 0.4], model: modern:wardrobe_sliding, finish: walnut, accent: black, size: [2, 0.65], height: 2.2 }
           - { type: kitchen, at: [7, 0.3], model: modern:kitchen_base, size: [0.8, 0.62], options: { top: sink, fronts: panel_drawer, handle: handleless } }

@@ -99,6 +99,10 @@ import {
   setOpeningLevels,
   editInfo,
   layAlongLine,
+  drawAsArea,
+  setPieceArea,
+  withCornerAdded,
+  rectangleAgain,
   setPieceLine,
   withPointAdded,
   straightenPiece,
@@ -1329,3 +1333,40 @@ describe("pieces and strips along a line", () => {
   });
 });
 
+
+describe("pieces filling an area of their own shape", () => {
+  const garden = (): HouseInput => {
+    const m = house();
+    m.levels[0].rooms[1].furniture = [{ type: "item", model: "modern:pond", at: [2, 4], size: [2, 1] }];
+    return m;
+  };
+  const pond = (m: HouseInput) => rooms(m).right.furniture![0];
+
+  it("draws a pond as its own shape where it stood, adds a corner, rounds it, keeps its handle in the middle", () => {
+    let m = drawAsArea(garden(), "g", "right", 0);
+    expect(pond(m).area).toEqual([[1, 3.5], [3, 3.5], [3, 4.5], [1, 4.5]]);
+    // (an area is for water, beds and paths: a pond still of type item becomes water)
+    expect(pond(m).type).toBe("water");
+    // a corner in the middle of its longest side, pulled out
+    m = setPieceArea(m, "g", "right", 0, withCornerAdded(pond(m).area!).map((p, i) => (i === 1 ? [2, 2.5] : p)), true);
+    expect(pond(m).area).toEqual([[1, 3.5], [2, 2.5], [3, 3.5], [3, 4.5], [1, 4.5]]);
+    expect(pond(m).at).toEqual([2, 3.5]);
+    expect(pond(m).smooth).toBe(true);
+    expect(expandHouse(m).issues.filter((i) => i.severity === "error")).toEqual([]);
+    // a rectangle again: the box round it
+    const plain = rectangleAgain(m, "g", "right", 0);
+    expect(pond(plain).area).toBeUndefined();
+    expect(pond(plain).size).toEqual([2, 2]);
+    expect(pond(plain).at).toEqual([2, 3.5]);
+  });
+
+  it("moves and turns its corners with it, into another room too", () => {
+    let m = drawAsArea(garden(), "g", "right", 0);
+    m = updateFurniture(m, "g", "right", 0, { at: [3, 4] });
+    expect(pond(m).area).toEqual([[2, 3.5], [4, 3.5], [4, 4.5], [2, 4.5]]);
+    m = updateFurniture(m, "g", "right", 0, { rotation: 90 });
+    expect(pond(m).area).toEqual([[3.5, 3], [3.5, 5], [2.5, 5], [2.5, 3]]);
+    const moved = moveFurniture(m, "g", "right", 0, [5 + 3, 4], "left");
+    expect(rooms(moved.model).left.furniture![0].area).toEqual([[8.5, 3], [8.5, 5], [7.5, 5], [7.5, 3]]);
+  });
+});
