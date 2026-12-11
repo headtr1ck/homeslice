@@ -225,8 +225,9 @@ test.describe.serial("demo house (1)", () => {
 
   test("lamps glow where they are and follow their light", async () => {
     const lampState = (e) => page.evaluate((e) => window.card.renderer.lampState(e), e);
-    assert(JSON.stringify(await lampState("light.kitchen")) === '{"count":1,"on":true}', `kitchen lamp: ${JSON.stringify(await lampState("light.kitchen"))}`);
-    assert(JSON.stringify(await lampState("light.reading_lamp")) === '{"count":1,"on":false}', "reading lamp");
+    const lit = async (e) => (({ count, on }) => JSON.stringify({ count, on }))(await lampState(e));
+    assert((await lit("light.kitchen")) === '{"count":1,"on":true}', `kitchen lamp: ${await lit("light.kitchen")}`);
+    assert((await lit("light.reading_lamp")) === '{"count":1,"on":false}', "reading lamp");
     assert((await lampState("light.tablet_screen")) === null, "hidden light got a lamp");
   });
 
