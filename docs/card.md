@@ -166,6 +166,7 @@ weather_effects: true          #   around the house (false: only the badge)
 snow_depth: sensor.snow_depth  # that much snow (up to 1 m) on the roofs, the garden and what stands in it (cm, mm, m, in by its unit)
 sun_path: true                 # today's sun path as an arc around the house, sunrise and sunset times
 time_travel: true              # a button to replay the last day from HA's history (lights, doors, blinds, devices)
+all_off: true                  # an Everything off button: lights, fans and media of the floor shown (the house in the overview), 10 s to undo
 walk: true                     # a button to walk through the house at eye level (keys, touch stick, drag to look)
 layers: [energy, heating, heatmap, values, presence, climate]   # a layers button: viewers switch these (kept per device)
 rules:                         # looks by state, no code: while it matches, a pulsing ring, the piece's colour,

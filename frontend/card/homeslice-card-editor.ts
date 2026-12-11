@@ -641,6 +641,10 @@ export class HomesliceCardEditor extends LitElement {
         ${this.t("cardeditor.time_travel")}</label
       >
       <label class="check"
+        ><input type="checkbox" .checked=${this._config.all_off === true} @change=${(e: Event) => this.change({ all_off: (e.target as HTMLInputElement).checked || undefined })} />
+        ${this.t("cardeditor.all_off")}</label
+      >
+      <label class="check"
         ><input type="checkbox" .checked=${this._config.walk === true} @change=${(e: Event) => this.change({ walk: (e.target as HTMLInputElement).checked || undefined })} />
         ${this.t("cardeditor.walk")}</label
       >

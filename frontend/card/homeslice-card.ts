@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAP_STEPS, areaEntities, areaValues, type AreaValue, areaIlluminance, areaPopup, areaReading, areaTemperature, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName } from "../ha/hass";
+import { allOff } from "../ha/alloff";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { labelPoint } from "../model/geometry";
@@ -224,6 +225,11 @@ export interface HomesliceCardConfig {
   walk?: boolean;
   /** A button to replay the last day from Home Assistant's history (time travel). */
   time_travel?: boolean;
+  /**
+   * An *Everything off* button: the lights, fans and media of the floor shown (of the house in
+   * the overview) switched off in one tap, with ten seconds to undo it.
+   */
+  all_off?: boolean;
   /** Today's sun path as an arc around the house, with sunrise and sunset (needs HA's location). */
   sun_path?: boolean;
   /** Rain, snow and fog around the house from that weather (default true). */
@@ -471,6 +477,7 @@ export class HomesliceCard extends LitElement {
     _lampButtons: { state: true },
     _dim: { state: true },
     _note: { state: true },
+    _undo: { state: true },
     _tip: { state: true },
     _ruleMarks: { state: true },
     _event: { state: true },
@@ -523,6 +530,9 @@ export class HomesliceCard extends LitElement {
   private _tip: { x: number; y: number; text: string; sub: string } | null = null;
   private _ruleMarks: { key: string; entity: string; x: number; y: number; ring: string | null; icon?: string; text: string }[] = [];
   private noteTimer = 0;
+  /** What the last *Everything off* did, while it can still be undone. */
+  private _undo: { text: string; run: () => Promise<void> } | null = null;
+  private undoTimer = 0;
   private gesture: { id: number; y: number; start: number; pct: number; entities: string[]; dimming: boolean; done: boolean; at: { x: number; y: number } } | null = null;
   private holdTimer = 0;
   private swallowClick = false;
@@ -752,6 +762,7 @@ export class HomesliceCard extends LitElement {
     const c = this.config;
     const tools = [
       c.time_travel && !this._replay ? html`<button class="time-travel-open" title=${this.t("card.time_travel")} @click=${() => this.openTimeTravel()}><ha-icon icon="mdi:history"></ha-icon></button>` : nothing,
+      c.all_off && this.house && !this._replay ? html`<button class="all-off" title=${this.t("card.all_off")} @click=${() => this.allOffNow()}><ha-icon icon="mdi:power"></ha-icon></button>` : nothing,
       c.walk && this.house ? html`<button class="walk-open" title=${this.t("card.walk")} @click=${() => this.startWalk()}><ha-icon icon="mdi:walk"></ha-icon></button>` : nothing,
       c.layers?.length
         ? html`<button class="layers-open" title=${this.t("card.layers")} aria-expanded=${this._layersOpen} @click=${() => (this._layersOpen = !this._layersOpen)}><ha-icon icon="mdi:layers-outline"></ha-icon></button>`
@@ -1138,6 +1149,41 @@ export class HomesliceCard extends LitElement {
     this._note = text;
     clearTimeout(this.noteTimer);
     this.noteTimer = window.setTimeout(() => (this._note = null), 2200);
+  }
+
+  /**
+   * Everything off: the lights, fans and media on the floor shown (all floors in the overview)
+   * that are on go off, and for ten seconds an undo brings each back as it was.
+   */
+  private allOffNow() {
+    const hass = this.hass;
+    if (!hass || !this.house) return;
+    const shown = (levelId: string) => !this._level || levelId === this._level;
+    const lamps = this.lamps.filter((l) => shown(l.levelId)).map((l) => l.entity);
+    const devices = this.house.levels
+      .filter((l) => shown(l.id))
+      .flatMap((l) => l.rooms.flatMap((r) => r.furniture.map((f) => f.entity ?? "")))
+      .filter((e) => e.startsWith("fan.") || e.startsWith("media_player."));
+    const plan = allOff(hass, [...lamps, ...devices]);
+    if (!plan.entities.length) return this.note(this.t("card.all_off_none"));
+    for (const c of plan.off) void hass.callService(c.domain, c.service, c.data, { entity_id: c.entity_id });
+    clearTimeout(this.undoTimer);
+    this._note = null;
+    this._undo = {
+      text: this.t("card.all_off_note", { count: plan.entities.length }),
+      // one after another: a TV is on before it plays again
+      run: async () => {
+        for (const c of plan.undo) await this.hass?.callService(c.domain, c.service, c.data, { entity_id: c.entity_id });
+      },
+    };
+    this.undoTimer = window.setTimeout(() => (this._undo = null), 10000);
+  }
+
+  private undoNow() {
+    const undo = this._undo;
+    clearTimeout(this.undoTimer);
+    this._undo = null;
+    if (undo) void undo.run();
   }
 
   private entityName(entity: string) {
@@ -3707,7 +3753,11 @@ export class HomesliceCard extends LitElement {
             </button>`,
           )}
           ${this._dim ? html`<div class="dim" style="left:${this._dim.x}px;top:${this._dim.y}px"><div class="bar" style="height:${this._dim.pct}%"></div><span>${this._dim.pct} %</span></div>` : nothing}
-          ${this._note ? html`<div class="note" role="status">${this._note}</div>` : nothing}
+          ${this._undo
+            ? html`<div class="note undo" role="status">${this._undo.text}<button @click=${() => this.undoNow()}>${this.t("card.undo")}</button></div>`
+            : this._note
+              ? html`<div class="note" role="status">${this._note}</div>`
+              : nothing}
           ${this._tip ? html`<div class="tip" style="left:${this._tip.x + 14}px;top:${this._tip.y + 18}px">${this._tip.text}${this._tip.sub ? html`<small>${this._tip.sub}</small>` : nothing}</div>` : nothing}
           ${this._loading ? html`<div class="overlay">${this.t("card.loading")}</div>` : nothing}
           ${this._error ? html`<div class="overlay error">${this._error}</div>` : nothing}
@@ -4392,7 +4442,8 @@ export class HomesliceCard extends LitElement {
     .labels-toggle.on {
       color: var(--primary-color, #03a9f4);
     }
-    .walk-open {
+    .walk-open,
+    .all-off {
       width: 36px;
       height: 36px;
       border-radius: 10px;
@@ -4900,6 +4951,23 @@ export class HomesliceCard extends LitElement {
       text-overflow: ellipsis;
       pointer-events: none;
       animation: note-in 0.18s ease-out;
+    }
+    .note.undo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: auto;
+      padding-right: 6px;
+    }
+    .note.undo button {
+      border: 0;
+      border-radius: 12px;
+      padding: 4px 10px;
+      background: var(--primary-color, #03a9f4);
+      color: var(--text-primary-color, #fff);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
     }
     @keyframes note-in-top {
       from {

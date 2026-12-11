@@ -15,6 +15,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - Appliances that say when they are done (a timestamp sensor, like Home Connect's remaining
   programme time for Bosch and Siemens) show their time left above the piece, counted down each
   minute, also as one of a piece's `readings` (a washer linked to its plug).
+- An *Everything off* button on the card (`all_off`, *Everything off button* in the card's editor):
+  the lights, fans and media of the floor shown, or of the whole house, go off in one tap, and for
+  ten seconds *Undo* brings each back as it was (its brightness and colour, the fan's speed, the
+  music playing). Plugs and other switches stay on unless they are a lamp's.
 
 ## [0.4.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.4.1) – 2026-12-11
 

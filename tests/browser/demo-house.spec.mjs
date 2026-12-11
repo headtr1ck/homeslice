@@ -613,6 +613,37 @@ test.describe.serial("demo house (3)", () => {
     });
   });
 
+  test("Everything off: what is on goes off, and an undo brings it back as it was", async () => {
+    await page.evaluate(() => window.card.setConfig({ ...window.card.config, all_off: true }));
+    await act(page, () =>
+      page.evaluate(() => {
+        window.card.hass.setState("light.kitchen", "on", { brightness: 90, color_mode: "brightness" });
+        window.card.hass.setState("light.reading_lamp", "on", { brightness: 200, color_mode: "color_temp", color_temp_kelvin: 2700 });
+      }),
+    );
+    const before = (await calls(page)).length;
+    await act(page, () => page.locator("homeslice-card .controls button.all-off").click());
+    const off = (await calls(page)).slice(before);
+    assert(off.some((c) => c.domain === "light" && c.service === "turn_off" && c.target.entity_id.includes("light.kitchen") && c.target.entity_id.includes("light.reading_lamp")), `off calls ${JSON.stringify(off)}`);
+    assert((await state(page, "light.kitchen")) === "off", "kitchen still on");
+    const note = page.locator("homeslice-card .note.undo");
+    assert(/switched off/.test(await note.textContent()), `undo note: ${await note.textContent()}`);
+    await shot(page, "demo-all-off");
+    await act(page, () => note.locator("button").click());
+    await page.waitForFunction(() => window.card.hass.states["light.reading_lamp"].state === "on");
+    const back = (await calls(page)).filter((c) => c.service === "turn_on").slice(-2);
+    assert(back.some((c) => c.target.entity_id[0] === "light.reading_lamp" && c.data.color_temp_kelvin === 2700 && c.data.brightness === 200), `undo calls ${JSON.stringify(back)}`);
+    assert((await note.count()) === 0, "undo note still there");
+    // nothing on: it says so
+    await act(page, () => page.evaluate(() => Object.keys(window.card.hass.states).filter((e) => /^(light|switch|fan|media_player)\./.test(e)).forEach((e) => window.card.hass.setState(e, "off"))));
+    await page.locator("homeslice-card .controls button.all-off").click();
+    await page.waitForFunction(() => document.querySelector("homeslice-card").shadowRoot.querySelector(".note")?.textContent.includes("Nothing is on"));
+    await page.evaluate(() => {
+      const { all_off, ...config } = window.card.config;
+      window.card.setConfig(config);
+    });
+  });
+
   test("'All floors' returns to the overview camera", async () => {
     await act(page, () => page.locator("homeslice-card nav.levels button", { hasText: "All floors" }).click());
     const o = await page.evaluate(() => window.card.renderer.orientation);
