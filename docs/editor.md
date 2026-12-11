@@ -272,5 +272,10 @@ Editor → ⚙ → *Import*:
   rooms (named by their label or id), and elements whose id or class names an entity
   (`light.kitchen`) become that light or device in the room under them. You say how wide
   the drawing is in reality.
+- **CAD drawing (.dxf)**, an architect's plan saved as DXF (a DWG must be saved as DXF
+  first): closed polylines become rooms, or, where the walls are drawn as loose lines, the areas
+  they close off; a text inside a room names it. Rooms drawn on their walls' inner faces grow
+  to the walls' centres. The drawing's units give the scale (guessed from its size if it names
+  none: check the sizes then).
 
 To let an AI assistant draw the house instead, see [AI assistants](llm.md).

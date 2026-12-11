@@ -14,6 +14,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - The house for a 3D printer: editor → ⚙ → *For a 3D printer (STL, 1:100)* downloads its walls,
   floors, roof and stairs as an STL in millimetres at 1:100, ready for the slicer (no furniture,
   glass or garden).
+- CAD drawings come in: a DXF of an architect's plan (*CAD drawing (.dxf)* in ⚙, or on the start
+  page) becomes rooms, from its closed shapes or from the areas its wall lines close off, named by
+  the texts inside them, grown from the walls' inner faces to their centres, at the drawing's scale.
 - Lights run their effects on the house: a colour loop or rainbow turns through the colours, a
   breathing or pulsing light breathes, a candle or fire flickers, a strobe flashes (from the
   light's effect in Home Assistant, whatever the make calls it; a steady light for viewers who

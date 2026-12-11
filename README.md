@@ -36,7 +36,7 @@ lights, blinds, doors, climate, energy flows and people live on it. Free and ope
 - **A full editor inside Home Assistant.** No drawing program, no SVG, no Blender: trace
   rooms over your floor plan image, walls appear by themselves, drag Home Assistant areas
   onto rooms, add doors, windows, stairs, roofs and furniture, with a live 3D preview.
-  Imports from Sweet Home 3D, SVG floor plans and other 3D floor-plan cards.
+  Imports from Sweet Home 3D, CAD drawings (DXF), SVG floor plans and other 3D floor-plan cards.
 - **Made for AI assistants.** The house is short, readable YAML with clear errors and a
   guide listing your real floors, areas and entities. Paste it into any chatbot with a
   photo of your floor plan, or let Home Assistant's own assistants, MCP clients and scripts

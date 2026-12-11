@@ -415,6 +415,34 @@ test.describe.serial("editor, starting from scratch", () => {
     await page.locator("homeslice-panel header button[aria-label='House settings']").click();
   });
 
+  test("import a CAD drawing (DXF): rooms drawn on their walls' inner faces, named by their labels", async () => {
+    await page.keyboard.press("Escape");
+    await page.locator("homeslice-panel header button[aria-label='House settings']").click();
+    // 10 × 8 m in millimetres: 360 mm outside walls, 120 mm between kitchen and living room
+    const pair = (code, value) => `${code}\n${value}`;
+    const poly = (pts) => [pair(0, "LWPOLYLINE"), pair(70, 1), ...pts.flatMap(([x, y]) => [pair(10, x), pair(20, y)])].join("\n");
+    const text = (x, y, t) => [pair(0, "TEXT"), pair(10, x), pair(20, y), pair(1, t)].join("\n");
+    const dxf = [pair(0, "SECTION"), pair(2, "HEADER"), pair(9, "$INSUNITS"), pair(70, 4), pair(0, "ENDSEC"), pair(0, "SECTION"), pair(2, "ENTITIES"),
+      // the outline round the rooms, closed too: not a room itself
+      poly([[0, 0], [10000, 0], [10000, 8000], [0, 8000]]),
+      poly([[360, 360], [4940, 360], [4940, 7640], [360, 7640]]), poly([[5060, 360], [9640, 360], [9640, 7640], [5060, 7640]]),
+      text(2000, 4000, "Kitchen"), text(7000, 4000, "Living room"), pair(0, "ENDSEC"), pair(0, "EOF")].join("\n");
+    await page.locator("homeslice-panel input[data-import-dxf]").setInputFiles({ name: "plan.dxf", mimeType: "application/dxf", buffer: Buffer.from(dxf) });
+    await page.waitForFunction(() => window.panel._settings?.paste?.includes("living_room") || window.panel._settings?.problems, null, { timeout: 5000 }).catch(() => undefined);
+    const st = await page.evaluate(() => window.panel._settings);
+    assert(st?.paste, `nothing imported: ${JSON.stringify(st)}`);
+    assert(st.notice?.startsWith("2 rooms"), `notice: ${st.notice}`);
+    const house = parse(st.paste);
+    const [kitchen, living] = house.levels[0].rooms;
+    const xs = (r) => (r.polygon ? r.polygon.map(([x]) => x) : [r.rect[0], r.rect[0] + r.rect[2]]);
+    const near = (a, b) => Math.abs(a - b) < 0.011;
+    assert(kitchen.name === "Kitchen" && xs(kitchen).some((x) => near(x, 0.18)) && xs(kitchen).some((x) => near(x, 5)), `kitchen: ${JSON.stringify(kitchen)}`);
+    assert(living.name === "Living room" && xs(living).some((x) => near(x, 5)) && xs(living).some((x) => near(x, 9.82)), `living: ${JSON.stringify(living)}`);
+    await page.locator("homeslice-panel textarea.yaml").fill("");
+    await page.evaluate(() => window.panel.shadowRoot.activeElement?.blur());
+    await page.locator("homeslice-panel header button[aria-label='House settings']").click();
+  });
+
   test("import a plan from another 3D floor-plan card and use it", async () => {
     await page.keyboard.press("Escape");
     await page.locator("homeslice-panel header button[aria-label='House settings']").click();

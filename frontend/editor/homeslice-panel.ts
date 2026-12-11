@@ -1240,6 +1240,9 @@ export class HomeslicePanel extends LitElement {
       if (name.endsWith(".sh3d")) {
         const { sh3dXml, sweetHomeToHouse } = await import("../import/sweethome");
         model = sweetHomeToHouse(sh3dXml(new Uint8Array(await file.arrayBuffer())));
+      } else if (name.endsWith(".dxf")) {
+        const { dxfToHouse } = await import("../import/dxf");
+        model = dxfToHouse(await file.text()).house as HouseInput;
       } else if (name.endsWith(".svg")) {
         const width = parseFloat((prompt(this.t("editor.import_svg_width"), "12") ?? "").replace(",", "."));
         if (!(width > 0)) return this.setStart({ busy: false });
@@ -1427,7 +1430,7 @@ export class HomeslicePanel extends LitElement {
       ${maps.some((m) => !m.scale) ? html`<p class="muted">${this.t("editor.start_map_scale_unknown")}</p>` : nothing}
       <p class="muted">${this.t(floors.length ? "editor.start_trace_after" : "editor.start_trace_after_one")}</p>
       <button class="primary" data-start-trace-run ?disabled=${st.busy} @click=${() => void this.startTrace(st)}>${this.t("editor.start_trace_run")}</button>`;
-    const fileBody = html`<label class="file">${this.t("editor.start_file_pick")}<input type="file" accept=".zip,.yaml,.yml,.json,.sh3d,.svg" data-start-file @change=${(e: Event) => {
+    const fileBody = html`<label class="file">${this.t("editor.start_file_pick")}<input type="file" accept=".zip,.yaml,.yml,.json,.sh3d,.svg,.dxf" data-start-file @change=${(e: Event) => {
         const f = (e.target as HTMLInputElement).files?.[0];
         (e.target as HTMLInputElement).value = "";
         if (f) void this.startFromFile(f);
@@ -8519,6 +8522,21 @@ export class HomeslicePanel extends LitElement {
             const { svgToHouse } = await import("../import/svgplan");
             const found = svgToHouse(await file.text(), width, m.id);
             this._settings = { ...st, paste: toYaml(found.house, { lineWidth: 0, flowCollectionPadding: false }), problems: undefined, notice: this.t("editor.import_svg_done", { rooms: found.rooms, entities: found.entities }) };
+          } catch (err) {
+            this._settings = { ...st, problems: [String((err as Error).message)] };
+          }
+        }} />
+      </label>
+      <label class="file"
+        >${this.t("editor.import_dxf")}
+        <input type="file" accept=".dxf" data-import-dxf @change=${async (e: Event) => {
+          const file = (e.target as HTMLInputElement).files?.[0];
+          (e.target as HTMLInputElement).value = "";
+          if (!file) return;
+          try {
+            const { dxfToHouse } = await import("../import/dxf");
+            const found = dxfToHouse(await file.text(), m.id);
+            this._settings = { ...st, paste: toYaml(found.house, { lineWidth: 0, flowCollectionPadding: false }), problems: undefined, notice: this.t(found.guessed ? "editor.import_dxf_guessed" : "editor.import_dxf_done", { rooms: found.rooms }) };
           } catch (err) {
             this._settings = { ...st, problems: [String((err as Error).message)] };
           }
