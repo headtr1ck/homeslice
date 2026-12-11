@@ -236,6 +236,10 @@ light once (to about 50,000 triangles) and stay as they are.
 - Paste a house in the editor's *House settings* (*Replace the house with this YAML*); the
   [house format](yaml.md) describes it.
 - Every save keeps the previous version: editor → ⚙ → *Restore the version from …*.
+- Editor → ⚙ → *Versions*: keep the house as it is now under a name ("Before the renovation",
+  up to 30 per house, in backups too). *Compare* lays that version's rooms dashed over the plan
+  and lists what changed since (rooms grown, added or taken away, doors and windows, furniture);
+  *Restore* brings it back into the editor (Ctrl+Z takes it back, *Save* keeps it).
 - Editor → ⚙ → *Download a backup*: everything Homeslice keeps in one zip (all houses, plan
   images, uploaded models and the house book's photos); *Restore a backup* brings it back,
   on this Home Assistant or another, checking every file. Home Assistant's own backups

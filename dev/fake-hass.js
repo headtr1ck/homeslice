@@ -97,6 +97,23 @@ export function makeHass(fixture, onChange) {
       // several houses: the fixture's model is the first; `houses` holds the rest
       const houses = (fixture.houses ??= fixture.model ? { [fixture.model.id]: fixture.model } : {});
       const underlays = (fixture.underlays ??= {});
+      // named versions per house, newest last (as the integration keeps them)
+      const versions = (fixture.versions ??= {});
+      if (msg.type === "homeslice/versions") return { versions: [...(versions[msg.house] ?? [])].reverse().map(({ id, name, saved }) => ({ id, name, saved })) };
+      if (msg.type === "homeslice/versions/get") {
+        const v = (versions[msg.house] ?? []).find((x) => x.id === msg.version);
+        if (!v) throw { code: "not_found", message: `No version ${msg.version}` };
+        return { model: structuredClone(v.model) };
+      }
+      if (msg.type === "homeslice/versions/keep") {
+        const id = `v${(versions[msg.house] ?? []).length + 1}`;
+        (versions[msg.house] ??= []).push({ id, name: msg.name.trim(), saved: new Date().toISOString(), model: structuredClone(msg.model ?? houses[msg.house]) });
+        return { id };
+      }
+      if (msg.type === "homeslice/versions/delete") {
+        versions[msg.house] = (versions[msg.house] ?? []).filter((x) => x.id !== msg.version);
+        return null;
+      }
       if (msg.type === "homeslice/backup") return { name: "homeslice-backup.zip", data: "data:application/zip;base64,UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==" };
       if (msg.type === "homeslice/backup/restore") {
         this.restored = msg.data;

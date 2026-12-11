@@ -27,6 +27,7 @@ import { closedFaces, faceAt } from "../model/faces";
 import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, House, HouseInput, InfoInput, Issue, LightType, NoteInput, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
 import { deriveWalls, innerPolygon, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
 import { pieceReach } from "./reach";
+import { compareHouses, type Change } from "./compare";
 import { dayRange, SEASONS } from "../model/seasons";
 import { HouseRenderer } from "../render/scene";
 import { stairHoleOn, stairPath, stairTreads } from "../model/stairs";
@@ -409,6 +410,13 @@ interface StartKept {
   watches: Record<string, { map: string; robot: string | null; since: number }>;
 }
 
+/** A kept version of a house, as the integration lists it. */
+interface VersionSummary {
+  id: string;
+  name: string;
+  saved: string;
+}
+
 /** A stored house, as the integration lists it (with the version a restore brings back). */
 interface HouseSummary {
   id: string;
@@ -549,6 +557,8 @@ export class HomeslicePanel extends LitElement {
     _tour: { state: true },
     _draft: { state: true },
     _settings: { state: true },
+    _versions: { state: true },
+    _compare: { state: true },
     _wallView: { state: true },
     _energyPlace: { state: true },
     _energySel: { state: true },
@@ -775,6 +785,11 @@ export class HomeslicePanel extends LitElement {
   private draftTimer = 0;
   /** House settings in the inspector: name, YAML in and out, delete. */
   private _settings: { paste?: string; problems?: string[]; copied?: boolean; prompt?: "copying" | "copied" | string; errorsCopied?: boolean; notice?: string } | null = null;
+  /** The house's kept versions (newest first), once asked for; the house they belong to. */
+  private _versions: VersionSummary[] | null = null;
+  private versionsFor = "";
+  /** A kept version laid over the plan, with what changed since. */
+  private _compare: { id: string; name: string; saved: string; model: HouseInput } | null = null;
   /** Energy item waiting for a click on the plan to be placed. */
   private _energyPlace: EnergyInput | null = null;
   private _energySel: number | null = null;
@@ -3953,7 +3968,7 @@ export class HomeslicePanel extends LitElement {
           <div class="plan-top">${this._startNext
               ? html`<div class="start-next" role="status" data-start-next><ha-icon icon="mdi:flag-checkered"></ha-icon><span>${this._startNext}</span>
                   <button class="close" aria-label=${this.t("editor.hint_hide")} @click=${() => (this._startNext = null)}>×</button></div>`
-              : nothing}${this.renderHint()}</div>
+              : nothing}${this.renderCompareBar()}${this.renderHint()}</div>
           ${this.renderTour()}
           ${this._tip && this._tour === null
             ? html`<div class="start-next tip" role="status" data-tip><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon><span>${this._tip}</span>
@@ -4071,6 +4086,7 @@ export class HomeslicePanel extends LitElement {
         // inner walls first, so their ends disappear under the outer walls
         .sort((a, b) => Number(a.type === "exterior" || a.type === "party") - Number(b.type === "exterior" || b.type === "party"))
         .map((w) => this.renderWall(w))}
+      ${this._compare ? this.renderCompareOverlay(pts) : nothing}
       ${l?.rooms.map((r) => {
         const lamps = this.levelLamps();
         // names on top of the walls, so long ones aren't cut off
@@ -8358,6 +8374,7 @@ export class HomeslicePanel extends LitElement {
       ${st.prompt && st.prompt !== "copied" && st.prompt !== "copying" ? html`<p class="error">${st.prompt}</p>` : nothing}
       <p class="muted">${this.t("editor.ai_tools_hint")}</p>
       ${this.renderRestore()}
+      ${this.renderVersions()}
       <h3>${this.t("editor.book")}</h3>
       <p class="muted">${this.t("editor.book_hint")}</p>
       <fieldset class="book-options">
@@ -8560,6 +8577,113 @@ export class HomeslicePanel extends LitElement {
         this._settings = null;
         await this.openHouse(this._house);
       }}>${this.t("editor.restore", { when, source: who(prev.source) })}</button>`;
+  }
+
+  // ----- named versions: kept, compared with the plan, brought back -----
+
+  private async loadVersions() {
+    this.versionsFor = this._house;
+    const r = await this._hass!.callWS<{ versions: VersionSummary[] }>({ type: "homeslice/versions", house: this._house }).catch(() => ({ versions: [] }));
+    this._versions = r.versions;
+  }
+
+  private async versionModel(id: string): Promise<HouseInput> {
+    return (await this._hass!.callWS<{ model: HouseInput }>({ type: "homeslice/versions/get", house: this._house, version: id })).model;
+  }
+
+  /** Settings → Versions: keep the house as it is now under a name, compare it later, bring it back. */
+  private renderVersions() {
+    if (this.versionsFor !== this._house) void this.loadVersions();
+    const when = (iso: string) => new Date(iso).toLocaleString(this._hass?.locale?.language, { dateStyle: "medium", timeStyle: "short" });
+    const keep = async (e: Event) => {
+      e.preventDefault();
+      const input = (e.currentTarget as HTMLElement).closest("form")!.querySelector("input")!;
+      const name = input.value.trim();
+      if (!name) return input.focus();
+      // what the editor shows, saved or not
+      await this._hass!.callWS({ type: "homeslice/versions/keep", house: this._house, name, model: this._model });
+      input.value = "";
+      await this.loadVersions();
+    };
+    return html`<h3>${this.t("editor.versions")}</h3>
+      <p class="muted">${this.t("editor.versions_hint")}</p>
+      <form class="row version-keep" @submit=${keep}>
+        <input data-version-name maxlength="80" placeholder=${this.t("editor.version_name_hint")} />
+        <button data-version-keep @click=${keep}>${this.t("editor.version_keep")}</button>
+      </form>
+      ${this._versions?.length
+        ? html`<ul class="versions">
+            ${this._versions.map(
+              (v) => html`<li data-version=${v.id}>
+                <span class="version-name">${v.name}<span class="muted">${when(v.saved)}</span></span>
+                <button data-version-compare @click=${async () => {
+                  this._compare = { ...v, model: await this.versionModel(v.id) };
+                  this._settings = null;
+                }}>${this.t("editor.version_compare")}</button>
+                <button data-version-restore @click=${async () => {
+                  if (!confirm(this.t("editor.version_restore_confirm", { name: v.name }))) return;
+                  const model = await this.versionModel(v.id);
+                  this._compare = null;
+                  this._settings = null;
+                  // an edit like any other: undone with Ctrl+Z, kept with Save
+                  this.commit(model);
+                  if (!model.levels.some((l) => l.id === this._level)) this._level = model.levels[0]?.id ?? "";
+                }}>${this.t("editor.version_restore")}</button>
+                <button class="icon" data-version-delete title=${this.t("editor.version_delete")} aria-label=${this.t("editor.version_delete")} @click=${async () => {
+                  if (!confirm(this.t("editor.version_delete_confirm", { name: v.name }))) return;
+                  await this._hass!.callWS({ type: "homeslice/versions/delete", house: this._house, version: v.id });
+                  if (this._compare?.id === v.id) this._compare = null;
+                  await this.loadVersions();
+                }}>×</button>
+              </li>`,
+            )}
+          </ul>`
+        : nothing}`;
+  }
+
+  /** One change, in words: rooms and floors by their names, now or as they were. */
+  private changeText(c: Change, then: HouseInput) {
+    const now = this._model!;
+    const level = now.levels.find((l) => l.id === c.level) ?? then.levels.find((l) => l.id === c.level);
+    const room = c.room ? (level?.rooms.find((r) => r.id === c.room) ?? then.levels.find((l) => l.id === c.level)?.rooms.find((r) => r.id === c.room)) : undefined;
+    return this.t(`editor.compare_${c.key}` as StringKey, {
+      floor: level ? this.levelName(level) : "",
+      room: room ? this.roomName(room) : "",
+      from: this.n(c.from ?? 0, 1),
+      to: this.n(c.to ?? 0, 1),
+      added: c.added ?? 0,
+      removed: c.removed ?? 0,
+      moved: c.moved ?? 0,
+    });
+  }
+
+  /** While comparing: what changed since the version (this floor's first), and a way out. */
+  private renderCompareBar() {
+    const v = this._compare;
+    if (!v || !this._model) return nothing;
+    const changes = compareHouses(v.model, this._model);
+    // this floor's changes first, then the rest of the house
+    const order = [...changes.filter((c) => c.level === this._level), ...changes.filter((c) => c.level !== this._level)];
+    const shown = order.slice(0, 8);
+    return html`<div class="start-next compare-bar" role="status" data-compare>
+      <ha-icon icon="mdi:compare-horizontal"></ha-icon>
+      <div>
+        <b>${this.t("editor.compare_with", { name: v.name })}</b>
+        ${changes.length
+          ? html`<ul>${shown.map((c) => html`<li class=${c.level === this._level ? "here" : ""}>${this.changeText(c, v.model)}</li>`)}</ul>
+              ${order.length > shown.length ? html`<span class="muted">${this.t("editor.compare_more", { count: order.length - shown.length })}</span>` : nothing}`
+          : html`<div class="muted">${this.t("editor.compare_same")}</div>`}
+      </div>
+      <button class="close" data-compare-stop aria-label=${this.t("editor.compare_stop")} title=${this.t("editor.compare_stop")} @click=${() => (this._compare = null)}>×</button>
+    </div>`;
+  }
+
+  /** The version's rooms on this floor, dashed over the plan: what was there then. */
+  private renderCompareOverlay(pts: (poly: Vec2[]) => string) {
+    const then = this._compare!.model;
+    const level = then.levels.find((l) => l.id === this._level);
+    if (!level) return nothing;
+    return svg`<g class="compare-then">${level.rooms.map((r) => svg`<polygon data-then=${r.id} points=${pts(roomPolygon(then, r))}></polygon>`)}</g>`;
   }
 
   private renderStairInspector(id: string) {
@@ -10828,6 +10952,46 @@ export class HomeslicePanel extends LitElement {
     }
     .start-next.tip .close {
       pointer-events: auto;
+    }
+    .compare-then polygon {
+      fill: none;
+      stroke: #ff9800;
+      stroke-width: 2.5;
+      stroke-dasharray: 8 5;
+      pointer-events: none;
+    }
+    .start-next.compare-bar {
+      border-color: #ff9800;
+      background: color-mix(in srgb, #ff9800 16%, var(--card-background-color, #1c1c1c));
+    }
+    .compare-bar ul {
+      margin: 4px 0 0;
+      padding-left: 18px;
+    }
+    .compare-bar li:not(.here) {
+      opacity: 0.7;
+    }
+    .versions {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0;
+      display: grid;
+      gap: 6px;
+    }
+    .versions li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .version-name {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .version-keep input {
+      flex: 1;
+      min-width: 0;
     }
     .start-next {
       display: flex;

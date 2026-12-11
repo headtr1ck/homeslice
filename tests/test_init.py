@@ -648,6 +648,55 @@ async def test_saving_keeps_the_previous_version(hass: HomeAssistant, setup, has
     assert not msg["success"] and "Every level needs an id." in msg["error"]["message"]
 
 
+async def test_named_versions_kept_compared_and_backed_up(hass: HomeAssistant, setup, hass_ws_client, hass_read_only_access_token) -> None:
+    import io
+    import zipfile
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "homeslice/versions/keep", "house": "home", "name": "  Before the renovation  "})
+    first = (await client.receive_json())["result"]["id"]
+    # the house changes; the version keeps it as it was, saves and restores keep the versions
+    await client.send_json_auto_id({"type": "homeslice/model/save", "house": "home", "model": model(area="kitchen")})
+    assert (await client.receive_json())["success"]
+    await client.send_json_auto_id({"type": "homeslice/versions/keep", "house": "home", "name": "Kitchen"})
+    second = (await client.receive_json())["result"]["id"]
+    await client.send_json_auto_id({"type": "homeslice/model/restore", "house": "home"})
+    assert (await client.receive_json())["success"]
+    await client.send_json_auto_id({"type": "homeslice/versions", "house": "home"})
+    listed = (await client.receive_json())["result"]["versions"]
+    assert [(v["id"], v["name"]) for v in listed] == [(second, "Kitchen"), (first, "Before the renovation")]
+    await client.send_json_auto_id({"type": "homeslice/versions/get", "house": "home", "version": first})
+    assert (await client.receive_json())["result"]["model"]["levels"][0]["rooms"][0]["area_id"] == "living_room"
+    await client.send_json_auto_id({"type": "homeslice/versions/get", "house": "home", "version": second})
+    assert (await client.receive_json())["result"]["model"]["levels"][0]["rooms"][0]["area_id"] == "kitchen"
+
+    # in a backup, and back after the house lost them
+    await client.send_json_auto_id({"type": "homeslice/backup"})
+    data = (await client.receive_json())["result"]["data"]
+    assert "versions/home.json" in zipfile.ZipFile(io.BytesIO(base64.b64decode(data.split(",", 1)[1]))).namelist()
+    for v in (first, second):
+        await client.send_json_auto_id({"type": "homeslice/versions/delete", "house": "home", "version": v})
+        assert (await client.receive_json())["success"]
+    await client.send_json_auto_id({"type": "homeslice/versions/delete", "house": "home", "version": first})
+    assert (await client.receive_json())["error"]["code"] == "not_found"
+    await client.send_json_auto_id({"type": "homeslice/backup/restore", "data": data})
+    assert (await client.receive_json())["success"]
+    await client.send_json_auto_id({"type": "homeslice/versions", "house": "home"})
+    assert [v["name"] for v in (await client.receive_json())["result"]["versions"]] == ["Kitchen", "Before the renovation"]
+    # restoring again doesn't double them
+    await client.send_json_auto_id({"type": "homeslice/backup/restore", "data": data})
+    await client.receive_json()
+    await client.send_json_auto_id({"type": "homeslice/versions", "house": "home"})
+    assert len((await client.receive_json())["result"]["versions"]) == 2
+
+    # others may look, only admins keep or forget
+    reader = await hass_ws_client(hass, hass_read_only_access_token)
+    await reader.send_json_auto_id({"type": "homeslice/versions", "house": "home"})
+    assert len((await reader.receive_json())["result"]["versions"]) == 2
+    await reader.send_json_auto_id({"type": "homeslice/versions/keep", "house": "home", "name": "Mine"})
+    assert not (await reader.receive_json())["success"]
+
+
 async def test_llm_api_tools(hass: HomeAssistant, setup, hass_admin_user) -> None:
     from homeassistant.core import Context
     from homeassistant.helpers import llm

@@ -26,7 +26,7 @@ MAX_FILES = 500
 MAX_TOTAL = 300_000_000
 MAX_MODEL = 12_000_000
 MAX_PHOTO = 8_000_000
-NAME = re.compile(r"^(manifest\.json|houses/[A-Za-z0-9_-]{1,80}\.json|underlays/[A-Za-z0-9_-]{1,80}\.json|models/index\.json|models/[A-Za-z0-9_-]{1,80}\.glb|photos/[a-z0-9][a-z0-9-]{0,48}-[0-9a-f]{16}\.(jpg|png))$")
+NAME = re.compile(r"^(manifest\.json|houses/[A-Za-z0-9_-]{1,80}\.json|versions/[A-Za-z0-9_-]{1,80}\.json|underlays/[A-Za-z0-9_-]{1,80}\.json|models/index\.json|models/[A-Za-z0-9_-]{1,80}\.glb|photos/[a-z0-9][a-z0-9-]{0,48}-[0-9a-f]{16}\.(jpg|png))$")
 # a level's backdrop: its id, or "id#slot" for a further one
 BACKDROP = re.compile(r"^[A-Za-z0-9_-]{1,80}(#[1-9])?$")
 
@@ -40,6 +40,8 @@ async def async_backup(hass: HomeAssistant) -> bytes:
     data = hass.data[DOMAIN]
     store, underlays, assets = data["store"], data["underlays"], data["assets"]
     houses = {h["id"]: store.get(h["id"]) for h in store.summary()}
+    # each house's named versions, with their models
+    versions = {house_id: [{**v, "model": store.version(house_id, v["id"])} for v in reversed(store.versions(house_id))] for house_id in houses}
     plans = {}
     for house_id in houses:
         levels = {level: await underlays.async_get(house_id, level) for level in await underlays.async_list(house_id)}
@@ -53,6 +55,9 @@ async def async_backup(hass: HomeAssistant) -> bytes:
             z.writestr("manifest.json", json.dumps({"format": FORMAT, "version": 1, "created": datetime.now(UTC).isoformat(), "houses": sorted(houses)}, indent=1))
             for house_id, model in houses.items():
                 z.writestr(f"houses/{house_id}.json", json.dumps(model, indent=1, ensure_ascii=False))
+            for house_id, kept in versions.items():
+                if kept:
+                    z.writestr(f"versions/{house_id}.json", json.dumps(kept, indent=1, ensure_ascii=False))
             for house_id, plan in plans.items():
                 z.writestr(f"underlays/{house_id}.json", json.dumps(plan))
             z.writestr("models/index.json", json.dumps(index, indent=1))
@@ -153,6 +158,19 @@ async def async_restore(hass: HomeAssistant, blob: bytes) -> dict[str, Any]:
         except (ModelError, ValueError) as err:
             raise BackupError(f"House {house_id}: {err}") from err
         houses.append(house_id)
+    # named versions, oldest first, for the houses restored (a house's own ones are kept)
+    for name, content in files.items():
+        house_id = name[len("versions/") : -len(".json")]
+        if not name.startswith("versions/") or house_id not in houses:
+            continue
+        try:
+            kept = json.loads(content)
+            have = {(v["name"], v["saved"]) for v in store.versions(house_id)}
+            for v in kept if isinstance(kept, list) else []:
+                if isinstance(v, dict) and isinstance(v.get("model"), dict) and (str(v.get("name", "")), v.get("saved")) not in have:
+                    await store.async_keep_version(house_id, str(v.get("name") or "Version"), v["model"], v.get("saved") if isinstance(v.get("saved"), str) else None)
+        except (ModelError, ValueError, KeyError) as err:
+            raise BackupError(f"Versions of {house_id}: {err}") from err
     plans = 0
     for name, content in files.items():
         if not name.startswith("underlays/"):

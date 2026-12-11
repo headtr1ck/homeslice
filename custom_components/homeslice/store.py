@@ -8,6 +8,7 @@ from pathlib import Path
 import logging
 import re
 from typing import Any
+from uuid import uuid4
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -21,6 +22,8 @@ from .validate import catalog, describe, errors
 _LOGGER = logging.getLogger(__name__)
 
 STORAGE_VERSION = 1
+# named versions kept per house (the oldest goes when another is kept)
+MAX_VERSIONS = 30
 HOUSE_ID = re.compile(r"^[a-z0-9_]+$")
 
 Listener = Callable[[str, dict[str, Any] | None], None]
@@ -119,7 +122,7 @@ class HomesliceStore:
         # pieces under older names (the trees and bushes before they had species) as they are now
         changed = False
         for house in self.houses.values():
-            for version in (house, house.get("previous")):
+            for version in (house, house.get("previous"), *house.get("versions", [])):
                 if version and (model := migrate(version["model"])) != version["model"]:
                     version["model"] = model
                     changed = True
@@ -173,6 +176,7 @@ class HomesliceStore:
             "updated": dt_util.utcnow().isoformat(),
             "source": source,
             **({"previous": previous} if previous else {}),
+            **({"versions": current["versions"]} if current and current.get("versions") else {}),
         }
         await self.store.async_save(self._data())
         for listener in list(self._listeners):
@@ -184,10 +188,52 @@ class HomesliceStore:
         if not current or not current.get("previous"):
             raise ModelError(f"House {house_id!r} has no previous version")
         previous = current["previous"]
-        self.houses[house_id] = {**previous, "previous": {k: current[k] for k in ("model", "updated", "source")}}
+        self.houses[house_id] = {
+            **previous,
+            "previous": {k: current[k] for k in ("model", "updated", "source")},
+            **({"versions": current["versions"]} if current.get("versions") else {}),
+        }
         await self.store.async_save(self._data())
         for listener in list(self._listeners):
             listener(house_id, previous["model"])
+
+    # ----- named versions: the house as it was at a moment worth keeping ("before the renovation") -----
+
+    def versions(self, house_id: str) -> list[dict[str, Any]]:
+        """A house's kept versions, newest first: id, name, when."""
+        house = self.houses.get(house_id) or {}
+        return [{k: v[k] for k in ("id", "name", "saved")} for v in reversed(house.get("versions", []))]
+
+    def version(self, house_id: str, version_id: str) -> dict[str, Any] | None:
+        """A kept version's model."""
+        house = self.houses.get(house_id) or {}
+        return next((v["model"] for v in house.get("versions", []) if v["id"] == version_id), None)
+
+    async def async_keep_version(self, house_id: str, name: str, model: Any = None, saved: str | None = None) -> str:
+        """Keep the house as it is now (or the given model) under a name; the oldest go past MAX_VERSIONS."""
+        house = self.houses.get(house_id)
+        if not house:
+            raise ModelError(f"No house {house_id!r}")
+        name = name.strip()[:80]
+        if not name:
+            raise ModelError("A version needs a name")
+        version_id = uuid4().hex[:12]
+        kept = {"id": version_id, "name": name, "saved": saved or dt_util.utcnow().isoformat(), "model": migrate(model if model is not None else house["model"])}
+        house["versions"] = [*house.get("versions", []), kept][-MAX_VERSIONS:]
+        await self.store.async_save(self._data())
+        return version_id
+
+    async def async_delete_version(self, house_id: str, version_id: str) -> None:
+        """Forget a kept version."""
+        house = self.houses.get(house_id) or {}
+        left = [v for v in house.get("versions", []) if v["id"] != version_id]
+        if len(left) == len(house.get("versions", [])):
+            raise ModelError(f"No version {version_id!r}")
+        if left:
+            house["versions"] = left
+        else:
+            house.pop("versions", None)
+        await self.store.async_save(self._data())
 
     async def async_delete(self, house_id: str) -> None:
         """Remove a house."""

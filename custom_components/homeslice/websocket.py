@@ -15,7 +15,7 @@ from .sketchfab import Sketchfab
 from .start import Start, StartError
 from .backup import BackupError, async_backup, async_restore
 from .const import DEFAULT_HOUSE, DOMAIN, SHOW_EVENT
-from .store import HomesliceStore, ModelError, for_user
+from .store import HomesliceStore, ModelError, check_model, for_user, migrate
 from .underlay import MAX_BACKDROPS, UnderlayError, Underlays
 
 
@@ -42,7 +42,7 @@ def _start(hass: HomeAssistant) -> Start:
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
     """Register the websocket commands."""
-    for command in (ws_list, ws_get_model, ws_subscribe, ws_save, ws_delete, ws_import_files, ws_underlay_get, ws_underlay_set, ws_underlay_delete, ws_polyhaven_catalog, ws_polyhaven_fetch, ws_texture_catalog, ws_texture_fetch, ws_custom_list, ws_custom_upload, ws_draft_preview, ws_draft_keep, ws_draft_discard, ws_photo_upload, ws_custom_delete, ws_sketchfab_status, ws_sketchfab_token, ws_sketchfab_search, ws_sketchfab_fetch, ws_start_get, ws_start_set, ws_start_clear, ws_start_watch, ws_start_stop, ws_start_capture, ws_guide, ws_validate, ws_restore, ws_show_subscribe, ws_backup, ws_backup_restore):
+    for command in (ws_list, ws_get_model, ws_subscribe, ws_save, ws_delete, ws_import_files, ws_underlay_get, ws_underlay_set, ws_underlay_delete, ws_polyhaven_catalog, ws_polyhaven_fetch, ws_texture_catalog, ws_texture_fetch, ws_custom_list, ws_custom_upload, ws_draft_preview, ws_draft_keep, ws_draft_discard, ws_photo_upload, ws_custom_delete, ws_sketchfab_status, ws_sketchfab_token, ws_sketchfab_search, ws_sketchfab_fetch, ws_start_get, ws_start_set, ws_start_clear, ws_start_watch, ws_start_stop, ws_start_capture, ws_guide, ws_validate, ws_restore, ws_versions_list, ws_version_get, ws_version_keep, ws_version_delete, ws_show_subscribe, ws_backup, ws_backup_restore):
         websocket_api.async_register_command(hass, command)
 
 
@@ -511,5 +511,60 @@ async def ws_restore(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         await _store(hass).async_restore(msg["house"])
     except ModelError as err:
         connection.send_error(msg["id"], "no_previous", str(err))
+        return
+    connection.send_result(msg["id"])
+
+
+# ----- named versions: kept, compared and brought back in the editor -----
+
+
+@websocket_api.websocket_command({vol.Required("type"): "homeslice/versions", vol.Required("house"): str})
+@callback
+def ws_versions_list(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """A house's kept versions, newest first (id, name, when)."""
+    connection.send_result(msg["id"], {"versions": _store(hass).versions(msg["house"])})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "homeslice/versions/get", vol.Required("house"): str, vol.Required("version"): str})
+@callback
+def ws_version_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """A kept version's model (without private entries for anyone but admins)."""
+    model = _store(hass).version(msg["house"], msg["version"])
+    if model is None:
+        connection.send_error(msg["id"], "not_found", f"No version {msg['version']!r}")
+        return
+    connection.send_result(msg["id"], {"model": for_user(model, connection.user)})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "homeslice/versions/keep",
+        vol.Required("house"): str,
+        vol.Required("name"): vol.All(str, vol.Length(min=1, max=80)),
+        # the house as the editor shows it (unsaved changes too); else as it is saved
+        vol.Optional("model"): dict,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_version_keep(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Keep the house (as saved, or the model given) under a name (admins only)."""
+    try:
+        version_id = await _store(hass).async_keep_version(msg["house"], msg["name"], check_model(migrate(msg["model"])) if "model" in msg else None)
+    except ModelError as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+        return
+    connection.send_result(msg["id"], {"id": version_id})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "homeslice/versions/delete", vol.Required("house"): str, vol.Required("version"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_version_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Forget a kept version (admins only)."""
+    try:
+        await _store(hass).async_delete_version(msg["house"], msg["version"])
+    except ModelError as err:
+        connection.send_error(msg["id"], "not_found", str(err))
         return
     connection.send_result(msg["id"])
