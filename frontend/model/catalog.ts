@@ -10,7 +10,7 @@ import { SEASONS } from "./seasons";
 import en from "../i18n/en.json";
 
 export const OPENING_STYLES = {
-  window: ["single", "double", "triple", "fixed", "split", "split_single", "top_hung"],
+  window: ["single", "double", "triple", "fixed", "split", "split_single", "top_hung", "triangle"],
   door: ["single", "double", "sliding", "sliding_glass", "lift_slide", "glass", "glass_double", "entrance_strip", "entrance_panes", "entrance_sidelight"],
   garage_door: ["single"],
   opening: ["square", "arch"],

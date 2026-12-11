@@ -1298,7 +1298,31 @@ if (snowCover > 0.05) {
         if (o.type === "window" || (o.type === "door" && ["sliding_glass", "lift_slide", "glass", "glass_double"].includes(o.style))) {
           const mat = sensed ? this.lambert(COLORS.glass, { transparent: true, opacity: 0.45 }) : glass;
           if (sensed) this.glasses.set(o.id, mat);
-          if (!moving) box(o.start, o.end, o.sill, top, mat, 0.03);
+          if (o.style === "triangle") {
+            // a fixed pane under a gable: the wall fills the corners above its sloping sides, in
+            // thin steps (the tip over `tip` of the width)
+            box(o.start, o.end, o.sill, top, mat, 0.03);
+            // seen from the room, as the hinges are: its left end is the wall's start when the room lies to its right
+            const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
+            const [ux, uz] = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
+            const mt = (o.start + o.end) / 2;
+            const room = rooms.find((r) => r.id === o.room);
+            const inward = room && pointInPolygon([w.a[0] + ux * mt - uz * 0.3, w.a[1] + uz * mt + ux * 0.3], room.polygon) ? 1 : -1;
+            const apex = inward > 0 ? o.end - (o.end - o.start) * o.tip : o.start + (o.end - o.start) * o.tip;
+            // each corner a wedge: a wall box whose bottom corners on the tip's side are lifted to its top
+            const wedge = (s0: number, s1: number, towardEnd: boolean) => {
+              if (s1 - s0 < 1e-3) return;
+              const mat = painted ? this.wallFaces(w, wallMat, finishes) : wallMat;
+              const piece = this.wallBox(w, s0, s1, o.sill, top, w.thickness, mat);
+              const pos = piece.geometry.attributes.position;
+              for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 0 && (pos.getX(i) > 0) === towardEnd) pos.setY(i, -pos.getY(i));
+              piece.geometry.computeVertexNormals();
+              if (cuttable && top > cutAt) this.cuttables.push({ mesh: piece, normal: w.normal });
+              g.add(piece);
+            };
+            wedge(o.start, apex, true);
+            wedge(apex, o.end, false);
+          } else if (!moving) box(o.start, o.end, o.sill, top, mat, 0.03);
           else if (o.type === "door" && (o.style === "sliding_glass" || o.style === "lift_slide")) {
             // two panels: the one on the hinge side slides over the other (lift-and-slide: all the way)
             pane(o.start, mid + 0.03, o.sill, top, mat, 0.03, o.style === "lift_slide" ? "lift" : "slide");

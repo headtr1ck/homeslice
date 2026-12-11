@@ -10,7 +10,7 @@ export type Coord = number | string;
 export type Side = "north" | "south" | "east" | "west";
 export type RoomKind = "room" | "outdoor" | "void";
 export type OpeningType = "window" | "door" | "garage_door" | "opening";
-export type OpeningStyle = "single" | "double" | "fixed" | "triple" | "split" | "split_single" | "top_hung" | "sliding" | "sliding_glass" | "lift_slide" | "glass" | "glass_double" | "entrance_strip" | "entrance_panes" | "entrance_sidelight" | "square" | "arch";
+export type OpeningStyle = "single" | "double" | "fixed" | "triple" | "split" | "split_single" | "top_hung" | "sliding" | "sliding_glass" | "lift_slide" | "glass" | "glass_double" | "entrance_strip" | "entrance_panes" | "entrance_sidelight" | "square" | "arch" | "triangle";
 /** `open`: a boundary between two rooms that are open to each other (no wall is built). */
 export type WallType = "exterior" | "party" | "interior" | "open";
 
@@ -377,7 +377,7 @@ export interface OpeningInput {
   height?: number;
   /**
    * The kind: windows single, double, triple, fixed, split (a double window over a fixed pane) or
-   * split_single (a single window over a fixed pane);
+   * split_single (a single window over a fixed pane), triangle (a fixed pane under a gable, see tip);
    * doors single, double, sliding, sliding_glass, glass or glass_double (glass doors),
    * entrance_strip, entrance_panes or entrance_sidelight (white entrance doors with
    * frosted glass) (default:
@@ -391,6 +391,8 @@ export interface OpeningInput {
   swing?: "in" | "out";
   /** Windows over a fixed pane (split, split_single): metres from the sill to the bar (default half). */
   split?: number;
+  /** Triangle windows (in a gable): where the tip is, 0 over the left end … 1 over the right (default 0.5, the middle). */
+  tip?: number;
   /** The outside cover (shutter, blind or awning): a cover entity, drawn as it opens and closes. */
   cover?: string;
   /** How the outside cover looks: a `roller` shutter (default) or `venetian` slats (an external venetian blind) that turn with its tilt. */
@@ -467,7 +469,7 @@ export interface FacadeOpeningInput {
   height?: number;
   /**
    * The kind: windows single, double, triple, fixed, split (a double window over a fixed pane) or
-   * split_single (a single window over a fixed pane);
+   * split_single (a single window over a fixed pane), triangle (a fixed pane under a gable, see tip);
    * doors single, double, sliding, sliding_glass, glass or glass_double (glass doors),
    * entrance_strip, entrance_panes or entrance_sidelight (white entrance doors with
    * frosted glass) (default:
@@ -481,6 +483,8 @@ export interface FacadeOpeningInput {
   swing?: "in" | "out";
   /** Windows over a fixed pane (split, split_single): metres from the sill to the bar (default half). */
   split?: number;
+  /** Triangle windows (in a gable): where the tip is, 0 over the left end … 1 over the right (default 0.5, the middle). */
+  tip?: number;
   /** Cover per level id. */
   covers?: Record<string, string>;
   /** How the outside covers look (see OpeningInput.cover_style). */
@@ -827,6 +831,8 @@ export interface Opening {
   swing: "in" | "out";
   /** Split windows: metres from the sill to the bar. */
   split: number;
+  /** Triangle windows: where the tip is along the width (0 … 1). */
+  tip: number;
   cover?: string;
   coverStyle?: CoverStyle;
   contact?: string;

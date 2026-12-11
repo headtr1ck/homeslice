@@ -1105,6 +1105,35 @@ test.describe.serial("demo house, roof (2)", () => {
     await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
   });
 
+  test("a triangle window under the gable: the wall fills its corners, its tip where it is set", async () => {
+    await act(page, async () => {
+      await page.evaluate(() => {
+        const m = structuredClone(window.__demoModel);
+        const first = m.levels[1];
+        const west = first.rooms.reduce((a, r) => ((r.rect?.[0] ?? 99) < (a.rect?.[0] ?? 99) ? r : a));
+        const east = first.rooms.reduce((a, r) => ((r.rect?.[0] ?? -1) + (r.rect?.[2] ?? 0) > (a.rect?.[0] ?? -1) + (a.rect?.[2] ?? 0) ? r : a));
+        first.openings = [
+          ...(first.openings ?? []).filter((o) => !((o.room === west.id && o.side === "west") || (o.room === east.id && o.side === "east"))),
+          { room: west.id, side: "west", at: 0.6, width: 2.4, sill: 0.3, height: 2, style: "triangle" },
+          { room: east.id, side: "east", at: 0.6, width: 2.4, sill: 0.3, height: 2, style: "triangle", tip: 0.15 },
+        ];
+        window.card.hass.pushModel(m);
+      });
+    });
+    const panes = await page.evaluate(() => window.card.house.levels[1].openings.filter((o) => o.style === "triangle").map((o) => o.tip));
+    assert(JSON.stringify(panes) === "[0.5,0.15]", `triangle windows: ${JSON.stringify(panes)}`);
+    for (const azimuth of [270, 90]) {
+      await act(page, () => page.evaluate((azimuth) => window.card.setConfig({ ...window.card.config, view: { ...window.card.config.view, azimuth, elevation: 12, cut_below: 0 } }), azimuth).then(() => page.evaluate(() => (window.card.hass = window.card.hass))));
+      await shot(page, `demo-triangle-window-${azimuth}`);
+    }
+    await act(page, () =>
+      page.evaluate(() => {
+        window.card.setConfig({ ...window.card.config, view: { ...window.card.config.view, azimuth: 200, elevation: 45, cut_below: undefined } });
+        window.card.hass.pushModel(window.__demoModel);
+      }),
+    );
+  });
+
   test("gates open with their cover or contact: a garden gate swings, a sliding gate runs back", async () => {
     await act(page, async () => {
       await page.evaluate(() => {

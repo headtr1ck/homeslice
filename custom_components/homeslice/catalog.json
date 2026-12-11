@@ -104,7 +104,8 @@
    "fixed",
    "split",
    "split_single",
-   "top_hung"
+   "top_hung",
+   "triangle"
   ],
   "door": [
    "single",

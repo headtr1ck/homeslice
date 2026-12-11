@@ -157,6 +157,7 @@ levels:
       - { room: living, side: south, at: 1, width: 2.4, cover: cover.living_room, blind: cover.living_blind, blind_style: venetian }
       - { room: living, side: west, at: 1, width: 1.2, contact: binary_sensor.living_window, tilt: binary_sensor.living_window_tilt }  # tilted told from open
       # an outside venetian blind (raffstore): cover_style: venetian; a motorised window: contact: cover.… (device class window)
+      # a gable's triangle window: style: triangle, tip: 0.5 (0 the left end … 1 the right, seen from the room)
       - { room: living, side: south, at: 5, width: 0.9, type: door, hinge: right, swing: out }  # style: double, sliding, lift_slide, fixed, arch
       - { room: kitchen, side: north, at: 1.5, width: 1, type: door, lock: lock.back_door }  # a smart lock: a tap locks
   - id: first

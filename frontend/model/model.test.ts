@@ -178,6 +178,23 @@ describe("deriveWalls", () => {
     expect(south.openings[0].end).toBeCloseTo(4);
   });
 
+  it("triangle windows: their tip, in the middle unless given; only windows are triangles", () => {
+    const m = twoRooms();
+    m.levels[0].openings = [
+      { room: "right", side: "south", at: 1, width: 2, style: "triangle" },
+      { room: "right", side: "north", at: 1, width: 2, style: "triangle", tip: 0.2 },
+      { room: "left", side: "south", at: 1, width: 1, style: "triangle", tip: 3 },
+      { room: "left", side: "north", at: 1, width: 1, type: "door", style: "triangle" },
+    ];
+    const openings = expandHouse(m).house!.levels[0].openings;
+    expect(openings.map((o) => [o.style, o.tip])).toEqual([
+      ["triangle", 0.5],
+      ["triangle", 0.2],
+      ["triangle", 0.5],
+      ["single", 0.5],
+    ]);
+  });
+
   it("splits walls at T-junctions and snaps near-miss corners", () => {
     const input = twoRooms();
     // right side split into two rooms; one corner is 3 cm off the shared wall

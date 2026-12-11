@@ -141,7 +141,9 @@ vertical:
 - `type`: `window` (default), `door`, `garage_door`, `opening` (a gap without a door).
 - `sill` and `height` default by type (windows 0.9 and 1.3, doors 0 and 2.1).
 - `style` (see the catalogue in the context): windows `single`, `double`, `triple`,
-  `fixed`, `split` (double window over a fixed pane), `split_single`; doors `single`,
+  `fixed`, `split` (double window over a fixed pane), `split_single`, `triangle` (a fixed pane
+  under a gable; `tip: 0…1` puts its tip from the left end to the right, seen from the room,
+  default 0.5); doors `single`,
   `double`, `sliding`, `sliding_glass`, `glass`, `glass_double`, `entrance_strip`,
   `entrance_panes`, `entrance_sidelight`; openings `square`, `arch`. Default: double when
   wider than 1.3 m (windows) or 1.4 m (doors), else single.

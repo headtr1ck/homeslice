@@ -43,6 +43,8 @@ export interface WallOpening {
   hinge: "left" | "right";
   swing: "in" | "out";
   split: number;
+  /** Triangle windows: the tip, 0 at the left end … 1 at the right, seen from the room. */
+  tip: number;
   /** Metres from the wall's start (`line[0]`). */
   start: number;
   end: number;
@@ -432,6 +434,6 @@ function placeOnWall(o: Opening, id: string, p: Vec2, q: Vec2, m: Vec2, walls: W
   }
   const overlap = wall.openings.find((x) => start < x.end && end > x.start);
   if (overlap) warn(`Overlaps opening "${overlap.id}".`);
-  wall.openings.push({ id, source: o.source, room: o.room, type: o.type, style: o.style, hinge: o.hinge, swing: o.swing, split: o.split, start, end, sill: o.sill, height, cover: o.cover, ...(o.coverStyle ? { coverStyle: o.coverStyle } : {}), contact: o.contact, ...(o.tilt ? { tilt: o.tilt } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.blind ? { blind: o.blind, blindStyle: o.blindStyle } : {}), ...(o.info ? { info: o.info } : {}) });
+  wall.openings.push({ id, source: o.source, room: o.room, type: o.type, style: o.style, hinge: o.hinge, swing: o.swing, split: o.split, tip: o.tip, start, end, sill: o.sill, height, cover: o.cover, ...(o.coverStyle ? { coverStyle: o.coverStyle } : {}), contact: o.contact, ...(o.tilt ? { tilt: o.tilt } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.blind ? { blind: o.blind, blindStyle: o.blindStyle } : {}), ...(o.info ? { info: o.info } : {}) });
   wall.openings.sort((x, y) => x.start - y.start);
 }

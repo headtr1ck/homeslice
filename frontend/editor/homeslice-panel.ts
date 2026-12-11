@@ -6050,8 +6050,17 @@ export class HomeslicePanel extends LitElement {
               }} />
           </label>`
         : nothing}
+      ${o.style === "triangle"
+        ? html`<label>${this.t("editor.opening_tip")}
+            <input type="range" data-opening-tip min="0" max="1" step="0.05" .value=${String(o.tip ?? 0.5)}
+              @change=${(e: Event) => {
+                const v = parseFloat((e.target as HTMLInputElement).value);
+                set({ tip: Math.abs(v - 0.5) < 0.001 ? undefined : Math.round(v * 100) / 100 });
+              }} />
+          </label>`
+        : nothing}
       ${(o.type ?? "window") === "door" || (o.type ?? "window") === "window"
-        ? o.style === "fixed" || o.style === "sliding" || o.style === "sliding_glass" || o.style === "lift_slide"
+        ? o.style === "fixed" || o.style === "triangle" || o.style === "sliding" || o.style === "sliding_glass" || o.style === "lift_slide"
           ? nothing
           : html`<div class="row">
               <button @click=${() => set({ hinge: o.hinge === "right" ? undefined : "right" })}>⇄ ${this.t(o.hinge === "right" ? "editor.hinge_right" : "editor.hinge_left")}</button>

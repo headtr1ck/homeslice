@@ -922,6 +922,20 @@ test.describe.serial("editor", () => {
     await page.locator('homeslice-panel .inspector .opening-kinds button[data-preset="opening_arch"]').click();
     o = await added();
     assert(o.type === "opening" && o.style === "arch" && o.width === 1.2, `arch: ${JSON.stringify(o)}`);
+    // a gable's triangle window, its tip moved towards the left
+    await page.locator('homeslice-panel .inspector .opening-kinds button[data-preset="window_triangle"]').click();
+    await page.locator("homeslice-panel .inspector [data-opening-tip]").evaluate((el) => {
+      el.value = "0.25";
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    o = await added();
+    assert(o.type === undefined && o.style === "triangle" && o.tip === 0.25, `triangle: ${JSON.stringify(o)}`);
+    // back to the arch where it was (the wider triangle moved along the wall)
+    await page.evaluate(() => window.panel.shadowRoot.activeElement?.blur());
+    await page.keyboard.press("Control+z");
+    await page.keyboard.press("Control+z");
+    o = await added();
+    assert(o.style === "arch" && o.tip === undefined, `undone: ${JSON.stringify(o)}`);
     // dragging a sliding door onto a wall (the library shows when nothing is selected)
     await page.keyboard.press("Escape");
     const drop = await page.evaluate((hit) => {
