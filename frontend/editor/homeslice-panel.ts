@@ -411,6 +411,16 @@ interface StartKept {
   watches: Record<string, { map: string; robot: string | null; since: number }>;
 }
 
+/** What the start page's file import reads, each with its file types (the texts: editor.start_file_<id>). */
+const START_FILES = [
+  { id: "backup", icon: "mdi:archive-arrow-up-outline", accept: ".zip" },
+  { id: "yaml", icon: "mdi:file-code-outline", accept: ".yaml,.yml" },
+  { id: "sh3d", icon: "mdi:sofa-outline", accept: ".sh3d" },
+  { id: "dxf", icon: "mdi:vector-square", accept: ".dxf" },
+  { id: "svg", icon: "mdi:draw", accept: ".svg" },
+  { id: "card", icon: "mdi:floor-plan", accept: ".json" },
+] as const;
+
 /** A kept version of a house, as the integration lists it. */
 interface VersionSummary {
   id: string;
@@ -1430,12 +1440,37 @@ export class HomeslicePanel extends LitElement {
       ${maps.some((m) => !m.scale) ? html`<p class="muted">${this.t("editor.start_map_scale_unknown")}</p>` : nothing}
       <p class="muted">${this.t(floors.length ? "editor.start_trace_after" : "editor.start_trace_after_one")}</p>
       <button class="primary" data-start-trace-run ?disabled=${st.busy} @click=${() => void this.startTrace(st)}>${this.t("editor.start_trace_run")}</button>`;
-    const fileBody = html`<label class="file">${this.t("editor.start_file_pick")}<input type="file" accept=".zip,.yaml,.yml,.json,.sh3d,.svg,.dxf" data-start-file @change=${(e: Event) => {
-        const f = (e.target as HTMLInputElement).files?.[0];
-        (e.target as HTMLInputElement).value = "";
-        if (f) void this.startFromFile(f);
-      }} /></label>
+    // what a file can be: each a tile that picks a file of its kind (any file can be dropped on the box)
+    const pick = (e: Event) => {
+      const f = (e.target as HTMLInputElement).files?.[0];
+      (e.target as HTMLInputElement).value = "";
+      if (f) void this.startFromFile(f);
+    };
+    const fileBody = html`<div class="file-kinds"
+        @dragover=${(e: DragEvent) => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).classList.add("drop");
+        }}
+        @dragleave=${(e: DragEvent) => (e.currentTarget as HTMLElement).classList.remove("drop")}
+        @drop=${(e: DragEvent) => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).classList.remove("drop");
+          const f = e.dataTransfer?.files?.[0];
+          if (f) void this.startFromFile(f);
+        }}>
+        ${START_FILES.map(
+          (k) => html`<label class="file-kind" data-file-kind=${k.id}>
+            <ha-icon icon=${k.icon}></ha-icon>
+            <span class="file-kind-name">${this.t(`editor.start_file_${k.id}` as StringKey)} <span class="muted">${k.accept.split(",").join(" ")}</span></span>
+            <span class="file-kind-text">${this.t(`editor.start_file_${k.id}_text` as StringKey)}</span>
+            <input type="file" accept=${k.accept} @change=${pick} />
+          </label>`,
+        )}
+      </div>
+      <label class="file">${this.t("editor.start_file_pick")}<input type="file" accept=${START_FILES.map((k) => k.accept).join(",")} data-start-file @change=${pick} /></label>
+      <p class="muted">${this.t("editor.start_file_drop")}</p>
       ${problems}`;
+    const fileChips = html`<span class="file-chips">${START_FILES.map((k) => html`<span>${this.t(`editor.start_file_${k.id}` as StringKey)}</span>`)}</span>`;
     return html`<div class="start" role="dialog" aria-label=${this.t("editor.start_title")}>
       <h1>${this.t(st.replace ? "editor.start_title_again" : "editor.start_title")}</h1>
       <p class="muted">${this.t("editor.start_intro")}</p>
@@ -1450,7 +1485,7 @@ export class HomeslicePanel extends LitElement {
         toggle("trace"),
         st.open === "trace",
       )}
-      ${box("file", "mdi:file-import-outline", "", this.t("editor.start_file_found"), fileBody, toggle("file"), st.open === "file")}
+      ${box("file", "mdi:file-import-outline", "", st.open === "file" ? "" : fileChips, fileBody, toggle("file"), st.open === "file")}
       ${box("floors", "mdi:home-floor-1", "", floors.length ? this.t("editor.start_floors_found", { floors: floors.length, areas }) : this.t("editor.no_ha_floors"), nothing, () => {
         this._start = null;
         this.startWizard();
@@ -10856,6 +10891,61 @@ export class HomeslicePanel extends LitElement {
     }
     .start-box.grey .start-found {
       color: inherit;
+    }
+    .file-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 6px;
+      margin-top: 2px;
+    }
+    .file-chips span {
+      padding: 1px 8px;
+      border-radius: 10px;
+      border: 1px solid color-mix(in srgb, var(--primary-color, #03a9f4) 50%, transparent);
+    }
+    .file-kinds {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+      border-radius: 12px;
+      outline: 2px dashed transparent;
+      outline-offset: 4px;
+    }
+    .file-kinds.drop {
+      outline-color: var(--primary-color, #03a9f4);
+    }
+    .file-kind {
+      display: grid;
+      grid-template-columns: 24px 1fr;
+      gap: 2px 10px;
+      align-items: start;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.15));
+      cursor: pointer;
+      --mdc-icon-size: 22px;
+    }
+    .file-kind:hover,
+    .file-kind:focus-within {
+      border-color: var(--primary-color, #03a9f4);
+      background: color-mix(in srgb, var(--primary-color, #03a9f4) 8%, transparent);
+    }
+    .file-kind ha-icon {
+      grid-row: span 2;
+      color: var(--primary-color, #03a9f4);
+    }
+    .file-kind-name {
+      font-weight: 500;
+    }
+    .file-kind-text {
+      font-size: 12px;
+      opacity: 0.75;
+    }
+    .file-kind input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
     }
     .start-body {
       padding: 0 16px 16px 68px;
