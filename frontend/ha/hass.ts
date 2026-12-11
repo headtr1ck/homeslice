@@ -83,6 +83,26 @@ export interface RoomLight {
   rgb: [number, number, number];
   /** 0..1 */
   brightness: number;
+  /** What an effect the light runs looks like (see lightEffect); none while it shines steadily. */
+  effect?: LightEffect;
+}
+
+/** How a light effect is drawn: its colours running round, breathing, flickering like a flame, or flashing. */
+export type LightEffect = "rainbow" | "pulse" | "flicker" | "strobe";
+
+// Effect names differ with every make (WLED's "Breathe", Hue's "candle", ZHA's "colorloop",
+// Yeelight's "Candle Flicker"): matched by what they say. Unknown ones shine steadily.
+const EFFECTS: [RegExp, LightEffect][] = [
+  [/strobe|blink|flash|police|alarm|lightning/i, "strobe"],
+  [/candle|fire|flame|flicker|sparkle|glisten|twinkle|fireplace/i, "flicker"],
+  [/breath|pulse|fade|heartbeat|wave|sunrise|sunset|glow/i, "pulse"],
+  [/rainbow|colou?r ?loop|prism|disco|party|cycle|palette|aurora|chase|theater|firework|random|multi|rgb/i, "rainbow"],
+];
+
+/** How a light's effect (HA's `effect` attribute) is drawn; undefined for none, a solid colour or one not known. */
+export function lightEffect(name: unknown): LightEffect | undefined {
+  if (typeof name !== "string" || /^(none|off|solid|static|stop|no effect)$/i.test(name.trim())) return undefined;
+  return EFFECTS.find(([re]) => re.test(name))?.[1];
 }
 
 /** Combined state of an area's lights: null when all are off. */
@@ -103,7 +123,9 @@ export function lightsLook(hass: Hass, entities: string[]): RoomLight | null {
     for (let i = 0; i < 3; i++) rgb[i] += c[i] / on.length;
     brightness = Math.max(brightness, ((s.attributes.brightness as number | undefined) ?? 255) / 255);
   }
-  return { rgb, brightness };
+  // several lights: the first one running an effect shows it
+  const effect = on.map((s) => lightEffect(s.attributes.effect)).find((e) => e);
+  return effect ? { rgb, brightness, effect } : { rgb, brightness };
 }
 
 /** How far a cover is open, 0..1; null when unknown or unavailable. */
@@ -342,6 +364,19 @@ export function coverFeatures(hass: Hass, entityId: string): Record<string, unkn
   return [{ type: "cover-open-close" }, ...position, ...tilt];
 }
 
+/**
+ * The controls of a lock's tile: lock and unlock, and opening the door (unlatching it, with
+ * Home Assistant's own "really open?" step) where the lock can (LockEntityFeature.OPEN 1).
+ */
+export function lockFeatures(hass: Hass, entityId: string): Record<string, unknown>[] {
+  return [{ type: "lock-commands" }, ...(lockOpens(hass, entityId) ? [{ type: "lock-open-door" }] : [])];
+}
+
+/** Whether a lock can open the door as well as unlock it (a Nuki's or a Bosch's latch). */
+export function lockOpens(hass: Hass, entityId: string): boolean {
+  return entityId.startsWith("lock.") && (Number(hass.states[entityId]?.attributes.supported_features ?? 0) & 1) === 1;
+}
+
 export function areaPopup(hass: Hass, areaId: string | undefined, extra: string[] = []): PopupSection[] {
   const ids = (domain: string) => {
     const own = areaId ? areaEntities(hass, areaId, domain) : [];
@@ -357,7 +392,7 @@ export function areaPopup(hass: Hass, areaId: string | undefined, extra: string[
     { title: "media", cards: ids("media_player").map((entity) => ({ type: "media-control", entity })) },
     { title: "cameras", cards: ids("camera").map((entity) => ({ type: "picture-entity", entity, camera_view: "auto", show_name: false, show_state: false })) },
     { title: "scenes", cards: ["scene", "script"].flatMap(ids).map((e) => tile(e)) },
-    { title: "devices", cards: ["switch", "fan", "humidifier", "water_heater", "valve", "vacuum", "lawn_mower", "lock"].flatMap(ids).map((e) => tile(e)) },
+    { title: "devices", cards: ["switch", "fan", "humidifier", "water_heater", "valve", "vacuum", "lawn_mower", "lock"].flatMap(ids).map((e) => tile(e, e.startsWith("lock.") ? lockFeatures(hass, e) : undefined)) },
     {
       title: "sensors",
       cards: [

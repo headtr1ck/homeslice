@@ -1,5 +1,5 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
-import { HEATMAP_STEPS, areaEntities, areaValues, type AreaValue, areaIlluminance, areaPopup, areaReading, areaTemperature, daylight, stepColor, stepBlend, contactOpen, coverFeatures, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName } from "../ha/hass";
+import { HEATMAP_STEPS, areaEntities, areaValues, type AreaValue, areaIlluminance, areaPopup, areaReading, areaTemperature, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName } from "../ha/hass";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { labelPoint } from "../model/geometry";
@@ -1084,9 +1084,9 @@ export class HomesliceCard extends LitElement {
     this.syncStates();
   }
 
-  /** Whether something moves: energy flowing, a linked fan or drum turning, a door opening. */
+  /** Whether something moves: energy flowing, a linked fan or drum turning, a door opening, a light's effect. */
   private get moving() {
-    return !!this.renderer && ((!!this.config.energy && this.renderer.flowing) || this.renderer.spinning || this.renderer.leavesMoving || this.renderer.weatherFalling || this.renderer.gliding);
+    return !!this.renderer && ((!!this.config.energy && this.renderer.flowing) || this.renderer.spinning || this.renderer.leavesMoving || this.renderer.weatherFalling || this.renderer.gliding || this.renderer.lightEffects);
   }
 
   /**
@@ -1117,6 +1117,8 @@ export class HomesliceCard extends LitElement {
     const domain = entity.split(".")[0];
     // (a blind or an awning opens or closes)
     if (domain === "media_player") this._popup = { key: entity, name: this.entityName(entity), media: entity, sections: [] };
+    // a smart lock on its own (a piece linked to it) locks and unlocks like the one on a door
+    else if (domain === "lock") this.useLock(entity);
     else if (["light", "switch", "fan", "input_boolean", "cover"].includes(domain)) {
       this.noteToggle(entity);
       void this.hass?.callService("homeassistant", "toggle", {}, { entity_id: entity });
@@ -1159,12 +1161,19 @@ export class HomesliceCard extends LitElement {
   /** A long press: the card's own hold action, else the window's controls (see openingPopup), else HA's details. */
   private hold(entity: string) {
     if (this.ownAction(entity, "hold")) return;
-    if (!this.openingPopup(entity)) this.moreInfo(entity);
+    if (!this.openingPopup(entity) && !this.lockPopup(entity)) this.moreInfo(entity);
+  }
+
+  /** A lock that can open the door: its own popup (lock, unlock, open the door). False for anything else: HA's details do. */
+  private lockPopup(entity: string): boolean {
+    if (!this.hass?.states[entity] || !lockOpens(this.hass, entity)) return false;
+    this._popup = { key: `lock:${entity}`, name: this.entityName(entity), sections: [{ title: "", cards: [{ type: "tile", entity, features: lockFeatures(this.hass, entity) }] }] };
+    return true;
   }
 
   /**
    * A window's own popup, for one with more to control than a tap does: a shutter that tilts,
-   * a motorised window (opened, closed and tilted), or several things linked to it. Each gets
+   * a motorised window (opened, closed and tilted), a lock that opens the door, or several things linked to it. Each gets
    * Home Assistant's tile with the controls it supports. False if the window has none of that.
    */
   private openingPopup(entity: string): boolean {
@@ -1174,8 +1183,8 @@ export class HomesliceCard extends LitElement {
     const motor = o.contact?.startsWith("cover.") ? o.contact : undefined;
     const tilts = (e?: string) => !!e && coverFeatures(hass, e).length > 1;
     const linked = [o.cover, motor ?? o.contact, o.tilt, o.blind, o.lock].filter((e): e is string => !!e && !!hass.states[e]);
-    if (!motor && !tilts(o.cover) && !tilts(o.blind) && linked.length < 2) return false;
-    const cards = linked.map((e) => ({ type: "tile", entity: e, ...(e.startsWith("cover.") ? { features: coverFeatures(hass, e) } : {}) }));
+    if (!motor && !tilts(o.cover) && !tilts(o.blind) && !(o.lock && lockOpens(hass, o.lock)) && linked.length < 2) return false;
+    const cards = linked.map((e) => ({ type: "tile", entity: e, ...(e.startsWith("cover.") ? { features: coverFeatures(hass, e) } : e.startsWith("lock.") ? { features: lockFeatures(hass, e) } : {}) }));
     const room = this.rooms.find((r) => r.key === `${o.levelId}/${o.room}`);
     this._popup = { key: `opening:${o.levelId}:${o.id}`, name: room ? this.roomName(room) : this.entityName(entity), sections: [{ title: "", cards }] };
     return true;
@@ -3640,7 +3649,9 @@ export class HomesliceCard extends LitElement {
               @click=${() => (b.lock ? this.useLock(b.entity) : this.moreInfo(b.entity))}
               @contextmenu=${(e: Event) => {
                 e.preventDefault();
-                this.moreInfo(b.entity);
+                // a lock: its door's controls, opening the door where it can
+                if (b.lock) this.hold(b.entity);
+                else this.moreInfo(b.entity);
               }}>
               <ha-icon icon=${b.icon}></ha-icon>${b.lock ? nothing : html`<span>${b.text}</span>`}
             </button>`,

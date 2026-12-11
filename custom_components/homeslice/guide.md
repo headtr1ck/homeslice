@@ -159,7 +159,8 @@ vertical:
   (default) or `venetian` (slats that turn with the cover's tilt). Façade openings take
   `blinds: {level: cover.…}`.
 - `lock: lock.…` on a door: a smart lock, shown on the door (a tap locks or unlocks; jammed
-  is marked). Façade openings take `locks: {level: lock.…}`.
+  is marked; a long press offers *Open door* on locks that can unlatch it). Façade openings
+  take `locks: {level: lock.…}`. A piece linked to a lock locks and unlocks the same way.
 - Windows stacked on several floors at the same place can be written once as
   `facade_openings` on the house: `{side, at, width, levels: [ground, first], covers:
   {ground: cover.a, first: cover.b}}` with `at` from the outline's west or north end.

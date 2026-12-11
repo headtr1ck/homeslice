@@ -3,6 +3,8 @@
 // are drawn on request, and during short transitions (focusing a floor) only until the
 // transition ends.
 
+import { effectAt, effectSeed } from "./effects";
+import type { LightEffect } from "../ha/hass";
 import { conditionKey, treeStage } from "../model/seasons";
 import { resolveKind } from "../model/modern";
 import { PHOTOS_URL } from "../model/info";
@@ -112,6 +114,8 @@ export interface LightLook {
   rgb: [number, number, number];
   /** 0..1 */
   brightness: number;
+  /** An effect it runs: drawn moving (see effects.ts) unless the viewer asked for less motion. */
+  effect?: LightEffect;
 }
 
 /** The animated camera state. */
@@ -2305,7 +2309,43 @@ if (snowCover > 0.05) {
       this.roomLightLooks.set(key, light);
       this.applySpills();
     }
-    const m = this.floors.get(`${levelId}/${roomId}`)?.material;
+    if (light?.effect && !this.stillLights) this.roomEffects.set(key, light);
+    else this.roomEffects.delete(key);
+    this.paintRoomLight(key, light && this.shownLook(light, key));
+  }
+
+  /** Lights running an effect: rooms by key, lamps by entity (their looks change every frame). */
+  private roomEffects = new Map<string, LightLook>();
+  private lampEffects = new Set<string>();
+  /** The time the frame being drawn shows, for light effects (seconds). */
+  private effectTime = performance.now() / 1000;
+  /** A viewer who asked for less motion sees effects as a steady light. */
+  private get stillLights() {
+    return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  /** A light as this frame shows it: its effect at this moment (a steady light as it is). */
+  private shownLook(light: LightLook, name: string): LightLook {
+    return light.effect && !this.stillLights ? effectAt(light, this.effectTime, effectSeed(name)) : light;
+  }
+
+  /** Whether a light runs an effect (the card animates only then). */
+  get lightEffects() {
+    return this.lampEffects.size > 0 || this.roomEffects.size > 0;
+  }
+
+  /** Every light running an effect, as it looks now. */
+  private runEffects() {
+    for (const entity of this.lampEffects) {
+      const look = this.lampLooks.get(entity);
+      if (look) this.paintLamp(entity, this.shownLook(look, entity));
+    }
+    for (const [key, look] of this.roomEffects) this.paintRoomLight(key, this.shownLook(look, key));
+  }
+
+  /** A room's floor lit by its lights. */
+  private paintRoomLight(key: string, light: LightLook | null) {
+    const m = this.floors.get(key)?.material;
     if (!m) return;
     if (!light) m.emissive.setRGB(0, 0, 0);
     else {
@@ -2810,6 +2850,13 @@ if (snowCover > 0.05) {
   /** A lamp's light: colour and brightness, or null when off. */
   setLamp(entity: string, light: LightLook | null) {
     this.lampLooks.set(entity, light);
+    if (light?.effect && !this.stillLights) this.lampEffects.add(entity);
+    else this.lampEffects.delete(entity);
+    this.paintLamp(entity, light && this.shownLook(light, entity));
+  }
+
+  /** A lamp drawn with a light: its bulbs and shades, and the glow it throws. */
+  private paintLamp(entity: string, light: LightLook | null) {
     // the piece itself: bulbs and shades lit in the light's colour, dull when off
     for (const m of this.pieceGlows.get(entity) ?? []) {
       if (light) {
@@ -4245,7 +4292,7 @@ if (snowCover > 0.05) {
   /** For tests: whether a lamp is drawn lit. */
   lampState(entity: string) {
     const l = this.lamps.get(entity);
-    return l ? { count: l.length, on: l.some((x) => x.visible) } : null;
+    return l ? { count: l.length, on: l.some((x) => x.visible), effect: this.lampEffects.has(entity), glow: l.find((x) => x.visible)?.material.color.getHexString() ?? null } : null;
   }
 
   /** Awning position: 1 fully extended, 0 retracted, null unknown (drawn retracted). */
@@ -5150,8 +5197,9 @@ if (snowCover > 0.05) {
   private placeLights() {
     const groups = new Map<string, { score: number; pos: THREE.Vector3; rgb: [number, number, number]; weight: number; count: number }>();
     for (const [entity, places] of this.lampPlaces) {
-      const look = this.lampLooks.get(entity);
-      if (!look) continue;
+      const base = this.lampLooks.get(entity);
+      if (!base) continue;
+      const look = this.shownLook(base, entity);
       for (const p of places) {
         const level = this.levels[p.level];
         if (!level?.group.visible || level.opacity < 0.5) continue;
@@ -5197,6 +5245,8 @@ if (snowCover > 0.05) {
   /** Draws a frame at the current size and camera. */
   draw(now = performance.now()) {
     this.fitCamera();
+    this.effectTime = now / 1000;
+    if (this.lightEffects) this.runEffects();
     if (this.clipSets.length) this.placeClipping();
     this.placeLights();
     if (this.flows.length) this.updateFlows(now);

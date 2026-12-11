@@ -126,6 +126,28 @@ test.describe.serial("demo house (1)", () => {
     const last = (await calls(page)).at(-1);
     assert(last.domain === "lock" && last.service === "lock", `lock call ${JSON.stringify(last)}`);
     await page.waitForFunction(() => document.querySelector("homeslice-card").shadowRoot.querySelector(".opening-badge.lock ha-icon")?.getAttribute("icon") === "mdi:lock");
+    // a lock that can open the door: a right click (a long press) shows its controls with Open door
+    // (only what the lock can do changes: nothing to redraw)
+    await page.evaluate(() => window.card.hass.setState("lock.front_door", "locked", { friendly_name: "Front door lock", supported_features: 1 }));
+    await page.locator("homeslice-card .opening-badge.lock").click({ button: "right" });
+    const tile = page.locator('homeslice-card .popup .fake-card[data-type="tile"]');
+    await tile.waitFor();
+    assert((await tile.getAttribute("data-features")) === "lock-commands lock-open-door", `lock controls: ${await tile.getAttribute("data-features")}`);
+    await page.keyboard.press("Escape");
+    await page.locator("homeslice-card .popup").waitFor({ state: "detached" });
+    // without the latch: no popup of its own, HA's details
+    await page.evaluate(() => {
+      window.card.hass.setState("lock.front_door", "locked", { friendly_name: "Front door lock", supported_features: 0 });
+      window.lockInfo = [];
+      window.addEventListener("hass-more-info", (e) => window.lockInfo.push(e.detail.entityId));
+    });
+    await page.locator("homeslice-card .opening-badge.lock").click({ button: "right" });
+    assert((await page.evaluate(() => window.lockInfo)).includes("lock.front_door"), "no details for a lock that can't open the door");
+    assert((await page.locator("homeslice-card .popup").count()) === 0, "a popup for a lock that can't open the door");
+    // a piece linked to a lock (a smart lock on a gate) locks and unlocks like the door's
+    await page.evaluate(() => window.card.useEntity("lock.front_door"));
+    const unlock = (await calls(page)).at(-1);
+    assert(unlock.domain === "lock" && unlock.service === "unlock", `lock piece call ${JSON.stringify(unlock)}`);
     // the patio door opens, then the alarm goes off: it is the suspect
     await act(page, () =>
       page.evaluate(() => {
@@ -487,6 +509,19 @@ test.describe.serial("demo house (3)", () => {
     assert((await page.evaluate(() => window.card.renderer.lampState("light.reading_lamp"))).on, "reading lamp not drawn lit");
     await shot(page, "demo-lamps");
     await act(page, () => page.locator('homeslice-card button.lamp.single[title="Reading lamp"]').click());
+  });
+
+  test("a light's effect moves: a rainbow turns its colour, a steady light keeps it", async () => {
+    await act(page, () => page.evaluate(() => window.card.hass.setState("light.reading_lamp", "on", { rgb_color: [255, 120, 40], brightness: 255, effect: "Rainbow" })));
+    const look = (t) => page.evaluate((t) => (window.card.renderer.draw(t), window.card.renderer.lampState("light.reading_lamp")), t);
+    const [a, b] = [await look(1000), await look(3000)];
+    assert(a.effect, "rainbow not running");
+    assert(a.glow !== b.glow, `colour didn't turn: ${a.glow} ${b.glow}`);
+    assert(await page.evaluate(() => window.card.moving), "the card doesn't animate the effect");
+    await act(page, () => page.evaluate(() => window.card.hass.setState("light.reading_lamp", "on", { rgb_color: [255, 120, 40], brightness: 255, effect: "Solid" })));
+    const [c, d] = [await look(1000), await look(3000)];
+    assert(!c.effect && c.glow === d.glow, `steady light changed: ${JSON.stringify([c, d])}`);
+    await act(page, () => page.evaluate(() => window.card.hass.setState("light.reading_lamp", "off", { effect: undefined })));
   });
 
   test("lamp groups: pieces on one light share a button, a lamp's group switches all", async () => {

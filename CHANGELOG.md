@@ -5,6 +5,14 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- Lights run their effects on the house: a colour loop or rainbow turns through the colours, a
+  breathing or pulsing light breathes, a candle or fire flickers, a strobe flashes (from the
+  light's effect in Home Assistant, whatever the make calls it; a steady light for viewers who
+  asked their device for less motion).
+- Smart locks that can open the door (unlatch it, like a Nuki) offer *Open door* on a long press
+  of their sign on the door, with Home Assistant's own "really?" step, and so do room panels. A
+  piece linked to a lock (on a gate, a shed) locks and unlocks with a tap like a door's lock.
+
 ## [0.4.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.4.1) – 2026-12-11
 
 Gardens get shape and terrain: ponds, pools, flower beds and terraces can take any outline,
