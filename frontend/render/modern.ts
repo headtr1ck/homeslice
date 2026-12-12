@@ -1676,8 +1676,9 @@ const BUILDERS: Record<string, Build> = {
 export function buildModern(name: string, size: [number, number], height: number, finish?: string, accent?: string, chosen: Record<string, string> = {}, shape?: PieceShape): THREE.Group | null {
   // an older name stands for a piece with options
   const { id: kind, options } = resolveKind(name, chosen);
-  const def = MODERN[kind];
-  const build = BUILDERS[kind];
+  // (own keys only: a name like "constructor" is no piece)
+  const def = Object.hasOwn(MODERN, kind) ? MODERN[kind] : undefined;
+  const build = Object.hasOwn(BUILDERS, kind) ? BUILDERS[kind] : undefined;
   if (!def || !build) return null;
   const color = finish && FINISHES[finish] ? finish : def.finishes[0];
   const accentColor = accent && FINISHES[accent] && def.accents ? accent : (def.accents?.[0] ?? "black");

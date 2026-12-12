@@ -15,6 +15,10 @@ describe("what needs doing, on the plan", () => {
     expect(placeOf(item("Oil the lock (lock.back_door)"), places)?.key).toBe("ground/hall/door");
     // not part of a longer id
     expect(placeOf(item("x", "sensor.washer_state_2"), places)).toBeNull();
+    // an id is matched as it is written, whatever is in it
+    const odd: Place[] = [{ ...places[0], entities: ["sensor.a(b"] }];
+    expect(placeOf(item("x", "sensor.a(b"), odd)?.key).toBe(places[0].key);
+    expect(placeOf(item("x", "sensorXa(b"), odd)).toBeNull();
   });
 
   it("else where it names a piece, a door or a room; the more precise one wins", () => {

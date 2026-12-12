@@ -39,7 +39,7 @@ export interface Item {
 /** Where an item belongs: a linked entity it names, else the longest place name it contains (a piece before its room). */
 export function placeOf(item: Item, places: Place[]): Place | null {
   const raw = `${item.summary}\n${item.description ?? ""}`;
-  const byEntity = places.find((p) => p.entities.some((e) => new RegExp(`(^|[^\\w.])${e.replace(/\./g, "\\.")}($|[^\\w.])`).test(raw)));
+  const byEntity = places.find((p) => p.entities.some((e) => new RegExp(`(^|[^\\w.])${e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\w.])`).test(raw)));
   if (byEntity) return byEntity;
   const words = ` ${normal(raw)} `;
   let best: Place | null = null;

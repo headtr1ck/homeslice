@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# checks only read the code: a pull request's code runs here, so its token may change nothing
+permissions:
+  contents: read
+
 jobs:
   frontend:
     name: Frontend – types, unit tests, library

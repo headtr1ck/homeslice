@@ -82,3 +82,7 @@ describe("linked appliances react", () => {
     expect(roles.size + spinners).toBe(0);
   });
 });
+
+it("a name that is no piece draws nothing", () => {
+  for (const name of ["constructor", "toString", "__proto__", "no_such_piece"]) expect(buildModern(name, [1, 1], 1), name).toBeNull();
+});
