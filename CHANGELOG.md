@@ -5,6 +5,16 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.5.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.5.1) – 2026-12-12
+
+Security housekeeping: Homeslice now has a security policy, and a few hardening fixes found
+by code scanning. Nothing changes in how it looks or works.
+
+- Security issues can be reported privately: on GitHub, *Security* → *Report a vulnerability*
+  (see `SECURITY.md`). Only the latest release gets security fixes.
+- Hardening: a furniture name that is no piece (such as `constructor`) draws nothing instead
+  of stopping the drawing, and entity ids in to-do items are matched exactly as written.
+
 ## [0.5.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.5.0) – 2026-12-11
 
 The house comes alive in more ways, and the editor takes on renovations: lights run their
