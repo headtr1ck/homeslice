@@ -20,7 +20,7 @@ before changing code; `CONTRIBUTING.md` has the setup.
 | `dev/` | Test harness with a fake `hass` (`fake-hass.js`, `harness.html`), fixtures, script entries |
 | `scripts/` | Browser tests, thumbnails, catalogue, library sheet and preview, deploy |
 | `tests/` | Python tests; `validation_cases.json` (generated, shared by both validators) |
-| `.claude/skills/` | Issue triage (`triage-issue`) and fixing (`fix-issue`): how issues are answered, labelled and fixed as pull requests |
+| `.claude/skills/` | Issue triage (`triage-issue`), fixing (`fix-issue`) and pull-request review (`review-pr`): how issues are answered, labelled and fixed, and contributions reviewed |
 | `CHANGELOG.md` | What changes for users: *Unreleased* for the next release, then every version (the release notes) |
 
 ## Commands
