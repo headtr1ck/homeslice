@@ -61,6 +61,25 @@ export interface WallOpening {
   info?: InfoInput;
 }
 
+/**
+ * Whether an opening's left end, seen from its room facing the wall, is the wall's start
+ * (`a`): it is when the room lies to the wall's right (along +[-u.y, u.x], u from a to b,
+ * in plan coordinates with x east and y south). The one rule for hinges and triangle tips,
+ * so the editor's plan, the card's plan and the 3D leaves agree (#81).
+ */
+export function leftIsStart(w: Pick<Wall, "a" | "b">, o: Pick<WallOpening, "start" | "end">, roomPolygon: Vec2[] | null | undefined): boolean {
+  const length = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
+  const u: Vec2 = [(w.b[0] - w.a[0]) / length, (w.b[1] - w.a[1]) / length];
+  const t = (o.start + o.end) / 2;
+  const probe: Vec2 = [w.a[0] + u[0] * t - u[1] * 0.3, w.a[1] + u[1] * t + u[0] * 0.3];
+  return !!roomPolygon && pointInPolygon(probe, roomPolygon);
+}
+
+/** Whether a single leaf's hinges are at the wall's start (`hinge` is seen from the room). */
+export function hingeAtStart(w: Pick<Wall, "a" | "b">, o: Pick<WallOpening, "start" | "end" | "hinge">, roomPolygon: Vec2[] | null | undefined): boolean {
+  return (o.hinge !== "right") === leftIsStart(w, o, roomPolygon);
+}
+
 export interface Wall {
   id: string;
   type: WallType;

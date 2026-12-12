@@ -22,6 +22,21 @@ test.describe.serial("demo house, floor plan", () => {
     assert((await page.locator("homeslice-card nav.levels button.active").textContent()).includes("Ground Floor"), "not on the entrance floor");
     assert(!(await page.evaluate(() => window.card.renderer.roofVisible())), "a plan has no roof");
     assert((await page.evaluate(() => window.card.renderer.swingMaterials.length)) === 2, "a door swing per door on the plan");
+    // hinged on the left seen from the room, as the editor draws them (#81): the hall's door
+    // (north wall, seen facing north) at its west end, the living room's (south wall) at its east end
+    const swings = await page.evaluate(() => {
+      const r = window.card.renderer;
+      return r.planLines
+        .filter((l) => r.swingMaterials.includes(l.material))
+        .map((l) => {
+          const s = l.geometry.attributes.instanceStart;
+          const w = (i) => l.localToWorld(new l.position.constructor(s.getX(i), s.getY(i), s.getZ(i)));
+          const [hinge, closed] = [w(0), w(1)];
+          return { z: hinge.z, hingeX: hinge.x, otherX: closed.x };
+        })
+        .sort((a, b) => a.z - b.z);
+    });
+    assert(swings.length === 2 && swings[0].hingeX < swings[0].otherX && swings[1].hingeX > swings[1].otherX, `door hinges: ${JSON.stringify(swings)}`);
     // and every window its mark on the wall
     assert((await page.evaluate(() => [...window.card.renderer.openingLines.values()].filter((e) => e.marks.length).length)) >= 2, "window marks on the plan");
     await shot(page, "demo-plan");

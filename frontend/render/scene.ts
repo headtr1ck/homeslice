@@ -21,7 +21,7 @@ import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { InfoInput, RoofPart, Room, House, Level, LightType, PieceInput, Section, Side, Vec2, Vertical } from "../model/types";
-import { innerPolygon, type Wall, type WallOpening } from "../model/walls";
+import { hingeAtStart, innerPolygon, leftIsStart, type Wall, type WallOpening } from "../model/walls";
 import { alongLine, lineStretches, pieceShape } from "../model/lines";
 import { bbox, clipHalfPlane, innermost, labelPoint, nestedIn, normalizeOrientation, overlap, pointInPolygon, signedArea } from "../model/geometry";
 import { followsGround, gardenGround, isFlat } from "../model/terrain";
@@ -1302,13 +1302,9 @@ if (snowCover > 0.05) {
             // a fixed pane under a gable: the wall fills the corners above its sloping sides, in
             // thin steps (the tip over `tip` of the width)
             box(o.start, o.end, o.sill, top, mat, 0.03);
-            // seen from the room, as the hinges are: its left end is the wall's start when the room lies to its right
-            const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
-            const [ux, uz] = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
-            const mt = (o.start + o.end) / 2;
-            const room = rooms.find((r) => r.id === o.room);
-            const inward = room && pointInPolygon([w.a[0] + ux * mt - uz * 0.3, w.a[1] + uz * mt + ux * 0.3], room.polygon) ? 1 : -1;
-            const apex = inward > 0 ? o.end - (o.end - o.start) * o.tip : o.start + (o.end - o.start) * o.tip;
+            // the tip measured from its left end, seen from the room (as the hinges are)
+            const fromStart = leftIsStart(w, o, rooms.find((r) => r.id === o.room)?.polygon);
+            const apex = fromStart ? o.start + (o.end - o.start) * o.tip : o.end - (o.end - o.start) * o.tip;
             // each corner a wedge: a wall box whose bottom corners on the tip's side are lifted to its top
             const wedge = (s0: number, s1: number, towardEnd: boolean) => {
               if (s1 - s0 < 1e-3) return;
@@ -1692,8 +1688,8 @@ if (snowCover > 0.05) {
     const m = at((o.start + o.end) / 2);
     const inward = room && pointInPolygon([m[0] + n[0] * 0.3, m[1] + n[1] * 0.3], room.polygon) ? 1 : -1;
     const swing = o.swing === "out" ? -inward : inward;
-    const hingeAtStart = (o.hinge === "right") === (inward > 0);
-    const leaves: [number, number][] = o.style === "double" || o.style === "glass_double" ? [[o.start, (o.start + o.end) / 2], [o.end, (o.start + o.end) / 2]] : [hingeAtStart ? [o.start, o.end] : [o.end, o.start]];
+    const atStart = hingeAtStart(w, o, room?.polygon);
+    const leaves: [number, number][] = o.style === "double" || o.style === "glass_double" ? [[o.start, (o.start + o.end) / 2], [o.end, (o.start + o.end) / 2]] : [atStart ? [o.start, o.end] : [o.end, o.start]];
     const pts: number[] = [];
     const face = (w.thickness / 2) * swing;
     for (const [h, e] of leaves) {
@@ -1739,14 +1735,14 @@ if (snowCover > 0.05) {
     const m = at((o.start + o.end) / 2);
     const inward = room && pointInPolygon([m[0] + n[0] * 0.3, m[1] + n[1] * 0.3], room.polygon) ? 1 : -1;
     const swing = o.swing === "out" ? -inward : inward;
-    // the hinge end, seen from the room facing the wall: left is the end towards -u × inward
-    const hingeAtStart = (o.hinge === "right") === (inward > 0);
+    // the hinge end, seen from the room facing the wall
+    const atStart = hingeAtStart(w, o, room?.polygon);
     const list = this.leaves.get(o.id) ?? [];
     this.leaves.set(o.id, list);
     return (s0: number, s1: number, z0: number, z1: number, material: THREE.Material, thickness: number, how: LeafHow) => {
       // double doors: each half hinges at its own outer end
       const half = s1 - s0 < (o.end - o.start) * 0.75;
-      const fromStart = half ? Math.abs(s0 - o.start) < 0.01 : hingeAtStart;
+      const fromStart = half ? Math.abs(s0 - o.start) < 0.01 : atStart;
       const hinge = fromStart ? s0 : s1;
       const pivot = new THREE.Group();
       const face = how === "slide" || how === "lift" ? swing * 0.04 : swing * Math.max(0, w.thickness / 2 - thickness / 2);

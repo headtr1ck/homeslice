@@ -26,7 +26,7 @@ const LINE_TYPES: string[] = ["hedge", "fence", "garden_path", "water"];
 const AREA_TYPES: string[] = ["water", "flower_bed", "garden_path"];
 import { closedFaces, faceAt } from "../model/faces";
 import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, House, HouseInput, InfoInput, Issue, LightType, NoteInput, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
-import { deriveWalls, innerPolygon, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
+import { deriveWalls, innerPolygon, leftIsStart, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
 import { pieceReach } from "./reach";
 import { compareHouses, type Change } from "./compare";
 import { dayRange, SEASONS } from "../model/seasons";
@@ -5279,11 +5279,9 @@ export class HomeslicePanel extends LitElement {
       const span = o.end - o.start;
       return svg`${panel(o.start, o.start + span * 0.55, 1)}${panel(o.end - span * 0.55, o.end, -1)}`;
     }
-    // hinges: seen from the room (facing the wall), on its left or right end
-    const facing: Vec2 = [-inward[0], -inward[1]];
-    const left: Vec2 = [facing[1], -facing[0]];
+    // hinges: seen from the room (facing the wall), on its left or right end (the card's rule too)
     const [s0, s1] = [at(o.start), at(o.end)];
-    const leftEnd = s0[0] * left[0] + s0[1] * left[1] > s1[0] * left[0] + s1[1] * left[1] ? 0 : 1;
+    const leftEnd = leftIsStart(w, o, room) ? 0 : 1;
     const leaf = (hinge: Vec2, other: Vec2) => {
       const r = Math.hypot(other[0] - hinge[0], other[1] - hinge[1]);
       const tip: Vec2 = [hinge[0] + swing[0] * r, hinge[1] + swing[1] * r];
