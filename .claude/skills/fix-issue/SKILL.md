@@ -12,19 +12,15 @@ privacy).
 
 ## Which issues
 
-One issue when given a number. Else every open issue labelled `reproduced` (a bug triage
-reproduced) or `fix` (the maintainer sends it), that has no pull request yet:
+One issue when given a number. Else what `node scripts/issues-pending.mjs` lists under `fix`:
+open issues labelled `reproduced` (a bug triage reproduced) or `fix` (the maintainer sends it).
 
-```sh
-gh issue list --state open --search 'label:reproduced,fix' --json number,title
-gh pr list --state all --search 'N in:body' --json number,state,headRefName
-```
-
-Skip an issue with a pull request already (open, or closed without merging: the maintainer
-turned that fix down). **Only the maintainer's account labels count:** check who added the
-label (`gh api repos/headtr1ck/homeslice/issues/N/timeline --jq '.[] | select(.event=="labeled")
-| "\(.label.name) \(.actor.login)"'`) and skip the issue unless it is `headtr1ck` (triage runs
-as that account).
+Skip an issue that has a pull request already (`gh pr list --state all --search 'N in:body'`:
+open, or closed without merging, which means the maintainer turned that fix down); swap its
+label for `fix-proposed` so it isn't listed again. **Only the maintainer's account labels
+count:** check who added the label (`gh api repos/headtr1ck/homeslice/issues/N/timeline --jq
+'.[] | select(.event=="labeled") | "\(.label.name) \(.actor.login)"'`) and skip the issue
+unless it is `headtr1ck` (triage runs as that account).
 
 ## Ground rules
 
@@ -70,7 +66,8 @@ as that account).
    git push -u origin fix/N-short-name
    gh pr create --title "…" --body-file <file>
    ```
-9. **Tell the issue:** one comment linking the PR, ending `<sub>Fixed with Claude Code;
+9. **Tell the issue:** swap `reproduced` / `fix` for `fix-proposed` (so the next run doesn't
+   pick it up again), and one comment linking the PR, ending `<sub>Fixed with Claude Code;
    the maintainer reviews it before it is merged.</sub>`
 
 ## When it isn't a small fix

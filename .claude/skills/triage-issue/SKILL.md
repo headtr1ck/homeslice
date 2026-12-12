@@ -27,13 +27,13 @@ pull request for it on its own (the maintainer reviews it before it is merged).
 
 ## Which issues
 
-One issue when given a number; else every open issue without `triaged`:
+One issue when given a number; else what `node scripts/issues-pending.mjs` lists under
+`triage`: open issues without `triaged` (the maintainer's own are skipped: notes to self),
+and `needs-info` issues the reporter has answered since. If it prints "nothing to do", stop.
 
-```sh
-gh issue list --state open --search '-label:triaged' --json number,title,author,createdAt,labels
-```
-
-Skip issues the maintainer (`headtr1ck`) opened: they are notes to self. Skip pull requests.
+An answered `needs-info` issue: read the new comments and triage it again from step 3;
+remove `needs-info` once it is no longer waiting for the reporter (keep it, with a new
+question, if what came still isn't enough).
 
 ## For each issue
 
