@@ -71,7 +71,10 @@ Delete the scratch tests afterwards. Then comment:
   is attempted as a pull request. Do not promise a fix or a date. Only add `reproduced` when
   you saw the bug yourself and the fix needs no decision (no changed default, no format
   change, no new feature, nothing in `.github/` or the dependencies); else explain that it
-  needs the maintainer and leave it at `bug`.
+  needs the maintainer and leave it at `bug`. Also add `hard` when the fix is
+  likely more than a few lines in one place: the cause spans several parts (card and editor,
+  frontend and integration), it is geometry or 3D maths, timing or state, or you found where
+  it goes wrong but not yet why. The fix then gets the stronger model.
 - **Not reproduced:** what you tried, and the one or two specific things you need (the
   smallest YAML that shows it, version, browser console). Add `needs-info`.
 - **Already fixed** (in *Unreleased* or a newer release): say where, and that it comes with

@@ -78,6 +78,12 @@ unless it is `headtr1ck` (triage runs as that account).
 
 ## When it isn't a small fix
 
-If you can't reproduce it, the cause is unclear, or the fix needs a decision: no PR. Comment
-on the issue with what you found and the options, and remove the `reproduced` and `fix`
-labels so the next run doesn't retry it. Report the same to the maintainer.
+- **It needs a decision** (a changed default, a format change, a new feature, `.github/`,
+  dependencies): no PR. Comment on the issue with what you found and the options, and remove
+  the `reproduced` and `fix` labels so it isn't retried. Report the same to the maintainer.
+- **You couldn't fix it** (cause not found, the fix doesn't hold, tests won't pass), and the
+  run says this is the first attempt: add `hard` and leave the other labels, so the next
+  run tries again with the stronger model. Add a short comment with what you found, so the
+  next attempt starts from there. Push nothing.
+- **You couldn't fix it on the stronger model** (or the issue already had `hard`): comment
+  with what you found, remove `reproduced` and `fix`, and leave it to the maintainer.
