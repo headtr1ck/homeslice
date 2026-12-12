@@ -4,10 +4,7 @@
 
 This is **BETA** software; see README.md for latest status.  APIs and security levels may change without notice for the time being.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.5.0   | :white_check_mark: |
-| < 0.5   | :x:                |
+Only the latest release gets security fixes: please update before reporting.
 
 ## Reporting a Vulnerability
 
