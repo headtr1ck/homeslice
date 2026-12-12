@@ -5,6 +5,12 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.5.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.5.2) – 2026-12-12
+
+Doors now open on the same side in the card as in the editor: the card had every single door's
+hinge mirrored, and triangle windows their tip. If you flipped a hinge to make the card look
+right, flip it back.
+
 - Doors hinge on the same side everywhere: the card's floor plan and the doors that swing open
   in 3D had every single door mirrored against the editor, and triangle windows their tip
   ([#81](https://github.com/headtr1ck/homeslice/issues/81)). The editor was right: if you flipped
