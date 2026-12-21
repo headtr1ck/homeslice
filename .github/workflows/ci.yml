@@ -80,8 +80,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Tests
         run: |
-          uv venv .venv --python 3.14
-          uv pip install --python .venv/bin/python pytest-homeassistant-custom-component home-assistant-frontend
+          scripts/python-env.sh
           .venv/bin/python -m pytest
 
   hassfest:

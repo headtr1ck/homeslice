@@ -9,8 +9,7 @@ recipes (it's written for coding assistants, and works just as well for people).
 ```sh
 npm ci
 npx playwright-core install chromium        # for the browser tests and pictures
-uv venv .venv --python 3.14                 # Python tests (Home Assistant's test framework)
-uv pip install --python .venv/bin/python pytest-homeassistant-custom-component home-assistant-frontend
+scripts/python-env.sh                       # Python tests (Home Assistant's test framework, in .venv)
 ```
 
 `npm run check` runs everything CI runs. To try the card and editor without Home

@@ -35,8 +35,7 @@ The README's pictures show the demo house (`npm run dev`) and are made by
 Python, Home Assistant's own test framework:
 
 ```sh
-uv venv .venv --python 3.14
-uv pip install --python .venv/bin/python pytest-homeassistant-custom-component home-assistant-frontend
+scripts/python-env.sh   # .venv with Home Assistant's test framework, bluetooth versions as Home Assistant pins them
 .venv/bin/python -m pytest
 ```
 
