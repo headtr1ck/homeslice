@@ -5,6 +5,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- Fans that are already on turn as soon as the card loads, not only after they were switched off
+  and on again. The same goes for everything else that moves while it runs: a washer's drum, a
+  speaker, a heat pump ([#84](https://github.com/headtr1ck/homeslice/issues/84)).
+
 ## [0.5.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.5.2) – 2026-12-12
 
 Doors now open on the same side in the card as in the editor: the card had every single door's
