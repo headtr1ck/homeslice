@@ -5,6 +5,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.5.3](https://github.com/headtr1ck/homeslice/releases/tag/v0.5.3) – 2026-12-23
+
+A small fix: what is already running when the card loads, such as a ceiling fan, now moves from
+the start.
+
 - Fans that are already on turn as soon as the card loads, not only after they were switched off
   and on again. The same goes for everything else that moves while it runs: a washer's drum, a
   speaker, a heat pump ([#84](https://github.com/headtr1ck/homeslice/issues/84)).
