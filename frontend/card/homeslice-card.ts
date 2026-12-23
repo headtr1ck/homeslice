@@ -1036,7 +1036,11 @@ export class HomesliceCard extends LitElement {
     if (!this.renderer) {
       try {
         this.renderer = new HouseRenderer(canvas, { quality: this.quality });
-        this.renderer.onChange = () => this.scheduleDraw();
+        // (pieces are built a moment after the states are shown: a fan already on turns from then on)
+        this.renderer.onChange = () => {
+          this.animateFlows();
+          this.scheduleDraw();
+        };
       } catch {
         this._error = this.t("card.no_webgl");
         return;
