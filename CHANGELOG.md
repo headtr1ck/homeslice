@@ -9,6 +9,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   card options (also in the card's editor) set how strong it is: `lamp_brightness` for the lamps
   and `sun_brightness` for the daylight; a softer daylight (0.7) lets lit rooms stand out most
   ([#86](https://github.com/headtr1ck/homeslice/issues/86)).
+- Lamps no longer shine through walls. Their light falls through open doors and glass into the next
+  room and stops at a closed door, a shutter or a blind; doors without a contact count as closed, as
+  they are drawn. Lamps reach a little further instead. The light a room throws onto the garden at
+  night follows its windows and doors the same way.
 - The card's editor has its options in groups that open with a tap (light and theme, labels and
   icons, controls and buttons…) instead of one long list.
 
