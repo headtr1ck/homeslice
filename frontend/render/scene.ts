@@ -595,6 +595,8 @@ export class HouseRenderer {
   private lampPlaces = new Map<string, { level: number; at: Vec2; high?: boolean }[]>();
   /** 0 by day … 1 at night: lamps light the rooms more when it is dark. */
   private night = 0;
+  /** How strong lamps and sunlight are (1: as they come), the card's choice. */
+  private brightness = { lamps: 1, sun: 1 };
   /** Each light's last look, for pieces that finish loading later. */
   private lampLooks = new Map<string, LightLook | null>();
   /** Pieces linked to an entity, for taps. */
@@ -1460,6 +1462,12 @@ if (snowCover > 0.05) {
     this.scene.background = look === "blueprint" ? new THREE.Color(BLUEPRINT.background) : null;
     this.applyTheme();
     this.setSun(this.sunAt?.azimuth ?? null, this.sunAt?.elevation ?? null);
+  }
+
+  /** How strong the lamps light the rooms, and the sun the house (1: as they come); for the next setSun and room lights. */
+  setBrightness(lamps = 1, sun = 1) {
+    const clamp = (v: number) => Math.min(2.5, Math.max(0.1, v));
+    this.brightness = { lamps: clamp(lamps), sun: clamp(sun) };
   }
 
   /** A light's colour as the look shows it: the blueprint's blue (brighter), else its own. */
@@ -2371,7 +2379,8 @@ if (snowCover > 0.05) {
     if (!m) return;
     if (!light) m.emissive.setRGB(0, 0, 0);
     else {
-      const k = 0.18 + 0.32 * light.brightness;
+      // by day a little more, or the sunlight washes it out; the floor alone soon turns white: gently
+      const k = (0.18 + 0.32 * light.brightness) * (1.3 - 0.3 * this.night) * Math.sqrt(this.brightness.lamps);
       const rgb = this.lightRgb(light.rgb);
       m.emissive.setRGB((rgb[0] / 255) * k, (rgb[1] / 255) * k, (rgb[2] / 255) * k, THREE.SRGBColorSpace);
     }
@@ -5101,6 +5110,9 @@ if (snowCover > 0.05) {
       this.sky.color.set(0x8f9cff);
       this.ambient.intensity = this.look === "blueprint" ? 0.2 : 0.1;
     }
+    // the card's choice of a softer or stronger day; the night stays as it is
+    const k = 1 + (this.brightness.sun - 1) * day;
+    for (const light of [this.sun, this.sky, this.ambient]) light.intensity *= k;
     this.night = 1 - day;
     this.applySpills();
     this.placeSun();
@@ -5108,7 +5120,7 @@ if (snowCover > 0.05) {
 
   /** For tests: the light. */
   sunState() {
-    return { at: this.sunAt, intensity: this.sun.intensity, position: this.sun.position.clone().sub(this.sun.target.position).normalize().toArray() };
+    return { at: this.sunAt, intensity: this.sun.intensity, sky: this.sky.intensity, position: this.sun.position.clone().sub(this.sun.target.position).normalize().toArray() };
   }
 
   private placeSun() {
@@ -5272,8 +5284,9 @@ if (snowCover > 0.05) {
       light.position.copy(g.pos).multiplyScalar(1 / g.weight);
       const rgb = this.lightRgb([g.rgb[0] / g.weight, g.rgb[1] / g.weight, g.rgb[2] / g.weight]);
       light.color.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
-      // stronger at night, when it is what lights the room; a group a little more than one lamp
-      light.intensity = (2.5 + 7 * this.night) * (0.3 + 0.7 * Math.min(1, g.weight)) * Math.min(1.8, Math.sqrt(g.count));
+      // stronger at night, when it is what lights the room (by day enough to tell lit rooms at
+      // a glance); a group a little more than one lamp
+      light.intensity = this.brightness.lamps * (6.25 + 3.25 * this.night) * (0.3 + 0.7 * Math.min(1, g.weight)) * Math.min(1.8, Math.sqrt(g.count));
     });
   }
 

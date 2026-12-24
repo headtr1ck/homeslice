@@ -24,6 +24,18 @@ test.describe.serial("demo house, narrow card", () => {
     await page?.close();
   });
 
+  test("card editor: the options are in groups, closed at first", async () => {
+    const groups = page.locator("homeslice-card-editor details.section");
+    assert((await groups.count()) === 7, `groups: ${await groups.count()}`);
+    const slider = page.locator('homeslice-card-editor input[data-brightness="sun_brightness"]');
+    assert(!(await slider.isVisible()), "a group is open at first");
+    await shot(page, "card-editor-groups");
+    for (const summary of await groups.locator("summary").all()) await summary.click();
+    assert(await slider.isVisible(), "the group didn't open");
+    // back up to the preview for the next tests
+    await page.evaluate(() => scrollTo(0, 0));
+  });
+
   test("card editor: turning the preview sets the angle; look options", async () => {
     const box = await page.locator("homeslice-card-editor canvas").boundingBox();
     await page.waitForFunction(() => window.cardEditor.renderer?.renderer.info.render.triangles > 100, null, { timeout: 10000 });
@@ -77,6 +89,18 @@ test.describe.serial("demo house, narrow card", () => {
     await page.locator('homeslice-card-editor input[data-list="calendar.house"]').uncheck();
     c = await last();
     assert(c.todo === undefined && c.calendar === undefined, "unticked lists are written");
+  });
+
+  test("card editor: how strong lamps and daylight are", async () => {
+    const slider = (key) => page.locator(`homeslice-card-editor input[data-brightness="${key}"]`);
+    await slider("sun_brightness").fill("0.7");
+    await slider("lamp_brightness").fill("1.5");
+    let c = await last();
+    assert(c.sun_brightness === 0.7 && c.lamp_brightness === 1.5, `strengths: ${JSON.stringify(c)}`);
+    await slider("sun_brightness").fill("1");
+    await slider("lamp_brightness").fill("1");
+    c = await last();
+    assert(!("sun_brightness" in c) && !("lamp_brightness" in c), "the defaults are written");
   });
 
   test("card editor: the search button can be turned off", async () => {
