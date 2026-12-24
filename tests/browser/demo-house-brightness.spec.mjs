@@ -35,8 +35,8 @@ test.describe.serial("demo house, brightness", () => {
   test("lamps and daylight get stronger and softer, each on its own", async () => {
     const plain = await lights({});
     assert(plain.lamps > 0 && plain.floors > 0, `no lamp on: ${JSON.stringify(plain)}`);
-    const lamps = await lights({ lamp_brightness: 2 });
-    assert(near(lamps.lamps, 2 * plain.lamps) && lamps.floors > plain.floors && lamps.sun === plain.sun, `lamps: ${JSON.stringify([plain, lamps])}`);
+    const lamps = await lights({ lamp_brightness: 1.5 });
+    assert(near(lamps.lamps, 1.5 * plain.lamps) && lamps.floors > plain.floors && lamps.sun === plain.sun, `lamps: ${JSON.stringify([plain, lamps])}`);
     const soft = await lights({ sun_brightness: 0.7 });
     assert(near(soft.sun, 0.7 * plain.sun) && near(soft.sky, 0.7 * plain.sky) && near(soft.lamps, plain.lamps), `daylight: ${JSON.stringify([plain, soft])}`);
     await shot(page, "demo-soft-daylight");

@@ -121,9 +121,9 @@ export interface HomesliceCardConfig {
   energy?: boolean;
   /** Light the house from the real sun (HA's sun.sun) and dim it at night (default true). */
   sun?: boolean;
-  /** How strong the daylight is (0.3–1.5, default 1): less lets lit rooms stand out more. */
+  /** How strong the daylight is (0.5–1.5, default 1): less lets lit rooms stand out more. */
   sun_brightness?: number;
-  /** How strong lamps light their rooms (0.3–2, default 1). */
+  /** How strong lamps light their rooms (0.5–1.5, default 1). */
   lamp_brightness?: number;
   /**
    * `day` (lit by the sun), `night` (dark, glowing outlines; for wall tablets at night),
