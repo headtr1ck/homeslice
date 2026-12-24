@@ -38,7 +38,7 @@ test.describe.serial("demo house (1)", () => {
   });
 
   test("a short note says what a tap did; feedback: false hides it", async () => {
-    const note = () => page.evaluate(() => document.querySelector("homeslice-card").shadowRoot.querySelector(".note")?.textContent ?? null);
+    const note = () => page.evaluate(() => document.querySelector("homeslice-card").shadowRoot.querySelector(".toast")?.textContent ?? null);
     // its own taps, checked at once (a note shows for about two seconds: one from the test before
     // may be gone on a busy machine); off and on again, as the kitchen was
     await act(page, () => lamp(page, "Kitchen").click());
@@ -48,7 +48,7 @@ test.describe.serial("demo house (1)", () => {
     await page.evaluate(() => window.card.setConfig({ ...window.card.config, feedback: false }));
     await act(page, () => lamp(page, "Kitchen").click());
     await act(page, () => lamp(page, "Kitchen").click());
-    await page.waitForFunction(() => !document.querySelector("homeslice-card").shadowRoot.querySelector(".note"), null, { timeout: 4000 });
+    await page.waitForFunction(() => !document.querySelector("homeslice-card").shadowRoot.querySelector(".toast"), null, { timeout: 4000 });
     await page.evaluate(() => {
       const { feedback, ...config } = window.card.config;
       window.card.setConfig(config);
@@ -627,7 +627,7 @@ test.describe.serial("demo house (3)", () => {
     const off = (await calls(page)).slice(before);
     assert(off.some((c) => c.domain === "light" && c.service === "turn_off" && c.target.entity_id.includes("light.kitchen") && c.target.entity_id.includes("light.reading_lamp")), `off calls ${JSON.stringify(off)}`);
     assert((await state(page, "light.kitchen")) === "off", "kitchen still on");
-    const note = page.locator("homeslice-card .note.undo");
+    const note = page.locator("homeslice-card .toast.undo");
     assert(/switched off/.test(await note.textContent()), `undo note: ${await note.textContent()}`);
     await shot(page, "demo-all-off");
     await act(page, () => note.locator("button").click());
@@ -638,7 +638,7 @@ test.describe.serial("demo house (3)", () => {
     // nothing on: it says so
     await act(page, () => page.evaluate(() => Object.keys(window.card.hass.states).filter((e) => /^(light|switch|fan|media_player)\./.test(e)).forEach((e) => window.card.hass.setState(e, "off"))));
     await page.locator("homeslice-card .controls button.all-off").click();
-    await page.waitForFunction(() => document.querySelector("homeslice-card").shadowRoot.querySelector(".note")?.textContent.includes("Nothing is on"));
+    await page.waitForFunction(() => document.querySelector("homeslice-card").shadowRoot.querySelector(".toast")?.textContent.includes("Nothing is on"));
     await page.evaluate(() => {
       const { all_off, ...config } = window.card.config;
       window.card.setConfig(config);

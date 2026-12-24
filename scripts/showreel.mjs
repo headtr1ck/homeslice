@@ -28,7 +28,8 @@ f.config = { latitude: 48.4, longitude: 10.9 };
 const living = f.model.levels[0];
 for (const o of living.openings ?? []) if (o.room === "living" && o.type === "door") o.contact = "binary_sensor.terrace_door";
 await page.evaluate((m) => (window.__demoModel = m), f.model);
-const base3d = { height: 560, view: { azimuth: 200, elevation: 38, furniture: "detailed" } };
+// (no warnings popping up on the labels: the door stands open while it rains)
+const base3d = { height: 560, rain: "none", view: { azimuth: 200, elevation: 38, furniture: "detailed" } };
 await page.evaluate(([fx, c]) => window.setup(fx, c), [f, base3d]);
 await page.waitForTimeout(500);
 await page.evaluate(() => window.card.renderer.modelsReady());

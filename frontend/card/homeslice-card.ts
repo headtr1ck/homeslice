@@ -3763,9 +3763,9 @@ export class HomesliceCard extends LitElement {
           )}
           ${this._dim ? html`<div class="dim" style="left:${this._dim.x}px;top:${this._dim.y}px"><div class="bar" style="height:${this._dim.pct}%"></div><span>${this._dim.pct} %</span></div>` : nothing}
           ${this._undo
-            ? html`<div class="note undo" role="status">${this._undo.text}<button @click=${() => this.undoNow()}>${this.t("card.undo")}</button></div>`
+            ? html`<div class="toast undo" role="status">${this._undo.text}<button @click=${() => this.undoNow()}>${this.t("card.undo")}</button></div>`
             : this._note
-              ? html`<div class="note" role="status">${this._note}</div>`
+              ? html`<div class="toast" role="status">${this._note}</div>`
               : nothing}
           ${this._tip ? html`<div class="tip" style="left:${this._tip.x + 14}px;top:${this._tip.y + 18}px">${this._tip.text}${this._tip.sub ? html`<small>${this._tip.sub}</small>` : nothing}</div>` : nothing}
           ${this._loading ? html`<div class="overlay">${this.t("card.loading")}</div>` : nothing}
@@ -4944,7 +4944,7 @@ export class HomesliceCard extends LitElement {
       color: rgba(255, 255, 255, 0.7);
       font-size: 11px;
     }
-    .note {
+    .toast {
       position: absolute;
       left: 50%;
       bottom: 64px;
@@ -4961,14 +4961,14 @@ export class HomesliceCard extends LitElement {
       pointer-events: none;
       animation: note-in 0.18s ease-out;
     }
-    .note.undo {
+    .toast.undo {
       display: flex;
       align-items: center;
       gap: 12px;
       pointer-events: auto;
       padding-right: 6px;
     }
-    .note.undo button {
+    .toast.undo button {
       border: 0;
       border-radius: 12px;
       padding: 4px 10px;
@@ -5265,7 +5265,7 @@ export class HomesliceCard extends LitElement {
         top: 100px;
       }
       /* what a tap did: top left, below the floors, clear of the house and the controls */
-      .note {
+      .toast {
         left: 8px;
         top: 60px;
         bottom: auto;

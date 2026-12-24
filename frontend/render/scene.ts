@@ -613,6 +613,7 @@ export class HouseRenderer {
   /** Tall garden pieces that fade when in the way, and their see-through materials. */
   private occluders: THREE.Object3D[] = [];
   private ghosts = new Map<THREE.Material, THREE.Material>();
+  private edgeMaterial = new THREE.LineBasicMaterial({ color: "#5f6770", transparent: true, opacity: 0.5 });
   private occluderView = "";
   private shownWhen = new Map<string, boolean>();
   /** Shows conditional pieces whatever their entity or season (the editor). */
@@ -678,6 +679,8 @@ export class HouseRenderer {
   private awnings = new Map<string, THREE.Mesh>();
   /** Upper parts of outer walls, hidden while they face a low camera. */
   private cuttables: { mesh: THREE.Mesh; normal: Vec2 }[] = [];
+  /** Pieces hanging on walls that can be cut: see-through while theirs is. */
+  private hanging: { piece: THREE.Object3D; normal: Vec2 }[] = [];
   private building: Set<THREE.Material> | null = null;
   /** The house's facade finish (outside faces of exterior walls). */
   private facade?: string;
@@ -1044,6 +1047,7 @@ if (snowCover > 0.05) {
     this.lamps.clear();
     this.lampObjects = [];
     this.cuttables = [];
+    this.hanging = [];
     this.swingMaterials = [];
     this.openingLines.clear();
   }
@@ -1205,6 +1209,8 @@ if (snowCover > 0.05) {
         // (a section draws it as it is, as an outline or not at all, by where it stands)
         piece.userData.sectionRoom = room.id;
         g.add(piece);
+        const behind = f.mount === "wall" && f.elevation! + f.height > this.view.cutHeight && !room.furniture.some((o) => standsOn(f, o)) && walls.find((w) => w.type !== "interior" && w.type !== "open" && hangsOn(f, w));
+        if (behind) this.hanging.push({ piece, normal: behind.normal });
         // tall things in the garden (trees, a shed) fade when they stand in front of the house
         if (room.kind === "outdoor" && f.height >= 1.8) this.occluders.push(piece);
         // under deep snow, a mound over what stands low in the garden
@@ -4451,6 +4457,7 @@ if (snowCover > 0.05) {
     const cutting = !this.walkView && this.orientation.elevation < this.view.cutBelow;
     const facing = (n: Vec2) => cutting && n[0] * toCamera[0] + n[1] * toCamera[1] > 0.2;
     for (const c of this.cuttables) c.mesh.visible = !facing(c.normal);
+    for (const h of this.hanging) this.setFaded(h.piece, facing(h.normal), true);
     for (const b of this.blinds.values()) {
       const cut = b.cuttable && facing(b.normal);
       if (b.style === "roller") b.parts[0].visible = !cut && b.closed > 0.01;
@@ -5384,6 +5391,7 @@ if (snowCover > 0.05) {
     this.lampReach.use();
     this.applyCuts();
     if (this.occluders.length) this.fadeOccluders();
+    this.updateGhosts();
     if (this.section) this.drawSection();
     else this.renderer.render(this.scene, this.camera);
   }
@@ -5472,32 +5480,67 @@ if (snowCover > 0.05) {
           ray.set(eye, t.clone().sub(eye).normalize());
           return !!ray.intersectBox(box, hit) && hit.distanceTo(eye) < t.distanceTo(eye) - 0.5;
         });
-      if (!!piece.userData.faded === inWay) continue;
-      piece.userData.faded = inWay;
-      piece.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        if (inWay) {
-          o.userData.solid ??= o.material;
-          const swap = (m: THREE.Material) => {
-            let ghost = this.ghosts.get(m);
-            if (!ghost) {
-              ghost = m.clone();
-              ghost.transparent = true;
-              ghost.opacity = 0.22;
-              ghost.depthWrite = false;
-              this.ghosts.set(m, ghost);
-            }
-            return ghost;
-          };
-          o.material = Array.isArray(o.userData.solid) ? (o.userData.solid as THREE.Material[]).map(swap) : swap(o.userData.solid as THREE.Material);
-        } else if (o.userData.solid) o.material = o.userData.solid;
-      });
+      this.setFaded(piece, inWay);
+    }
+  }
+
+  /** Draws a piece see-through (still there to tap), with its outline if asked, or solid again. */
+  private setFaded(piece: THREE.Object3D, faded: boolean, outlined = false) {
+    if (!!piece.userData.faded === faded) return;
+    piece.userData.faded = faded;
+    const swap = (m: THREE.Material) => {
+      let ghost = this.ghosts.get(m);
+      if (!ghost) {
+        ghost = m.clone();
+        ghost.transparent = true;
+        ghost.opacity = 0.22;
+        ghost.depthWrite = false;
+        this.ghosts.set(m, ghost);
+      }
+      return ghost;
+    };
+    const meshes: THREE.Mesh[] = [];
+    piece.traverse((o) => o instanceof THREE.Mesh && meshes.push(o));
+    if (outlined) this.edgesOf(piece, meshes, faded);
+    for (const o of meshes) {
+      if (faded) {
+        o.userData.solid ??= o.material;
+        o.material = Array.isArray(o.userData.solid) ? (o.userData.solid as THREE.Material[]).map(swap) : swap(o.userData.solid as THREE.Material);
+      } else if (o.userData.solid) o.material = o.userData.solid;
+    }
+  }
+
+  /** Lines along a piece's edges while it is see-through: a white one on a pale floor would be lost. */
+  private edgesOf(piece: THREE.Object3D, meshes: THREE.Mesh[], on: boolean) {
+    for (const l of (piece.userData.edges as THREE.LineSegments[] | undefined) ?? []) {
+      l.removeFromParent();
+      l.geometry.dispose();
+    }
+    piece.userData.edges = !on ? undefined : meshes.filter((m) => m.visible).map((m) => {
+      const lines = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 35), this.edgeMaterial);
+      lines.raycast = () => {}; // a tap goes to the piece
+      m.add(lines);
+      return lines;
+    });
+  }
+
+  /** See-through copies show what their pieces do: a screen's picture, a lamp's glow. */
+  private updateGhosts() {
+    for (const [m, ghost] of this.ghosts) {
+      if (!(m instanceof THREE.MeshLambertMaterial) || !(ghost instanceof THREE.MeshLambertMaterial)) continue;
+      ghost.color.copy(m.color);
+      ghost.emissive.copy(m.emissive);
+      ghost.emissiveIntensity = m.emissiveIntensity;
+      if (ghost.map === m.map && ghost.emissiveMap === m.emissiveMap) continue;
+      ghost.map = m.map;
+      ghost.emissiveMap = m.emissiveMap;
+      ghost.needsUpdate = true;
     }
   }
 
   /** Back to solid; the next frame fades what is in the way again with fresh copies. */
   private refreshOccluders() {
-    for (const piece of this.occluders) {
+    for (const piece of [...this.occluders, ...this.hanging.map((h) => h.piece)]) {
       piece.userData.faded = false;
       piece.traverse((o) => {
         if (o instanceof THREE.Mesh && o.userData.solid) {
@@ -5505,10 +5548,16 @@ if (snowCover > 0.05) {
           delete o.userData.solid;
         }
       });
+      this.edgesOf(piece, [], false);
     }
     for (const m of this.ghosts.values()) m.dispose();
     this.ghosts.clear();
     this.occluderView = "";
+  }
+
+  /** For tests: how many pieces on cut-down walls are see-through now. */
+  get fadedHanging() {
+    return this.hanging.filter((h) => h.piece.userData.faded).length;
   }
 
   /** For tests: the garden pieces that are see-through now. */
@@ -5534,6 +5583,27 @@ function normalize(poly: Vec2[]): Vec2[] {
     area += x0 * y1 - x1 * y0;
   }
   return area < 0 ? [...poly].reverse() : poly;
+}
+
+type Hung = Level["rooms"][number]["furniture"][number];
+
+/** Whether a raised piece stands on another one (a lamp on a desk), rather than hanging on the wall behind. */
+function standsOn(f: Hung, o: Hung): boolean {
+  const a = (o.rotation * Math.PI) / 180;
+  const [dx, dy] = [f.at[0] - o.at[0], f.at[1] - o.at[1]];
+  const [x, y] = [dx * Math.cos(a) + dy * Math.sin(a), dy * Math.cos(a) - dx * Math.sin(a)];
+  return o !== f && Math.abs(x) <= o.size[0] / 2 && Math.abs(y) <= o.size[1] / 2 && Math.abs((o.elevation ?? 0) + o.height - f.elevation!) < 0.15;
+}
+
+/** Whether a piece's back is at a wall (either face of it). */
+function hangsOn(f: Hung, w: Wall): boolean {
+  const a = (f.rotation * Math.PI) / 180;
+  const back: Vec2 = [Math.sin(a), -Math.cos(a)];
+  const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
+  const u: Vec2 = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
+  const d: Vec2 = [f.at[0] + (back[0] * f.size[1]) / 2 - w.a[0], f.at[1] + (back[1] * f.size[1]) / 2 - w.a[1]];
+  const along = d[0] * u[0] + d[1] * u[1];
+  return Math.abs(back[0] * u[0] + back[1] * u[1]) < 0.3 && along > 0 && along < len && Math.abs(d[1] * u[0] - d[0] * u[1]) < w.thickness / 2 + 0.15;
 }
 
 /** Moves every point towards the centroid by `by` metres (rough inset for carriers). */

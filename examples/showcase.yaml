@@ -8,7 +8,7 @@ outline: { rect: [0.18, 0.18, 7.7, 9.64] }
 party_walls: [east]
 vertical:
   # a u-turn stair: up along the north side, round the winders, back to the landing
-  - { id: stairs, rect: [5, 4, 3, 2], from: ground, to: first, turns: 2, turn: winders, up: east, start: north }
+  - { id: stairs, rect: [5, 4, 3, 2], from: ground, to: first, turns: 2, turn: winders, up: east, start: north, railing: metal }
 levels:
   - id: ground
     floor_id: ground_floor

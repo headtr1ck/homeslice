@@ -1013,6 +1013,9 @@ test.describe.serial("demo house, roof (2)", () => {
     await page.waitForSelector("homeslice-card .label.note", { timeout: 5000 });
     const note = await page.locator("homeslice-card .label.note button.name").textContent();
     assert(note.includes("Living Room"), `note on ${note}`);
+    // only the name has a colour behind it, no box round the whole label
+    const box = await page.locator("homeslice-card .label.note").first().evaluate((l) => getComputedStyle(l).backgroundColor);
+    assert(box === "rgba(0, 0, 0, 0)", `a box behind the label: ${box}`);
     assert(await page.locator('homeslice-card .label.note ha-icon[icon="mdi:weather-pouring"]').count(), "no rain icon");
     assert((await page.locator("homeslice-card .outage").textContent()).includes("Power outage"), "no outage warning");
     await shot(page, "demo-rain");

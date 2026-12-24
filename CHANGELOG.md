@@ -13,6 +13,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   room and stops at a closed door, a shutter or a blind; doors without a contact count as closed, as
   they are drawn. Lamps reach a little further instead. The light a room throws onto the garden at
   night follows its windows and doors the same way.
+- What hangs on an outside wall (a TV, an air conditioner, kitchen cupboards) turns see-through, with
+  an outline, while the card cuts that wall down to look into the room, instead of floating in the
+  air. It can still be tapped.
+- A room with a window or door open in the rain, or with a climate hint, no longer has a large dark
+  box around its label.
 - The card's editor has its options in groups that open with a tap (light and theme, labels and
   icons, controls and buttons…) instead of one long list.
 
