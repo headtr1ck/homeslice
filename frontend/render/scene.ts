@@ -8,6 +8,7 @@ import type { LightEffect } from "../ha/hass";
 import { conditionKey, treeStage } from "../model/seasons";
 import { resolveKind } from "../model/modern";
 import { PHOTOS_URL } from "../model/info";
+import { LAMP_RANGE, LampReach, inRange, reachMap, readsLampReach, type Blocker } from "./lamp-reach";
 import { Weather, type WeatherKind } from "./weather";
 import * as THREE from "three";
 import { simplePiece } from "./simple";
@@ -593,6 +594,10 @@ export class HouseRenderer {
    */
   private lightPool: THREE.PointLight[] = [];
   private lampPlaces = new Map<string, { level: number; at: Vec2; high?: boolean }[]>();
+  /** Where each of those lights gets to: walls and closed doors stop it. */
+  private lampReach: LampReach;
+  /** Each floor's walls as the lamps meet them, kept until a door, window, shutter or blind moves. */
+  private blockers = new Map<number, Blocker[]>();
   /** 0 by day … 1 at night: lamps light the rooms more when it is dark. */
   private night = 0;
   /** How strong lamps and sunlight are (1: as they come), the card's choice. */
@@ -714,10 +719,11 @@ export class HouseRenderer {
     this.sun.shadow.normalBias = 0.03;
     this.scene.add(this.sun, this.sun.target);
     for (let i = 0; i < (low ? 2 : LIGHT_POOL); i++) {
-      const light = new THREE.PointLight(0xffe4b8, 0, 7, 2);
+      const light = new THREE.PointLight(0xffe4b8, 0, LAMP_RANGE, 1.4);
       this.lightPool.push(light);
       this.scene.add(light);
     }
+    this.lampReach = new LampReach(this.lightPool.length);
     // a downloaded floor or wall texture arrived: draw again
     this.stopFinishes = onFinishLoaded(() => this.onChange?.());
   }
@@ -737,6 +743,7 @@ export class HouseRenderer {
     m.userData.snowy = true;
     const snow = this.snow;
     m.onBeforeCompile = (shader) => {
+      readsLampReach(shader);
       shader.uniforms.snowAmount = snow;
       shader.vertexShader = shader.vertexShader
         .replace("#include <common>", "#include <common>\nvarying vec3 vSnowN;\nvarying vec3 vSnowP;")
@@ -1007,6 +1014,7 @@ if (snowCover > 0.05) {
     this.roofWindows.clear();
     this.roomLightLooks.clear();
     this.leaves.clear();
+    this.blockers.clear();
     this.outlines = [];
     this.planLines = [];
     this.cameraViews.clear();
@@ -1911,6 +1919,7 @@ if (snowCover > 0.05) {
         const step = dt / 0.6;
         l.now = Math.abs(l.target - l.now) <= step ? l.target : l.now + Math.sign(l.target - l.now) * step;
         this.placeLeaf(l);
+        this.lightMoved();
       }
   }
 
@@ -2013,6 +2022,7 @@ if (snowCover > 0.05) {
   setBlind(openingId: string, open: number | null, tilt: number | null) {
     const b = this.blinds.get(openingId);
     if (!b) return;
+    this.lightMoved();
     b.closed = open === null ? 0 : Math.min(1, Math.max(0, 1 - open));
     b.tilt = tilt === null ? 1 : Math.min(1, Math.max(0, tilt));
     if (b.style === "roller") {
@@ -4114,6 +4124,7 @@ if (snowCover > 0.05) {
           m.userData.capped = true;
           m.userData.cutColor = color;
           m.onBeforeCompile = (shader) => {
+            readsLampReach(shader);
             shader.fragmentShader = shader.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>\n  if (!gl_FrontFacing) gl_FragColor = vec4(${color}, 1.0);`);
           };
           m.customProgramCacheKey = () => `section-cut-${color}`;
@@ -4122,7 +4133,7 @@ if (snowCover > 0.05) {
           m.side = THREE.FrontSide;
           delete m.userData.capped;
           delete m.userData.cutColor;
-          m.onBeforeCompile = () => {};
+          m.onBeforeCompile = readsLampReach;
           m.customProgramCacheKey = () => "";
           m.needsUpdate = true;
         }
@@ -4369,6 +4380,7 @@ if (snowCover > 0.05) {
     if (!c) return;
     c.strip.material.color.copy(new THREE.Color(COLORS.stripClosed).lerp(new THREE.Color(COLORS.stripOpen), open ?? 0));
     // unknown: a shutter is drawn open, a garage door closed
+    this.lightMoved();
     c.closed = open === null ? (c.byContact !== undefined ? 1 : 0) : Math.min(1, Math.max(0, 1 - open));
     if (c.shutter) {
       c.shutter.mesh.scale.y = Math.max(0.001, c.closed * c.shutter.height);
@@ -4426,6 +4438,7 @@ if (snowCover > 0.05) {
         l.now = l.target;
         l.shown = true;
         this.placeLeaf(l);
+        this.lightMoved();
       }
     }
   }
@@ -4718,28 +4731,42 @@ if (snowCover > 0.05) {
     return (this.underfloors.get(entity) ?? []).map((m) => m.opacity > 0);
   }
 
-  /** Light falling out of windows at night, by `level/room`: their materials. */
-  private spills = new Map<string, THREE.MeshBasicMaterial[]>();
+  /** Light falling out of windows and open doors at night, by `level/room`. */
+  private spills = new Map<string, { opening: WallOpening; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> }[]>();
+  private spillsMoved = false;
   private roomLightLooks = new Map<string, LightLook | null>();
 
-  /** A patch of light on the outdoor floor in front of a window or glass door. */
-  private windowSpill(g: THREE.Group, level: Level, w: Wall, o: Wall["openings"][number]) {
-    if (o.type === "garage_door" || o.type === "opening") return;
-    const len = Math.hypot(w.line[1][0] - w.line[0][0], w.line[1][1] - w.line[0][1]) || 1;
-    const dir: Vec2 = [(w.line[1][0] - w.line[0][0]) / len, (w.line[1][1] - w.line[0][1]) / len];
+  /**
+   * A patch of light on the outdoor floor in front of a window or door: the soft light of the
+   * whole room, so it starts as wide as the opening, widens and fades (a lamp's own light is
+   * too far away to be seen there). Under a window's sill the wall keeps it dark at first.
+   */
+  private windowSpill(g: THREE.Group, level: Level, w: Wall, o: WallOpening) {
+    if (o.type === "garage_door") return;
+    const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
+    const dir: Vec2 = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
     const mid = (o.start + o.end) / 2;
-    const width = (o.end - o.start) * 1.3;
-    const depth = Math.min(3, 1.2 + (o.height - o.sill) * 0.6);
-    const base: Vec2 = [w.line[0][0] + dir[0] * mid + w.normal[0] * 0.15, w.line[0][1] + dir[1] * mid + w.normal[1] * 0.15];
+    const depth = Math.min(3, 1.2 + o.height * 0.6);
+    // from the wall's outer face on
+    const out = w.thickness / 2 + 0.01;
+    const base: Vec2 = [w.a[0] + dir[0] * mid + w.normal[0] * out, w.a[1] + dir[1] * mid + w.normal[1] * out];
     // only onto an outdoor area of this level (a garden, a terrace), not into thin air
     const probe: Vec2 = [base[0] + w.normal[0] * 0.6, base[1] + w.normal[1] * 0.6];
     if (!level.rooms.some((r) => r.kind === "outdoor" && pointInPolygon(probe, r.polygon))) return;
-    this.fadeTexture ??= fadeTexture();
-    const m = new THREE.MeshBasicMaterial({ color: "#ffd59a", map: this.fadeTexture, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-    const geo = new THREE.PlaneGeometry(width, depth);
-    // the texture fades from its top: the window side
-    geo.rotateX(-Math.PI / 2);
-    geo.translate(0, 0, depth / 2);
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const geo = new THREE.PlaneGeometry(1, depth, 12, 12).rotateX(-Math.PI / 2).translate(0, 0, depth / 2);
+    const at = geo.getAttribute("position");
+    const shade = new Float32Array(at.count * 3);
+    for (let i = 0; i < at.count; i++) {
+      const [x, z] = [at.getX(i), at.getZ(i)];
+      // softer sides the further out
+      const soft = 0.05 + 0.3 * (z / depth);
+      at.setX(i, x * (o.end - o.start + 0.8 * z));
+      const side = THREE.MathUtils.smoothstep(0.5 - Math.abs(x), 0, soft);
+      const rise = o.sill > 0.1 ? THREE.MathUtils.smoothstep(z, 0, o.sill) : 1;
+      shade.fill(side * rise * (1 - z / depth) ** 1.5, i * 3, i * 3 + 3);
+    }
+    geo.setAttribute("color", new THREE.BufferAttribute(shade, 3));
     const mesh = new THREE.Mesh(geo, m);
     mesh.position.set(base[0], this.groundY(level, base) + 0.03, base[1]);
     mesh.rotation.y = Math.atan2(w.normal[0], w.normal[1]);
@@ -4747,33 +4774,29 @@ if (snowCover > 0.05) {
     mesh.visible = false;
     g.add(mesh);
     const key = `${level.id}/${o.room}`;
-    const list = this.spills.get(key) ?? [];
-    list.push(m);
-    this.spills.set(key, list);
-    mesh.userData.spill = key;
+    this.spills.set(key, [...(this.spills.get(key) ?? []), { opening: o, mesh }]);
   }
 
-  /** The window light of every room, for the room's light and how dark it is outside. */
+  /** The window light of every room, for the room's light, how dark it is outside and what is open. */
   private applySpills() {
+    this.spillsMoved = false;
     for (const [key, list] of this.spills) {
       const light = this.roomLightLooks.get(key);
-      const k = light ? this.night * (0.35 + 0.65 * light.brightness) : 0;
-      for (const m of list) {
-        if (light) {
-          const rgb = this.lightRgb(light.rgb);
-          m.color.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
-        }
-        m.opacity = 0.75 * k;
+      for (const { opening: o, mesh } of list) {
+        const gap = light && this.lightGap(o);
+        const open = gap ? ((gap.end - gap.start) * (gap.to - gap.from)) / ((o.end - o.start) * o.height) : 0;
+        mesh.material.opacity = light ? 0.75 * this.night * (0.35 + 0.65 * light.brightness) * open : 0;
+        mesh.visible = mesh.material.opacity > 0.01;
+        if (!light) continue;
+        const rgb = this.lightRgb(light.rgb);
+        mesh.material.color.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
       }
     }
-    this.root.traverse((o) => {
-      if (o.userData.spill) o.visible = ((o as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity > 0.01;
-    });
   }
 
   /** For tests: how bright the window light of a room is. */
   spillState(levelId: string, roomId: string) {
-    return (this.spills.get(`${levelId}/${roomId}`) ?? []).map((m) => m.opacity);
+    return (this.spills.get(`${levelId}/${roomId}`) ?? []).map((s) => s.mesh.material.opacity);
   }
 
   /** Shafts show under the stairwells of a level whose floor below can't be seen. */
@@ -5242,7 +5265,7 @@ if (snowCover > 0.05) {
    * and a light keeps its group from frame to frame.
    */
   private placeLights() {
-    const groups = new Map<string, { score: number; pos: THREE.Vector3; rgb: [number, number, number]; weight: number; count: number }>();
+    const groups = new Map<string, { level: number; score: number; pos: THREE.Vector3; rgb: [number, number, number]; weight: number; count: number }>();
     for (const [entity, places] of this.lampPlaces) {
       const base = this.lampLooks.get(entity);
       if (!base) continue;
@@ -5253,11 +5276,12 @@ if (snowCover > 0.05) {
         // a section's lights are those of the rooms it shows
         if (!this.sectionKeeps(p.level, p.at)) continue;
         const pos = level.group.localToWorld(new THREE.Vector3(p.at[0], this.ceilingAt(p.level, p.at) * (p.high ? 0.92 : 0.78), p.at[1]));
-        // about one light per three metres of a floor
-        const key = `${p.level}/${Math.floor(p.at[0] / 3)}/${Math.floor(p.at[1] / 3)}`;
+        // about one light per three metres of a room
+        const room = (this.levelRooms[p.level] ?? []).findIndex((poly) => pointInPolygon(p.at, poly));
+        const key = `${p.level}/${room}/${Math.floor(p.at[0] / 3)}/${Math.floor(p.at[1] / 3)}`;
         const w = look.brightness / Math.sqrt(places.length);
         const g = groups.get(key);
-        if (!g) groups.set(key, { score: look.brightness + (this.focus === p.level ? 2 : 0), pos: pos.multiplyScalar(w), rgb: [look.rgb[0] * w, look.rgb[1] * w, look.rgb[2] * w], weight: w, count: 1 });
+        if (!g) groups.set(key, { level: p.level, score: look.brightness + (this.focus === p.level ? 2 : 0), pos: pos.multiplyScalar(w), rgb: [look.rgb[0] * w, look.rgb[1] * w, look.rgb[2] * w], weight: w, count: 1 });
         else {
           g.score += look.brightness * 0.25;
           g.pos.addScaledVector(pos, w);
@@ -5282,12 +5306,67 @@ if (snowCover > 0.05) {
         return;
       }
       light.position.copy(g.pos).multiplyScalar(1 / g.weight);
+      this.reachOf(i, g.level, light.position);
       const rgb = this.lightRgb([g.rgb[0] / g.weight, g.rgb[1] / g.weight, g.rgb[2] / g.weight]);
       light.color.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
       // stronger at night, when it is what lights the room (by day enough to tell lit rooms at
       // a glance); a group a little more than one lamp
-      light.intensity = this.brightness.lamps * (6.25 + 3.25 * this.night) * (0.3 + 0.7 * Math.min(1, g.weight)) * Math.min(1.8, Math.sqrt(g.count));
+      light.intensity = this.brightness.lamps * (4.1 + 2.1 * this.night) * (0.3 + 0.7 * Math.min(1, g.weight)) * Math.min(1.8, Math.sqrt(g.count));
     });
+  }
+
+  /** Where light `i` gets to on its floor: its map, made again when something in its way moved. */
+  private reachOf(i: number, index: number, position: THREE.Vector3) {
+    const level = this.levels[index];
+    // (to ten centimetres: a flickering lamp in a group shifts the group's middle a little)
+    const local = level.group.worldToLocal(position.clone()).multiplyScalar(10).round().divideScalar(10);
+    let blockers = this.blockers.get(index);
+    if (!blockers) this.blockers.set(index, (blockers = this.blockersOf(index)));
+    const at: Vec2 = [local.x, local.z];
+    const inside = (this.levelRooms[index] ?? []).some((poly) => pointInPolygon(at, poly));
+    // down to a garden's ground; up to the ceiling, a lamp outside as high as it reaches
+    const [low, high] = [-1, inside ? this.ceilingAt(index, at) + 0.05 : local.y + LAMP_RANGE];
+    const near = blockers.filter((w) => inRange(at, w));
+    this.lampReach.set(i, level.group.localToWorld(local.clone()), JSON.stringify([local.toArray(), high, near]), () => reachMap(at, local.y, near, low, high));
+  }
+
+  /** For tests: how much lamp light arrives at a plan point of a floor. */
+  lampLightAt(levelId: string, at: Vec2): number {
+    const g = this.levels[this.levelIds.indexOf(levelId)].group.position;
+    return Math.max(...this.lightPool.map((l, i) => (l.intensity > 0 ? this.lampReach.arrives(i, at[0] + g.x, at[1] + g.z) : 0)));
+  }
+
+  /** A floor's walls and what light gets through them now. */
+  private blockersOf(index: number): Blocker[] {
+    return (this.sectionWalls[index] ?? []).filter((w) => w.type !== "open").map((w) => {
+      const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
+      const u: Vec2 = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
+      const on = (s: number): Vec2 => [w.a[0] + u[0] * s, w.a[1] + u[1] * s];
+      const gaps = w.openings.flatMap((o) => this.lightGap(o) ?? []).map((g) => ({ ...g, start: g.start + w.extendStart, end: g.end + w.extendStart }));
+      return { a: on(-w.extendStart), b: on(len + w.extendEnd), gaps };
+    });
+  }
+
+  /** The part of an opening light gets through now: glass, an open door, not behind a closed shutter; null: none. */
+  private lightGap(o: WallOpening): Blocker["gaps"][number] | null {
+    const closed = Math.max(this.covers.get(o.id)?.closed ?? 0, this.blinds.get(o.id)?.closed ?? 0);
+    const gap = { start: o.start, end: o.end, from: o.sill, to: o.sill + o.height * (1 - closed) };
+    if (o.type === "door" && !["glass", "glass_double", "sliding_glass", "lift_slide"].includes(o.style)) {
+      // a door that isn't glass: as far as it is open, first at the side away from its hinge
+      const leaves = this.leaves.get(o.id) ?? [];
+      // (in tenths: a swinging door makes a new map a few times, not in every frame)
+      const shut = (o.end - o.start) * (1 - Math.round(Math.max(0, ...leaves.map((l) => Math.abs(l.now))) * 10) / 10);
+      const [left, right] = [leaves.some((l) => l.dir > 0), leaves.some((l) => l.dir < 0)];
+      if (left || !right) gap.start += left && right ? shut / 2 : shut;
+      if (right) gap.end -= left ? shut / 2 : shut;
+    }
+    return gap.end - gap.start > 0.02 && gap.to - gap.from > 0.02 ? gap : null;
+  }
+
+  /** Something light gets through (or not) moved: the lamps' maps and the patches outside are made again. */
+  private lightMoved() {
+    this.blockers.clear();
+    this.spillsMoved = true;
   }
 
   /** Draws a frame at the current size and camera. */
@@ -5296,11 +5375,13 @@ if (snowCover > 0.05) {
     this.effectTime = now / 1000;
     if (this.lightEffects) this.runEffects();
     if (this.clipSets.length) this.placeClipping();
+    if (this.spillsMoved) this.applySpills();
     this.placeLights();
     if (this.flows.length) this.updateFlows(now);
     if (this.devices.size || this.leaves.size) this.spin(now);
     if (this.robots.size) this.glideRobots(now);
     if (this.weatherFx?.falling) this.weatherFx.step(now);
+    this.lampReach.use();
     this.applyCuts();
     if (this.occluders.length) this.fadeOccluders();
     if (this.section) this.drawSection();
@@ -5437,6 +5518,7 @@ if (snowCover > 0.05) {
 
   dispose() {
     this.weatherFx?.dispose();
+    this.lampReach.dispose();
     this.stopFinishes();
     this.clear();
     this.renderer.dispose();
