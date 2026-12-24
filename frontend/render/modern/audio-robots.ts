@@ -199,6 +199,42 @@ function ramp(b: Builder, width: number, z0: number, z1: number, y0: number, m: 
 // ----- the pieces -----
 
 export const BUILDERS: Record<string, Build> = {
+  soundbar: (b, w, d, h, f, color) => {
+    // a rounded bar: a perforated grille round its front, a status light behind it, touch keys on top
+    b.box(w, h, d, 0, 0, 0, f, Math.min(h, d) * 0.3);
+    const light = color === "white";
+    b.pulser(0, h / 2, d / 2, () => rb(b, w - 0.03, h * 0.72, 0.008, 0, h * 0.14, d / 2, mat(light ? "#c9c8c3" : "#2c2e32", { roughness: 1 }), 0.003));
+    const hole = mat(light ? "#8f8e8a" : "#0d0e10", { roughness: 1 });
+    const [nx, ny] = [Math.round((w - 0.06) / 0.013), Math.max(2, Math.round((h * 0.6) / 0.011))];
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < ny; j++) b.batch(new THREE.CircleGeometry(0.0032, 5), hole, matrix(-w / 2 + 0.03 + ((w - 0.06) * (i + (j % 2 ? 0.75 : 0.25))) / nx, h * 0.2 + (h * 0.6 * (j + 0.5)) / ny, d / 2 + 0.0045));
+    for (let i = 0; i < 4; i++) bx(b, 0.007, 0.004, 0.002, w * 0.04 + i * 0.013, h * 0.47, d / 2 + 0.0045, i < 3 ? ledMat("#e8f3ff") : hole);
+    bx(b, 0.07, 0.012, 0.002, -w * 0.4, h * 0.45, d / 2 + 0.0045, mat(C.chrome, { metalness: 0.6, roughness: 0.3 }));
+    const key = mat(light ? "#a9a8a3" : "#54575c", { roughness: 0.5 });
+    for (let i = 0; i < 4; i++) b.cyl(0.006, 0.006, 0.001, (i - 1.5) * 0.028, h, 0, key, 12);
+  },
+  speaker_shelf: (b, w, d, h, f) => {
+    // a two-way box: a woofer in its rubber surround with a dust cap, a dome tweeter in a waveguide, a bass port
+    rb(b, w, h, d, 0, 0, 0, f, 0.008);
+    const z = d / 2;
+    const [ring, cone, cap] = [mat("#5a5e64", { metalness: 0.5, roughness: 0.4 }), mat("#24262a", { roughness: 0.8, side: THREE.DoubleSide }), mat("#8d9299", { metalness: 0.4, roughness: 0.4 })];
+    const driver = (y: number, r: number, moving: boolean) => {
+      b.add(new THREE.CylinderGeometry(r * 1.12, r * 1.12, 0.004, 32).rotateX(Math.PI / 2), ring, 0, y, z + 0.001);
+      for (let k = 0; k < 4; k++) b.batch(new THREE.CylinderGeometry(0.003, 0.003, 0.006, 6).rotateX(Math.PI / 2), mat("#1a1b1d"), matrix(Math.cos((k + 0.5) * (Math.PI / 2)) * r * 1.03, y + Math.sin((k + 0.5) * (Math.PI / 2)) * r * 1.03, z + 0.002));
+      const draw = () => {
+        b.add(new THREE.TorusGeometry(r * 0.86, r * 0.09, 6, 32), mat("#151618", { roughness: 0.95 }), 0, y, z + 0.004);
+        b.add(new THREE.CylinderGeometry(r * 0.8, r * 0.28, 0.012, 28, 1, true).rotateX(Math.PI / 2), cone, 0, y, z - 0.001);
+        b.add(new THREE.CircleGeometry(r * 0.8, 28), cone, 0, y, z + 0.0032);
+        b.add(new THREE.SphereGeometry(r * 0.32, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.45), cap, 0, y, z + 0.0035);
+      };
+      if (moving) b.pulser(0, y, z, draw);
+      else draw();
+    };
+    driver(h * 0.37, w * 0.33, true);
+    driver(h * 0.77, w * 0.15, false);
+    bx(b, w * 0.42, 0.014, 0.002, 0, h * 0.055, z, mat("#0c0d0e", { roughness: 1 }));
+    bx(b, w * 0.18, 0.006, 0.002, 0, h * 0.945, z, cap);
+  },
   speaker_inwall_round: (b, w, d, h, f, color) => {
     // one coaxial driver behind a round grille
     const R = Math.min(w, h) / 2;

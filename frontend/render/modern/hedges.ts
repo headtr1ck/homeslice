@@ -161,6 +161,9 @@ function stems(b: Builder, rand: () => number, w: number, d: number, h: number, 
 /** How deep the leaves go under a hedge's face (metres): a solid mass of them, nothing inside. */
 const SHELL = 0.16;
 
+/** The most leaves a hedge is drawn with. */
+const MOST = 12000;
+
 /** How many cards cover a square of a hedge's face, each about its own size: open enough that single leaves show. */
 const COVER = 5;
 
@@ -168,8 +171,13 @@ const COVER = 5;
 function cardSize(sp: Hedge, shape: LeafShape, area: number) {
   // a spray of leaves at their real size: a laurel's big leaves, a yew's fine needles
   const card = sp.leaf / leafFraction(shape);
-  return Math.max(card, Math.sqrt((area * (sp.cover ?? COVER)) / 12000));
+  return Math.max(card, Math.sqrt((area * (sp.cover ?? COVER)) / MOST));
 }
+
+/** How many single leaves cover a square, each about its own size, and a leaf's card: bigger where so many small ones would pass the limit (a long hawthorn hedge would be see-through). */
+const SINGLE = 4.4;
+const leafCover = (sp: Hedge) => SINGLE / (sp.detail?.narrow ?? 1);
+const singleSize = (sp: Hedge, area: number) => Math.max(sp.leaf / 0.86, Math.sqrt((area * leafCover(sp)) / MOST));
 
 function clipped(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: TreeStage) {
   const rand = random(sp.seed + variantOf(b));
@@ -189,10 +197,10 @@ function clipped(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: 
   const area = w * top + 2 * w * h + 2 * d * h;
   // single leaves: each card one leaf (painted 0.86 of its square); sprays otherwise
   const one = useSingle(sp, lk);
-  const card = one ? sp.leaf / 0.86 : cardSize(sp, lk.shape, area) * (sp.smooth ? 0.8 : 1);
+  const card = one ? singleSize(sp, area) : cardSize(sp, lk.shape, area) * (sp.smooth ? 0.8 : 1);
   const full = Math.max(lk.full, 0.25);
   // (a single leaf covers about half its card: leaves in about two layers)
-  const count = Math.min(12000, Math.round(((area * (one ? 4.4 : (sp.cover ?? COVER))) / (card * card)) * full));
+  const count = Math.min(MOST, Math.round(((area * (one ? leafCover(sp) : (sp.cover ?? COVER))) / (card * card)) * full));
   const sets = (one ? singles(lk, sp) : tones(lk)).map((m) => ({ m, cards: new Cards(0.35) }));
   const tipSet = sp.tips && lk.full === 1 && !lk.greens ? { m: one ? singleLeaves(lk.shape, sp.tips, 4, sp.gloss, sp.detail) : leafCards(lk.shape, sp.tips, false, [], 0.3, 4, undefined, true), cards: new Cards(0.35) } : null;
   const tone = wobble(rand, 2);
@@ -268,13 +276,13 @@ function natural(b: Builder, w: number, d: number, h: number, sp: Hedge, stage: 
   }
   const area = clumps.reduce((s, k) => s + 4 * Math.PI * ((k.r.x * k.r.y + k.r.y * k.r.z + k.r.x * k.r.z) / 3), 0);
   const one = useSingle(sp, lk);
-  const card = one ? sp.leaf / 0.86 : cardSize(sp, lk.shape, area);
+  const card = one ? singleSize(sp, area) : cardSize(sp, lk.shape, area);
   const full = Math.max(lk.full, 0.25);
   const sets = (one ? singles(lk, sp) : tones(lk)).map((m) => ({ m, cards: new Cards(0.5) }));
   const tone = wobble(rand, 2);
   for (const k of clumps) {
     const own = 4 * Math.PI * ((k.r.x * k.r.y + k.r.y * k.r.z + k.r.x * k.r.z) / 3);
-    const count = Math.round(Math.min(12000 * (own / area), ((own * (one ? 4.4 : (sp.cover ?? COVER))) / (card * card)) * full));
+    const count = Math.round(Math.min(MOST * (own / area), ((own * (one ? leafCover(sp) : (sp.cover ?? COVER))) / (card * card)) * full));
     for (let i = 0; i < count; i++) {
       // through the clump's outer part, most near its surface, a ragged edge standing out
       const u = rand() * Math.PI * 2;
@@ -302,7 +310,7 @@ function coneRow(b: Builder, rand: () => number, w: number, d: number, h: number
   const card = cardSize(sp, lk.shape, area);
   const sets = tones(lk).map((m) => ({ m, cards: new Cards(0.5) }));
   for (const [i, p] of plants.entries()) {
-    const count = Math.round(Math.min(12000 * (surface(p) / area), ((surface(p) * (sp.cover ?? COVER)) / (card * card)) * Math.max(lk.full, 0.25)));
+    const count = Math.round(Math.min(MOST * (surface(p) / area), ((surface(p) * (sp.cover ?? COVER)) / (card * card)) * Math.max(lk.full, 0.25)));
     for (let k = 0; k < count; k++) {
       // on the cone (round at its foot, a point at its tip), a thin layer of sprays
       const t = Math.pow(rand(), 0.8);

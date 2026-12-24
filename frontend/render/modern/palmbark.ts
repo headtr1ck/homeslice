@@ -147,7 +147,7 @@ export function palmTrunk(b: Builder, curve: THREE.Curve<THREE.Vector3>, r0: num
     for (let j = 0; j < cols; j++) {
       const a = i * (cols + 1) + j;
       const c = a + cols + 1;
-      idx.push(a, c, a + 1, a + 1, c, c + 1);
+      idx.push(a, a + 1, c, a + 1, c + 1, c);
     }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));

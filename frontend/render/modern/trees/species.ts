@@ -372,7 +372,7 @@ export const BROADLEAF: Record<string, Broadleaf> = {
     limbs: 10,
     stout: 0.016,
     crook: 0.05,
-    density: 2.2,
+    density: 1.9,
     bark: "bark",
     barkTint: "#9a958a",
     body: ["#2c4f26", "#3a6230", "#4b763d"],

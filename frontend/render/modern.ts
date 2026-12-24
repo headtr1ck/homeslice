@@ -45,6 +45,7 @@ import { BUILDERS as WATER } from "./modern/water";
 import { BUILDERS as AREAS } from "./modern/areas";
 import { BUILDERS as FESTIVE } from "./modern/festive";
 import { BUILDERS as UPKEEP } from "./modern/upkeep";
+import { BUILDERS as TEXTILES } from "./modern/textiles";
 
 // ----- materials (shared, so a card converts each once) -----
 
@@ -93,6 +94,17 @@ export function random(seed: number) {
 }
 
 // ----- building blocks -----
+
+/** A pattern drawn for the whole piece (a rug's), laid over it once from above. */
+export function laidOver(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  geo.computeBoundingBox();
+  const { min, max } = geo.boundingBox!;
+  const pos = geo.attributes.position;
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) uv.set([(pos.getX(i) - min.x) / (max.x - min.x), (max.z - pos.getZ(i)) / (max.z - min.z)], 2 * i);
+  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  return geo;
+}
 
 const textured = (m: THREE.Material) => !!(m as THREE.MeshStandardMaterial).map;
 /** A wood surface: its grain (the texture's u) runs along a board's length. */
@@ -144,8 +156,9 @@ export class Builder {
   constructor(readonly options: Record<string, string> = {}) {}
 
   add(geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0) {
+    if (m.userData.laid) geo = laidOver(geo);
     // textures in metres; a box's own coordinates would stretch one texture over each side
-    if (textured(m) && (!geo.attributes.uv || geo instanceof THREE.BoxGeometry)) geo = projectedUVs(geo, grained(m));
+    else if (textured(m) && (!geo.attributes.uv || geo instanceof THREE.BoxGeometry)) geo = projectedUVs(geo, grained(m));
     const mesh = new THREE.Mesh(geo, m);
     mesh.position.set(x, y, z);
     this.into.add(mesh);
@@ -464,27 +477,15 @@ export function radiatorValve(b: Builder, x: number, y: number, z: number) {
 export const warmMat = <M extends THREE.Material>(f: M) => part(f.clone() as M, "warm");
 export const screenMat = () => part(mat(C.screen, { roughness: 0.15, metalness: 0.2, name: "screen" }), "screen");
 export const ledMat = (color = "#3fd27a") => part(mat(color, { emissive: color, emissiveIntensity: 0.7, name: "led" }), "led");
-export const shadeMat = (_finish: THREE.Material, color: string) =>
-  ["black", "anthracite"].includes(color) ? mat(FINISHES[color], { side: THREE.DoubleSide }) : glowing(mat(C.shade, { side: THREE.DoubleSide }));
+/** A lampshade: metal and dark ones keep the light in, fabric glows in its colour (cream for the light ones and on a wooden lamp). */
+export const shadeMat = (_finish: THREE.Material, color: string) => {
+  if (color === "brass") return mat(FINISHES.brass, { side: THREE.DoubleSide, metalness: 0.6, roughness: 0.35 });
+  if (["black", "anthracite"].includes(color)) return mat(FINISHES[color], { side: THREE.DoubleSide });
+  const cream = ["white", "beige", "sand", "oak", "walnut"].includes(color) || !FINISHES[color];
+  return glowing(mat(cream ? C.shade : FINISHES[color], { side: THREE.DoubleSide }));
+};
 
 const BASE_BUILDERS: Record<string, Build> = {
-  soundbar: (b, w, d, h, f) => {
-    b.box(w, h, d, 0, 0, 0, f, Math.min(h, d) * 0.45);
-    b.pulser(0, h / 2, d / 2, () => b.box(w - 0.04, h * 0.7, 0.004, 0, h * 0.15, d / 2, mat(C.black, { roughness: 1 })));
-  },
-  speaker_shelf: (b, w, d, h, f) => {
-    b.box(w, h, d, 0, 0, 0, f, 0.012);
-    b.pulser(0, h * 0.38, d / 2, () => b.add(new THREE.CircleGeometry(w * 0.32, 24), mat("#3a3c40"), 0, h * 0.38, d / 2 + 0.001));
-    b.add(new THREE.CircleGeometry(w * 0.12, 16), mat("#3a3c40"), 0, h * 0.78, d / 2 + 0.001);
-  },
-  rug: (b, w, d, h, f, color) => b.box(w, h, d, 0, 0, 0, rugMaterial("border", color, f)),
-  rug_round: (b, w, d, h, f, color) => {
-    const m = rugMaterial("rings", color, f);
-    const disc = b.cyl(0.5, 0.5, h, 0, 0, 0, m, 48);
-    disc.scale.set(w, 1, d);
-  },
-  rug_runner: (b, w, d, h, f, color) => b.box(w, h, d, 0, 0, 0, rugMaterial("stripes", color, f)),
-  rug_shaggy: (b, w, d, h, f) => b.box(w, h, d, 0, 0, 0, f, Math.min(0.02, h / 2)),
   mirror_floor: (b, w, d, h, f) => {
     // leaning against the wall
     const lean = Math.atan2(Math.min(d, 0.3) - 0.04, h);
@@ -522,44 +523,6 @@ const BASE_BUILDERS: Record<string, Build> = {
     b.cyl(r, r, h - 0.08, 0, 0, 0, f, 20);
     b.cyl(r * 0.95, r * 0.95, 0.06, 0, h - 0.08, 0, glowing(mat("#fff3d6", { emissive: "#ffe2a8", emissiveIntensity: 0.6 })), 20);
     b.cyl(r * 1.05, r * 1.05, 0.02, 0, h - 0.02, 0, f, 20);
-  },
-  raised_bed: (b, w, d, h, f) => {
-    const t = 0.04;
-    const rows = Math.max(3, Math.round(h / 0.15));
-    for (let r = 0; r < rows; r++) {
-      const y = (r * h) / rows;
-      const bh = h / rows - 0.008;
-      b.box(w, bh, t, 0, y, d / 2 - t / 2, f);
-      b.box(w, bh, t, 0, y, -d / 2 + t / 2, f);
-      b.box(t, bh, d - 2 * t, -w / 2 + t / 2, y, 0, f);
-      b.box(t, bh, d - 2 * t, w / 2 - t / 2, y, 0, f);
-    }
-    b.box(w - 2 * t, 0.02, d - 2 * t, 0, h - 0.06, 0, mat(C.soil));
-    const rand = random(109);
-    const n = Math.max(2, Math.round(w / 0.3));
-    for (let i = 0; i < n; i++)
-      for (const z of [-d / 4, d / 4]) {
-        const x = -w / 2 + t + ((w - 2 * t) * (i + 0.5)) / n;
-        if (i % 3 === 2) foliage(b, rand, x, h + 0.12, z, 0.1, 0.14, 0.1, 30, 0.06, [C.leaf, C.leafDark], true);
-        else for (let k = 0; k < 9; k++) {
-          const a = (k / 9) * Math.PI * 2;
-          b.batch(leafGeometry(0.13, 0.08, 0.4), leafMat(i % 2 ? C.leafLight : "#8bb85c"), matrix(x, h - 0.04, z, -0.6 - rand() * 0.4, a, 0));
-        }
-      }
-  },
-  sandbox: (b, w, d, h, f) => {
-    const t = 0.05;
-    for (const sz of [-1, 1]) b.box(w, h, t, 0, 0, sz * (d / 2 - t / 2), f);
-    for (const sx of [-1, 1]) b.box(t, h, d - 2 * t, sx * (w / 2 - t / 2), 0, 0, f);
-    b.box(w - 2 * t, h * 0.6, d - 2 * t, 0, 0, 0, mat("#e3cf9c", { roughness: 1 }));
-    for (const [sx, sz] of [[-1, -1], [1, 1]]) {
-      const tri = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.3, 0), new THREE.Vector2(0, 0.3)]);
-      const seat = b.add(new THREE.ExtrudeGeometry(tri, { depth: 0.025, bevelEnabled: false }), f, sx * (w / 2 - 0.02), h + 0.025, sz * (d / 2 - 0.02));
-      seat.rotation.x = Math.PI / 2;
-      seat.rotation.z = sx === -1 ? 0 : Math.PI;
-    }
-    b.cyl(0.07, 0.055, 0.12, w * 0.15, h * 0.6, 0, mat("#e04a3a"), 12);
-    b.cyl(0.03, 0.03, 0.02, -w * 0.2, h * 0.6, d * 0.1, mat("#3a7de0"), 10);
   },
   rain_barrel: (b, w, d, h, f) => {
     const r = Math.min(w, d) / 2;
@@ -624,8 +587,10 @@ const BASE_BUILDERS: Record<string, Build> = {
       Array.from({ length: 9 }, (_, i) => new THREE.Vector2((i / 8) * r, ((i / 8) * r) ** 2 / (4 * r * 0.6))),
       28,
     );
-    const m = b.add(dish, f, 0, h * 0.55, back(d) + d * 0.55);
-    m.rotation.x = Math.PI / 2 - 0.45;
+    // seen from both sides (a thin sheet), its edge rolled
+    const both = f.clone();
+    both.side = THREE.DoubleSide;
+    for (const [part, m] of [[dish, both], [new THREE.TorusGeometry(r, 0.008, 6, 40).rotateX(Math.PI / 2).translate(0, r / 2.4, 0), f]] as const) b.add(part, m, 0, h * 0.55, back(d) + d * 0.55).rotation.x = Math.PI / 2 - 0.45;
     b.box(0.05, 0.05, d * 0.5, 0, h * 0.45, back(d) + d * 0.25, mat(C.steel));
     b.box(0.12, 0.2, 0.03, 0, h * 0.35, back(d) + 0.015, mat(C.steel));
     b.rod(v(0, h * 0.4, back(d) + d * 0.55), v(0, h * 0.5, back(d) + d * 0.98), 0.012, mat(C.steel), 6);
@@ -698,6 +663,8 @@ const BASE_BUILDERS: Record<string, Build> = {
       ph = h - m * 1.6;
       py = m * 0.8;
       z = d / 2 + 0.013;
+      // the canvas, painted to its edges
+      b.box(pw, ph, 0.001, 0, py, z - 0.001, mat("#e6dcc6", { roughness: 0.7 }));
     } else if (frame === "canvas") {
       // stretched canvas: deep edges, the picture running to them
       b.box(w, h, d, 0, 0, 0, mat("#e9e3d6", { roughness: 1 }), 0.002);
@@ -743,34 +710,6 @@ const BASE_BUILDERS: Record<string, Build> = {
       b.g.add(g);
       x += w / n;
     }
-  },
-  wall_clock: (b, w, d, h, f, _c, a) => {
-    const r = Math.min(w, h) / 2;
-    b.add(new THREE.CylinderGeometry(r, r, d, 40).rotateX(Math.PI / 2), a, 0, r, 0);
-    b.add(new THREE.CircleGeometry(r * 0.92, 40), f, 0, r, d / 2 + 0.001);
-    for (let i = 0; i < 12; i++) {
-      const ang = (i / 12) * Math.PI * 2;
-      b.box(0.006, i % 3 ? 0.02 : 0.04, 0.003, Math.sin(ang) * r * 0.8, r + Math.cos(ang) * r * 0.8 - 0.01, d / 2 + 0.002, a)?.rotation.set(0, 0, -ang);
-    }
-    b.box(0.008, r * 0.5, 0.004, 0, r, d / 2 + 0.004, a)?.rotation.set(0, 0, -1.0);
-    b.box(0.006, r * 0.75, 0.004, 0, r, d / 2 + 0.006, a)?.rotation.set(0, 0, 2.2);
-  },
-  curtains: (b, w, d, h, f, _c, a) => {
-    // a rod at the top, two drawn-back panels in soft folds
-    b.rod(v(-w / 2 - 0.05, h - 0.04, 0), v(w / 2 + 0.05, h - 0.04, 0), 0.012, a, 8);
-    for (const sx of [-1, 1]) {
-      b.sphere(0.025, sx * (w / 2 + 0.06), h - 0.04, 0, a, 1, 1, 1, 10);
-      const pw = w * 0.28;
-      const panel = new THREE.PlaneGeometry(pw, h - 0.06, 24, 1);
-      const pos = panel.attributes.position;
-      for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin((pos.getX(i) / pw) * Math.PI * 9) * 0.035);
-      panel.computeVertexNormals();
-      // pinned at the outer end, so a linked cover draws it closed by widening it
-      panel.translate(-sx * (pw / 2), 0, 0);
-      const m = b.add(panel, mat((f as THREE.MeshStandardMaterial).color.getStyle(), { side: THREE.DoubleSide, roughness: 1 }), sx * (w / 2), (h - 0.06) / 2, 0);
-      m.userData.curtain = (w / 2 + 0.01) / pw;
-    }
-    void d;
   },
   tv_frame: (b, w, d, h, _f, c, a) => {
     // a TV that looks like a framed picture
@@ -829,13 +768,26 @@ const BASE_BUILDERS: Record<string, Build> = {
     b.rod(v(0.05, 1.3, back(d) + 0.11), v(0.05, 1.5, back(d) + 0.12), 0.012, mat(C.chrome, { metalness: 0.8 }), 8);
   },
   bird_bath: (b, w, d, h, f) => {
-    // a pedestal and a shallow bowl of water
+    // a turned pedestal on a stepped foot, a shallow bowl with a rolled rim, water, a wren on the edge
     const r = Math.min(w, d) / 2;
-    b.cyl(r * 0.4, r * 0.45, 0.06, 0, 0, 0, f, 20);
-    b.add(new THREE.LatheGeometry([0.12, 0.08, 0.07, 0.09, 0.14].map((x, i) => new THREE.Vector2(x * (r / 0.27), 0.06 + (i * (h - 0.2)) / 4)), 20), f);
-    const bowl = [v(0.001, h - 0.14, 0), v(r * 0.5, h - 0.13, 0), v(r, h - 0.03, 0), v(r * 0.95, h, 0), v(r * 0.85, h - 0.04, 0), v(0.001, h - 0.09, 0)].map((p) => new THREE.Vector2(p.x, p.y));
-    b.add(new THREE.LatheGeometry(bowl, 32), f);
-    b.add(new THREE.CircleGeometry(r * 0.84, 32).rotateX(-Math.PI / 2), mat("#7fb2cf", { roughness: 0.05, transparent: true, opacity: 0.8 }), 0, h - 0.05, 0);
+    const smooth = (pts: [number, number][], n: number) => new THREE.SplineCurve(pts.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(n);
+    b.cyl(r * 0.52, r * 0.56, 0.035, 0, 0, 0, f, 32);
+    b.cyl(r * 0.44, r * 0.48, 0.03, 0, 0.035, 0, f, 32);
+    const [y0, y1] = [0.06, h - 0.12];
+    const at = (k: number) => y0 + (y1 - y0) * k;
+    b.add(new THREE.LatheGeometry(smooth([[r * 0.42, y0], [r * 0.36, at(0.07)], [r * 0.24, at(0.16)], [r * 0.2, at(0.45)], [r * 0.23, at(0.78)], [r * 0.36, at(0.95)], [r * 0.52, y1 + 0.012]], 24), 32), f);
+    b.add(new THREE.TorusGeometry(r * 0.225, 0.012, 8, 32).rotateX(Math.PI / 2), f, 0, at(0.55), 0);
+    b.add(new THREE.LatheGeometry([...smooth([[0.001, h - 0.13], [r * 0.45, h - 0.12], [r * 0.85, h - 0.07], [r * 0.99, h - 0.02], [r, h - 0.004], [r * 0.95, h], [r * 0.9, h - 0.012]], 20), ...smooth([[r * 0.86, h - 0.03], [r * 0.6, h - 0.065], [0.001, h - 0.08]], 10)], 40), f);
+    b.add(new THREE.CircleGeometry(r * 0.85, 36).rotateX(-Math.PI / 2), mat("#7fb2cf", { roughness: 0.05, transparent: true, opacity: 0.8 }), 0, h - 0.032, 0);
+    b.above(() => {
+      const [x, z] = [r * 0.68, r * 0.66];
+      b.sphere(0.024, x, h + 0.03, z, mat("#8a6a4a", { roughness: 1 }), 1.35, 1, 0.95, 14);
+      b.sphere(0.016, x + 0.028, h + 0.05, z, mat("#7a5c40", { roughness: 1 }), 1, 1, 1, 12);
+      b.sphere(0.018, x + 0.008, h + 0.024, z, mat("#d8c4a4", { roughness: 1 }), 1.2, 0.9, 1, 10);
+      b.add(new THREE.ConeGeometry(0.004, 0.014, 6).rotateZ(-Math.PI / 2), mat("#3a2c20"), x + 0.049, h + 0.049, z);
+      b.box(0.036, 0.005, 0.014, x - 0.042, h + 0.04, z, mat("#6e5238", { roughness: 1 }))?.rotation.set(0, 0, -0.7);
+      for (const s of [-1, 1]) b.cyl(0.0014, 0.0014, 0.012, x, h - 0.002, z + s * 0.007, mat("#3a2c20"), 5);
+    });
   },
   // ----- decor and kitchen things -----
   vase_flowers: (b, w, d, h, f) => {
@@ -851,21 +803,6 @@ const BASE_BUILDERS: Record<string, Build> = {
       b.batch(leafGeometry(0.08, 0.03, 0.2), leafMat(C.leaf), matrix(top.x * 0.6, vh + (top.y - vh) * 0.5, top.z * 0.6, -1, rand() * 6, 0));
       for (let p = 0; p < 6; p++) b.batch(leafGeometry(0.045, 0.035, -0.3), leafMat(petals[i % petals.length]), matrix(top.x, top.y, top.z, -1.2, (p / 6) * Math.PI * 2, 0));
       b.batch(new THREE.SphereGeometry(0.012, 6, 4), mat("#e8b84a"), matrix(top.x, top.y + 0.01, top.z));
-    }
-  },
-  vase_branches: (b, w, d, h, f) => {
-    const rand = random(373);
-    const r = Math.min(w, d) * 0.3;
-    const vh = h * 0.38;
-    b.add(new THREE.LatheGeometry([[0.001, 0], [r * 0.7, 0], [r, vh * 0.45], [r * 0.45, vh * 0.92], [r * 0.4, vh], [0.001, vh * 0.9]].map(([x, y]) => new THREE.Vector2(x, y)), 24), f);
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2 + rand();
-      const top = v(Math.cos(a) * w * 0.4, h * (0.85 + rand() * 0.15), Math.sin(a) * d * 0.4);
-      b.rod(v(0, vh * 0.8, 0), top, 0.006, mat(C.trunk), 4);
-      for (let k = 0; k < 8; k++) {
-        const p = v(0, vh, 0).lerp(top, 0.4 + (k / 8) * 0.6);
-        b.batch(leafGeometry(0.05, 0.025, 0.2), leafMat(k % 2 ? "#7d9a6a" : "#a3b48a"), matrix(p.x, p.y, p.z, -1.0, rand() * 6, 0));
-      }
     }
   },
   candles: (b, w, d, h, f, _c, a) => {
@@ -918,7 +855,6 @@ const BASE_BUILDERS: Record<string, Build> = {
     b.box(seatW - 0.06, 0.08, 0.5, 0, 0.47, 0.06, mat(C.linen, { roughness: 1 }), 0.03);
     for (const sx of [-1, 1]) b.box(0.05, 0.25, 0.5, sx * seatW / 2, 0.47, 0.05, f, 0.01);
   },
-  outdoor_rug: (b, w, d, h, _f, color) => b.box(w, h, d, 0, 0, 0, rugMaterial("stripes", color, mat(FINISHES[color] ?? FINISHES.blue))),
   planter_tall: (b, w, d, h, f) => {
     const ph = h * 0.5;
     b.box(w, ph, d, 0, 0, 0, f, 0.01);
@@ -1511,92 +1447,6 @@ export function tree(b: Builder, w: number, d: number, h: number, seed: number, 
   }
 }
 
-// ----- rugs: woven patterns on a canvas -----
-
-export const rugTextures = new Map<string, THREE.Material>();
-export function rugMaterial(pattern: "border" | "rings" | "stripes" | "persian" | "berber", color: string, fallback: THREE.Material): THREE.Material {
-  const key = `${pattern}/${color}`;
-  let m = rugTextures.get(key);
-  if (m) return m;
-  if (typeof document === "undefined") return fallback;
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const ctx = c.getContext("2d")!;
-  const base = new THREE.Color(FINISHES[color] ?? "#d6c9b2");
-  const light = base.clone().lerp(new THREE.Color("#ffffff"), 0.45).getStyle();
-  const dark = base.clone().lerp(new THREE.Color("#000000"), 0.35).getStyle();
-  ctx.fillStyle = base.getStyle();
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = light;
-  if (pattern === "border") {
-    ctx.lineWidth = 10;
-    ctx.strokeRect(18, 18, 220, 220);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = dark;
-    ctx.strokeRect(36, 36, 184, 184);
-  } else if (pattern === "rings") {
-    for (const [r, wdt, col] of [[118, 6, light], [95, 3, dark], [60, 5, light]] as const) {
-      ctx.lineWidth = wdt;
-      ctx.strokeStyle = col;
-      ctx.beginPath();
-      ctx.arc(128, 128, r, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  } else if (pattern === "persian") {
-    // borders, a medallion, small motifs scattered over the field
-    ctx.fillStyle = dark;
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.fillStyle = base.getStyle();
-    ctx.fillRect(22, 22, 212, 212);
-    ctx.strokeStyle = light;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(12, 12, 232, 232);
-    ctx.strokeRect(30, 30, 196, 196);
-    ctx.fillStyle = dark;
-    ctx.beginPath();
-    ctx.moveTo(128, 70);
-    ctx.lineTo(186, 128);
-    ctx.lineTo(128, 186);
-    ctx.lineTo(70, 128);
-    ctx.fill();
-    ctx.fillStyle = light;
-    ctx.beginPath();
-    ctx.arc(128, 128, 24, 0, Math.PI * 2);
-    ctx.fill();
-    for (let i = 0; i < 4; i++)
-      for (let j = 0; j < 4; j++) {
-        if ((i === 1 || i === 2) && (j === 1 || j === 2)) continue;
-        ctx.fillStyle = (i + j) % 2 ? light : dark;
-        ctx.fillRect(52 + i * 46, 52 + j * 46, 10, 10);
-      }
-  } else if (pattern === "berber") {
-    ctx.strokeStyle = dark;
-    ctx.lineWidth = 3;
-    for (let x = -256; x < 512; x += 48) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x + 128, 128);
-      ctx.lineTo(x, 256);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x + 24, 0);
-      ctx.lineTo(x - 104, 128);
-      ctx.lineTo(x + 24, 256);
-      ctx.stroke();
-    }
-  } else {
-    for (let y = 0; y < 256; y += 32) {
-      ctx.fillStyle = (y / 32) % 2 ? light : dark;
-      ctx.fillRect(0, y + 10, 256, 8);
-    }
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  m = new THREE.MeshStandardMaterial({ map: tex, roughness: 1 });
-  rugTextures.set(key, m);
-  return m;
-}
-
 // ----- surfaces: the shared finishes (render/finishes.ts) for wood, stone and concrete -----
 
 /** Furniture finishes that are surface finishes too (the same texture on a floor or a sideboard). */
@@ -1671,6 +1521,7 @@ const BUILDERS: Record<string, Build> = {
   ...AREAS,
   ...FESTIVE,
   ...UPKEEP,
+  ...TEXTILES,
 };
 
 export function buildModern(name: string, size: [number, number], height: number, finish?: string, accent?: string, chosen: Record<string, string> = {}, shape?: PieceShape): THREE.Group | null {

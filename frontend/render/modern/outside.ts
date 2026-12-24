@@ -167,6 +167,38 @@ function canopy(b: Builder, cx: number, cy: number, cz: number, R: number, rise:
 }
 
 /** A cloth material in a finish's colour, shown from both sides. */
+/** A split log's flat face: from its heart out to radius R at an angle, `len` along z, seen from the side `s`. */
+function splitFace(R: number, len: number, a: number, s: number): THREE.BufferGeometry {
+  const [x, y, z] = [Math.cos(a) * R, Math.sin(a) * R, len / 2];
+  const q = [[0, 0, -z], [x, y, -z], [x, y, z], [0, 0, z]];
+  const order = s > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(order.flatMap((i) => q[i]), 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** A parasol's cloth let down and tied: folds gathered round the pole from `top` down, `len` long, a strap round them. */
+function furled(b: Builder, x: number, top: number, len: number, cloth: M, strap: M) {
+  const n = 48;
+  const rows = [[0, 0.02], [0.12, 0.05], [0.5, 0.085], [0.62, 0.066], [0.72, 0.09], [1, 0.12]] as const;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (const [t, r] of rows)
+    for (let k = 0; k <= n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      const rr = r * (1 + (t > 0.05 ? 0.28 : 0) * Math.cos(8 * a));
+      pos.push(x + Math.cos(a) * rr, top - t * len - (t === 1 ? 0.05 * Math.abs(Math.sin(4 * a)) : 0), Math.sin(a) * rr);
+    }
+  for (let j = 0; j < rows.length - 1; j++) for (let k = 0; k < n; k++) idx.push(j * (n + 1) + k, j * (n + 1) + k + 1, (j + 1) * (n + 1) + k, j * (n + 1) + k + 1, (j + 1) * (n + 1) + k + 1, (j + 1) * (n + 1) + k);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  b.add(geo, cloth);
+  b.add(new THREE.CylinderGeometry(0.076, 0.076, 0.035, 24, 1, true), strap, x, top - len * 0.62, 0);
+}
+
 const clothOf = (f: M) => mat(colorOf(f), { side: THREE.DoubleSide, roughness: 1 });
 
 /**
@@ -234,17 +266,23 @@ export const BUILDERS: Record<string, Build> = {
         const y = r + row * r * 1.75;
         const len = d * (0.9 + rand() * 0.1);
         const split = rand() < 0.4;
-        const seg = split ? 3 : 9;
         const z = (rand() - 0.5) * 0.04;
-        let geo: THREE.BufferGeometry = new THREE.CylinderGeometry(rr, rr, len, seg, 1, false, split ? rand() * 6 : 0);
+        const turn = matrix(x, y, z, 0, 0, rand() * 6);
         if (split) {
-          // a split quarter: flat faces, sharp edges
-          geo = geo.toNonIndexed();
-          geo.computeVertexNormals();
-        }
-        geo.rotateX(Math.PI / 2);
-        b.batch(geo, barks[i % 3], matrix(x, y, z, 0, 0, rand() * 6));
-        if (!split) {
+          // a split quarter: bark only on its round side, the two split faces and the ends pale
+          const R = rr * 1.45;
+          const wedge = (Math.PI * 2) / 5;
+          const off = -R * 0.55; // its middle on the row
+          const wood = ends[(i + row) % 3];
+          b.batch(new THREE.CylinderGeometry(R, R, len, 5, 1, true, Math.PI / 2 - wedge / 2, wedge).rotateX(Math.PI / 2).translate(off, 0, 0), barks[i % 3], turn);
+          for (const s of [-1, 1]) {
+            // (from the heart out along the wedge's edge, facing away from its middle)
+            b.batch(splitFace(R, len, (s * wedge) / 2, s).translate(off, 0, 0), wood, turn);
+            b.batch(new THREE.CircleGeometry(R, 5, -wedge / 2 + (s > 0 ? 0 : Math.PI), wedge).rotateY(s > 0 ? 0 : Math.PI).translate(off, 0, (s * len) / 2), wood, turn);
+          }
+        } else {
+          const geo = new THREE.CylinderGeometry(rr, rr, len, 9);
+          b.batch(geo.rotateX(Math.PI / 2), barks[i % 3], turn);
           // the pale end: a thin disc standing proud of the bark's cap, a darker heart
           b.batch(new THREE.CylinderGeometry(rr * 0.86, rr * 0.86, 0.006, 9).rotateX(Math.PI / 2), ends[(i + row) % 3], matrix(x, y, z + len / 2 + 0.002));
           b.batch(new THREE.CylinderGeometry(rr * 0.3, rr * 0.3, 0.006, 7).rotateX(Math.PI / 2), ring, matrix(x, y, z + len / 2 + 0.003));
@@ -816,7 +854,10 @@ export const BUILDERS: Record<string, Build> = {
     b.batch(new THREE.CylinderGeometry(0.034, 0.034, 0.09, 12), dark, matrix(0, cy, 0));
     bbox(b, 0.012, 0.012, 0.09, 0, cy - 0.006, 0.075, dark);
     bbox(b, 0.012, 0.05, 0.012, 0, cy - 0.044, 0.12, dark);
-    canopy(b, 0, top, 0, R, rise, 8, clothOf(f), pole, runner);
+    if (b.options.cloth === "closed") {
+      furled(b, 0, top + 0.02, Math.min(R * 1.05, top * 0.62), clothOf(f), dark);
+      b.batch(new THREE.SphereGeometry(0.03, 12, 8), pole, matrix(0, top + 0.04, 0));
+    } else canopy(b, 0, top, 0, R, rise, 8, clothOf(f), pole, runner);
   },
   parasol_cantilever: (b, w, d, h, f, _c, a) => {
     // a hanging parasol: a cross foot with weight slabs and the mast at one side, an arm
@@ -841,6 +882,7 @@ export const BUILDERS: Record<string, Build> = {
     // a brace from the mast up to the arm
     limb(b, v(px, h - 0.7, 0), arm.getPoint(0.45), 0.018, 0.018, a, 6, false);
     const rise = Math.min(0.4, R * 0.28);
-    canopy(b, cx, top, 0, R, rise, 8, clothOf(f), a);
+    if (b.options.cloth === "closed") furled(b, cx, top, Math.min(R * 1.05, top * 0.62), clothOf(f), a);
+    else canopy(b, cx, top, 0, R, rise, 8, clothOf(f), a);
   },
 };

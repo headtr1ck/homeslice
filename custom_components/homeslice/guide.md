@@ -275,6 +275,16 @@ accent, options, entity, readings}]`.
   Each takes `variant` `1`–`9`: the same tree grown another way. A `modern:picture_frame`
   takes `picture` (a photo's file name, uploaded in the editor) and `options.frame` `glass`,
   `painting`, `canvas`, `acrylic` or `poster`.
+  At home: a rug's `pattern` (`modern:rug`, `rug_round`, `rug_runner`, `outdoor_rug`) is `border`,
+  `plain`, `stripes`, `check`, `diamonds`, `arches` or `rings`, as its catalogue lists; `modern:curtains`
+  take `fabric` `drapes`, `sheer` or `both` and `side` `both`, `left` or `right`; sofas `cushions`
+  `scatter`, `none` or `throw`; desks `setup` `monitor`, `dual`, `laptop` or `empty`; a
+  `modern:kitchen_island` `top` `none`, `sink`, `hob_ceran`, `hob_gas` or `hob_downdraft`; a
+  `modern:kitchen_hood` `style` `chimney`, `angled` or `flat`; a `modern:wall_clock` `face` `lines`,
+  `numbers`, `roman` or `plain`; a `modern:bean_bag` `shape` `sack` or `lounger`.
+  In the garden: a `modern:raised_bed` `plants` `mixed`, `lettuce`, `tomatoes`, `herbs`,
+  `strawberries` or `flowers`; a `modern:sandbox` `roof` `open`, `lid` or `canopy`; parasols `cloth`
+  `open` or `closed`; a `modern:trampoline` `net` `with` or `without`.
 - `entity`: what the piece is in Home Assistant, and the card shows its state: a lamp's
   `light.…` glows, a TV's `media_player.…` lights its screen, a fireplace's `switch.…`
   burns, a fan's `fan.…` or an air conditioner's `climate.…` turns and shows heating or

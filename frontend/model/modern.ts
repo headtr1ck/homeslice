@@ -94,6 +94,16 @@ const PAINT = ["silver", "white", "black", "anthracite", "blue", "red", "green"]
 
 const k = (id: string, type: FurnitureType, size: [number, number, number], finishes: string[], more: Partial<ModernKind> = {}): ModernKind => ({ id, type, size, finishes, ...more });
 
+/** A rug's patterns: each with its picture in the editor and on the plan. */
+const RUG = (pattern: string[]): Partial<ModernKind> => ({ options: { pattern }, planBy: "pattern", pictures: "pattern" });
+
+/** A parasol's cloth: spread, or let down and tied. */
+const CLOTH: Partial<ModernKind> = { options: { cloth: ["open", "closed"] }, planBy: "cloth" };
+
+/** What lies on a sofa, and what stands on a desk. */
+const CUSHIONS: Partial<ModernKind> = { options: { cushions: ["scatter", "none", "throw"] }, planBy: "cushions" };
+const SETUP = ["monitor", "dual", "laptop", "empty"];
+
 /** Kitchen units come in these widths. */
 const UNIT = [0.3, 0.45, 0.5, 0.6, 0.8, 0.9, 1.0, 1.2];
 /** How fronts open (render/modern.ts fronts), the piece's own way first. */
@@ -176,11 +186,11 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
   {
     id: "living",
     kinds: [
-      k("sofa", "sofa", [2.2, 0.95, 0.8], FABRIC, { accents: ["black", "oak", "brass", "chrome"] }),
-      k("sofa_corner", "sofa_corner", [2.8, 1.9, 0.8], FABRIC, { accents: ["black", "oak", "brass", "chrome"] }),
-      k("sofa_chaise", "sofa_corner", [2.6, 1.6, 0.8], FABRIC, { accents: ["black", "oak", "brass", "chrome"] }),
-      k("sofa_midcentury", "sofa", [2.0, 0.85, 0.8], FABRIC, { accents: ["walnut", "oak", "black"] }),
-      k("sofa_modular", "sofa", [3.0, 1.05, 0.72], FABRIC),
+      k("sofa", "sofa", [2.2, 0.95, 0.8], FABRIC, { accents: ["black", "oak", "brass", "chrome"], ...CUSHIONS }),
+      k("sofa_corner", "sofa_corner", [2.8, 1.9, 0.8], FABRIC, { accents: ["black", "oak", "brass", "chrome"], ...CUSHIONS }),
+      k("sofa_chaise", "sofa_corner", [2.6, 1.6, 0.8], FABRIC, { accents: ["black", "oak", "brass", "chrome"], ...CUSHIONS }),
+      k("sofa_midcentury", "sofa", [2.0, 0.85, 0.8], FABRIC, { accents: ["walnut", "oak", "black"], ...CUSHIONS }),
+      k("sofa_modular", "sofa", [3.0, 1.05, 0.72], FABRIC, CUSHIONS),
       k("sofa_bed", "sofa", [2.0, 0.95, 0.85], FABRIC, { options: { position: ["closed", "open"] }, reach: true }),
       k("daybed", "sofa", [2.0, 0.9, 0.72], FABRIC, { accents: ["oak", "walnut", "black", "white"] }),
       k("armchair", "armchair", [0.85, 0.85, 0.8], FABRIC, { accents: ["black", "oak", "brass", "chrome"] }),
@@ -198,7 +208,7 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
       k("rocking_chair", "armchair", [0.6, 0.9, 0.95], ["oak", "walnut", "white", "black"]),
       k("egg_chair", "armchair", [1.0, 1.0, 1.95], ["sand", "black", "white"], { accents: ["black", "white"] }),
       k("papasan_chair", "armchair", [1.1, 1.1, 0.85], ["sand", "white", "black"], { accents: FABRIC }),
-      k("bean_bag", "armchair", [0.85, 0.85, 0.7], FABRIC),
+      k("bean_bag", "armchair", [0.85, 0.85, 0.7], FABRIC, { options: { shape: ["sack", "lounger"] }, planBy: "shape" }),
       k("pouf", "stool", [0.5, 0.5, 0.4], FABRIC),
       k("coffee_table", "coffee_table", [1.2, 0.6, 0.4], WOOD, { accents: ["black", "oak", "brass", "white"] }),
       k("coffee_table_round", "coffee_table", [0.8, 0.8, 0.38], WOOD),
@@ -272,7 +282,7 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
     id: "kitchen",
     kinds: [
       k("kitchen", "kitchen", [3.0, 0.62, 0.91], cabinet(), { accents: WORKTOP, options: PUSH }),
-      k("kitchen_island", "kitchen", [2.4, 1.0, 0.92], cabinet(), { accents: WORKTOP }),
+      k("kitchen_island", "kitchen", [2.4, 1.0, 0.92], cabinet(), { accents: WORKTOP, options: { top: ["none", "sink", "hob_ceran", "hob_gas", "hob_downdraft"] }, planBy: "top" }),
       k("kitchen_base", "kitchen", [0.6, 0.62, 0.91], cabinet(), { accents: WORKTOP, widths: UNIT, options: { top: BASE_TOPS, fronts: BASE_FRONTS, ...HANDLE, ...HINGE }, planBy: "top" }),
       k("kitchen_corner", "kitchen", [1.0, 1.0, 0.91], cabinet(), { accents: WORKTOP, options: HANDLE }),
       k("kitchen_tall", "kitchen", [0.6, 0.62, 2.2], cabinet(), { widths: [0.3, 0.45, 0.5, 0.6], heights: [1.45, 2.0, 2.2], options: { fronts: TALL_FRONTS, ...HANDLE, ...HINGE } }),
@@ -281,7 +291,7 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
       k("kitchen_upper", "kitchen_upper", [0.6, 0.35, 0.72], cabinet(), { mount: "wall", elevation: 1.45, widths: UNIT, options: { ...HANDLE, ...HINGE } }),
       k("kitchen_upper_glass", "kitchen_upper", [0.8, 0.35, 0.72], cabinet(), { mount: "wall", elevation: 1.45, widths: UNIT }),
       k("kitchen_upper_open", "kitchen_upper", [0.8, 0.25, 0.72], cabinet("oak"), { mount: "wall", elevation: 1.45, widths: UNIT }),
-      k("kitchen_hood", "kitchen_upper", [0.9, 0.5, 1.0], ["silver", "black", "white"], { mount: "wall", elevation: 1.55, widths: [0.6, 0.9, 1.2] }),
+      k("kitchen_hood", "kitchen_upper", [0.9, 0.5, 1.0], ["silver", "black", "white"], { mount: "wall", elevation: 1.55, widths: [0.6, 0.9, 1.2], options: { style: ["chimney", "angled", "flat"] } }),
       k("range_cooker", "kitchen", [0.9, 0.6, 0.91], ["black", "white", "anthracite", "green", "blue", "red", "silver"], { accents: ["chrome", "brass", "black"] }),
       k("fridge_freestanding", "fridge", [0.6, 0.66, 1.85], ["silver", "white", "black", "anthracite", "blue", "red"]),
       k("fridge_double", "fridge", [0.91, 0.72, 1.78], ["silver", "black", "white"]),
@@ -412,10 +422,10 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
   {
     id: "office",
     kinds: [
-      k("desk", "desk", [1.4, 0.7, 0.75], ["oak", "white", "walnut", "black"], { accents: ["black", "white", "chrome", "oak"] }),
-      k("desk_drawers", "desk", [1.4, 0.7, 0.75], WOOD, { accents: ["black", "chrome", "white", "oak"], options: HANDLE }),
-      k("desk_standing", "desk", [1.6, 0.8, 1.05], ["oak", "white", "walnut", "black"], { accents: ["black", "white", "silver"] }),
-      k("desk_corner", "desk", [1.6, 1.4, 0.75], ["oak", "white", "walnut", "black"], { accents: ["black", "white", "silver"] }),
+      k("desk", "desk", [1.4, 0.7, 0.75], ["oak", "white", "walnut", "black"], { accents: ["black", "white", "chrome", "oak"], options: { setup: SETUP }, planBy: "setup" }),
+      k("desk_drawers", "desk", [1.4, 0.7, 0.75], WOOD, { accents: ["black", "chrome", "white", "oak"], options: { setup: SETUP, ...HANDLE }, planBy: "setup" }),
+      k("desk_standing", "desk", [1.6, 0.8, 1.05], ["oak", "white", "walnut", "black"], { accents: ["black", "white", "silver"], options: { setup: SETUP }, planBy: "setup" }),
+      k("desk_corner", "desk", [1.6, 1.4, 0.75], ["oak", "white", "walnut", "black"], { accents: ["black", "white", "silver"], options: { setup: SETUP }, planBy: "setup" }),
       k("chair_office", "chair", [0.6, 0.6, 1.05], ["black", "grey", "white"], { accents: ["black", "chrome", "white"] }),
       k("gaming_chair", "chair", [0.7, 0.7, 1.35], ["black", "red", "blue", "grey", "white"], { accents: ["black", "red", "white", "blue"] }),
       k("drawer_unit", "shelf", [0.42, 0.55, 0.62], WOOD, { accents: HANDLES, options: HANDLE }),
@@ -432,29 +442,29 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
     id: "decor",
     kinds: [
       k("vase_flowers", "item", [0.3, 0.3, 0.55], ["white", "terracotta", "black", "green", "blue", "sand"]),
-      k("vase_branches", "item", [0.45, 0.45, 0.9], ["white", "terracotta", "black", "green", "blue", "sand"]),
+      k("vase_branches", "item", [0.45, 0.45, 0.9], ["white", "terracotta", "black", "green", "blue", "sand"], { options: { stems: ["leafy", "pampas", "cotton", "blossom"] }, pictures: "stems" }),
       k("fruit_bowl", "item", [0.3, 0.3, 0.12], ["oak", "white", "black", "terracotta"]),
       k("bowl_decor", "item", [0.35, 0.35, 0.12], ["white", "terracotta", "black", "green", "blue", "sand"]),
       k("candles", "item", [0.3, 0.12, 0.25], ["white", "sand", "terracotta"], { accents: ["brass", "black", "marble"] }),
       k("tray_decor", "item", [0.4, 0.28, 0.15], ["oak", "black", "brass", "marble"]),
       k("books", "item", [0.4, 0.22, 0.25], ["white"]),
-      k("globe", "item", [0.3, 0.3, 0.45], ["blue"], { accents: ["brass", "black", "oak"] }),
+      k("globe", "item", [0.3, 0.3, 0.45], ["blue"], { accents: ["brass", "black", "oak"], options: { map: ["modern", "antique"] } }),
       k("magazine_rack", "item", [0.4, 0.3, 0.4], ["oak", "black", "white", "brass"]),
       k("terrarium", "plant", [0.25, 0.25, 0.32], ["brass", "black"]),
       k("photo_frames", "item", [0.5, 0.15, 0.2], ["black", "oak", "white", "brass"]),
       k("picture_frame", "item", [0.6, 0.025, 0.8], ["terracotta", "blue", "green", "sand", "pink"], { mount: "wall", elevation: 1.3, accents: ["black", "oak", "white", "brass"], options: { frame: ["glass", "painting", "canvas", "acrylic", "poster"] } }),
       k("picture_set", "item", [1.4, 0.025, 0.6], ["terracotta", "blue", "green", "sand"], { mount: "wall", elevation: 1.4, accents: ["black", "oak", "white", "brass"] }),
-      k("wall_clock", "item", [0.35, 0.04, 0.35], ["white", "black", "oak"], { mount: "wall", elevation: 1.8, accents: ["black", "brass", "white"] }),
+      k("wall_clock", "item", [0.35, 0.04, 0.35], ["white", "black", "oak"], { mount: "wall", elevation: 1.8, accents: ["black", "brass", "white"], options: { face: ["lines", "numbers", "roman", "plain"] }, pictures: "face" }),
       k("mirror_wall", "mirror", [0.5, 0.03, 1.1], ["black", "oak", "white", "sand"], { mount: "wall", elevation: 0.9 }),
       k("mirror_round", "mirror", [0.7, 0.03, 0.7], ["black", "oak", "sand", "white"], { mount: "wall", elevation: 1.2 }),
       k("mirror_floor", "mirror", [0.6, 0.35, 1.8], ["black", "oak", "white", "sand"], { mount: "floor" }),
-      k("rug", "rug", [2.0, 1.4, 0.015], ["beige", "grey", "terracotta", "green", "blue", "anthracite"]),
-      k("rug_round", "rug", [1.6, 1.6, 0.015], ["beige", "grey", "terracotta", "green", "blue", "anthracite"]),
-      k("rug_runner", "rug", [0.8, 2.5, 0.012], ["beige", "grey", "terracotta", "blue", "anthracite"]),
+      k("rug", "rug", [2.0, 1.4, 0.015], ["beige", "grey", "terracotta", "green", "blue", "anthracite"], RUG(["border", "plain", "stripes", "check", "diamonds", "arches"])),
+      k("rug_round", "rug", [1.6, 1.6, 0.015], ["beige", "grey", "terracotta", "green", "blue", "anthracite"], RUG(["rings", "plain", "check", "diamonds"])),
+      k("rug_runner", "rug", [0.8, 2.5, 0.012], ["beige", "grey", "terracotta", "blue", "anthracite"], RUG(["stripes", "border", "plain", "diamonds"])),
       k("rug_shaggy", "rug", [2.0, 1.4, 0.04], ["beige", "white", "grey", "anthracite"]),
       k("rug_persian", "rug", [2.5, 1.7, 0.012], ["terracotta", "blue", "green", "beige", "anthracite"]),
       k("rug_berber", "rug", [2.0, 1.4, 0.02], ["beige", "white", "sand", "grey"]),
-      k("curtains", "item", [2.0, 0.12, 2.4], ["beige", "white", "grey", "green", "blue", "terracotta"], { mount: "wall", elevation: 0, accents: ["black", "brass", "white", "oak"] }),
+      k("curtains", "item", [2.0, 0.12, 2.4], ["beige", "white", "grey", "green", "blue", "terracotta"], { mount: "wall", elevation: 0, accents: ["black", "brass", "white", "oak"], options: { fabric: ["drapes", "sheer", "both"], side: ["both", "left", "right"] }, pictures: "fabric" }),
       k("folding_screen", "item", [1.5, 0.4, 1.7], ["oak", "white", "black", "sand"]),
     ],
   },
@@ -662,10 +672,10 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
       k("beach_chair", "armchair", [1.25, 0.85, 1.6], ["blue", "white", "green", "red", "sand"]),
       k("sun_lounger", "item", [0.7, 1.95, 0.4], ["oak", "anthracite", "white"]),
       k("hammock", "item", [3.4, 1.0, 1.3], ["beige", "terracotta", "blue", "green"], { accents: ["oak", "walnut", "black"] }),
-      k("parasol", "item", [2.8, 2.8, 2.5], ["sand", "white", "anthracite", "terracotta"]),
-      k("parasol_cantilever", "item", [3.0, 3.0, 2.6], ["sand", "anthracite", "white", "terracotta"], { accents: ["anthracite", "silver", "white"] }),
+      k("parasol", "item", [2.8, 2.8, 2.5], ["sand", "white", "anthracite", "terracotta"], CLOTH),
+      k("parasol_cantilever", "item", [3.0, 3.0, 2.6], ["sand", "anthracite", "white", "terracotta"], { accents: ["anthracite", "silver", "white"], ...CLOTH }),
       k("sun_sail", "item", [4.0, 3.5, 2.8], ["white", "sand", "anthracite", "terracotta"]),
-      k("outdoor_rug", "rug", [2.4, 1.7, 0.01], ["blue", "green", "terracotta", "anthracite", "beige"]),
+      k("outdoor_rug", "rug", [2.4, 1.7, 0.01], ["blue", "green", "terracotta", "anthracite", "beige"], RUG(["stripes", "border", "check", "diamonds", "plain"])),
       k("patio_heater", "item", [0.8, 0.8, 2.25], ["silver", "black", "anthracite"]),
       k("fire_pit", "item", [0.9, 0.9, 0.4], ["terracotta", "black", "concrete"]),
       k("bbq_kettle", "item", [0.6, 0.6, 1.0], ["black", "red", "green"]),
@@ -693,7 +703,7 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
         heightBy: { option: "species", heights: { mixed: 0.8, tulip: 0.4, daffodil: 0.35, crocus: 0.15, iris: 0.7, allium: 0.9, peony: 0.8, poppy: 0.6, foxglove: 1.2, lavender: 0.5, coneflower: 0.8, sunflower: 1.8, dahlia: 1 } },
       }),
       k("flower_pots", "flower_bed", [0.9, 0.3, 0.5], POT),
-      k("raised_bed", "flower_bed", [2.0, 0.8, 0.75], ["oak", "anthracite", "terracotta"]),
+      k("raised_bed", "flower_bed", [2.0, 0.8, 0.75], ["oak", "anthracite", "terracotta"], { heights: [0.25, 0.4, 0.75], options: { plants: ["mixed", "lettuce", "tomatoes", "herbs", "strawberries", "flowers"] }, planBy: "plants", pictures: "plants" }),
       k("planter_box", "plant", [1.2, 0.4, 0.9], ["anthracite", "terracotta", "concrete", "oak"]),
       k("planter_tall", "plant", [0.5, 0.5, 1.4], ["anthracite", "white", "terracotta", "concrete", "oak"]),
       k("boxwood_ball", "plant", [0.6, 0.6, 0.85], POT),
@@ -752,10 +762,10 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
       k("paddling_pool", "water", [1.5, 1.5, 0.3], ["blue", "pink", "green", "yellow"]),
       k("hot_tub", "item", [2.2, 2.2, 0.9], ["walnut", "anthracite", "grey", "oak"]),
       k("barrel_sauna", "item", [2.0, 2.4, 2.1], ["oak", "walnut", "anthracite"]),
-      k("trampoline", "item", [3.0, 3.0, 2.6], ["green", "blue", "anthracite"]),
+      k("trampoline", "item", [3.0, 3.0, 2.6], ["green", "blue", "anthracite"], { options: { net: ["with", "without"] } }),
       k("swing", "item", [2.6, 1.6, 2.1], ["oak", "green", "blue"]),
       k("playhouse", "item", [1.5, 1.5, 1.8], ["blue", "red", "green", "white", "oak"]),
-      k("sandbox", "item", [1.5, 1.5, 0.3], ["oak", "green", "blue"]),
+      k("sandbox", "item", [1.5, 1.5, 0.3], ["oak", "green", "blue"], { options: { roof: ["open", "lid", "canopy"] }, planBy: "roof", pictures: "roof" }),
     ],
   },
   {

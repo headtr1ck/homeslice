@@ -8,7 +8,7 @@
 // the appliances.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { C, back, glass, mat, part, random, roundedRect, surface, v, type Build, type Builder, type Handle } from "../modern";
+import { C, back, glass, mat, part, random, roundedRect, surface, tapGooseneck, v, Builder, type Build, type Handle } from "../modern";
 
 // ----- geometry -----
 
@@ -554,6 +554,17 @@ function openBase(b: Builder, w: number, d: number, h: number, f: THREE.Material
 
 // ----- the pieces -----
 
+/** A steel sink set on the island's worktop: a rim, a dark deep bowl, a tall tap behind it. */
+function islandSink(b: Builder, h: number) {
+  const steel = mat(C.steel, { metalness: 0.6, roughness: 0.35 });
+  const [bw, bd] = [0.56, 0.4];
+  b.box(bw, 0.004, bd, 0, h, 0.02, steel, 0.002);
+  b.box(bw - 0.04, 0.002, bd - 0.04, 0, h + 0.0035, 0.02, mat("#7d8287", { metalness: 0.4, roughness: 0.5 }));
+  b.box(bw - 0.1, 0.002, bd - 0.1, 0, h + 0.0045, 0.02, mat("#5c6166", { metalness: 0.4, roughness: 0.5 }));
+  b.cyl(0.028, 0.028, 0.002, 0, h + 0.006, 0.02, mat(C.black), 18);
+  tapGooseneck(b, 0, h, 0.02 - bd / 2 - 0.04, steel);
+}
+
 export const BUILDERS: Record<string, Build> = {
   kitchen: (b, w, d, h, f, _c, a) => {
     const n = Math.max(1, Math.round(w / 0.6));
@@ -580,6 +591,20 @@ export const BUILDERS: Record<string, Build> = {
     b.box(w - 0.08, h - TOP - PLINTH, bd, 0, PLINTH, back(d) + bd / 2, f);
     // fronts towards the kitchen (the back), seats under the overhang
     kFronts(b, -w / 2 + 0.04, w - 0.08, PLINTH, h - TOP - PLINTH, back(d) - 0.018, Math.max(1, Math.round((w - 0.08) / 0.6)), f, 3);
+    // towards the seats: a panelled back with slim battens
+    for (let i = 1; i < Math.round((w - 0.08) / 0.3); i++) b.box(0.012, h - TOP - PLINTH - 0.02, 0.01, -w / 2 + 0.04 + i * 0.3, PLINTH + 0.01, back(d) + bd + 0.004, f);
+    // a hob or a sink in it (options.top), its front towards the kitchen
+    const top = b.options.top ?? "none";
+    if (top !== "none") {
+      const g = new Builder(b.options);
+      if (top === "sink") islandSink(g, h);
+      else TOPS[top]?.(g, Math.min(0.9, w * 0.4), bd, h);
+      const set = g.done();
+      set.rotation.y = Math.PI;
+      set.position.set(0, 0, back(d) + bd / 2);
+      set.userData.above = true;
+      b.g.add(set);
+    }
     // a worktop folding down at both ends (waterfall), its outer edges eased
     const sec: P2[] = [[-d / 2, h - TOP], [d / 2, h - TOP], [d / 2, h], [-d / 2, h]];
     b.add(loft([{ pts: sec, s: -w / 2 + TOP }, { pts: sec, s: w / 2 - TOP }], "x"), a);
@@ -758,6 +783,39 @@ export const BUILDERS: Record<string, Build> = {
     }
   },
   kitchen_hood: (b, w, d, h, f) => {
+    const style = b.options.style ?? "chimney";
+    if (style !== "chimney") {
+      const glassy = mat("#17181b", { roughness: 0.15, metalness: 0.2 });
+      const lamp = cookOf("#fff3d6", { emissive: "#ffe8b8", emissiveIntensity: 0.8 });
+      if (style === "flat") {
+        // a slim hood pulled out under a cupboard: a flat body, a glass front edge, a filter below
+        const t = Math.min(0.14, h * 0.4);
+        b.box(w, t, d * 0.86, 0, 0, back(d) + d * 0.43, f, 0.004);
+        b.box(w, 0.03, d, 0, 0, 0, f, 0.004);
+        b.box(w - 0.01, 0.024, 0.006, 0, 0.003, d / 2, glassy);
+        b.box(w - 0.06, 0.003, d * 0.7, 0, -0.003, -0.02, mat("#9ba1a7", { metalness: 0.7, roughness: 0.35 }));
+        for (const sx of [-1, 1]) b.add(new THREE.CircleGeometry(0.025, 14), lamp, sx * w * 0.32, -0.0045, d * 0.4).rotation.x = Math.PI / 2;
+        return;
+      }
+      // angled: a black glass panel leaning over the hob, a duct behind it up to the ceiling
+      const ph = Math.min(0.55, h * 0.62);
+      const lean = Math.atan2(d - 0.16, ph);
+      const len = Math.hypot(d - 0.16, ph);
+      // (its parts in the panel's own frame: up along it, its front towards the cook)
+      const front = new THREE.Group();
+      const g = new Builder();
+      g.box(w, len, 0.045, 0, 0, 0, glassy, 0.006);
+      g.box(w * 0.7, 0.006, 0.002, 0, len * 0.86, 0.0235, mat(C.steel, { metalness: 0.6, roughness: 0.35 }));
+      for (let i = 0; i < 4; i++) g.box(0.014, 0.014, 0.002, (i - 1.5) * 0.035, len * 0.12, 0.0235, ledOf("#7fd0ff", { emissive: "#7fd0ff", emissiveIntensity: 0.8 }));
+      for (const sx of [-1, 1]) g.add(new THREE.CircleGeometry(0.022, 14), lamp, sx * w * 0.36, len * 0.12, 0.0235);
+      front.add(g.done());
+      front.rotation.x = lean;
+      front.position.set(0, 0.02, back(d) + 0.12);
+      b.g.add(front);
+      b.box(w * 0.62, ph * 0.72, 0.12, 0, 0.06, back(d) + 0.06, f, 0.004);
+      b.box(w * 0.3, h - ph * 0.7, 0.22, 0, ph * 0.7, back(d) + 0.11, f);
+      return;
+    }
     // a chimney hood: a canopy with a straight lip, sloping to the duct up to the ceiling
     const canopy = Math.min(0.25, h * 0.3);
     const lip = Math.min(0.05, canopy * 0.3);

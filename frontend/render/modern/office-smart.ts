@@ -142,6 +142,35 @@ function deskMonitor(b: Builder, x: number, y: number, z: number, mw: number, ry
   at(Math.min(0.24, mw * 0.4), 0.008, 0.17, 0, 0, -0.03, body);
 }
 
+/** What stands on a desk (options.setup): a monitor, two, a laptop or nothing; `mw` the monitor's width, the keyboard `kz` from the back. */
+function workplace(b: Builder, x: number, y: number, z: number, kz: number, mw: number, light: boolean) {
+  const setup = b.options.setup ?? "monitor";
+  if (setup === "empty") return;
+  if (setup === "laptop") {
+    // on a felt mat, a notebook with a pen and a mug beside it
+    rb(b, 0.62, 0.004, 0.32, x, y, z + 0.2, mat("#6f757c", { roughness: 1 }), 0.002);
+    b.batch(new THREE.BoxGeometry(0.33, 0.014, 0.22), mat("#b9bdc2", { metalness: 0.4, roughness: 0.4 }), matrix(x, y + 0.012, z + 0.2));
+    b.batch(new THREE.BoxGeometry(0.28, 0.002, 0.1), mat("#1d1e21", { roughness: 0.7 }), matrix(x, y + 0.0195, z + 0.165));
+    b.batch(new THREE.BoxGeometry(0.1, 0.002, 0.06), mat("#9a9da2"), matrix(x, y + 0.0195, z + 0.262));
+    const lid = matrix(x, y + 0.018, z + 0.09, -0.32);
+    b.batch(new THREE.BoxGeometry(0.33, 0.22, 0.007).translate(0, 0.11, 0), mat("#b9bdc2", { metalness: 0.4, roughness: 0.4 }), lid);
+    const s = b.add(new THREE.BoxGeometry(0.314, 0.2, 0.001).translate(0, 0.111, 0.0042), screenMat());
+    s.applyMatrix4(lid);
+    b.batch(new THREE.BoxGeometry(0.15, 0.012, 0.21), mat("#2f4a63", { roughness: 0.9 }), matrix(x - 0.42, y + 0.006, z + 0.24, 0, 0.12));
+    b.batch(new THREE.CylinderGeometry(0.004, 0.004, 0.14, 8).rotateX(Math.PI / 2), mat(C.black), matrix(x - 0.4, y + 0.016, z + 0.24, 0, 0.4));
+  } else {
+    if (setup === "dual") for (const sx of [-1, 1]) deskMonitor(b, x + sx * mw * 0.47, y, z + 0.03, mw * 0.92, -sx * 0.2);
+    else deskMonitor(b, x, y, z, mw);
+    keyboard(b, x, y, kz, light);
+    if (setup !== "dual") return;
+  }
+  const mug = mat("#e8e4da", { roughness: 0.4, side: THREE.DoubleSide });
+  const [mx, mz] = [x + Math.min(0.42, mw * 0.8), z + 0.26];
+  b.batch(new THREE.CylinderGeometry(0.038, 0.034, 0.09, 18, 1, true), mug, matrix(mx, y + 0.045, mz));
+  b.batch(new THREE.CylinderGeometry(0.036, 0.036, 0.004, 18), mat("#4a3020"), matrix(mx, y + 0.075, mz));
+  b.batch(new THREE.TorusGeometry(0.024, 0.005, 6, 14, Math.PI).rotateZ(-Math.PI / 2), mug, matrix(mx + 0.036, y + 0.046, mz));
+}
+
 const lightKeys = (color: string) => ["black", "walnut", "anthracite"].includes(color);
 
 /** A desk top with a slim rounded edge, its top at y. */
@@ -200,8 +229,7 @@ export const BUILDERS: Record<string, Build> = {
       }
     for (const sz of [-1, 1]) bx(b, 2 * ix, 0.06, 0.02, 0, h - 0.085, sz * iz, a);
     for (const sx of [-1, 1]) bx(b, 0.02, 0.06, 2 * iz, sx * ix, h - 0.085, 0, a);
-    deskMonitor(b, -0.05, h, back(d) + 0.14, Math.min(0.6, w * 0.45));
-    keyboard(b, -0.05, h, d * 0.12, lightKeys(color));
+    workplace(b, -0.05, h, back(d) + 0.14, d * 0.12, Math.min(0.6, w * 0.45), lightKeys(color));
   },
   desk_drawers: (b, w, d, h, f, color, a) => {
     deskTop(b, w, d, h, f);
@@ -215,8 +243,7 @@ export const BUILDERS: Record<string, Build> = {
     drawerStack(b, px, pw - 0.02, 0.045, h - 0.09, fz, [1, 1, 2], f, a);
     sledLeg(b, -w / 2 + 0.06, 0, d - 0.06, h - 0.025, a);
     bx(b, w - pw - 0.12, h * 0.38, 0.018, -pw / 2 - 0.02, h * 0.55, -d / 2 + 0.06, f);
-    deskMonitor(b, -w * 0.12, h, back(d) + 0.14, Math.min(0.6, w * 0.45));
-    keyboard(b, -w * 0.12, h, d * 0.12, lightKeys(color));
+    workplace(b, -w * 0.12, h, back(d) + 0.14, d * 0.12, Math.min(0.6, w * 0.45), lightKeys(color));
   },
   desk_standing: (b, w, d, h, f, color, a) => {
     deskTop(b, w, d, h, f);
@@ -256,8 +283,7 @@ export const BUILDERS: Record<string, Build> = {
     // the handset under the front right edge, its display lit
     rb(b, 0.11, 0.025, 0.05, w / 2 - 0.2, h - 0.05, d / 2 - 0.035, mat(C.black), 0.006);
     bx(b, 0.03, 0.01, 0.002, w / 2 - 0.2, h - 0.043, d / 2 - 0.009, mat("#9fe0ff", { emissive: "#6fc8ff", emissiveIntensity: 0.6 }));
-    deskMonitor(b, -0.05, h, back(d) + 0.16, Math.min(0.7, w * 0.45));
-    keyboard(b, -0.05, h, d * 0.15, lightKeys(color));
+    workplace(b, -0.05, h, back(d) + 0.16, d * 0.15, Math.min(0.7, w * 0.45), lightKeys(color));
   },
   desk_corner: (b, w, d, h, f, color, a) => {
     // an L: the long arm along the back, the short arm down the left, a rounded inner corner
@@ -300,8 +326,7 @@ export const BUILDERS: Record<string, Build> = {
     bx(b, 0.02, 0.06, arm - 2 * e, w / 2 - e, ay, z0 + arm / 2, a);
     bx(b, arm - 2 * e, 0.06, 0.02, x0 + arm / 2, ay, d / 2 - e, a);
     const kx = x0 + arm + Math.min(0.45, (w - arm) * 0.4);
-    deskMonitor(b, kx, h, z0 + 0.14, Math.min(0.55, (w - arm) * 0.55));
-    keyboard(b, kx, h, z0 + arm * 0.62, lightKeys(color));
+    workplace(b, kx, h, z0 + 0.14, z0 + arm * 0.62, Math.min(0.55, (w - arm) * 0.55), lightKeys(color));
   },
   drawer_unit: (b, w, d, h, f, _c, a) => {
     // a pedestal on castors: a pencil drawer, a drawer and a deep file drawer

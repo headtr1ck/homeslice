@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import type { Build, Builder } from "../modern";
 import { FINISHES } from "../../model/modern";
-import { C, glass, glowing, mat, matrix, part, random, rugMaterial, screenMat, shadeMat, v, ledMat, foliage, fronts } from "../modern";
+import { C, glass, glowing, mat, matrix, part, random, screenMat, shadeMat, v, ledMat, foliage, fronts } from "../modern";
 
 // ----- small helpers -----
 
@@ -370,17 +370,6 @@ function mediaUnit(b: Builder, w: number, d: number, y: number, h: number, f: M)
     // a routed finger grip along the top edge
     b.box(Math.min(0.16, cw * 0.4), 0.012, 0.004, x, y + t + ch - 0.03, zf + 0.0185, slot);
   }
-}
-
-/** Tassels along both short ends (±x) of a rug w × d, each fl long. */
-function fringe(b: Builder, w: number, d: number, fl: number, h: number) {
-  const m = mat("#eee6d4", { roughness: 1 });
-  const n = Math.max(4, Math.round(d / 0.035));
-  for (const sx of [-1, 1])
-    for (let i = 0; i < n; i++) {
-      const z = -d / 2 + (d * (i + 0.5)) / n;
-      b.batch(new THREE.BoxGeometry(fl, Math.max(0.003, h * 0.4), 0.012), m, matrix(sx * (w / 2 - fl / 2), Math.max(0.0015, h * 0.2), z, 0, sx * (((i * 7) % 5) - 2) * 0.05, 0));
-    }
 }
 
 // ----- the pieces -----
@@ -1255,16 +1244,5 @@ export const BUILDERS: Record<string, Build> = {
       g.rotation.y = i % 2 ? -0.35 : 0.35;
       b.g.add(g);
     }
-  },
-  rug_persian: (b, w, d, h, _f, color) => {
-    // the patterned rug with a fringe of tassels at both ends
-    const fl = Math.min(0.07, w * 0.04);
-    b.box(w - 2 * fl, h, d, 0, 0, 0, rugMaterial("persian", color, mat(FINISHES[color] ?? FINISHES.terracotta)));
-    fringe(b, w, d, fl, h);
-  },
-  rug_berber: (b, w, d, h, _f, color) => {
-    const fl = Math.min(0.06, w * 0.04);
-    b.box(w - 2 * fl, h, d, 0, 0, 0, rugMaterial("berber", color, mat(FINISHES[color] ?? FINISHES.beige)), Math.min(0.006, h / 2));
-    fringe(b, w, d, fl, Math.min(h, 0.01));
   },
 };
