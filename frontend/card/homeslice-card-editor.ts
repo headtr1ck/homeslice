@@ -582,7 +582,7 @@ export class HomesliceCardEditor extends LitElement {
         const value = this._config[key] ?? 1;
         return html`<label
           >${this.t(`cardeditor.${key}`)}: ${Math.round(value * 100)} %
-          <input type="range" data-brightness=${key} min="0.5" max="1.5" step="0.1" .value=${String(value)} @input=${(e: Event) => {
+          <input type="range" data-brightness=${key} min="0.1" max="3" step="0.1" .value=${String(value)} @input=${(e: Event) => {
             const v = Number((e.target as HTMLInputElement).value);
             this.change({ [key]: v === 1 ? undefined : v });
           }} />

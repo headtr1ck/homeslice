@@ -99,8 +99,8 @@ side_look: north               # side view: the way it looks at first (default: 
 floors: one                    # plan only: all starts with every floor at once, side by side (the floor buttons
                                #   switch between one floor and All floors either way)
 sun: true                      # light from the real sun (sun.sun), darker at night
-lamp_brightness: 1             # how strong lamps light their rooms (0.5 to 1.5)
-sun_brightness: 1              # how strong the daylight is (0.5 to 1.5): 0.7 lets lit rooms stand out more by day
+lamp_brightness: 1             # how strong lamps light their rooms (0.1 to 3)
+sun_brightness: 1              # how strong the daylight is (0.1 to 3): 0.7 lets lit rooms stand out more by day
 look: day                      # or night (dark, glowing outlines), auto (night after sunset),
                                #   white (a white model) or blueprint (dark blue, glowing edges)
 accent: "#4fc3f7"              # the night look's outline colour

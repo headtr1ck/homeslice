@@ -1466,7 +1466,7 @@ if (snowCover > 0.05) {
 
   /** How strong the lamps light the rooms, and the sun the house (1: as they come); for the next setSun and room lights. */
   setBrightness(lamps = 1, sun = 1) {
-    const clamp = (v: number) => Math.min(1.5, Math.max(0.5, v));
+    const clamp = (v: number) => Math.min(3, Math.max(0.1, v));
     this.brightness = { lamps: clamp(lamps), sun: clamp(sun) };
   }
 
