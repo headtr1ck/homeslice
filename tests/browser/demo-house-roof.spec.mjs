@@ -936,10 +936,9 @@ test.describe.serial("demo house, roof (2)", () => {
     assert(door?.length === 1 && door[0].how === "swing" && door[0].open === 0, `closed door: ${JSON.stringify(door)}`);
     assert(win?.length === 1 && win[0].how === "tilt" && win[0].open === 0, `closed window: ${JSON.stringify(win)}`);
     await page.evaluate(() => window.card.hass.callService("homeassistant", "toggle", {}, { entity_id: "binary_sensor.kids_room_leak" }));
-    // it opens over a moment, not at once
-    await page.waitForFunction(() => window.card.renderer.leafState("living_south_3")[0].open > 0, null, { timeout: 10000 });
-    [door] = await leaves();
-    assert(door[0].open < 1, `door should open over a moment, not at once: ${JSON.stringify(door)}`);
+    // it opens over a moment, not at once (its first step, read as it is drawn: the next frame may be the last on a slow machine)
+    const first = await (await page.waitForFunction(() => window.card.renderer.leafState("living_south_3")[0].open || null, null, { timeout: 10000 })).jsonValue();
+    assert(first < 1, `door should open over a moment, not at once: ${first}`);
     await page.waitForFunction(() => window.card.renderer.leafState("living_south_3")[0].open === 1, null, { timeout: 10000 });
     [door, win] = await leaves();
     assert(win[0].open === 1, `window not tilted: ${JSON.stringify(win)}`);
