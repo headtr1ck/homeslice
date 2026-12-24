@@ -39,6 +39,9 @@ unless it is `headtr1ck` (triage runs as that account).
 - **Real homes stay private.** Build a small made-up house that shows the bug; never commit
   a reporter's YAML, names or entity ids (`houses/`, `test-results/`, `dev/fixtures/private/`
   are ignored for this).
+- **Simple commands.** One command per call. Compound ones (`(…; echo …)`, long chains) are
+  refused in the unattended run: when a command is refused, run its parts one by one before
+  giving up on a step.
 - Never merge, and never push to `main`: the maintainer reviews every pull request.
 
 ## Steps

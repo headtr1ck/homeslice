@@ -28,6 +28,9 @@ pull request for it on its own (the maintainer reviews it before it is merged).
   Don't quote addresses, names or entity ids that identify someone back to them.
 - **Close only when sure.** Duplicates and answered questions are closed; everything else
   stays open for the maintainer. When in doubt, comment and leave it open.
+- **Simple commands.** One command per call. Compound ones (`(…; echo …)`, long chains) are
+  refused in the unattended run: when a command is refused, run its parts one by one before
+  giving up on a step.
 - Comments go out under the maintainer's account: short, plain, friendly, in the issue's
   language. End each with a line `<sub>Triaged with Claude Code.</sub>`.
 
