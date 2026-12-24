@@ -936,10 +936,9 @@ test.describe.serial("demo house, roof (2)", () => {
     assert(door?.length === 1 && door[0].how === "swing" && door[0].open === 0, `closed door: ${JSON.stringify(door)}`);
     assert(win?.length === 1 && win[0].how === "tilt" && win[0].open === 0, `closed window: ${JSON.stringify(win)}`);
     await page.evaluate(() => window.card.hass.callService("homeassistant", "toggle", {}, { entity_id: "binary_sensor.kids_room_leak" }));
-    // it opens over a moment, not at once
-    await page.waitForFunction(() => window.card.renderer.leafState("living_south_3")[0].open > 0, null, { timeout: 10000 });
-    [door] = await leaves();
-    assert(door[0].open < 1, `door should open over a moment, not at once: ${JSON.stringify(door)}`);
+    // it opens over a moment, not at once (its first step, read as it is drawn: the next frame may be the last on a slow machine)
+    const first = await (await page.waitForFunction(() => window.card.renderer.leafState("living_south_3")[0].open || null, null, { timeout: 10000 })).jsonValue();
+    assert(first < 1, `door should open over a moment, not at once: ${first}`);
     await page.waitForFunction(() => window.card.renderer.leafState("living_south_3")[0].open === 1, null, { timeout: 10000 });
     [door, win] = await leaves();
     assert(win[0].open === 1, `window not tilted: ${JSON.stringify(win)}`);
@@ -1013,6 +1012,9 @@ test.describe.serial("demo house, roof (2)", () => {
     await page.waitForSelector("homeslice-card .label.note", { timeout: 5000 });
     const note = await page.locator("homeslice-card .label.note button.name").textContent();
     assert(note.includes("Living Room"), `note on ${note}`);
+    // only the name has a colour behind it, no box round the whole label
+    const box = await page.locator("homeslice-card .label.note").first().evaluate((l) => getComputedStyle(l).backgroundColor);
+    assert(box === "rgba(0, 0, 0, 0)", `a box behind the label: ${box}`);
     assert(await page.locator('homeslice-card .label.note ha-icon[icon="mdi:weather-pouring"]').count(), "no rain icon");
     assert((await page.locator("homeslice-card .outage").textContent()).includes("Power outage"), "no outage warning");
     await shot(page, "demo-rain");

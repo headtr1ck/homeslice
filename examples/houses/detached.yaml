@@ -8,7 +8,7 @@ outline: { rect: [0.18, 0.18, 10.64, 8.14] }
 facade: render_white
 vertical:
   # up from the hall by the front door, arriving on the landing above the living room door
-  - { id: stairs, rect: [4.1, 0.5, 1.0, 3.4], from: ground, to: first, up: south, entry: 0.6 }
+  - { id: stairs, rect: [4.1, 0.5, 1.0, 3.4], from: ground, to: first, up: south, entry: 0.6, railing: glass }
 levels:
   - id: ground
     floor_id: ground_floor

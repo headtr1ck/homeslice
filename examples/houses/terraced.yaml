@@ -10,8 +10,8 @@ party_walls: [east, west]
 facade: brick_red
 vertical:
   # up along the hall's east wall to the landing, then back north along the west wall to the loft
-  - { id: stairs, rect: [4.2, 3.4, 1.0, 2.8], from: ground, to: first, up: south }
-  - { id: loft_stairs, rect: [0.3, 3.4, 1.0, 2.8], from: first, to: loft, up: north }
+  - { id: stairs, rect: [4.24, 3.4, 1.0, 2.8], from: ground, to: first, up: south, railing: wood }
+  - { id: loft_stairs, rect: [0.26, 3.4, 1.0, 2.8], from: first, to: loft, up: north, railing: wood }
 levels:
   - id: ground
     floor_id: ground_floor
