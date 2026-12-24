@@ -65,43 +65,43 @@ export function showcase(f) {
     d("fiddle_fig", [7.3, 5.2]),
   ]);
   furnish("kitchen", [
-    d("kitchen", [2.2, 0.68], { size: [3.6, 0.62] }),
-    d("fridge_freestanding", [4.4, 0.7]),
-    d("kitchen_island", [2.8, 2.45], { size: [2.0, 0.95] }),
-    d("bar_stool_back", [2.3, 3.3], { rotation: 180 }),
-    d("bar_stool_back", [3.3, 3.3], { rotation: 180 }),
-    d("pendant_globe", [2.3, 2.45], { mount: "ceiling" }),
-    d("pendant_globe", [3.3, 2.45], { mount: "ceiling" }),
+    d("kitchen", [2.2, 0.5], { size: [3.6, 0.62] }),
+    d("fridge_freestanding", [4.4, 0.52]),
+    d("kitchen_island", [2.8, 2.27], { size: [2.0, 0.95] }),
+    d("bar_stool_back", [2.3, 3.12], { rotation: 180 }),
+    d("bar_stool_back", [3.3, 3.12], { rotation: 180 }),
+    d("pendant_globe", [2.3, 2.27], { mount: "ceiling" }),
+    d("pendant_globe", [3.3, 2.27], { mount: "ceiling" }),
   ]);
-  furnish("hall", [d("hall_wardrobe", [2.74, 0.97], { size: [1.1, 0.4], rotation: 90 }), d("rug_runner", [1.5, 2.3], { size: [0.8, 2.2] }), d("umbrella_stand", [0.7, 0.75])]);
+  furnish("hall", [d("hall_wardrobe", [2.74, 0.79], { size: [1.1, 0.4], rotation: 90 }), d("rug_runner", [1.5, 2.12], { size: [0.8, 2.2] }), d("umbrella_stand", [0.7, 0.57])]);
   furnish("bedroom", [
-    d("bed_upholstered", [2.15, 1.45], { size: [1.8, 2.15] }),
-    d("nightstand", [0.85, 0.58]),
-    d("nightstand", [3.45, 0.58]),
-    d("wardrobe_sliding", [2.15, 5.6], { rotation: 180, size: [2.4, 0.65] }),
-    d("rug_shaggy", [2.15, 3.1], { size: [2.4, 1.6] }),
-    d("armchair_wingback", [3.3, 4.2], { rotation: 225 }),
-    d("olive_tree", [0.75, 5.3]),
+    d("bed_upholstered", [1.97, 1.27], { size: [1.8, 2.15] }),
+    d("nightstand", [0.67, 0.4]),
+    d("nightstand", [3.27, 0.4]),
+    d("wardrobe_sliding", [1.97, 5.42], { rotation: 180, size: [2.4, 0.65] }),
+    d("rug_shaggy", [1.97, 2.92], { size: [2.4, 1.6] }),
+    d("armchair_wingback", [3.1, 3.45], { rotation: 225 }),
+    d("olive_tree", [0.5, 5.12]),
     // cooling the bedroom: a split unit high on the west wall
-    d("ac_split", [0.5, 3.2], { mount: "wall", elevation: 2.05, rotation: 270, entity: "climate.bedroom_ac" }),
+    d("ac_split", [0.32, 3.02], { mount: "wall", elevation: 2.05, rotation: 270, entity: "climate.bedroom_ac" }),
   ]);
   // the bathroom door is in its south-west corner: the shower in the south-east one
-  furnish("bath", [d("vanity", [1.6, 0.6], { size: [1.0, 0.47] }), d("toilet_wall", [3.48, 1.6], { rotation: 90 }), d("shower_walk_in", [2.95, 3.49], { rotation: 180, size: [1.6, 0.9] }), d("towel_ladder", [0.42, 2.0], { rotation: 270 })]);
+  furnish("bath", [d("vanity", [1.6, 0.42], { size: [1.0, 0.47] }), d("toilet_wall", [3.48, 1.42], { rotation: 90 }), d("shower_walk_in", [2.95, 3.31], { rotation: 180, size: [1.6, 0.9] }), d("towel_ladder", [0.26, 1.82], { rotation: 270 })]);
   // the garage: the car (there while it is home) behind its door, its wallbox
   furnish("garage", [
-    d("car_hatchback", [1.75, 3.0], { finish: "blue", entity: "device_tracker.car", readings: ["sensor.car_battery"] }),
-    d("wallbox", [3.27, 3.6], { mount: "wall", elevation: 1.0, rotation: 90, entity: "sensor.wallbox_power" }),
+    d("car_hatchback", [1.57, 2.82], { finish: "blue", entity: "device_tracker.car", readings: ["sensor.car_battery"] }),
+    d("wallbox", [3.09, 3.42], { mount: "wall", elevation: 1.0, rotation: 90, entity: "sensor.wallbox_power" }),
   ]);
   furnish("garden", [d("garden_light", [0.6, 0.6], { entity: "light.garden" }), d("garden_light", [4.0, 0.6], { entity: "light.garden" }), d("garden_light", [7.4, 0.6], { entity: "light.garden" })]);
   furnish("drive", [d("garden_light", [0.4, 1.0], { entity: "light.garden" }), d("garden_light", [0.4, 4.5], { entity: "light.garden" })]);
   furnish("kids", [
-    d("bunk_bed", [0.85, 1.1]),
-    d("desk", [3.5, 0.4], { size: [1.2, 0.6] }),
-    d("chair_office", [3.5, 1.05], { rotation: 180 }),
-    d("rug_round", [4.4, 2.5]),
-    d("kids_table", [5.6, 2.6]),
-    d("teepee", [7.0, 0.85]),
-    d("toy_box", [7.1, 3.3], { rotation: 180 }),
+    d("bunk_bed", [0.67, 1.1]),
+    d("desk", [3.32, 0.4], { size: [1.2, 0.6] }),
+    d("chair_office", [3.32, 1.05], { rotation: 180 }),
+    d("rug_round", [4.22, 2.5]),
+    d("kids_table", [5.42, 2.6]),
+    d("teepee", [6.82, 0.85]),
+    d("toy_box", [6.92, 3.41], { rotation: 180 }),
   ]);
   // the garage, the garden lights, the bedroom's air conditioner, the car and its wallbox
   f.areas.garage = { area_id: "garage", name: "Garage", floor_id: "ground_floor" };

@@ -101,7 +101,7 @@ levels:
       - id: garden
         area_id: garden
         kind: outdoor
-        polygon: [[-3, 0], [0, 0], [0, 12], [6, 12], [6, 8.5], [11, 8.5], [11, 6.5], [14.5, 6.5], [14.5, 18], [-3, 18]]
+        polygon: [[-3, 0], [0, 0], [0, 12], [6, 12], [6, 8.5], [11, 8.5], [11, 6.5], [14.5, 6.5], [14.5, 1.2], [18.7, 1.2], [18.7, 18], [-3, 18]]
         furniture:
           - { type: item, model: "modern:pool", at: [12.5, 11.5], entity: switch.pool_pump }
           - { type: item, model: "modern:sun_lounger", at: [15.8, 11.0] }
@@ -109,7 +109,7 @@ levels:
           - { type: tree, model: "modern:tree_deciduous", at: [2.5, 14.8] }
           - { type: tree_small, model: "modern:tree_fruit", at: [7.5, 15.6] }
           - { type: tree_small, model: "modern:tree_birch", at: [1.5, 2.0] }
-          - { type: hedge, model: "modern:hedge_leafy", at: [8.75, 17.6], size: [17.4, 0.7] }
+          - { type: hedge, model: "modern:hedge_leafy", at: [10.85, 17.6], size: [21.6, 0.7] }
           - { type: flower_bed, model: "modern:raised_bed", at: [6.5, 13.4] }
           - { type: item, model: "modern:sprinkler", at: [8.0, 14.0], entity: switch.sprinkler }
           - { type: floor_lamp, model: "modern:garden_light", at: [9.3, 9.0], entity: light.garden }
@@ -130,8 +130,9 @@ levels:
           - { type: floor_lamp, model: "modern:garden_light", at: [8.1, 3.8], entity: light.front_garden }
           - { type: floor_lamp, model: "modern:garden_light", at: [8.1, 1.6], entity: light.front_garden }
           - { type: item, model: "modern:wheelie_bins", at: [12.6, 4.4] }
-      - { id: drive, area_id: front_garden, kind: outdoor, rect: [11, -5, 3.5, 5], floor: paving }
-      # buildings of their own: a timber shed with a gable roof, a carport on posts
+      # the drive: to the garage, and beside it to the carport
+      - { id: drive, area_id: front_garden, kind: outdoor, polygon: [[11, -5], [18.7, -5], [18.7, 1.2], [14.5, 1.2], [14.5, 0], [11, 0]], floor: paving }
+      # buildings of their own: a timber shed with a gable roof in the garden, a carport on posts
       - id: shed
         name: Garden shed
         rect: [15, 14.4, 3, 2.4]
@@ -139,7 +140,6 @@ levels:
         building: { roof: gable, pitch: 25, thickness: 0.1, roof_finish: roof_metal, facade: wood_cladding }
       - id: carport
         name: Carport
-        area_id: front_garden
         rect: [15.2, -4.5, 3, 5.5]
         floor: paving
         building: { open: true, roof: flat, roof_finish: roof_metal }
@@ -152,7 +152,7 @@ levels:
       - { room: hall, side: east, at: 0.37, width: 0.8, type: door }
       - { room: hall, side: east, at: 2.22, width: 0.8, type: door }
       - { room: hall, side: south, at: 2.3, width: 0.9, type: door }
-      - { room: kitchen, side: north, at: 1.02, width: 1.2, sill: 1.05, height: 1.05, cover: cover.kitchen }
+      - { room: kitchen, side: north, at: 0.62, width: 1.2, sill: 1.05, height: 1.05, cover: cover.kitchen }
       - { room: kitchen, side: west, at: 2.02, width: 1.0 }
       - { room: wc, side: north, at: 2.2, width: 0.6, sill: 1.3, height: 0.7 }
       - { room: utility, side: east, at: 0.6, width: 0.9, type: door }
@@ -221,7 +221,7 @@ levels:
           - { type: chair, model: "modern:chair_office", at: [1.0, 4.35] }
           - { type: item, model: "modern:toy_box", at: [2.93, 4.0], rotation: 90 }
           - { type: rug, model: "modern:rug_round", at: [1.7, 3.1] }
-          - { type: armchair, model: "modern:bean_bag", at: [2.6, 4.95] }
+          - { type: armchair, model: "modern:bean_bag", at: [2.55, 4.9] }
           - { type: wardrobe, model: "modern:wardrobe_2door", at: [0.36, 2.5], rotation: 270 }
       # over the garage: a roof terrace with a railing, out from the kids' room
       - id: roof_terrace
