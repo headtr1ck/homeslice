@@ -762,6 +762,8 @@
   "cardeditor.quality_high": "Élevée",
   "cardeditor.quality_low": "Faible (tablettes murales peu puissantes ; après un rechargement)",
   "cardeditor.sun": "Lumière du vrai soleil, plus sombre la nuit (nécessite sun.sun)",
+  "cardeditor.lamp_brightness": "Lumière des lampes dans les pièces",
+  "cardeditor.sun_brightness": "Lumière du jour",
   "cardeditor.lux": "Pièces aussi lumineuses que l'indique leur capteur de luminosité, avec la valeur",
   "editor.north": "Vrai nord (°)",
   "editor.north_hint": "Le plan n'a pas à être orienté vers le nord : son haut est le « nord » dans le fichier de la maison. Indiquez vers où le haut du plan est réellement orienté, en degrés à l'est du nord géographique (p. ex. 23 si la maison est un peu tournée dans le sens horaire). Les cartes éclairent la maison avec le vrai soleil grâce à cette valeur.",

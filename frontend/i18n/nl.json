@@ -762,6 +762,8 @@
   "cardeditor.quality_high": "Hoog",
   "cardeditor.quality_low": "Laag (zwakke wandtablets; na herladen)",
   "cardeditor.sun": "Licht van de echte zon, donkerder 's nachts (vereist sun.sun)",
+  "cardeditor.lamp_brightness": "Lamplicht in de kamers",
+  "cardeditor.sun_brightness": "Daglicht",
   "cardeditor.lux": "Kamers zo helder als hun luxsensor aangeeft, met de meetwaarde",
   "editor.north": "Echte noorden (°)",
   "editor.north_hint": "De plattegrond hoeft niet op het noorden te liggen: de bovenkant is \"noord\" in het huisbestand. Geef in graden ten oosten van het ware noorden aan waar de bovenkant van de plattegrond echt naartoe wijst (bijv. 23 als het huis iets met de klok mee is gedraaid). De kaarten verlichten het huis daarmee vanuit de echte zon.",

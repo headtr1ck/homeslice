@@ -79,6 +79,18 @@ test.describe.serial("demo house, narrow card", () => {
     assert(c.todo === undefined && c.calendar === undefined, "unticked lists are written");
   });
 
+  test("card editor: how strong lamps and daylight are", async () => {
+    const slider = (key) => page.locator(`homeslice-card-editor input[data-brightness="${key}"]`);
+    await slider("sun_brightness").fill("0.7");
+    await slider("lamp_brightness").fill("1.5");
+    let c = await last();
+    assert(c.sun_brightness === 0.7 && c.lamp_brightness === 1.5, `strengths: ${JSON.stringify(c)}`);
+    await slider("sun_brightness").fill("1");
+    await slider("lamp_brightness").fill("1");
+    c = await last();
+    assert(!("sun_brightness" in c) && !("lamp_brightness" in c), "the defaults are written");
+  });
+
   test("card editor: the search button can be turned off", async () => {
     const box = page.locator("homeslice-card-editor input[data-search]");
     assert(await box.isChecked(), "the search button isn't on by default");

@@ -762,6 +762,8 @@
   "cardeditor.quality_high": "Alta",
   "cardeditor.quality_low": "Bassa (tablet a parete poco potenti; dopo un ricaricamento)",
   "cardeditor.sun": "Luce dal sole reale, più scura di notte (richiede sun.sun)",
+  "cardeditor.lamp_brightness": "Luce delle lampade nelle stanze",
+  "cardeditor.sun_brightness": "Luce del giorno",
   "cardeditor.lux": "Stanze luminose quanto indica il loro sensore di lux, con la lettura",
   "editor.north": "Nord reale (°)",
   "editor.north_hint": "La pianta non deve essere rivolta a nord: il suo lato alto è il \"nord\" nel file della casa. Inserisci verso dove è realmente rivolto il lato alto della pianta, in gradi a est del nord geografico (ad es. 23 se la casa è ruotata un po' in senso orario). Con questo valore le card illuminano la casa con il sole reale.",

@@ -121,6 +121,10 @@ export interface HomesliceCardConfig {
   energy?: boolean;
   /** Light the house from the real sun (HA's sun.sun) and dim it at night (default true). */
   sun?: boolean;
+  /** How strong the daylight is (0.3–1.5, default 1): less lets lit rooms stand out more. */
+  sun_brightness?: number;
+  /** How strong lamps light their rooms (0.3–2, default 1). */
+  lamp_brightness?: number;
   /**
    * `day` (lit by the sun), `night` (dark, glowing outlines; for wall tablets at night),
    * `auto` (night after sunset), `white` (a white model, only light and shade) or
@@ -2152,7 +2156,7 @@ export class HomesliceCard extends LitElement {
     );
     const ruleHits = (this.config.rules ?? []).map((r) => ruleMatches(hass, r));
     const ruleTexts = (this.config.rules ?? []).map((r, i) => (ruleHits[i] ? ruleText(hass, r) : ""));
-    const signature = JSON.stringify([look, this.config.accent, lux, heat, fields, ruleHits, ruleTexts, shownWhen, lights, lamps, covers, coverTilts, blinds, contacts, doorNotes, values, sensors, awnings, devices, roofWindows, underfloor, badges, energyDetails, weather, this.placedPeople(hass).map((p) => [p.key, p.levelId, p.at]), this.config.weather ? hass.states[this.config.weather]?.attributes.temperature : null, cameras, this.energyReadings, this.robotReadings, this.robotNeeds, robotMaps, sunAt, this.config.snow_depth ? hass.states[this.config.snow_depth]?.state : null]);
+    const signature = JSON.stringify([look, this.config.accent, this.config.lamp_brightness, this.config.sun_brightness, lux, heat, fields, ruleHits, ruleTexts, shownWhen, lights, lamps, covers, coverTilts, blinds, contacts, doorNotes, values, sensors, awnings, devices, roofWindows, underfloor, badges, energyDetails, weather, this.placedPeople(hass).map((p) => [p.key, p.levelId, p.at]), this.config.weather ? hass.states[this.config.weather]?.attributes.temperature : null, cameras, this.energyReadings, this.robotReadings, this.robotNeeds, robotMaps, sunAt, this.config.snow_depth ? hass.states[this.config.snow_depth]?.state : null]);
     if (signature === this.stateSignature) return;
     this.stateSignature = signature;
     this.lamps.forEach((l, i) => this.renderer!.setLamp(l.entity, lamps[i]));
@@ -2172,6 +2176,7 @@ export class HomesliceCard extends LitElement {
     this.renderer.setWeather(weather);
     this.renderer.setSnow(this.config.snow_depth ? snowMetres(hass.states[this.config.snow_depth]) : null);
     this.renderer.setPeople(this.placedPeople(hass));
+    this.renderer.setBrightness(this.config.lamp_brightness, this.config.sun_brightness);
     this.renderer.setSun(sunAt?.[0] ?? null, sunAt?.[1] ?? null);
     this.house.robots.forEach((r, i) => this.renderer!.setRobotState(`robot-${r.index}`, this.robotReadings[i].at, ROBOT_COLORS[this.robotReadings[i].status], this.robotReadings[i].unsure));
     this.house.robots.forEach((r, i) => this.renderer!.setRobotMap(`robot-${r.index}`, robotMaps[i] && r.map ? { url: robotMaps[i]!, ...r.map } : null));

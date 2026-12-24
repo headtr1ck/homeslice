@@ -762,6 +762,8 @@
   "cardeditor.quality_high": "Alta",
   "cardeditor.quality_low": "Baja (tablets de pared poco potentes; tras recargar)",
   "cardeditor.sun": "Luz del sol real, más oscuro de noche (necesita sun.sun)",
+  "cardeditor.lamp_brightness": "Luz de las lámparas en las habitaciones",
+  "cardeditor.sun_brightness": "Luz del día",
   "cardeditor.lux": "Habitaciones tan luminosas como indica su sensor de lux, con la lectura",
   "editor.north": "Norte real (°)",
   "editor.north_hint": "El plano no tiene por qué mirar al norte: su parte superior es el “norte” en el archivo de la casa. Indica hacia dónde mira realmente la parte superior del plano, en grados al este del norte verdadero (p. ej. 23 si la casa está girada un poco en sentido horario). Las tarjetas iluminan la casa con el sol real a partir de ello.",

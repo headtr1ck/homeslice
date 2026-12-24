@@ -762,6 +762,8 @@
   "cardeditor.quality_high": "高",
   "cardeditor.quality_low": "低（老旧壁挂平板；刷新后生效）",
   "cardeditor.sun": "按真实太阳方向照明，夜间更暗（需要 sun.sun）",
+  "cardeditor.lamp_brightness": "房间灯光亮度",
+  "cardeditor.sun_brightness": "日光亮度",
   "cardeditor.lux": "房间亮度跟随照度传感器，并显示读数",
   "editor.north": "真实正北（°）",
   "editor.north_hint": "平面图不必上北下南：在房屋文件里以图纸上方为「北」。这里填图纸上方实际朝向，以东偏正北的度数表示（例如房子顺时针偏一点就填 23）。卡片据此用真实阳光照明。",

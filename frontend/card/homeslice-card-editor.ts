@@ -578,6 +578,16 @@ export class HomesliceCardEditor extends LitElement {
         ><input type="checkbox" .checked=${this._config.sun !== false} @change=${(e: Event) => this.change({ sun: (e.target as HTMLInputElement).checked ? undefined : false })} />
         ${this.t("cardeditor.sun")}</label
       >
+      ${([["lamp_brightness", 2], ["sun_brightness", 1.5]] as const).map(([key, max]) => {
+        const value = this._config[key] ?? 1;
+        return html`<label
+          >${this.t(`cardeditor.${key}`)}: ${Math.round(value * 100)} %
+          <input type="range" data-brightness=${key} min="0.3" max=${max} step="0.1" .value=${String(value)} @input=${(e: Event) => {
+            const v = Number((e.target as HTMLInputElement).value);
+            this.change({ [key]: v === 1 ? undefined : v });
+          }} />
+        </label>`;
+      })}
       <label class="check"
         ><input type="checkbox" .checked=${this._config.lux === true} @change=${(e: Event) => this.change({ lux: (e.target as HTMLInputElement).checked || undefined })} />
         ${this.t("cardeditor.lux")}</label

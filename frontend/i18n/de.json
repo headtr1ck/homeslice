@@ -762,6 +762,8 @@
   "cardeditor.quality_high": "Hoch",
   "cardeditor.quality_low": "Niedrig (schwache Wandtablets; nach Neuladen)",
   "cardeditor.sun": "Licht von der echten Sonne, nachts dunkler (benötigt sun.sun)",
+  "cardeditor.lamp_brightness": "Lampenlicht in den Räumen",
+  "cardeditor.sun_brightness": "Tageslicht",
   "cardeditor.lux": "Räume so hell, wie ihr Lux-Sensor misst, mit dem Messwert",
   "editor.north": "Echtes Nord (°)",
   "editor.north_hint": "Der Plan muss nicht nach Norden zeigen: seine Oberseite heißt in der Hausdatei „north“. Gib an, wohin die Oberseite des Plans tatsächlich zeigt, in Grad östlich von geografisch Nord (z. B. 23, wenn das Haus etwas im Uhrzeigersinn gedreht ist). Die Karten beleuchten das Haus damit von der echten Sonne.",

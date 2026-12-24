@@ -762,6 +762,8 @@
   "cardeditor.quality_high": "Wysoka",
   "cardeditor.quality_low": "Niska (słabe tablety ścienne; po ponownym wczytaniu)",
   "cardeditor.sun": "Światło z prawdziwego słońca, ciemniej w nocy (wymaga sun.sun)",
+  "cardeditor.lamp_brightness": "Światło lamp w pokojach",
+  "cardeditor.sun_brightness": "Światło dzienne",
   "cardeditor.lux": "Pokoje tak jasne, jak wskazuje ich czujnik natężenia światła, z odczytem",
   "editor.north": "Rzeczywista północ (°)",
   "editor.north_hint": "Plan nie musi być skierowany na północ: jego góra to „północ” w pliku domu. Podaj, w którą stronę naprawdę skierowana jest góra planu, w stopniach na wschód od północy geograficznej (np. 23, jeśli dom jest lekko obrócony zgodnie z ruchem wskazówek zegara). Karty oświetlają dom prawdziwym słońcem na tej podstawie.",

@@ -5,6 +5,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- Rooms with their lights on are easier to tell by day: lamps light them more strongly. Two new
+  card options (also in the card's editor) set how strong it is: `lamp_brightness` for the lamps
+  and `sun_brightness` for the daylight; a softer daylight (0.7) lets lit rooms stand out most
+  ([#86](https://github.com/headtr1ck/homeslice/issues/86)).
+
 ## [0.5.3](https://github.com/headtr1ck/homeslice/releases/tag/v0.5.3) – 2026-12-23
 
 A small fix: what is already running when the card loads, such as a ceiling fan, now moves from
