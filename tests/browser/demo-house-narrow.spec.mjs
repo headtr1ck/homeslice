@@ -24,6 +24,18 @@ test.describe.serial("demo house, narrow card", () => {
     await page?.close();
   });
 
+  test("card editor: the options are in groups, closed at first", async () => {
+    const groups = page.locator("homeslice-card-editor details.section");
+    assert((await groups.count()) === 7, `groups: ${await groups.count()}`);
+    const slider = page.locator('homeslice-card-editor input[data-brightness="sun_brightness"]');
+    assert(!(await slider.isVisible()), "a group is open at first");
+    await shot(page, "card-editor-groups");
+    for (const summary of await groups.locator("summary").all()) await summary.click();
+    assert(await slider.isVisible(), "the group didn't open");
+    // back up to the preview for the next tests
+    await page.evaluate(() => scrollTo(0, 0));
+  });
+
   test("card editor: turning the preview sets the angle; look options", async () => {
     const box = await page.locator("homeslice-card-editor canvas").boundingBox();
     await page.waitForFunction(() => window.cardEditor.renderer?.renderer.info.render.triangles > 100, null, { timeout: 10000 });

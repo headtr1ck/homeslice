@@ -1,7 +1,7 @@
 // The visual editor of the house card (in the dashboard's card dialog): pick the house,
 // turn the little preview into the angle the card should show, and set the look.
 
-import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { entityName, type Hass } from "../ha/hass";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
@@ -334,6 +334,14 @@ export class HomesliceCardEditor extends LitElement {
     </fieldset>`;
   }
 
+  /** A group of options under a heading that opens it (closed at first: the list is long). */
+  private section(name: "house" | "light" | "weather" | "labels" | "overlays" | "controls" | "kiosk", icon: string, options: TemplateResult) {
+    return html`<details class="section" data-section=${name}>
+      <summary><ha-icon icon=${icon}></ha-icon>${this.t(`cardeditor.section_${name}`)}</summary>
+      <div class="options">${options}</div>
+    </details>`;
+  }
+
   protected override render() {
     const v = this.view;
     const houses = this._houses;
@@ -398,325 +406,338 @@ export class HomesliceCardEditor extends LitElement {
       </div>
       </div>
       ${this.renderOnCard()}
-      <label class="check"
-        ><input type="checkbox" .checked=${v.show_outdoor !== false} @change=${(e: Event) => this.change({}, { show_outdoor: (e.target as HTMLInputElement).checked ? undefined : false })} />
-        ${this.t("cardeditor.outdoor")}</label
-      >
-      <label class="check" ?hidden=${this._config.mode === "plan" || !!this._config.roof}
-        ><input type="checkbox" .checked=${!!v.roof} @change=${(e: Event) => this.change({}, { roof: (e.target as HTMLInputElement).checked || undefined })} />
-        ${this.t("cardeditor.roof")}</label
-      >
-      <label class="check"
-        ><input type="checkbox" .checked=${v.furniture !== "simple"} @change=${(e: Event) => this.change({}, { furniture: (e.target as HTMLInputElement).checked ? undefined : "simple" })} />
-        ${this.t("cardeditor.furniture")}</label
-      >
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.energy === true} @change=${(e: Event) => this.change({ energy: (e.target as HTMLInputElement).checked || undefined })} />
-        ${this.t("cardeditor.energy")}</label
-      >
-      <label
-        >${this.t("cardeditor.look")}
-        <select @change=${(e: Event) => {
-          const look = (e.target as HTMLSelectElement).value;
-          this.change({ look: look === "day" ? undefined : (look as HomesliceCardConfig["look"]) });
-        }}>
-          ${(["day", "night", "auto", "white", "blueprint"] as const).map((l) => html`<option value=${l} ?selected=${(this._config.look ?? "day") === l}>${this.t(`cardeditor.look_${l}`)}</option>`)}
-        </select>
-      </label>
-      <label
-        >${this.t("cardeditor.heatmap")}
-        <select @change=${(e: Event) => {
-          const h = (e.target as HTMLSelectElement).value;
-          this.change({ heatmap: h ? (h as HomesliceCardConfig["heatmap"]) : undefined });
-        }}>
-          ${(["", "temperature", "humidity", "carbon_dioxide", "pm25"] as const).map((h) => html`<option value=${h} ?selected=${(this._config.heatmap ?? "") === h}>${this.t(`cardeditor.heatmap_${h || "none"}`)}</option>`)}
-        </select>
-      </label>
-      <label ?hidden=${!this._config.heatmap}
-        >${this.t("cardeditor.heatmap_style")}
-        <select @change=${(e: Event) => this.change({ heatmap_style: (e.target as HTMLSelectElement).value === "smooth" ? "smooth" : undefined })}>
-          ${(["rooms", "smooth"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.heatmap_style ?? "rooms") === v}>${this.t(`cardeditor.heatmap_style_${v}`)}</option>`)}
-        </select>
-      </label>
-      <label
-        >${this.t("cardeditor.roof_mode")}
-        <select data-roof @change=${(e: Event) => this.change({ roof: ((e.target as HTMLSelectElement).value || undefined) as HomesliceCardConfig["roof"] })}>
-          ${(["", "show", "hide", "toggle", "toggle_hidden"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.roof ?? "") === v}>${this.t(`cardeditor.roof_mode_${v || "default"}`)}</option>`)}
-        </select>
-      </label>
-      <label
-        >${this.t("cardeditor.room_labels")}
-        <select data-room-labels @change=${(e: Event) => this.change({ room_labels: (e.target as HTMLSelectElement).value === "show" ? undefined : ((e.target as HTMLSelectElement).value as HomesliceCardConfig["room_labels"]) })}>
-          ${(["show", "hide", "toggle"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.room_labels ?? "show") === v}>${this.t(`cardeditor.room_labels_${v}`)}</option>`)}
-        </select>
-      </label>
-      <label
-        >${this.t("cardeditor.controls_corner")}
-        <select data-controls-corner @change=${(e: Event) => this.change({ controls_corner: (e.target as HTMLSelectElement).value === "bottom_left" ? undefined : ((e.target as HTMLSelectElement).value as HomesliceCardConfig["controls_corner"]) })}>
-          ${(["bottom_left", "bottom_right", "top_left", "top_right"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.controls_corner ?? "bottom_left") === v}>${this.t(`cardeditor.controls_corner_${v}`)}</option>`)}
-        </select>
-      </label>
-      <label
-        >${this.t("cardeditor.controls_direction")}
-        <select data-controls-direction @change=${(e: Event) => this.change({ controls_direction: (e.target as HTMLSelectElement).value === "vertical" ? "vertical" : undefined })}>
-          ${(["horizontal", "vertical"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.controls_direction ?? "horizontal") === v}>${this.t(`cardeditor.controls_direction_${v}`)}</option>`)}
-        </select>
-      </label>
-      <label
-        >${this.t("cardeditor.lamp_style")}
-        <select @change=${(e: Event) => this.change({ lamp_style: (e.target as HTMLSelectElement).value === "circle" ? "circle" : undefined })}>
-          ${(["icon", "circle"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.lamp_style ?? "icon") === v}>${this.t(`cardeditor.lamp_style_${v}`)}</option>`)}
-        </select>
-      </label>
-      <label class="check"
-        ><input type="checkbox" data-search .checked=${this._config.search !== false} @change=${(e: Event) => this.change({ search: (e.target as HTMLInputElement).checked ? undefined : false })} />
-        ${this.t("cardeditor.search")}</label
-      >
-      ${(["todo", "calendar"] as const).map((domain) => {
-        const all = Object.keys(this._hass?.states ?? {}).filter((id) => id.startsWith(`${domain}.`)).sort();
-        if (!all.length) return nothing;
-        const chosen = this._config[domain] ?? [];
-        return html`<fieldset class="values" data-lists=${domain}>
-          <legend>${this.t(`cardeditor.${domain}`)}</legend>
-          ${all.map(
-            (id) => html`<label class="check"
+      ${this.section("house", "mdi:home-outline", html`
+        <label
+          >${this.t("cardeditor.roof_mode")}
+          <select data-roof @change=${(e: Event) => this.change({ roof: ((e.target as HTMLSelectElement).value || undefined) as HomesliceCardConfig["roof"] })}>
+            ${(["", "show", "hide", "toggle", "toggle_hidden"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.roof ?? "") === v}>${this.t(`cardeditor.roof_mode_${v || "default"}`)}</option>`)}
+          </select>
+        </label>
+        <label class="check" ?hidden=${this._config.mode === "plan" || !!this._config.roof}
+          ><input type="checkbox" .checked=${!!v.roof} @change=${(e: Event) => this.change({}, { roof: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.roof")}</label
+        >
+        <label class="check"
+          ><input type="checkbox" .checked=${v.show_outdoor !== false} @change=${(e: Event) => this.change({}, { show_outdoor: (e.target as HTMLInputElement).checked ? undefined : false })} />
+          ${this.t("cardeditor.outdoor")}</label
+        >
+        <label class="check"
+          ><input type="checkbox" .checked=${v.furniture !== "simple"} @change=${(e: Event) => this.change({}, { furniture: (e.target as HTMLInputElement).checked ? undefined : "simple" })} />
+          ${this.t("cardeditor.furniture")}</label
+        >
+        <label
+          >${this.t("cardeditor.quality")}
+          <select @change=${(e: Event) => {
+            const q = (e.target as HTMLSelectElement).value;
+            this.change({ quality: q === "auto" ? undefined : (q as "high" | "low") });
+          }}>
+            ${(["auto", "high", "low"] as const).map((q) => html`<option value=${q} ?selected=${(this._config.quality ?? "auto") === q}>${this.t(`cardeditor.quality_${q}`)}</option>`)}
+          </select>
+        </label>
+      `)}
+      ${this.section("light", "mdi:lightbulb-outline", html`
+        <label
+          >${this.t("cardeditor.look")}
+          <select @change=${(e: Event) => {
+            const look = (e.target as HTMLSelectElement).value;
+            this.change({ look: look === "day" ? undefined : (look as HomesliceCardConfig["look"]) });
+          }}>
+            ${(["day", "night", "auto", "white", "blueprint"] as const).map((l) => html`<option value=${l} ?selected=${(this._config.look ?? "day") === l}>${this.t(`cardeditor.look_${l}`)}</option>`)}
+          </select>
+        </label>
+        <label ?hidden=${["day", "white"].includes(this._config.look ?? "day")}
+          >${this.t("cardeditor.accent")}
+          <input type="color" .value=${this._config.accent ?? DEFAULT_ACCENT} @change=${(e: Event) => {
+            const accent = (e.target as HTMLInputElement).value;
+            this.change({ accent: accent === DEFAULT_ACCENT ? undefined : accent });
+          }} />
+        </label>
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.sun !== false} @change=${(e: Event) => this.change({ sun: (e.target as HTMLInputElement).checked ? undefined : false })} />
+          ${this.t("cardeditor.sun")}</label
+        >
+        ${(["lamp_brightness", "sun_brightness"] as const).map((key) => {
+          const value = this._config[key] ?? 1;
+          return html`<label
+            >${this.t(`cardeditor.${key}`)}: ${Math.round(value * 100)} %
+            <input type="range" data-brightness=${key} min="0.1" max="2.5" step="0.1" .value=${String(value)} @input=${(e: Event) => {
+              const v = Number((e.target as HTMLInputElement).value);
+              this.change({ [key]: v === 1 ? undefined : v });
+            }} />
+          </label>`;
+        })}
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.lux === true} @change=${(e: Event) => this.change({ lux: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.lux")}</label
+        >
+      `)}
+      ${this.section("weather", "mdi:weather-partly-cloudy", html`
+        <label
+          >${this.t("cardeditor.weather")}
+          <select @change=${(e: Event) => this.change({ weather: (e.target as HTMLSelectElement).value || undefined })}>
+            <option value="" ?selected=${!this._config.weather}>${this.t("cardeditor.heatmap_none")}</option>
+            ${Object.keys(this._hass?.states ?? {})
+              .filter((id) => id.startsWith("weather."))
+              .map((id) => html`<option value=${id} ?selected=${this._config.weather === id}>${entityName(this._hass, this._hass!.states[id]) ?? id}</option>`)}
+          </select>
+        </label>
+        ${this._config.weather
+          ? html`<label class="check"
+              ><input type="checkbox" .checked=${this._config.weather_effects !== false} @change=${(e: Event) => this.change({ weather_effects: (e.target as HTMLInputElement).checked ? undefined : false })} />
+              ${this.t("cardeditor.weather_effects")}</label
+            >`
+          : nothing}
+        <label
+          >${this.t("cardeditor.snow_depth")}
+          <select data-snow-depth @change=${(e: Event) => this.change({ snow_depth: (e.target as HTMLSelectElement).value || undefined })}>
+            <option value="" ?selected=${!this._config.snow_depth}>${this.t("cardeditor.heatmap_none")}</option>
+            ${Object.keys(this._hass?.states ?? {})
+              .filter((id) => id.startsWith("sensor.") && (/snow/i.test(id) || this._hass!.states[id].attributes.device_class === "precipitation" || id === this._config.snow_depth))
+              .map((id) => html`<option value=${id} ?selected=${this._config.snow_depth === id}>${entityName(this._hass, this._hass!.states[id]) ?? id}</option>`)}
+          </select>
+        </label>
+        ${this._config.snow_depth
+          ? nothing
+          : html`<p class="hint" data-snow-hint>
+              ${this.t("cardeditor.snow_depth_hint")}
+              <a href="https://github.com/headtr1ck/homeslice/blob/main/docs/card.md#snow" target="_blank" rel="noreferrer">${this.t("cardeditor.snow_depth_how")}</a>
+            </p>`}
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.sun_path === true} @change=${(e: Event) => this.change({ sun_path: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.sun_path")}</label
+        >
+      `)}
+      ${this.section("labels", "mdi:label-outline", html`
+        <label
+          >${this.t("cardeditor.room_labels")}
+          <select data-room-labels @change=${(e: Event) => this.change({ room_labels: (e.target as HTMLSelectElement).value === "show" ? undefined : ((e.target as HTMLSelectElement).value as HomesliceCardConfig["room_labels"]) })}>
+            ${(["show", "hide", "toggle"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.room_labels ?? "show") === v}>${this.t(`cardeditor.room_labels_${v}`)}</option>`)}
+          </select>
+        </label>
+        <fieldset class="values">
+          <legend>${this.t("cardeditor.values")}</legend>
+          ${(["temperature", "humidity", "carbon_dioxide", "pm25", "volatile_organic_compounds"] as const).map((kind) => {
+            const values = this._config.values ?? ["temperature"];
+            return html`<label class="check"
               ><input
                 type="checkbox"
-                data-list=${id}
-                .checked=${chosen.includes(id)}
+                .checked=${values.includes(kind)}
                 @change=${(e: Event) => {
-                  const next = (e.target as HTMLInputElement).checked ? [...chosen, id] : chosen.filter((x) => x !== id);
-                  this.change({ [domain]: next.length ? next : undefined } as Partial<HomesliceCardConfig>);
+                  const next = (e.target as HTMLInputElement).checked ? [...values, kind] : values.filter((v) => v !== kind);
+                  this.change({ values: next.length === 1 && next[0] === "temperature" ? undefined : next });
                 }}
               />
-              ${entityName(this._hass, this._hass?.states[id]) ?? id}</label
-            >`,
-          )}
-        </fieldset>`;
-      })}
-      <fieldset class="values">
-        <legend>${this.t("cardeditor.hide")}</legend>
-        ${HIDE_TYPES.map((domain) => {
-          const hide = this._config.hide ?? [];
-          return html`<label class="check"
-            ><input
-              type="checkbox"
-              data-hide=${domain}
-              .checked=${hide.includes(domain)}
-              @change=${(e: Event) => {
-                const next = (e.target as HTMLInputElement).checked ? [...hide, domain] : hide.filter((d) => d !== domain);
-                this.change({ hide: next.length ? next : undefined });
-              }}
-            />
-            ${this.t(`cardeditor.hide_${domain}`)}</label
-          >`;
-        })}
-      </fieldset>
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.feedback !== false} @change=${(e: Event) => this.change({ feedback: (e.target as HTMLInputElement).checked ? undefined : false })} />
-        ${this.t("cardeditor.feedback")}</label
-      >
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.tooltips !== false} @change=${(e: Event) => this.change({ tooltips: (e.target as HTMLInputElement).checked ? undefined : false })} />
-        ${this.t("cardeditor.tooltips")}</label
-      >
-      <label class="check"
-        ><input type="checkbox" .checked=${!!this._config.warnings} @change=${(e: Event) => this.change({ warnings: (e.target as HTMLInputElement).checked || undefined })} />
-        ${this.t("cardeditor.warnings")}</label
-      >
-      <label class="check"
-        ><input type="checkbox" .checked=${!!this._config.climate_hints} @change=${(e: Event) => this.change({ climate_hints: (e.target as HTMLInputElement).checked || undefined })} />
-        ${this.t("cardeditor.climate_hints")}</label
-      >
-      <label
-        >${this.t("cardeditor.sensor_timeout")}
-        <input
-          type="number"
-          min="0"
-          step="1"
-          .value=${String(this._config.sensor_timeout ?? "")}
-          @change=${(e: Event) => {
-            const n = Number((e.target as HTMLInputElement).value);
-            this.change({ sensor_timeout: n > 0 ? n : undefined });
-          }}
-        />
-      </label>
-      <fieldset class="values">
-        <legend>${this.t("cardeditor.values")}</legend>
-        ${(["temperature", "humidity", "carbon_dioxide", "pm25", "volatile_organic_compounds"] as const).map((kind) => {
-          const values = this._config.values ?? ["temperature"];
-          return html`<label class="check"
-            ><input
-              type="checkbox"
-              .checked=${values.includes(kind)}
-              @change=${(e: Event) => {
-                const next = (e.target as HTMLInputElement).checked ? [...values, kind] : values.filter((v) => v !== kind);
-                this.change({ values: next.length === 1 && next[0] === "temperature" ? undefined : next });
-              }}
-            />
-            ${this.t(`cardeditor.heatmap_${kind}`)}</label
-          >`;
-        })}
-      </fieldset>
-      <label
-        >${this.t("cardeditor.quality")}
-        <select @change=${(e: Event) => {
-          const q = (e.target as HTMLSelectElement).value;
-          this.change({ quality: q === "auto" ? undefined : (q as "high" | "low") });
-        }}>
-          ${(["auto", "high", "low"] as const).map((q) => html`<option value=${q} ?selected=${(this._config.quality ?? "auto") === q}>${this.t(`cardeditor.quality_${q}`)}</option>`)}
-        </select>
-      </label>
-      <label ?hidden=${["day", "white"].includes(this._config.look ?? "day")}
-        >${this.t("cardeditor.accent")}
-        <input type="color" .value=${this._config.accent ?? DEFAULT_ACCENT} @change=${(e: Event) => {
-          const accent = (e.target as HTMLInputElement).value;
-          this.change({ accent: accent === DEFAULT_ACCENT ? undefined : accent });
-        }} />
-      </label>
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.sun !== false} @change=${(e: Event) => this.change({ sun: (e.target as HTMLInputElement).checked ? undefined : false })} />
-        ${this.t("cardeditor.sun")}</label
-      >
-      ${(["lamp_brightness", "sun_brightness"] as const).map((key) => {
-        const value = this._config[key] ?? 1;
-        return html`<label
-          >${this.t(`cardeditor.${key}`)}: ${Math.round(value * 100)} %
-          <input type="range" data-brightness=${key} min="0.1" max="3" step="0.1" .value=${String(value)} @input=${(e: Event) => {
-            const v = Number((e.target as HTMLInputElement).value);
-            this.change({ [key]: v === 1 ? undefined : v });
-          }} />
-        </label>`;
-      })}
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.lux === true} @change=${(e: Event) => this.change({ lux: (e.target as HTMLInputElement).checked || undefined })} />
-        ${this.t("cardeditor.lux")}</label
-      >
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.presence !== false} @change=${(e: Event) => this.change({ presence: (e.target as HTMLInputElement).checked ? undefined : false })} />
-        ${this.t("cardeditor.presence")}</label
-      >
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.badges !== false} @change=${(e: Event) => this.change({ badges: (e.target as HTMLInputElement).checked ? undefined : false })} />
-        ${this.t("cardeditor.badges")}</label
-      >
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.heating === true} @change=${(e: Event) => this.change({ heating: (e.target as HTMLInputElement).checked || undefined })} />
-        ${this.t("cardeditor.heating")}</label
-      >
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.room_panel !== false} @change=${(e: Event) => this.change({ room_panel: (e.target as HTMLInputElement).checked ? undefined : false })} />
-        ${this.t("cardeditor.room_panel")}</label
-      >
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.interactive === true} @change=${(e: Event) => this.change({ interactive: (e.target as HTMLInputElement).checked || undefined })} />
-        ${this.t("cardeditor.interactive")}</label
-      >
-      <label
-        >${this.t("cardeditor.weather")}
-        <select @change=${(e: Event) => this.change({ weather: (e.target as HTMLSelectElement).value || undefined })}>
-          <option value="" ?selected=${!this._config.weather}>${this.t("cardeditor.heatmap_none")}</option>
-          ${Object.keys(this._hass?.states ?? {})
-            .filter((id) => id.startsWith("weather."))
-            .map((id) => html`<option value=${id} ?selected=${this._config.weather === id}>${entityName(this._hass, this._hass!.states[id]) ?? id}</option>`)}
-        </select>
-      </label>
-      ${this._config.weather
-        ? html`<label class="check"
-            ><input type="checkbox" .checked=${this._config.weather_effects !== false} @change=${(e: Event) => this.change({ weather_effects: (e.target as HTMLInputElement).checked ? undefined : false })} />
-            ${this.t("cardeditor.weather_effects")}</label
-          >`
-        : nothing}
-      <label
-        >${this.t("cardeditor.snow_depth")}
-        <select data-snow-depth @change=${(e: Event) => this.change({ snow_depth: (e.target as HTMLSelectElement).value || undefined })}>
-          <option value="" ?selected=${!this._config.snow_depth}>${this.t("cardeditor.heatmap_none")}</option>
-          ${Object.keys(this._hass?.states ?? {})
-            .filter((id) => id.startsWith("sensor.") && (/snow/i.test(id) || this._hass!.states[id].attributes.device_class === "precipitation" || id === this._config.snow_depth))
-            .map((id) => html`<option value=${id} ?selected=${this._config.snow_depth === id}>${entityName(this._hass, this._hass!.states[id]) ?? id}</option>`)}
-        </select>
-      </label>
-      ${this._config.snow_depth
-        ? nothing
-        : html`<p class="hint" data-snow-hint>
-            ${this.t("cardeditor.snow_depth_hint")}
-            <a href="https://github.com/headtr1ck/homeslice/blob/main/docs/card.md#snow" target="_blank" rel="noreferrer">${this.t("cardeditor.snow_depth_how")}</a>
-          </p>`}
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.sun_path === true} @change=${(e: Event) => this.change({ sun_path: (e.target as HTMLInputElement).checked || undefined })} />
-        ${this.t("cardeditor.sun_path")}</label
-      >
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.time_travel === true} @change=${(e: Event) => this.change({ time_travel: (e.target as HTMLInputElement).checked || undefined })} />
-        ${this.t("cardeditor.time_travel")}</label
-      >
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.all_off === true} @change=${(e: Event) => this.change({ all_off: (e.target as HTMLInputElement).checked || undefined })} />
-        ${this.t("cardeditor.all_off")}</label
-      >
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.walk === true} @change=${(e: Event) => this.change({ walk: (e.target as HTMLInputElement).checked || undefined })} />
-        ${this.t("cardeditor.walk")}</label
-      >
-      <fieldset class="values">
-        <legend>${this.t("cardeditor.layers")}</legend>
-        ${(["energy", "heating", "heatmap", "values", "presence", "climate"] as const).map((layer) => {
-          const layers = this._config.layers ?? [];
-          return html`<label class="check"
-            ><input
-              type="checkbox"
-              .checked=${layers.includes(layer)}
-              @change=${(e: Event) => {
-                const next = (e.target as HTMLInputElement).checked ? [...layers, layer] : layers.filter((l) => l !== layer);
-                this.change({ layers: next.length ? next : undefined });
-              }}
-            />
-            ${this.t(`card.layer_${layer}`)}</label
-          >`;
-        })}
-      </fieldset>
-      <h3>${this.t("cardeditor.kiosk")}</h3>
-      <label
-        >${this.t("cardeditor.idle_return")}
-        <input
-          type="number"
-          min="0"
-          step="10"
-          .value=${String(this._config.idle_return ?? "")}
-          @change=${(e: Event) => {
-            const n = Number((e.target as HTMLInputElement).value);
-            this.change({ idle_return: n > 0 ? n : undefined });
-          }}
-        />
-      </label>
-      <label
-        >${this.t("cardeditor.night")}
-        <select
-          @change=${(e: Event) => {
-            const v = (e.target as HTMLSelectElement).value;
-            this.change({ night: v === "off" ? undefined : v === "time" ? "22:00-06:00" : v });
-          }}
-        >
-          ${(["off", "sun", "time"] as const).map((v) => {
-            const current = !this._config.night ? "off" : this._config.night === "sun" ? "sun" : "time";
-            return html`<option value=${v} ?selected=${current === v}>${this.t(`cardeditor.night_${v}`)}</option>`;
+              ${this.t(`cardeditor.heatmap_${kind}`)}</label
+            >`;
           })}
-        </select>
-      </label>
-      ${this._config.night && this._config.night !== "sun"
-        ? html`<label
-            >${this.t("cardeditor.night_range")}
-            <input .value=${this._config.night} placeholder="22:00-06:00" @change=${(e: Event) => this.change({ night: (e.target as HTMLInputElement).value.trim() || undefined })} />
-          </label>`
-        : nothing}
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.idle_orbit === true} @change=${(e: Event) => this.change({ idle_orbit: (e.target as HTMLInputElement).checked || undefined })} />
-        ${this.t("cardeditor.idle_orbit")}</label
-      >
-      <label class="check"
-        ><input type="checkbox" .checked=${this._config.clock === true} @change=${(e: Event) => this.change({ clock: (e.target as HTMLInputElement).checked || undefined })} />
-        ${this.t("cardeditor.clock")}</label
-      >
+        </fieldset>
+        <label
+          >${this.t("cardeditor.lamp_style")}
+          <select @change=${(e: Event) => this.change({ lamp_style: (e.target as HTMLSelectElement).value === "circle" ? "circle" : undefined })}>
+            ${(["icon", "circle"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.lamp_style ?? "icon") === v}>${this.t(`cardeditor.lamp_style_${v}`)}</option>`)}
+          </select>
+        </label>
+        <fieldset class="values">
+          <legend>${this.t("cardeditor.hide")}</legend>
+          ${HIDE_TYPES.map((domain) => {
+            const hide = this._config.hide ?? [];
+            return html`<label class="check"
+              ><input
+                type="checkbox"
+                data-hide=${domain}
+                .checked=${hide.includes(domain)}
+                @change=${(e: Event) => {
+                  const next = (e.target as HTMLInputElement).checked ? [...hide, domain] : hide.filter((d) => d !== domain);
+                  this.change({ hide: next.length ? next : undefined });
+                }}
+              />
+              ${this.t(`cardeditor.hide_${domain}`)}</label
+            >`;
+          })}
+        </fieldset>
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.badges !== false} @change=${(e: Event) => this.change({ badges: (e.target as HTMLInputElement).checked ? undefined : false })} />
+          ${this.t("cardeditor.badges")}</label
+        >
+        ${(["todo", "calendar"] as const).map((domain) => {
+          const all = Object.keys(this._hass?.states ?? {}).filter((id) => id.startsWith(`${domain}.`)).sort();
+          if (!all.length) return nothing;
+          const chosen = this._config[domain] ?? [];
+          return html`<fieldset class="values" data-lists=${domain}>
+            <legend>${this.t(`cardeditor.${domain}`)}</legend>
+            ${all.map(
+              (id) => html`<label class="check"
+                ><input
+                  type="checkbox"
+                  data-list=${id}
+                  .checked=${chosen.includes(id)}
+                  @change=${(e: Event) => {
+                    const next = (e.target as HTMLInputElement).checked ? [...chosen, id] : chosen.filter((x) => x !== id);
+                    this.change({ [domain]: next.length ? next : undefined } as Partial<HomesliceCardConfig>);
+                  }}
+                />
+                ${entityName(this._hass, this._hass?.states[id]) ?? id}</label
+              >`,
+            )}
+          </fieldset>`;
+        })}
+      `)}
+      ${this.section("overlays", "mdi:layers-outline", html`
+        <label
+          >${this.t("cardeditor.heatmap")}
+          <select @change=${(e: Event) => {
+            const h = (e.target as HTMLSelectElement).value;
+            this.change({ heatmap: h ? (h as HomesliceCardConfig["heatmap"]) : undefined });
+          }}>
+            ${(["", "temperature", "humidity", "carbon_dioxide", "pm25"] as const).map((h) => html`<option value=${h} ?selected=${(this._config.heatmap ?? "") === h}>${this.t(`cardeditor.heatmap_${h || "none"}`)}</option>`)}
+          </select>
+        </label>
+        <label ?hidden=${!this._config.heatmap}
+          >${this.t("cardeditor.heatmap_style")}
+          <select @change=${(e: Event) => this.change({ heatmap_style: (e.target as HTMLSelectElement).value === "smooth" ? "smooth" : undefined })}>
+            ${(["rooms", "smooth"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.heatmap_style ?? "rooms") === v}>${this.t(`cardeditor.heatmap_style_${v}`)}</option>`)}
+          </select>
+        </label>
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.energy === true} @change=${(e: Event) => this.change({ energy: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.energy")}</label
+        >
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.heating === true} @change=${(e: Event) => this.change({ heating: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.heating")}</label
+        >
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.presence !== false} @change=${(e: Event) => this.change({ presence: (e.target as HTMLInputElement).checked ? undefined : false })} />
+          ${this.t("cardeditor.presence")}</label
+        >
+        <label class="check"
+          ><input type="checkbox" .checked=${!!this._config.climate_hints} @change=${(e: Event) => this.change({ climate_hints: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.climate_hints")}</label
+        >
+        <label class="check"
+          ><input type="checkbox" .checked=${!!this._config.warnings} @change=${(e: Event) => this.change({ warnings: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.warnings")}</label
+        >
+        <label
+          >${this.t("cardeditor.sensor_timeout")}
+          <input
+            type="number"
+            min="0"
+            step="1"
+            .value=${String(this._config.sensor_timeout ?? "")}
+            @change=${(e: Event) => {
+              const n = Number((e.target as HTMLInputElement).value);
+              this.change({ sensor_timeout: n > 0 ? n : undefined });
+            }}
+          />
+        </label>
+      `)}
+      ${this.section("controls", "mdi:gesture-tap-button", html`
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.interactive === true} @change=${(e: Event) => this.change({ interactive: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.interactive")}</label
+        >
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.room_panel !== false} @change=${(e: Event) => this.change({ room_panel: (e.target as HTMLInputElement).checked ? undefined : false })} />
+          ${this.t("cardeditor.room_panel")}</label
+        >
+        <label
+          >${this.t("cardeditor.controls_corner")}
+          <select data-controls-corner @change=${(e: Event) => this.change({ controls_corner: (e.target as HTMLSelectElement).value === "bottom_left" ? undefined : ((e.target as HTMLSelectElement).value as HomesliceCardConfig["controls_corner"]) })}>
+            ${(["bottom_left", "bottom_right", "top_left", "top_right"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.controls_corner ?? "bottom_left") === v}>${this.t(`cardeditor.controls_corner_${v}`)}</option>`)}
+          </select>
+        </label>
+        <label
+          >${this.t("cardeditor.controls_direction")}
+          <select data-controls-direction @change=${(e: Event) => this.change({ controls_direction: (e.target as HTMLSelectElement).value === "vertical" ? "vertical" : undefined })}>
+            ${(["horizontal", "vertical"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.controls_direction ?? "horizontal") === v}>${this.t(`cardeditor.controls_direction_${v}`)}</option>`)}
+          </select>
+        </label>
+        <label class="check"
+          ><input type="checkbox" data-search .checked=${this._config.search !== false} @change=${(e: Event) => this.change({ search: (e.target as HTMLInputElement).checked ? undefined : false })} />
+          ${this.t("cardeditor.search")}</label
+        >
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.walk === true} @change=${(e: Event) => this.change({ walk: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.walk")}</label
+        >
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.time_travel === true} @change=${(e: Event) => this.change({ time_travel: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.time_travel")}</label
+        >
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.all_off === true} @change=${(e: Event) => this.change({ all_off: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.all_off")}</label
+        >
+        <fieldset class="values">
+          <legend>${this.t("cardeditor.layers")}</legend>
+          ${(["energy", "heating", "heatmap", "values", "presence", "climate"] as const).map((layer) => {
+            const layers = this._config.layers ?? [];
+            return html`<label class="check"
+              ><input
+                type="checkbox"
+                .checked=${layers.includes(layer)}
+                @change=${(e: Event) => {
+                  const next = (e.target as HTMLInputElement).checked ? [...layers, layer] : layers.filter((l) => l !== layer);
+                  this.change({ layers: next.length ? next : undefined });
+                }}
+              />
+              ${this.t(`card.layer_${layer}`)}</label
+            >`;
+          })}
+        </fieldset>
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.feedback !== false} @change=${(e: Event) => this.change({ feedback: (e.target as HTMLInputElement).checked ? undefined : false })} />
+          ${this.t("cardeditor.feedback")}</label
+        >
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.tooltips !== false} @change=${(e: Event) => this.change({ tooltips: (e.target as HTMLInputElement).checked ? undefined : false })} />
+          ${this.t("cardeditor.tooltips")}</label
+        >
+      `)}
+      ${this.section("kiosk", "mdi:tablet", html`
+        <label
+          >${this.t("cardeditor.idle_return")}
+          <input
+            type="number"
+            min="0"
+            step="10"
+            .value=${String(this._config.idle_return ?? "")}
+            @change=${(e: Event) => {
+              const n = Number((e.target as HTMLInputElement).value);
+              this.change({ idle_return: n > 0 ? n : undefined });
+            }}
+          />
+        </label>
+        <label
+          >${this.t("cardeditor.night")}
+          <select
+            @change=${(e: Event) => {
+              const v = (e.target as HTMLSelectElement).value;
+              this.change({ night: v === "off" ? undefined : v === "time" ? "22:00-06:00" : v });
+            }}
+          >
+            ${(["off", "sun", "time"] as const).map((v) => {
+              const current = !this._config.night ? "off" : this._config.night === "sun" ? "sun" : "time";
+              return html`<option value=${v} ?selected=${current === v}>${this.t(`cardeditor.night_${v}`)}</option>`;
+            })}
+          </select>
+        </label>
+        ${this._config.night && this._config.night !== "sun"
+          ? html`<label
+              >${this.t("cardeditor.night_range")}
+              <input .value=${this._config.night} placeholder="22:00-06:00" @change=${(e: Event) => this.change({ night: (e.target as HTMLInputElement).value.trim() || undefined })} />
+            </label>`
+          : nothing}
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.idle_orbit === true} @change=${(e: Event) => this.change({ idle_orbit: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.idle_orbit")}</label
+        >
+        <label class="check"
+          ><input type="checkbox" .checked=${this._config.clock === true} @change=${(e: Event) => this.change({ clock: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.clock")}</label
+        >
+      `)}
       <p class="hint">${this.t("cardeditor.more")}</p>
     `;
   }
@@ -733,6 +754,8 @@ export class HomesliceCardEditor extends LitElement {
     fieldset.values legend {
       padding: 0;
       margin-bottom: 4px;
+      font-size: 12px;
+      color: var(--secondary-text-color);
     }
     :host {
       display: flex;
@@ -872,6 +895,38 @@ export class HomesliceCardEditor extends LitElement {
     [hidden] {
       display: none !important;
     }
+    .section {
+      border: 1px solid var(--divider-color, #444);
+      border-radius: 12px;
+    }
+    .section summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      --mdc-icon-size: 20px;
+    }
+    .section summary::after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      margin-inline: auto 4px;
+      border: solid var(--secondary-text-color, currentColor);
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+    .section[open] summary::after {
+      transform: rotate(-135deg);
+    }
+    .section .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 4px 12px 14px;
+    }
     .three-d {
       display: flex;
       flex-direction: column;
@@ -935,6 +990,9 @@ export class HomesliceCardEditor extends LitElement {
       margin: 0;
       font-size: 12px;
       color: var(--secondary-text-color);
+    }
+    .hint a {
+      color: var(--primary-color, #03a9f4);
     }
     .error {
       color: var(--error-color, #db4437);
