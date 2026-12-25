@@ -5,10 +5,15 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
-- Badges (robots, cars, people, warnings) no longer stay behind for a moment when the view moves to
-  another floor or section: like the room names, they come back when it has arrived.
-- The view stays where you turned it when a layer or the roof is switched, a setting changes or the
-  house is edited; it used to jump back to the start view.
+## [0.6.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.6.1) – 2026-12-25
+
+Trees to measure: a tree's age, trunk, crown width and where its crown starts can each be set on their
+own, and branches no longer bend down to the lowest leaves. The house also stays where you turned it
+when a setting changes, instead of jumping back to the start view.
+
+**What may look different in your house:** broadleaf trees keep their size and shape, but their
+branches and leaves sit differently.
+
 - **Trees to measure:** a tree's age, trunk thickness, crown width and where its crown starts can each
   be set on their own, beside its height: an old, gnarled oak that stayed small, a tall young birch, a
   pine bare up to four metres. Until you set them they follow the height as before. In YAML they are
@@ -19,6 +24,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   Broadleaf trees already placed keep their size and shape, but their branches and leaves sit differently.
 - Trees, bushes and flower beds follow the date on a card that stays open too (a wall tablet); until now
   they kept the season of the day it was loaded.
+- The view stays where you turned it when a layer or the roof is switched, a setting changes or the
+  house is edited; it used to jump back to the start view.
+- Badges (robots, cars, people, warnings) no longer stay behind for a moment when the view moves to
+  another floor or section: like the room names, they come back when it has arrived.
 
 ## [0.6.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.6.0) – 2026-12-25
 
