@@ -7,6 +7,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 - Badges (robots, cars, people, warnings) no longer stay behind for a moment when the view moves to
   another floor or section: like the room names, they come back when it has arrived.
+- The view stays where you turned it when a layer or the roof is switched, a setting changes or the
+  house is edited; it used to jump back to the start view.
 
 ## [0.6.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.6.0) – 2026-12-25
 

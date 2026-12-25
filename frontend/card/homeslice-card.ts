@@ -1073,6 +1073,7 @@ export class HomesliceCard extends LitElement {
           }),
       ),
     );
+    const left = this.renderer.cameraLeft;
     this.renderer.setModel(house, walls, this.view);
     this.sunPathKey = "";
     if (this.config.energy) {
@@ -1088,6 +1089,8 @@ export class HomesliceCard extends LitElement {
     this._level = focused?.id ?? null;
     this._hover = null;
     if (focused) await this.renderer.setFocus(focused.index, false);
+    // the same house built again (a layer, the roof, an edit): seen from where the viewer turned it
+    this.renderer.restoreCamera(left);
     this.stateSignature = "";
     this.syncStates();
     this.scheduleDraw();

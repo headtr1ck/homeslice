@@ -91,6 +91,66 @@ test.describe.serial("demo house, camera controls", () => {
   });
 });
 
+test.describe.serial("demo house, the view stays when the house is built again", () => {
+  let page, errors;
+  const camera = () => page.evaluate(() => ({ ...window.card.renderer.orientation, zoom: window.card.renderer.zoom, pan: { ...window.card.renderer.pan } }));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  /** Does something that builds the house again (at the next state change at the latest), and waits for it. */
+  const rebuilt = async (action) => {
+    await page.evaluate(() => (window.oldLevels = window.card.renderer.levels));
+    await action();
+    await page.evaluate(() => (window.card.hass = window.card.hass));
+    await page.waitForFunction(() => window.card.renderer.levels !== window.oldLevels && !window.card.transitioning);
+    await page.waitForTimeout(100);
+  };
+  const turned = async () => {
+    await page.evaluate(() => {
+      window.card.renderer.orbit(-60, 12);
+      window.card.renderer.zoomBy(1.5);
+      window.card.renderer.panBy(30, 10);
+    });
+    return camera();
+  };
+  const layer = (name) => page.locator("homeslice-card .layers label", { hasText: name }).locator("input").click();
+  test.beforeAll(async ({ browser: b }) => {
+    setBrowser(b);
+    ({ page, errors } = await open("dev/fixtures/demo-hass.json", { interactive: true, roof: "toggle_hidden", layers: ["energy", "presence"] }));
+    await page.locator("homeslice-card .layers-open").click();
+  });
+  test.afterAll(async () => {
+    await page?.close();
+  });
+
+  test("after a layer or the roof is switched, or the house is edited", async () => {
+    const before = await turned();
+    await rebuilt(() => layer("Presence"));
+    assert(same(await camera(), before), `after the presence layer: ${JSON.stringify([before, await camera()])}`);
+    await rebuilt(() => layer("Energy"));
+    assert(same(await camera(), before), `after the energy layer: ${JSON.stringify([before, await camera()])}`);
+    await rebuilt(() => page.locator("homeslice-card .roof-toggle").click());
+    assert(same(await camera(), before), `after the roof: ${JSON.stringify([before, await camera()])}`);
+    // saved in the editor: the card gets the house again
+    await rebuilt(() => page.evaluate(() => window.card.applyModel(structuredClone(window.__demoModel))));
+    assert(same(await camera(), before), `after an edit: ${JSON.stringify([before, await camera()])}`);
+  });
+
+  test("on one floor too", async () => {
+    await act(page, () => page.evaluate(() => void window.card.selectLevel("ground")));
+    const before = await turned();
+    await rebuilt(() => layer("Presence"));
+    assert(same(await camera(), before), `on a floor: ${JSON.stringify([before, await camera()])}`);
+    await act(page, () => page.evaluate(() => void window.card.selectLevel(null)));
+  });
+
+  test("a new start view in the settings applies", async () => {
+    await turned();
+    await rebuilt(() => page.evaluate(() => window.card.setConfig({ ...window.card.baseConfig, view: { azimuth: 160, elevation: 25 } })));
+    const c = await camera();
+    assert(c.azimuth === 160 && c.elevation === 25, `the new start view: ${JSON.stringify(c)}`);
+    assert(errors.length === 0, errors.join(" | "));
+  });
+});
+
 test.describe.serial("demo house, camera controls (2)", () => {
   let page;
   test.beforeAll(async ({ browser: b }) => {

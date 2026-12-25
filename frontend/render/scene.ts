@@ -4953,6 +4953,22 @@ if (snowCover > 0.05) {
     this.draw();
   }
 
+  /** Where the viewer left the camera, for `restoreCamera` after the house is built again. */
+  get cameraLeft() {
+    const level = this.focus === null ? null : this.levelIds[this.focus];
+    return {
+      // what is shown, and the view it starts from
+      shown: JSON.stringify([this.model?.id, level, this.section?.id, this.cameraFor(this.focus)]),
+      moving: !!this.focusDone,
+      camera: { orientation: this.orientation, zoom: this.zoom, pan: this.pan },
+    };
+  }
+
+  /** Puts the camera back, unless something else is shown now, its start view changed or it was on its way. */
+  restoreCamera(left: HouseRenderer["cameraLeft"]) {
+    if (!left.moving && left.shown === this.cameraLeft.shown) Object.assign(this, left.camera);
+  }
+
   /** Animates back to the configured camera of the current focus. */
   resetView(): Promise<void> {
     // a section: back to looking across its cut
