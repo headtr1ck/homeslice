@@ -54,6 +54,8 @@ describe("Modern pieces", () => {
           const piece = buildModern(k.id, [k.size[0], k.size[1]], k.size[2], undefined, undefined, { [key]: value });
           expect(piece, `${k.id} ${key}=${value}`).not.toBeNull();
           expect(hasNaN(piece!), `${k.id} ${key}=${value}: NaN`).toBe(false);
+          // (a tree's leaves are painted cards in a browser, within a budget of their own; here they are leaf by leaf)
+          if (k.id !== "tree_deciduous") expect(triangles(piece!), `${k.id} ${key}=${value}: triangles`).toBeLessThan(MAX_TRIANGLES);
         }
       }
     // hundreds of pieces (every tree, bush and flower species among them): slower CI machines need longer than 5 s

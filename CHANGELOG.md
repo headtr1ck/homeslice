@@ -18,6 +18,19 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   air. It can still be tapped.
 - A room with a window or door open in the rain, or with a climate hint, no longer has a large dark
   box around its label.
+- The furniture library, gone through piece by piece:
+  - **Colours that didn't show:** curtains and fabric lampshades come in the colour you picked (they
+    were always white or cream), brass shades in brass.
+  - **New choices** in the editor: patterns for rugs (stripes, checks, diamonds, arches…), heavy or
+    sheer curtains on one side or both, cushions or a throw on sofas, what stands on a desk (two
+    monitors, a laptop, nothing), a sink or hob in a kitchen island, angled and slim cooker hoods,
+    clock faces, a lounger bean bag, stems for a vase, an antique globe; in the garden what grows in a
+    raised bed, a sandbox with a lid or sun roof, closed parasols, a trampoline without its net.
+  - **Drawn anew, in more detail:** rugs (their border runs round the whole rug), curtains, the globe,
+    the wall clock, bean bags, soundbar and shelf speaker, raised beds, the sandbox, the bird bath,
+    split logs, shaggy rugs.
+  - **Fixed:** the satellite dish had no dish, palm trunks were lit from the wrong side, hedges with
+    small leaves (privet, hornbeam, hawthorn, holly) were see-through, a painting had no canvas.
 - The card's editor has its options in groups that open with a tap (light and theme, labels and
   icons, controls and buttons…) instead of one long list.
 

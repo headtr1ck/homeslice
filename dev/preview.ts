@@ -158,7 +158,8 @@ const wanted = decodeURIComponent(location.hash.slice(1)).split(",").filter(Bool
 const out: Record<string, Shot> = {};
 for (const item of wanted) {
   // piece[:finish][:option=value…], accent=<name> picks the accent
-  const [kind, finish, ...rest] = item.split(":");
-  out[item] = shoot(kind, finish || undefined, Object.fromEntries(rest.map((o) => o.split("="))));
+  const [kind, ...rest] = item.split(":");
+  const finish = rest.find((o) => o && !o.includes("="));
+  out[item] = shoot(kind, finish, Object.fromEntries(rest.filter((o) => o.includes("=")).map((o) => o.split("="))));
 }
 (window as unknown as { previews: typeof out }).previews = out;

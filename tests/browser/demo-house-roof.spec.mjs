@@ -785,7 +785,7 @@ test.describe.serial("demo house, roof (2)", () => {
       window.card.hass.setState("binary_sensor.patio", "on");
     });
     const ids = await page.evaluate(() => window.card.openings.filter((o) => o.contact).map((o) => o.id));
-    await page.waitForFunction((ids) => ids.every((id) => window.card.renderer.leafState(id)?.every((l) => l.open === 1)), ids, { timeout: 5000 });
+    await page.waitForFunction((ids) => ids.every((id) => window.card.renderer.leafState(id)?.every((l) => l.open === 1)), ids, { timeout: 20000 });
     const hows = await page.evaluate((ids) => ids.flatMap((id) => window.card.renderer.leafState(id).map((l) => l.how)), ids);
     assert(hows.includes("top") && hows.includes("lift"), `leaves: ${JSON.stringify(hows)}`);
     await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));

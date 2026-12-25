@@ -200,21 +200,24 @@ function bigSofa(b: Builder, w: number, d: number, h: number, f: THREE.Material,
   const legH = h * 0.12;
   const zb = back(d);
   const aw = 0.17;
+  const lying = b.options.cushions ?? "scatter";
   const pil = mat(C.pillow, { roughness: 1 });
   const pil2 = tone(color, 0.72);
   const T0 = matrix(0, 0, zb + sd / 2);
+  let armTop = 0;
   const legPts: [number, number][] = [
     [w / 2 - 0.07, zb + 0.07],
     [w / 2 - 0.07, zb + sd - 0.07],
   ];
   if (corner === "none") {
     const r = run(b, T0, f, { L: w, D: sd, h, armL: true, armR: true, aw, legH });
+    armTop = r.armTop;
     legPts.push([-w / 2 + 0.07, zb + 0.07], [-w / 2 + 0.07, zb + sd - 0.07]);
     if (w > 1.9) legPts.push([0, zb + 0.07], [0, zb + sd - 0.07]);
     const py = r.seatTop + 0.2;
-    pillow(b, 0.44, -w / 2 + aw + 0.27, py, zb + 0.36, pil, 0.25, -0.06);
-    pillow(b, 0.4, -w / 2 + aw + 0.52, py - 0.02, zb + 0.4, pil2, 0.1, 0.08);
-    pillow(b, 0.44, w / 2 - aw - 0.27, py, zb + 0.36, pil, -0.25, 0.06);
+    if (lying === "scatter") pillow(b, 0.44, -w / 2 + aw + 0.27, py, zb + 0.36, pil, 0.25, -0.06);
+    if (lying === "scatter") pillow(b, 0.4, -w / 2 + aw + 0.52, py - 0.02, zb + 0.4, pil2, 0.1, 0.08);
+    if (lying === "scatter") pillow(b, 0.44, w / 2 - aw - 0.27, py, zb + 0.36, pil, -0.25, 0.06);
   } else if (corner === "l") {
     // the long run along the back, the short run along the left wall; one corner seat
     const bt = 0.15;
@@ -222,6 +225,7 @@ function bigSofa(b: Builder, w: number, d: number, h: number, f: THREE.Material,
     const n = Math.max(2, Math.round(len / 0.8));
     const cw = len / n + bt;
     const r = run(b, T0, f, { L: w, D: sd, h, armL: false, armR: true, aw, legH, seatL: -w / 2 + bt, n });
+    armTop = r.armTop;
     const sl = d - sd;
     const T1 = matrix(-w / 2 + cw / 2, 0, zb + sd + sl / 2, 0, Math.PI / 2, 0);
     run(b, T1, f, { L: sl, D: cw, h, armL: true, armR: false, aw, legH, backExt: sd, seatR: sl / 2 });
@@ -232,13 +236,14 @@ function bigSofa(b: Builder, w: number, d: number, h: number, f: THREE.Material,
     legPts.push([-w / 2 + 0.07, zb + 0.07], [-w / 2 + 0.07, d / 2 - 0.07], [-w / 2 + cw - 0.07, d / 2 - 0.07], [-w / 2 + cw - 0.07, zb + sd - 0.07]);
     if (w > 2.4) legPts.push([cw / 2, zb + 0.07], [cw / 2, zb + sd - 0.07]);
     const py = r.seatTop + 0.2;
-    pillow(b, 0.46, -w / 2 + bt + 0.3, py, zb + bt + 0.3, pil, Math.PI / 4, 0);
-    pillow(b, 0.42, -w / 2 + bt + 0.62, py - 0.02, zb + 0.4, pil2, 0.12, 0.08);
-    pillow(b, 0.44, w / 2 - aw - 0.27, py, zb + 0.36, pil, -0.25, 0.06);
+    if (lying === "scatter") pillow(b, 0.46, -w / 2 + bt + 0.3, py, zb + bt + 0.3, pil, Math.PI / 4, 0);
+    if (lying === "scatter") pillow(b, 0.42, -w / 2 + bt + 0.62, py - 0.02, zb + 0.4, pil2, 0.12, 0.08);
+    if (lying === "scatter") pillow(b, 0.44, w / 2 - aw - 0.27, py, zb + 0.36, pil, -0.25, 0.06);
   } else {
     // a chaise at the left end: one long cushion, an arm along its outer side
     const cw = Math.min(0.9, w * 0.38);
     const r = run(b, T0, f, { L: w, D: sd, h, armL: false, armR: true, aw, legH, seatL: -w / 2 + cw });
+    armTop = r.armTop;
     const ext = d - sd;
     const baseH = r.baseTop - legH;
     put(b, cushionGeo(cw, baseH, ext + 0.02, { ex: 0.12, ey: 0.3, ez: 0.12, ws: 10, hs: 6 }), f, -w / 2 + cw / 2, legH + baseH / 2, zb + sd + ext / 2 - 0.01);
@@ -250,10 +255,11 @@ function bigSofa(b: Builder, w: number, d: number, h: number, f: THREE.Material,
     put(b, cushionGeo(cw - aw - 0.02, r.bh, r.bc, { ex: 0.3, ey: 0.3, ez: 0.55, crown: 0.06 }), f, -w / 2 + aw + (cw - aw) / 2, r.seatTop + r.bh / 2 - 0.02, zb + r.bt + r.bc / 2 - 0.02, -0.14);
     legPts.push([-w / 2 + 0.07, zb + 0.07], [-w / 2 + 0.07, d / 2 - 0.07], [-w / 2 + cw - 0.07, d / 2 - 0.07], [-w / 2 + cw - 0.07, zb + sd - 0.07]);
     const py = r.seatTop + 0.2;
-    pillow(b, 0.44, -w / 2 + aw + 0.28, py, zb + 0.36, pil, 0.3, -0.06);
-    pillow(b, 0.4, -w / 2 + aw + 0.55, py - 0.02, zb + 0.4, pil2, 0.1, 0.08);
-    pillow(b, 0.44, w / 2 - aw - 0.27, py, zb + 0.36, pil, -0.25, 0.06);
+    if (lying === "scatter") pillow(b, 0.44, -w / 2 + aw + 0.28, py, zb + 0.36, pil, 0.3, -0.06);
+    if (lying === "scatter") pillow(b, 0.4, -w / 2 + aw + 0.55, py - 0.02, zb + 0.4, pil2, 0.1, 0.08);
+    if (lying === "scatter") pillow(b, 0.44, w / 2 - aw - 0.27, py, zb + 0.36, pil, -0.25, 0.06);
   }
+  if (lying === "throw") throwOver(b, w / 2 - aw / 2, armTop, zb + sd * 0.62, aw, color);
   sofaLegs(b, legPts, legH, legM, 0.02);
 }
 
@@ -290,7 +296,70 @@ function rockerGeo(R: number, z0: number, z1: number, t: number, th: number) {
   return g;
 }
 
+/** What lies on a sofa (options.cushions): scatter cushions, nothing, or a throw over its arm (`x` its middle, `aw` its width, its top at `y`). */
+function throwOver(b: Builder, x: number, y: number, z: number, aw: number, color: string) {
+  const m = mat(color === "beige" || color === "terracotta" ? "#6f8a7a" : "#d9b48a", { roughness: 1 });
+  const stripe = mat("#f0e8d8", { roughness: 1 });
+  const [len, drop] = [0.46, 0.34];
+  b.box(aw + 0.03, 0.016, len, x, y, z, m, 0.007);
+  for (const s of [-1, 1]) {
+    const px = x + s * (aw / 2 + 0.014);
+    const fall = s > 0 === x < 0 ? drop * 0.45 : drop;
+    b.box(0.014, fall, len, px, y - fall + 0.012, z, m, 0.006);
+    for (const dz of [-0.13, 0.13]) b.box(0.016, 0.02, len * 0.98, px, y - fall + 0.07 + (dz > 0 ? 0.045 : 0), z, stripe);
+    for (let i = 0; i < 13; i++) b.batch(new THREE.BoxGeometry(0.006, 0.045, 0.01), m, matrix(px, y - fall - 0.008, z - len / 2 + 0.02 + ((len - 0.04) * i) / 12));
+  }
+}
+
 export const BUILDERS: Record<string, Build> = {
+  bean_bag: (b, w, d, h, f, c) => {
+    const seam = tone(c, 0.72);
+    if (b.options.shape === "lounger") {
+      // a big flat sack to lie on: folded up into a back, piped all round, a loop to pull it by
+      const t = Math.min(0.3, h * 0.42);
+      put(b, cushionGeo(w, t, d * 0.8, { ex: 0.3, ey: 0.6, ez: 0.3, crown: -0.18, ws: 22, hs: 14 }), f, 0, t / 2, d * 0.1);
+      put(b, cushionGeo(w * 0.97, h * 0.98, t * 0.95, { ex: 0.3, ey: 0.32, ez: 0.6, crown: 0.05, ws: 22, hs: 14 }), f, 0, h * 0.49, -d / 2 + t * 0.62, -0.2);
+      const pipe = (pts: THREE.Vector3[]) => b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 64, 0.007, 5, true), seam);
+      pipe(Array.from({ length: 24 }, (_, i) => {
+        const a = (i / 24) * Math.PI * 2;
+        const s = (x: number) => Math.sign(x) * Math.abs(x) ** 0.42;
+        return v(s(Math.cos(a)) * w * 0.485, t * 0.5, d * 0.1 + s(Math.sin(a)) * d * 0.39);
+      }));
+      b.add(new THREE.TorusGeometry(0.05, 0.009, 6, 16, Math.PI), seam, w * 0.3, h * 0.94, -d / 2 + t * 0.35);
+      return;
+    }
+    // a soft sack: six panels, their piped seams running up to a cap with a carrying loop, a dip
+    // where one sits, the back pushed up, folds round the foot
+    const soft = (x: number, y: number, z: number): [number, number, number] => {
+      const ang = Math.atan2(z, x);
+      const k = (1 - 0.09 * Math.pow(Math.abs(Math.cos(3 * ang + 0.5)), 14)) * (1 + 0.035 * Math.sin(7 * ang + 3 * y) * (1 - y * y));
+      x *= k;
+      z *= k;
+      if (y < -0.45) y = -0.45 - (y + 0.45) * 0.15;
+      if (y > -0.2) y -= 0.85 * (y + 0.2) * Math.max(0, z + 0.05) ** 1.3;
+      if (z < 0) y += 0.18 * -z * Math.max(0, y + 0.3);
+      return [x, y, z];
+    };
+    const g = new THREE.SphereGeometry(1, 48, 24);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, ...soft(p.getX(i), p.getY(i), p.getZ(i)));
+    g.computeBoundingBox();
+    const box = g.boundingBox!.clone(); // (fit moves it)
+    const size = box.getSize(new THREE.Vector3());
+    // a point on the sack (up from the equator, round it), a little off its cloth
+    const on = (up: number, ang: number, off = 1.006) => {
+      const [x, y, z] = soft(Math.cos(up) * Math.cos(ang) * off, Math.sin(up) * off, Math.cos(up) * Math.sin(ang) * off);
+      return v(((x - (box.min.x + box.max.x) / 2) * w) / size.x, ((y - box.min.y) * h) / size.y, ((z - (box.min.z + box.max.z) / 2) * d) / size.z);
+    };
+    b.add(fit(g, w, h, d), f);
+    for (let k = 0; k < 6; k++) {
+      const ang = (k * Math.PI - 0.5) / 3;
+      b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 14 }, (_, i) => on(1.45 - (i / 13) * 1.95, ang))), 36, 0.006, 5), seam);
+    }
+    b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 16 }, (_, i) => on(1.45, (i / 16) * Math.PI * 2)), true), 24, 0.006, 5, true), seam);
+    const [l, top, r] = [on(1.35, Math.PI), on(Math.PI / 2, 0), on(1.35, 0)];
+    b.above(() => b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([l, v(l.x * 0.6, top.y + 0.045, top.z), v(r.x * 0.6, top.y + 0.045, top.z), r]), 16, 0.009, 6), seam));
+  },
   sofa: (b, w, d, h, f, c, a) => bigSofa(b, w, d, h, f, c, "none", a),
   sofa_corner: (b, w, d, h, f, c, a) => bigSofa(b, w, d, h, f, c, "l", a),
   sofa_chaise: (b, w, d, h, f, c, a) => bigSofa(b, w, d, h, f, c, "chaise", a),
@@ -396,7 +465,8 @@ export const BUILDERS: Record<string, Build> = {
     const ix = w / 2 - 0.12;
     const iz = d / 2 - 0.12;
     sofaLegs(b, [[-ix, -iz], [ix, -iz], [-ix, iz], [ix, iz]], legH, a, 0.022, 0.05);
-    pillow(b, 0.4, -w / 2 + 0.36, r.seatTop + 0.19, -d / 2 + 0.34, mat(C.pillow, { roughness: 1 }), 0.2, -0.05);
+    if (b.options.cushions === "throw") throwOver(b, w / 2 - 0.045, r.armTop, 0.05, 0.09, c);
+    else if (b.options.cushions !== "none") pillow(b, 0.4, -w / 2 + 0.36, r.seatTop + 0.19, -d / 2 + 0.34, mat(C.pillow, { roughness: 1 }), 0.2, -0.05);
   },
   sofa_modular: (b, w, d, h, f, c) => {
     // low deep modules on a dark recessed plinth: wide low arms, thick cushions, one per module
@@ -405,6 +475,8 @@ export const BUILDERS: Record<string, Build> = {
     const n = Math.max(2, Math.round((w - 2 * aw) / 0.85));
     const r = run(b, matrix(0, 0, 0), f, { L: w, D: d, h, armL: true, armR: true, aw, legH: plinth, baseH: h * 0.3, armTop: h * 0.66, arms: "track", n });
     b.box(w - 0.12, plinth, d - 0.12, 0, 0, 0, mat(C.black, { roughness: 0.8 }), 0.005);
+    if (b.options.cushions === "throw") throwOver(b, w / 2 - aw / 2, r.armTop, 0.1, aw, c);
+    if (b.options.cushions && b.options.cushions !== "scatter") return;
     const py = r.seatTop + 0.21;
     pillow(b, 0.48, -w / 2 + aw + 0.3, py, -d / 2 + 0.42, mat(C.pillow, { roughness: 1 }), 0.25, -0.06);
     pillow(b, 0.44, -w / 2 + aw + 0.62, py - 0.02, -d / 2 + 0.45, tone(c, 0.72), 0.1, 0.08);
@@ -543,26 +615,6 @@ export const BUILDERS: Record<string, Build> = {
       b.add(l, mat(C.steel, { metalness: 0.7, roughness: 0.3 }), 0, h - 0.12 - step * (i + 0.5), zc);
     }
     b.cyl(0.03, 0.045, 0.03, 0, top - 0.015, zc, dark, 12);
-  },
-  bean_bag: (b, w, d, h, f) => {
-    // a soft sack: six panels with seams, a dip where one sits, the back pushed up, folds round the foot
-    const g = new THREE.SphereGeometry(1, 30, 18);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      let x = p.getX(i);
-      let y = p.getY(i);
-      let z = p.getZ(i);
-      const ang = Math.atan2(z, x);
-      const k = (1 - 0.07 * Math.pow(Math.abs(Math.cos(3 * ang + 0.5)), 16)) * (1 + 0.03 * Math.sin(7 * ang + 3 * y) * (1 - y * y));
-      x *= k;
-      z *= k;
-      if (y < -0.45) y = -0.45 - (y + 0.45) * 0.15;
-      // the seat: the front of the top pressed down; the back stays up as a backrest
-      if (y > -0.2) y -= 0.85 * (y + 0.2) * Math.max(0, z + 0.05) ** 1.3;
-      if (z < 0) y += 0.18 * -z * Math.max(0, y + 0.3);
-      p.setXYZ(i, x, y, z);
-    }
-    b.add(fit(g, w, h, d), f);
   },
   pouf: (b, w, d, h, f, c) => {
     // a round knitted pouf: bulging sides, ribs all round, a dimple and button on top

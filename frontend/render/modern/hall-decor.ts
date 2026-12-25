@@ -1,6 +1,7 @@
 // More detailed built-in pieces: hall decor. Each entry replaces the piece of the
 // same key in ../modern.ts (same size, finishes and frame: centred, front at +z, on y = 0).
 import * as THREE from "three";
+import { FINISHES } from "../../model/modern";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Builder, C, art, back, fronts, glass, mat, matrix, random, roundedRect, v, wickerMat, type Build, type Handle } from "../modern";
 
@@ -154,7 +155,202 @@ function mailbox(b: Builder, w: number, d: number, h: number, y: number, f: THRE
 
 // ----- the pieces -----
 
+/** The continents, roughly: longitude and latitude round their coasts. */
+const LANDS: [number, number][][] = [
+  [[-168, 66], [-150, 70], [-125, 71], [-95, 73], [-80, 70], [-62, 58], [-55, 50], [-66, 44], [-75, 38], [-81, 30], [-81, 25], [-90, 30], [-97, 26], [-96, 19], [-88, 20], [-84, 11], [-79, 8], [-86, 12], [-95, 16], [-106, 21], [-113, 30], [-122, 36], [-124, 47], [-135, 58], [-152, 59], [-165, 55]],
+  [[-79, 8], [-62, 10], [-50, 1], [-35, -6], [-39, -17], [-48, -26], [-58, -36], [-66, -46], [-69, -54], [-75, -50], [-72, -30], [-71, -18], [-81, -5]],
+  [[-17, 15], [-16, 24], [-9, 32], [10, 37], [20, 32], [32, 31], [37, 21], [43, 12], [51, 12], [41, -3], [40, -15], [34, -26], [26, -34], [18, -34], [12, -17], [9, 0], [8, 4], [-8, 5]],
+  [[-9, 37], [-9, 43], [-1, 44], [-4, 48], [4, 52], [8, 57], [5, 60], [12, 66], [25, 71], [40, 67], [60, 69], [75, 73], [105, 77], [140, 73], [170, 69], [180, 66], [178, 62], [162, 58], [156, 52], [155, 60], [140, 56], [135, 45], [128, 38], [126, 35], [121, 38], [121, 30], [110, 20], [106, 10], [103, 2], [100, 8], [97, 17], [90, 22], [80, 14], [77, 8], [73, 20], [66, 25], [57, 26], [59, 22], [52, 16], [44, 13], [35, 28], [36, 36], [27, 37], [22, 38], [19, 42], [13, 45], [17, 39], [12, 43], [3, 43], [-2, 37]],
+  [[114, -22], [122, -18], [131, -12], [137, -12], [141, -11], [146, -19], [153, -27], [150, -37], [140, -38], [131, -32], [116, -35]],
+  [[-5, 50], [1, 52], [-2, 58], [-6, 57]], [[131, 32], [140, 36], [142, 44], [137, 37]], [[96, 5], [105, -5], [115, -8], [104, 0]], [[109, 1], [117, 6], [118, 0], [114, -4]],
+  [[131, -1], [141, -3], [150, -10], [138, -8]], [[44, -16], [50, -15], [47, -25], [44, -23]], [[173, -35], [178, -38], [170, -46], [167, -45]], [[-24, 65], [-14, 66], [-15, 64], [-22, 63]],
+];
+const ICE: [number, number][][] = [[[-55, 82], [-25, 82], [-20, 73], [-42, 60], [-53, 66], [-60, 76]], [[-180, -72], [-60, -66], [0, -70], [90, -66], [180, -72], [180, -90], [-180, -90]]];
+
+const maps = new Map<string, THREE.Material>();
+/** The map on a globe: seas, lands with soft coasts, ice and the graticule, in today's colours or an old map's. */
+function worldMap(antique: boolean): THREE.Material {
+  const key = antique ? "antique" : "blue";
+  let m = maps.get(key);
+  if (m) return m;
+  const [sea, coast, land, ice, line] = antique ? ["#d9c39a", "#b79a68", "#a8763f", "#efe3c6", "rgba(94,66,34,.45)"] : ["#4d86b4", "#7fb0d0", "#8fa860", "#f1f4f5", "rgba(255,255,255,.28)"];
+  if (typeof document === "undefined") return mat(sea, { roughness: 0.6 });
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = [1024, 512];
+  const c = canvas.getContext("2d")!;
+  const at = ([lon, lat]: [number, number]): [number, number] => [((lon + 180) / 360) * 1024, ((90 - lat) / 180) * 512];
+  c.fillStyle = sea;
+  c.fillRect(0, 0, 1024, 512);
+  c.strokeStyle = line;
+  c.lineWidth = 1.5;
+  for (let lon = -180; lon < 180; lon += 30) c.strokeRect(at([lon, 90])[0], 0, 0.01, 512);
+  for (let lat = -60; lat <= 60; lat += 30) c.strokeRect(0, at([0, lat])[1], 1024, 0.01);
+  c.lineJoin = "round";
+  for (const [shapes, fill] of [[LANDS, land], [ICE, ice]] as const)
+    for (const shape of shapes) {
+      // the coast rounded: curves through the middles of its edges
+      c.beginPath();
+      const pts = shape.map(at);
+      const mid = (i: number): [number, number] => [(pts[i % pts.length][0] + pts[(i + 1) % pts.length][0]) / 2, (pts[i % pts.length][1] + pts[(i + 1) % pts.length][1]) / 2];
+      c.moveTo(...mid(0));
+      for (let i = 1; i <= pts.length; i++) c.quadraticCurveTo(...pts[i % pts.length], ...mid(i));
+      c.closePath();
+      c.strokeStyle = coast;
+      c.lineWidth = 9;
+      c.stroke();
+      c.fillStyle = fill;
+      c.fill();
+    }
+  // deserts and forests, a hint
+  if (!antique) for (const [lon, lat, rx, ry, col] of [[10, 23, 22, 8, "#d8c184"], [45, 24, 9, 7, "#d8c184"], [132, -25, 12, 7, "#cfae74"], [100, 42, 16, 5, "#cdbb84"], [-62, -5, 11, 9, "#5f8a45"], [22, 0, 9, 6, "#5f8a45"], [90, 62, 45, 6, "#6f9450"], [-95, 56, 22, 5, "#6f9450"]] as const) {
+    c.globalAlpha = 0.5;
+    c.fillStyle = col;
+    c.beginPath();
+    c.ellipse(...at([lon, lat]), (rx / 360) * 1024, (ry / 180) * 512, 0, 0, Math.PI * 2);
+    c.fill();
+    c.globalAlpha = 1;
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  m = new THREE.MeshStandardMaterial({ map, roughness: 0.55 });
+  maps.set(key, m);
+  return m;
+}
+
+const ROMAN = ["XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"];
+const dials = new Map<string, THREE.Material>();
+/** A clock's face with its numbers painted on, in the hands' colour. */
+function dial(face: string, ink: string, roman: boolean, fallback: THREE.Material): THREE.Material {
+  if (typeof document === "undefined") return fallback;
+  const key = `${face}/${ink}/${roman}`;
+  let m = dials.get(key);
+  if (m) return m;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 384;
+  const c = canvas.getContext("2d")!;
+  c.fillStyle = face;
+  c.fillRect(0, 0, 384, 384);
+  c.fillStyle = ink;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.font = roman ? "600 40px Georgia, 'Times New Roman', serif" : "600 50px system-ui, sans-serif";
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    c.save();
+    c.translate(192 + Math.sin(a) * 136, 194 - Math.cos(a) * 136);
+    if (roman) c.rotate(a);
+    c.fillText(roman ? ROMAN[i] : String(i || 12), 0, 0);
+    c.restore();
+  }
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * Math.PI * 2;
+    const r = i % 5 ? 1.6 : 3.4;
+    c.beginPath();
+    c.arc(192 + Math.sin(a) * 178, 192 - Math.cos(a) * 178, r, 0, Math.PI * 2);
+    c.fill();
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  m = new THREE.MeshStandardMaterial({ map, roughness: 0.6 });
+  dials.set(key, m);
+  return m;
+}
+
 export const BUILDERS: Record<string, Build> = {
+  globe: (b, w, d, h, _f, _c, a) => {
+    // a tilted globe with the world painted on, held at its poles by a half meridian on a stem and foot
+    const tilt = 0.41;
+    const r = Math.min(w, d, h * 0.7) / 2 - 0.012;
+    const R1 = r + 0.012;
+    const cy = h - R1 - 0.008;
+    const u = v(-Math.sin(tilt), Math.cos(tilt), 0);
+    const low = u.clone().multiplyScalar(-R1).add(v(0, cy, 0));
+    const sx = -low.x / 2;
+    b.add(lathe([[0.001, 0], [r * 0.62, 0], [r * 0.6, 0.012], [r * 0.4, 0.03], [0.001, 0.034]], 24, 1.2), a, sx + low.x, 0, 0);
+    b.cyl(0.01, 0.012, low.y - 0.03, sx + low.x, 0.03, 0, a, 8);
+    // Europe and Africa to the front
+    b.add(new THREE.SphereGeometry(r, 40, 24).rotateY(-Math.PI / 2 - 0.25), worldMap(b.options.map === "antique"), sx, cy, 0).rotation.z = tilt;
+    b.add(new THREE.TorusGeometry(R1, 0.006, 6, 28, Math.PI).rotateZ(-Math.PI / 2 + tilt), a, sx, cy, 0);
+    for (const s of [1, -1]) b.sphere(0.011, sx + u.x * R1 * s, cy + u.y * R1 * s, 0, a, 1, 1, 1, 10);
+  },
+  wall_clock: (b, w, d, h, f, c, a, ac) => {
+    // a rim, a face with lines, numbers, Roman numerals or nothing (options.face), three hands and a cap
+    const r = Math.min(w, h) / 2;
+    const face = b.options.face ?? "lines";
+    const z = d / 2;
+    b.add(new THREE.CylinderGeometry(r, r, d * 0.8, 48).rotateX(Math.PI / 2), a, 0, r, -d * 0.1);
+    b.add(new THREE.TorusGeometry(r * 0.955, r * 0.045, 8, 48), a, 0, r, z - r * 0.045);
+    const ink = ac === c ? mat(c === "black" ? "#f1efe9" : "#26282b") : a;
+    const inked = ac === c ? (c === "black" ? "#f1efe9" : "#26282b") : (FINISHES[ac] ?? "#26282b");
+    const numbered = face === "numbers" || face === "roman";
+    b.add(new THREE.CircleGeometry(r * 0.93, 48), numbered ? dial(FINISHES[c] ?? "#eeece8", inked, face === "roman", f) : f, 0, r, z - r * 0.03);
+    const zf = z - r * 0.03 + 0.001;
+    if (face === "lines")
+      for (let i = 0; i < 60; i++) {
+        const ang = (i / 60) * Math.PI * 2;
+        const len = i % 15 === 0 ? r * 0.2 : i % 5 === 0 ? r * 0.12 : r * 0.035;
+        b.batch(new THREE.PlaneGeometry(i % 5 ? 0.0025 : 0.007, len).translate(0, r * 0.88 - len / 2, 0), ink, matrix(0, r, zf, 0, 0, -ang));
+      }
+    // ten past ten: the hands taper, the thin one with a counterweight
+    const hand = (ang: number, len: number, t: number, dz: number, m: THREE.Material, tail = 0.12) => {
+      const s = new THREE.Shape([[-t / 2, -len * tail], [t / 2, -len * tail], [t * 0.32, len], [-t * 0.32, len]].map(([x, y]) => new THREE.Vector2(x, y)));
+      b.batch(new THREE.ExtrudeGeometry(s, { depth: 0.0015, bevelEnabled: false }), m, matrix(0, r, zf + dz, 0, 0, -ang));
+    };
+    hand((10 + 10 / 60) * (Math.PI / 6), r * 0.5, 0.014, 0.002, ink);
+    hand(Math.PI / 3, r * 0.76, 0.01, 0.004, ink);
+    hand(Math.PI * 1.17, r * 0.8, 0.004, 0.006, mat("#c8382c"), 0.25);
+    b.add(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 16).rotateX(Math.PI / 2), ink, 0, r, zf + 0.005);
+  },
+  vase_branches: (b, w, d, h, f) => {
+    // a bellied vase with tall stems (options.stems): leafy eucalyptus, pampas plumes, cotton or cherry blossom
+    const rand = random(373);
+    const stems = b.options.stems ?? "leafy";
+    const r = Math.min(w, d) * 0.28;
+    const vh = h * 0.38;
+    b.add(lathe([[0.001, 0], [r * 0.62, 0], [r * 0.95, vh * 0.3], [r, vh * 0.45], [r * 0.8, vh * 0.68], [r * 0.42, vh * 0.88], [r * 0.4, vh * 0.95], [r * 0.48, vh], [r * 0.4, vh], [r * 0.34, vh * 0.9], [0.001, vh * 0.88]], 32), f);
+    const wood = mat(stems === "pampas" ? "#c9b27e" : "#6a5038", { roughness: 1 });
+    const n = stems === "pampas" ? 7 : 6;
+    const leaf = (len: number, wide: number) => {
+      const s = new THREE.Shape();
+      s.moveTo(0, 0);
+      s.bezierCurveTo(wide, len * 0.2, wide, len * 0.8, 0, len);
+      s.bezierCurveTo(-wide, len * 0.8, -wide, len * 0.2, 0, 0);
+      return new THREE.ShapeGeometry(s, 4);
+    };
+    const greens = ["#7d9a80", "#93ad92", "#698a70"].map((c) => mat(c, { side: THREE.DoubleSide, roughness: 0.9 }));
+    const pinks = ["#f2c4cf", "#e9a9ba", "#f8dfe4"].map((c) => mat(c, { side: THREE.DoubleSide, roughness: 1 }));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rand() * 0.7;
+      const spread = 0.24 + rand() * 0.18;
+      const top = v(Math.cos(a) * w * spread, h * (0.84 + rand() * 0.14), Math.sin(a) * d * spread);
+      const curve = new THREE.QuadraticBezierCurve3(v(0, vh * 0.6, 0), v(top.x * 0.25, (vh + top.y) * 0.55, top.z * 0.25), top);
+      b.batch(new THREE.TubeGeometry(curve, 10, 0.0035, 4), wood);
+      const put = (t: number, side: number, m: THREE.Material, geo: THREE.BufferGeometry, lean = 1) => {
+        const p = curve.getPoint(t);
+        b.batch(geo, m, matrix(p.x, p.y, p.z, lean, side, 0));
+      };
+      if (stems === "leafy")
+        for (let k = 0; k < 22; k++) put(0.36 + (k / 22) * 0.63, k * 2.4 + rand(), greens[k % 3], leaf(0.075 - k * 0.0016, 0.042 - k * 0.0009), 0.9 + rand() * 0.4);
+      else if (stems === "pampas") {
+        // a plume: soft strands swept up round the stem's end
+        for (let k = 0; k < 90; k++) put(0.52 + (k / 90) * 0.47, rand() * Math.PI * 2, mat(["#e6d6b4", "#d8c49c", "#efe4ca"][k % 3], { side: THREE.DoubleSide, roughness: 1 }), leaf(0.13 * (1.1 - k / 150), 0.008), 0.18 + rand() * 0.34);
+      } else if (stems === "cotton")
+        for (let k = 0; k < 6; k++) {
+          const p = curve.getPoint(0.45 + (k / 6) * 0.55).add(v((rand() - 0.5) * 0.035, 0, (rand() - 0.5) * 0.035));
+          for (let q = 0; q < 4; q++) b.batch(new THREE.IcosahedronGeometry(0.014, 0), mat("#f7f4ee", { roughness: 1 }), matrix(p.x + Math.cos(q * 1.57) * 0.009, p.y, p.z + Math.sin(q * 1.57) * 0.009));
+          for (let q = 0; q < 5; q++) b.batch(leaf(0.024, 0.006), wood, matrix(p.x, p.y - 0.013, p.z, 0.9, q * 1.26, 0));
+        }
+      else
+        for (let k = 0; k < 20; k++) {
+          const p = curve.getPoint(0.36 + (k / 20) * 0.64).add(v((rand() - 0.5) * 0.045, 0, (rand() - 0.5) * 0.045));
+          const turn = rand() * 6;
+          for (let q = 0; q < 5; q++) b.batch(leaf(0.027, 0.017), pinks[k % 3], matrix(p.x, p.y, p.z, 1.0, turn + q * 1.257, 0));
+          b.batch(new THREE.IcosahedronGeometry(0.0055, 0), mat("#d9a43a"), matrix(p.x, p.y + 0.002, p.z));
+        }
+    }
+  },
   shoe_shelf: (b, w, d, h, f) => {
     // two side panels, a flat top, slanted shelves with a toe rail and pairs of shoes
     const t = 0.018;
@@ -455,34 +651,6 @@ export const BUILDERS: Record<string, Build> = {
       const s = or * (1 - i * 0.08);
       b.sphere(s, x * r, h * 0.2 + s + Math.hypot(x, z) * r * 0.2, z * r, orb[i], 1, 1, 1, 14);
     });
-  },
-  globe: (b, w, d, h, _f, _c, a) => {
-    // a tilted globe with land caps on the sea, held at its poles by a half meridian on a stem and foot
-    const tilt = 0.41;
-    const r = Math.min(w, d, h * 0.7) / 2 - 0.012;
-    const R1 = r + 0.012;
-    const cy = h - R1 - 0.008;
-    const u = v(-Math.sin(tilt), Math.cos(tilt), 0);
-    const low = u.clone().multiplyScalar(-R1).add(v(0, cy, 0));
-    const sx = -low.x / 2;
-    b.add(lathe([[0.001, 0], [r * 0.62, 0], [r * 0.6, 0.012], [r * 0.4, 0.03], [0.001, 0.034]], 24, 1.2), a, sx + low.x, 0, 0);
-    b.cyl(0.01, 0.012, low.y - 0.03, sx + low.x, 0.03, 0, a, 8);
-    b.add(new THREE.SphereGeometry(r, 22, 12), mat("#4d7fa8", { roughness: 0.6 }), sx, cy, 0);
-    const land = mat("#c9b27e", { roughness: 0.9, side: THREE.DoubleSide });
-    const rand = random(383);
-    const places: [number, number, number][] = [[0.3, 0.9, 0.5], [0.15, 1.5, 0.45], [-0.4, 1.0, 0.4], [0.5, -1.4, 0.55], [-0.2, -1.2, 0.35], [-0.55, 2.4, 0.4], [0.2, 2.9, 0.45], [0.75, 2.2, 0.35], [-0.9, 0.3, 0.3]];
-    for (const [lat, lon, size] of places)
-      for (let k = 0; k < 4; k++) {
-        const la = lat + (rand() - 0.5) * size * 1.1;
-        const lo = lon + (rand() - 0.5) * size * 1.1;
-        const dir = v(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)).applyAxisAngle(v(0, 0, 1), tilt);
-        const cap = new THREE.SphereGeometry(r * (1.003 + k * 0.0004), 7, 2, rand() * 6, Math.PI * 2, 0, size * (0.2 + rand() * 0.25));
-        cap.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(v(0, 1, 0), dir));
-        b.batch(cap, land, matrix(sx, cy, 0));
-      }
-    const arm = new THREE.TorusGeometry(R1, 0.006, 6, 28, Math.PI).rotateZ(-Math.PI / 2 + tilt);
-    b.add(arm, a, sx, cy, 0);
-    for (const s of [1, -1]) b.sphere(0.011, sx + u.x * R1 * s, cy + u.y * R1 * s, 0, a, 1, 1, 1, 10);
   },
   magazine_rack: (b, w, d, h, f) => {
     // two end frames with a carrying bar, a divider, slats front and back; magazines in both halves

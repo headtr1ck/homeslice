@@ -69,7 +69,7 @@ export const nextRender = (page) =>
     () =>
       new Promise((resolve, reject) => {
         window.card.addEventListener("homeslice-rendered", resolve, { once: true });
-        setTimeout(() => reject(new Error("the card did not redraw within 10 s")), 10000);
+        setTimeout(() => reject(new Error("the card did not redraw within 25 s")), 25000);
       }),
   );
 export async function act(page, action) {

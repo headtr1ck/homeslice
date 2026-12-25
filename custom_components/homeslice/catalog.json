@@ -514,7 +514,14 @@
     "oak",
     "brass",
     "chrome"
-   ]
+   ],
+   "options": {
+    "cushions": [
+     "scatter",
+     "none",
+     "throw"
+    ]
+   }
   },
   {
    "model": "modern:sofa_corner",
@@ -540,7 +547,14 @@
     "oak",
     "brass",
     "chrome"
-   ]
+   ],
+   "options": {
+    "cushions": [
+     "scatter",
+     "none",
+     "throw"
+    ]
+   }
   },
   {
    "model": "modern:sofa_chaise",
@@ -566,7 +580,14 @@
     "oak",
     "brass",
     "chrome"
-   ]
+   ],
+   "options": {
+    "cushions": [
+     "scatter",
+     "none",
+     "throw"
+    ]
+   }
   },
   {
    "model": "modern:sofa_midcentury",
@@ -591,7 +612,14 @@
     "walnut",
     "oak",
     "black"
-   ]
+   ],
+   "options": {
+    "cushions": [
+     "scatter",
+     "none",
+     "throw"
+    ]
+   }
   },
   {
    "model": "modern:sofa_modular",
@@ -611,7 +639,14 @@
     "blue",
     "terracotta",
     "pink"
-   ]
+   ],
+   "options": {
+    "cushions": [
+     "scatter",
+     "none",
+     "throw"
+    ]
+   }
   },
   {
    "model": "modern:sofa_bed",
@@ -1022,7 +1057,13 @@
     "blue",
     "terracotta",
     "pink"
-   ]
+   ],
+   "options": {
+    "shape": [
+     "sack",
+     "lounger"
+    ]
+   }
   },
   {
    "model": "modern:pouf",
@@ -2328,7 +2369,16 @@
     "oak",
     "black",
     "anthracite"
-   ]
+   ],
+   "options": {
+    "top": [
+     "none",
+     "sink",
+     "hob_ceran",
+     "hob_gas",
+     "hob_downdraft"
+    ]
+   }
   },
   {
    "model": "modern:kitchen_base",
@@ -2691,6 +2741,13 @@
     0.9,
     1.2
    ],
+   "options": {
+    "style": [
+     "chimney",
+     "angled",
+     "flat"
+    ]
+   },
    "mount": "wall",
    "elevation": 1.55
   },
@@ -5084,7 +5141,15 @@
     "white",
     "chrome",
     "oak"
-   ]
+   ],
+   "options": {
+    "setup": [
+     "monitor",
+     "dual",
+     "laptop",
+     "empty"
+    ]
+   }
   },
   {
    "model": "modern:desk_drawers",
@@ -5110,6 +5175,12 @@
     "oak"
    ],
    "options": {
+    "setup": [
+     "monitor",
+     "dual",
+     "laptop",
+     "empty"
+    ],
     "handle": [
      "bar",
      "knob",
@@ -5138,7 +5209,15 @@
     "black",
     "white",
     "silver"
-   ]
+   ],
+   "options": {
+    "setup": [
+     "monitor",
+     "dual",
+     "laptop",
+     "empty"
+    ]
+   }
   },
   {
    "model": "modern:desk_corner",
@@ -5160,7 +5239,15 @@
     "black",
     "white",
     "silver"
-   ]
+   ],
+   "options": {
+    "setup": [
+     "monitor",
+     "dual",
+     "laptop",
+     "empty"
+    ]
+   }
   },
   {
    "model": "modern:chair_office",
@@ -5399,7 +5486,15 @@
     "green",
     "blue",
     "sand"
-   ]
+   ],
+   "options": {
+    "stems": [
+     "leafy",
+     "pampas",
+     "cotton",
+     "blossom"
+    ]
+   }
   },
   {
    "model": "modern:fruit_bowl",
@@ -5506,7 +5601,13 @@
     "brass",
     "black",
     "oak"
-   ]
+   ],
+   "options": {
+    "map": [
+     "modern",
+     "antique"
+    ]
+   }
   },
   {
    "model": "modern:magazine_rack",
@@ -5640,6 +5741,14 @@
     "brass",
     "white"
    ],
+   "options": {
+    "face": [
+     "lines",
+     "numbers",
+     "roman",
+     "plain"
+    ]
+   },
    "mount": "wall",
    "elevation": 1.8
   },
@@ -5716,7 +5825,17 @@
     "green",
     "blue",
     "anthracite"
-   ]
+   ],
+   "options": {
+    "pattern": [
+     "border",
+     "plain",
+     "stripes",
+     "check",
+     "diamonds",
+     "arches"
+    ]
+   }
   },
   {
    "model": "modern:rug_round",
@@ -5735,7 +5854,15 @@
     "green",
     "blue",
     "anthracite"
-   ]
+   ],
+   "options": {
+    "pattern": [
+     "rings",
+     "plain",
+     "check",
+     "diamonds"
+    ]
+   }
   },
   {
    "model": "modern:rug_runner",
@@ -5753,7 +5880,15 @@
     "terracotta",
     "blue",
     "anthracite"
-   ]
+   ],
+   "options": {
+    "pattern": [
+     "stripes",
+     "border",
+     "plain",
+     "diamonds"
+    ]
+   }
   },
   {
    "model": "modern:rug_shaggy",
@@ -5834,6 +5969,18 @@
     "white",
     "oak"
    ],
+   "options": {
+    "fabric": [
+     "drapes",
+     "sheer",
+     "both"
+    ],
+    "side": [
+     "both",
+     "left",
+     "right"
+    ]
+   },
    "mount": "wall",
    "elevation": 0
   },
@@ -9358,7 +9505,13 @@
     "white",
     "anthracite",
     "terracotta"
-   ]
+   ],
+   "options": {
+    "cloth": [
+     "open",
+     "closed"
+    ]
+   }
   },
   {
    "model": "modern:parasol_cantilever",
@@ -9380,7 +9533,13 @@
     "anthracite",
     "silver",
     "white"
-   ]
+   ],
+   "options": {
+    "cloth": [
+     "open",
+     "closed"
+    ]
+   }
   },
   {
    "model": "modern:sun_sail",
@@ -9415,7 +9574,16 @@
     "terracotta",
     "anthracite",
     "beige"
-   ]
+   ],
+   "options": {
+    "pattern": [
+     "stripes",
+     "border",
+     "check",
+     "diamonds",
+     "plain"
+    ]
+   }
   },
   {
    "model": "modern:patio_heater",
@@ -9959,7 +10127,22 @@
     "oak",
     "anthracite",
     "terracotta"
-   ]
+   ],
+   "heights": [
+    0.25,
+    0.4,
+    0.75
+   ],
+   "options": {
+    "plants": [
+     "mixed",
+     "lettuce",
+     "tomatoes",
+     "herbs",
+     "strawberries",
+     "flowers"
+    ]
+   }
   },
   {
    "model": "modern:planter_box",
@@ -11017,7 +11200,13 @@
     "green",
     "blue",
     "anthracite"
-   ]
+   ],
+   "options": {
+    "net": [
+     "with",
+     "without"
+    ]
+   }
   },
   {
    "model": "modern:swing",
@@ -11067,7 +11256,14 @@
     "oak",
     "green",
     "blue"
-   ]
+   ],
+   "options": {
+    "roof": [
+     "open",
+     "lid",
+     "canopy"
+    ]
+   }
   },
   {
    "model": "modern:car_hatchback",

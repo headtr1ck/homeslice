@@ -589,36 +589,38 @@ export const BUILDERS: Record<string, Build> = {
     const pad = b.add(new THREE.TorusGeometry(r * 0.9, r * 0.1, 6, 40), f, 0, top + 0.005, 0);
     pad.rotation.x = Math.PI / 2;
     pad.scale.z = 0.03 / (r * 0.1);
-    // poles in foam sleeves up to the top rope
-    const ptop = h - 0.03;
-    for (let k = 0; k < poles; k++) {
-      b.batch(rodGeo(at(pa(k), rf, top - 0.03), at(pa(k), rf, ptop), 0.022, 8), steel);
-      b.batch(rodGeo(at(pa(k), rf, top + 0.03), at(pa(k), rf, ptop - 0.04), 0.038, 10), f);
-      b.batch(new THREE.SphereGeometry(0.04, 8, 4).translate(Math.cos(pa(k)) * rf, ptop - 0.01, Math.sin(pa(k)) * rf), f);
+    if (b.options.net !== "without") {
+      // poles in foam sleeves up to the top rope
+      const ptop = h - 0.03;
+      for (let k = 0; k < poles; k++) {
+        b.batch(rodGeo(at(pa(k), rf, top - 0.03), at(pa(k), rf, ptop), 0.022, 8), steel);
+        b.batch(rodGeo(at(pa(k), rf, top + 0.03), at(pa(k), rf, ptop - 0.04), 0.038, 10), f);
+        b.batch(new THREE.SphereGeometry(0.04, 8, 4).translate(Math.cos(pa(k)) * rf, ptop - 0.01, Math.sin(pa(k)) * rf), f);
+      }
+      const sag = 0.16;
+      const sagAt = (a: number) => sag * Math.sin(((a - Math.PI / poles) * poles) / 2) ** 2;
+      const rope: THREE.Vector3[] = [];
+      for (let i = 0; i < 64; i++) {
+        const a = (i / 64) * Math.PI * 2;
+        rope.push(at(a, rf, ptop - 0.02 - sagAt(a)));
+      }
+      b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rope, true), 64, 0.012, 4, true), f);
+      // the net: a sheet with a fine mesh look, its top following the rope, a zipped door at the front
+      const net = new THREE.CylinderGeometry(rf - 0.01, rf - 0.01, 1, 64, 1, true);
+      const pos = net.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const a = Math.atan2(pos.getZ(i), pos.getX(i));
+        pos.setY(i, pos.getY(i) > 0 ? ptop - 0.03 - sagAt(a) : top + 0.02);
+      }
+      net.computeVertexNormals();
+      b.add(net, mat("#1b1d20", { transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }));
+      for (let k = 1; k <= 3; k++) {
+        const y = top + ((ptop - 0.1 - top) * k) / 4;
+        b.add(new THREE.TorusGeometry(rf - 0.005, 0.004, 3, 48), mat("#2a2c30"), 0, y, 0).rotation.x = Math.PI / 2;
+      }
+      const za = Math.PI / 2;
+      b.batch(rodGeo(at(za, rf - 0.004, top + 0.04), at(za, rf - 0.004, ptop - 0.06 - sag), 0.01, 4), f);
     }
-    const sag = 0.16;
-    const sagAt = (a: number) => sag * Math.sin(((a - Math.PI / poles) * poles) / 2) ** 2;
-    const rope: THREE.Vector3[] = [];
-    for (let i = 0; i < 64; i++) {
-      const a = (i / 64) * Math.PI * 2;
-      rope.push(at(a, rf, ptop - 0.02 - sagAt(a)));
-    }
-    b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rope, true), 64, 0.012, 4, true), f);
-    // the net: a sheet with a fine mesh look, its top following the rope, a zipped door at the front
-    const net = new THREE.CylinderGeometry(rf - 0.01, rf - 0.01, 1, 64, 1, true);
-    const pos = net.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const a = Math.atan2(pos.getZ(i), pos.getX(i));
-      pos.setY(i, pos.getY(i) > 0 ? ptop - 0.03 - sagAt(a) : top + 0.02);
-    }
-    net.computeVertexNormals();
-    b.add(net, mat("#1b1d20", { transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }));
-    for (let k = 1; k <= 3; k++) {
-      const y = top + ((ptop - 0.1 - top) * k) / 4;
-      b.add(new THREE.TorusGeometry(rf - 0.005, 0.004, 3, 48), mat("#2a2c30"), 0, y, 0).rotation.x = Math.PI / 2;
-    }
-    const za = Math.PI / 2;
-    b.batch(rodGeo(at(za, rf - 0.004, top + 0.04), at(za, rf - 0.004, ptop - 0.06 - sag), 0.01, 4), f);
     // a ladder at the front right, where the square leaves room
     const la = Math.PI / 4;
     const dir = v(Math.cos(la), 0, Math.sin(la));
