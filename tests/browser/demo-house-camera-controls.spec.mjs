@@ -110,4 +110,15 @@ test.describe.serial("demo house, camera controls (2)", () => {
     const c = await page.evaluate(() => window.card.renderer.orientation);
     assert(c.azimuth === 250, `camera moved: ${JSON.stringify(c)}`);
   });
+
+  test("nothing stays behind over the house while it moves to another floor", async () => {
+    assert((await page.evaluate(() => window.card._robotLabels.length)) > 0, "the robot has a badge");
+    const during = await page.evaluate(() => {
+      window.card.selectLevel("ground");
+      return ["_labels", "_robotLabels", "_badges", "_people", "_openingBadges"].filter((k) => window.card[k].length);
+    });
+    assert(during.length === 0, `still there: ${during.join(", ")}`);
+    // and back once it has arrived
+    await page.waitForFunction(() => !window.card.transitioning && window.card._labels.length > 0 && window.card._robotLabels.length > 0);
+  });
 });

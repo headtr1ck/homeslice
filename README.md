@@ -20,7 +20,7 @@ lights, blinds, doors, climate, energy flows and people live on it. Free and ope
 
 ▶️ **[Try the live demo](https://headtr1ck.github.io/homeslice/)** — the card and the editor in your browser, on a demo house (nothing to install, nothing is saved).
 
-![Homeslice in motion: 3D by day, lights coming on, shutters and a door, night, the white model and the blueprint, one floor, the tilted and the flat plan, all floors, rain and the sun's path](docs/images/showreel.webp)
+![Homeslice in motion: 3D by day, lights coming on, shutters and a door, night, the white model and the blueprint, one floor, a cut through the house, the tilted and the flat plan](docs/images/showreel.webp)
 
 > [!NOTE]
 > **Beta.** Since 0.1.0 the house format is stable: a house saved by one version opens in

@@ -846,8 +846,7 @@ export class HomesliceCard extends LitElement {
     if (!this.renderer || this.transitioning) return;
     const o = this.renderer.orientation;
     // a quarter turn keeps the angle to the walls (an overview from a corner stays one)
-    this._labels = [];
-    this._lampButtons = [];
+    this.clearLabels();
     await this.renderer.turnTo(o.azimuth + (dAzimuth ?? 0), elevation ?? o.elevation);
     this.placeLabels();
     this.afterCameraMove();
@@ -2543,8 +2542,7 @@ export class HomesliceCard extends LitElement {
     // a plan goes back to the floor it showed
     if (section && !this._section) this.sectionFrom = this._level;
     this._section = section?.id ?? null;
-    this._labels = [];
-    this._lampButtons = [];
+    this.clearLabels();
     this.transitioning = true;
     if (section) {
       this._level = null;
@@ -2565,25 +2563,17 @@ export class HomesliceCard extends LitElement {
     if (!this.renderer || !this.house) return;
     // a plan shows one floor all the time
     if (this.plan && (id === null || id === this._level)) return;
+    // busy from the start: whoever waits for the floor change waits through the hover's end too
+    this.transitioning = true;
+    this.clearLabels();
     // a floor (or the whole house) ends a section
     if (this._section) {
       this._section = null;
       await this.renderer.setSection(null);
-      if (id === null) {
-        this._level = null;
-        this._labels = [];
-        await this.renderer.setFocus(null);
-        this.placeLabels();
-        return;
-      }
     }
     this._level = this._level === id ? null : id;
     const index = this._level ? this.house.levels.find((l) => l.id === this._level)?.index ?? null : null;
     this._hover = null;
-    // busy from the start: whoever waits for the floor change waits through the hover's end too
-    this.transitioning = true;
-    this._labels = [];
-    this._lampButtons = [];
     await this.renderer.setHover(null);
     await this.renderer.setFocus(index);
     this.transitioning = false;
@@ -3393,8 +3383,7 @@ export class HomesliceCard extends LitElement {
     clearTimeout(this.clickTimer);
     if (!this.interactive || !this.renderer || this.transitioning) return;
     this.transitioning = true;
-    this._labels = [];
-    this._lampButtons = [];
+    this.clearLabels();
     await this.renderer.resetView();
     this.transitioning = false;
     this.placeLabels();
@@ -3474,19 +3463,25 @@ export class HomesliceCard extends LitElement {
     this._robotLabels = this.robotLabels().filter((r) => !hide?.length || !hiddenEntity(hide, r.entity));
   }
 
+  /** Takes everything off that is placed over the house: while the view moves, it would stay behind. */
+  private clearLabels() {
+    this._labels = [];
+    this._lampButtons = [];
+    this._energyLabels = [];
+    this._robotLabels = [];
+    this._dockAlerts = [];
+    this._badges = [];
+    this._openingBadges = [];
+    this._ruleMarks = [];
+    this._sunTimes = [];
+    this._people = [];
+  }
+
   private placeLabels() {
     if (!this.renderer || !this.hass) return;
     if (this._walking) {
       // at eye level the house speaks for itself
-      this._labels = [];
-      this._lampButtons = [];
-      this._energyLabels = [];
-      this._robotLabels = [];
-      this._dockAlerts = [];
-      this._badges = [];
-      this._openingBadges = [];
-      this._ruleMarks = [];
-      this._sunTimes = [];
+      this.clearLabels();
       return;
     }
     const roofed = this.renderer.roofVisible();
@@ -3531,19 +3526,13 @@ export class HomesliceCard extends LitElement {
         on: lightsLook(this.hass, this.roomLights(r.key)) !== null,
       });
     }
-    this._labels = labels;
     if (side) {
       // the drawing has rooms only: the rest of the overlays wait for the 3D house
-      this._lampButtons = [];
-      this._energyLabels = [];
-      this._robotLabels = [];
-      this._dockAlerts = [];
-      this._badges = [];
-      this._openingBadges = [];
-      this._ruleMarks = [];
-      this._sunTimes = [];
+      this.clearLabels();
+      this._labels = labels;
       return;
     }
+    this._labels = labels;
     // single lamps on the focused level, in rooms with more than one
     const buttons: LampButton[] = [];
     if (this._level && this.renderer.isLevelVisible(this._level) && !hideLights) {

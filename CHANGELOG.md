@@ -5,6 +5,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- Badges (robots, cars, people, warnings) no longer stay behind for a moment when the view moves to
+  another floor or section: like the room names, they come back when it has arrived.
+
 ## [0.6.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.6.0) – 2026-12-25
 
 Light behaves like light: lamps stop at walls and fall through open doors, lit rooms stand out by
