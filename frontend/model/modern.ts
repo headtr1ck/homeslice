@@ -34,6 +34,12 @@ export interface ModernKind {
    * many metres wide (and deep) per metre of height, so a sapling isn't as wide as an old tree.
    */
   grows?: number;
+  /**
+   * Measures of its own beside its size (a tree's), given among its options as numbers in place of
+   * what follows from its height: age (0 young – 100 old), trunk (its thickness in metres), crown_from
+   * (metres from the ground to its crown); crown: fill makes the crown as wide as the piece.
+   */
+  measures?: Measure[];
   /** The option that changes how it looks from above (a sink or a hob in a base unit): the plan has a picture per choice. */
   planBy?: string;
   /** The option whose choices look most unlike each other (a tree's species): the inspector shows a small picture of each. */
@@ -43,6 +49,8 @@ export interface ModernKind {
   /** Choices that grow wider or narrower than `grows` (a stone pine's umbrella, a cypress's pencil): metres wide per metre of height. */
   growsBy?: { option: string; grows: Record<string, number> };
 }
+
+export type Measure = "age" | "trunk" | "crown_from" | "crown";
 
 /** How wide a piece that grows (a tree) is per metre of its height, for its options (its species). */
 export function growthOf(kind: ModernKind, options: Record<string, string> = {}): number | undefined {
@@ -175,7 +183,8 @@ export const FOLDED: Record<string, { kind: string; options: Record<string, stri
 };
 
 /** A built-in piece by its name, older names included: the piece and the options they stand for. */
-export function resolveKind(id: string, options: Record<string, string> = {}): { id: string; options: Record<string, string> } {
+export function resolveKind(id: string, chosen: Record<string, string | number> = {}): { id: string; options: Record<string, string> } {
+  const options = Object.fromEntries(Object.entries(chosen).map(([k, v]) => [k, String(v)]));
   const folded = FOLDED[id];
   if (!folded) return { id, options };
   const own = Object.fromEntries(Object.entries(options).map(([k, v]) => [k, folded.renamed?.[k]?.[v] ?? v]));
@@ -691,9 +700,9 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
   {
     id: "landscape",
     kinds: [
-      k("tree_deciduous", "tree", [6.3, 6.3, 7], ["green", "autumn"], { heights: TREE_HEIGHTS, grows: 0.9, options: { species: ["oak", "beech", "maple", "japanese_maple", "linden", "horse_chestnut", "birch", "poplar", "willow", "rowan", "ginkgo", "magnolia", "cherry", "cherry_white", "apple", "pear", "fig", "persimmon", "olive", "holm_oak", "lemon", "orange", "crape_myrtle", "jacaranda", "eucalyptus"], season: ["auto", "budding", "blossom", "summer", "fruit", "autumn", "falling", "winter"], ...VARIANT }, planBy: "species", pictures: "species" }),
-      k("tree_palm", "tree", [3.5, 3.5, 5], ["green"], { heights: TREE_HEIGHTS, grows: 0.6, options: { species: ["coconut", "date", "fan"], ...VARIANT }, planBy: "species", pictures: "species" }),
-      k("tree_conifer", "pine", [2.6, 2.6, 7], ["green"], { heights: TREE_HEIGHTS, grows: 0.37, options: { species: ["spruce", "fir", "pine", "black_pine", "stone_pine", "cedar", "larch", "cypress"], season: ["auto", "budding", "summer", "autumn", "falling", "winter"], ...VARIANT }, planBy: "species", pictures: "species", growsBy: { option: "species", grows: { spruce: 0.4, fir: 0.38, pine: 0.55, black_pine: 0.8, stone_pine: 1, cedar: 0.85, larch: 0.45, cypress: 0.18 } } }),
+      k("tree_deciduous", "tree", [6.3, 6.3, 7], ["green", "autumn"], { heights: TREE_HEIGHTS, grows: 0.9, measures: ["age", "trunk", "crown_from", "crown"], options: { species: ["oak", "beech", "maple", "japanese_maple", "linden", "horse_chestnut", "birch", "poplar", "willow", "rowan", "ginkgo", "magnolia", "cherry", "cherry_white", "apple", "pear", "fig", "persimmon", "olive", "holm_oak", "lemon", "orange", "crape_myrtle", "jacaranda", "eucalyptus"], season: ["auto", "budding", "blossom", "summer", "fruit", "autumn", "falling", "winter"], ...VARIANT }, planBy: "species", pictures: "species" }),
+      k("tree_palm", "tree", [3.5, 3.5, 5], ["green"], { heights: TREE_HEIGHTS, grows: 0.6, measures: ["trunk"], options: { species: ["coconut", "date", "fan"], ...VARIANT }, planBy: "species", pictures: "species" }),
+      k("tree_conifer", "pine", [2.6, 2.6, 7], ["green"], { heights: TREE_HEIGHTS, grows: 0.37, measures: ["age", "trunk", "crown_from", "crown"], options: { species: ["spruce", "fir", "pine", "black_pine", "stone_pine", "cedar", "larch", "cypress"], season: ["auto", "budding", "summer", "autumn", "falling", "winter"], ...VARIANT }, planBy: "species", pictures: "species", growsBy: { option: "species", grows: { spruce: 0.4, fir: 0.38, pine: 0.55, black_pine: 0.8, stone_pine: 1, cedar: 0.85, larch: 0.45, cypress: 0.18 } } }),
       k("tree_stump", "item", [0.5, 0.5, 0.4], ["oak"]),
       k("shrub", "bush", [1.2, 1.2, 1.2], ["green"], { heights: [0.3, 0.5, 1, 1.5, 2, 3, 4], grows: 1, options: { species: ["cherry_laurel", "boxwood", "hibiscus", "rose", "hydrangea", "rhododendron", "lilac", "forsythia", "camellia", "oleander", "bougainvillea", "buddleia", "holly", "juniper", "yew", "smoke_bush", "blueberry", "redcurrant", "raspberry", "pampas_grass", "miscanthus", "flax", "bamboo"], season: ["auto", "budding", "blossom", "summer", "fruit", "autumn", "falling", "winter"], ...VARIANT }, planBy: "species", pictures: "species" }),
       k("flower_bed", "flower_bed", [2, 0.8, 0.8], ["terracotta", "pink", "white", "blue"], {

@@ -364,7 +364,7 @@ export function filterGroups(groups: LibraryGroup[], query: string, typeName: (t
 export const choicePicture = (id: string, value: string) => asset(`thumbs/modern/${id}-${value}.png`);
 
 /** A placed piece seen from straight above (assets/plan): its own piece's, else its type's. */
-export function planPicture(f: { type: FurnitureType; model?: string; mount?: FurnitureMount; options?: Record<string, string> }): string {
+export function planPicture(f: { type: FurnitureType; model?: string; mount?: FurnitureMount; options?: Record<string, string | number> }): string {
   if (f.model === "builtin") return asset(`plan/builtin/${f.type}.png`);
   if (f.model?.startsWith("modern:")) {
     const { id, options } = resolveKind(f.model.slice(7), f.options);

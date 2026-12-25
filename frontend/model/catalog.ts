@@ -30,7 +30,7 @@ export function catalog() {
       Object.entries(FURNITURE).map(([t, d]) => [t, { name: name(`furniture.${t}`), size: d.size, height: d.height, ...(d.mount ? { mount: d.mount } : {}), ...(d.elevation !== undefined ? { elevation: d.elevation } : {}) }]),
     ),
     modern: MODERN_GROUPS.flatMap((g) =>
-      g.kinds.map((k) => ({ model: `modern:${k.id}`, name: name(`modern.${k.id}`), group: g.id, type: k.type, size: k.size, finishes: k.finishes, ...(kindTags(k.id, k.type).length ? { tags: kindTags(k.id, k.type) } : {}), ...(k.accents ? { accents: k.accents } : {}), ...(k.widths ? { widths: k.widths } : {}), ...(k.heights ? { heights: k.heights } : {}), ...(k.options ? { options: k.options } : {}), ...(k.mount ? { mount: k.mount } : {}), ...(k.elevation !== undefined ? { elevation: k.elevation } : {}), ...(k.season ? { season: k.season } : {}) })),
+      g.kinds.map((k) => ({ model: `modern:${k.id}`, name: name(`modern.${k.id}`), group: g.id, type: k.type, size: k.size, finishes: k.finishes, ...(kindTags(k.id, k.type).length ? { tags: kindTags(k.id, k.type) } : {}), ...(k.accents ? { accents: k.accents } : {}), ...(k.widths ? { widths: k.widths } : {}), ...(k.heights ? { heights: k.heights } : {}), ...(k.options ? { options: k.options } : {}), ...(k.measures ? { measures: k.measures } : {}), ...(k.mount ? { mount: k.mount } : {}), ...(k.elevation !== undefined ? { elevation: k.elevation } : {}), ...(k.season ? { season: k.season } : {}) })),
     ),
     // pieces that became a choice of another (tree_birch: a broadleaf tree, species birch): the
     // integration names houses' pieces as they are now when it loads or stores them

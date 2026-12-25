@@ -954,7 +954,17 @@ export class HomesliceCard extends LitElement {
     });
     document.addEventListener("visibilitychange", this.onVisibility);
     // what counts down without its state changing (an appliance done at 14:05) moves on each minute
-    this.minuteTimer = window.setInterval(() => this.syncStates(), 60000);
+    this.minuteTimer = window.setInterval(() => {
+      this.syncStates();
+      this.newDay();
+    }, 60000);
+  }
+
+  /** Trees, bushes and beds follow the date: on a card left open the house is built again each day (not under a walk or a replay). */
+  private newDay() {
+    if (!this.renderer || this._walking || this._replay || this.renderer.calendar.now.toDateString() === new Date().toDateString()) return;
+    this.loadedFor = undefined;
+    this.hass = this.hass;
   }
 
   private minuteTimer = 0;

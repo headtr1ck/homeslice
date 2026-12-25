@@ -31,12 +31,13 @@ import { pieceReach } from "./reach";
 import { compareHouses, type Change } from "./compare";
 import { dayRange, SEASONS } from "../model/seasons";
 import { HouseRenderer } from "../render/scene";
+import { treeMeasures, type TreeMeasures } from "../render/modern/trees/measures";
 import { stairHoleOn, stairPath, stairTreads } from "../model/stairs";
 import { misalignedWalls } from "../model/checks";
 import { FURNITURE, FURNITURE_TYPES, mountOf } from "../model/furniture";
 import { loadModel } from "../render/models";
 import { ModelCompare } from "./modelview";
-import { FINISHES, MODERN, defaultKind, growthOf, resolveKind } from "../model/modern";
+import { FINISHES, MODERN, defaultKind, growthOf, resolveKind, type Measure, type ModernKind } from "../model/modern";
 import { FINISHES_BY_ID, FINISH_GROUPS, FINISH_LIST, type Surface } from "../model/finishes";
 import { finishPreview } from "../render/finishes";
 import {
@@ -4578,12 +4579,15 @@ export class HomeslicePanel extends LitElement {
         const label = `${this.t(`furniture.${f.type}` as StringKey)} · ${this.n(w)} × ${this.n(d)} m`;
         // shown only sometimes (an entity, a season): a dashed outline all the time
         const conditional = f.visible_when || f.visible_during ? "conditional" : "";
+        // a tree's crown filling its outline: its picture shows it as narrow as its species grows
+        const { id, options } = resolveKind(f.model?.slice(7) ?? "", f.options);
+        const crown = options.crown === "fill" && MODERN[id]?.measures ? 1 / Math.min(1, treeMeasures(id, { species: options.species ?? "" }, MODERN[id].size[2]).crownShare) : 1;
         // a piece reaching past its outline (an open wall bed): how far, lightly
         const reach = pieceReach(f.model, [w, d], f.height ?? MODERN[f.model?.slice(7) ?? ""]?.size[2] ?? FURNITURE[f.type]?.height ?? 1, f.options);
         return svg`<g class="furniture mount-${mountOf(f)} editable ${sel ? "selected" : ""} ${conditional}" data-furniture=${JSON.stringify({ room: r.id, index: i })}
             transform="translate(${cx} ${cy}) rotate(${f.rotation ?? 0})">
           <image href=${planPicture(f)} x=${(-w * k) / 2} y=${(-d * k) / 2} width=${w * k} height=${d * k} preserveAspectRatio="none"
-            transform=${f.mirror ? "scale(-1 1)" : ""}></image>
+            transform=${`scale(${f.mirror ? -crown : crown} ${crown})`}></image>
           ${reach ? svg`<rect class="reach" x=${(f.mirror ? -reach[2] : reach[0]) * k} y=${reach[1] * k} width=${(reach[2] - reach[0]) * k} height=${(reach[3] - reach[1]) * k} rx="2"></rect>` : nothing}
           <rect x=${(-w * k) / 2} y=${(-d * k) / 2} width=${w * k} height=${d * k} rx="2"><title>${label}</title></rect>
           ${w * k < 10 || d * k < 10 ? svg`<rect class="hit" x=${-Math.max(w * k, 10) / 2} y=${-Math.max(d * k, 10) / 2} width=${Math.max(w * k, 10)} height=${Math.max(d * k, 10)}></rect>` : nothing}
@@ -4650,6 +4654,42 @@ export class HomeslicePanel extends LitElement {
       </div>`;
   }
 
+  /**
+   * A tree's measures, each on its own: its crown's real width, its age, its trunk and where its
+   * crown starts. They show what follows from its height until they are set.
+   */
+  private renderTreeMeasures(f: FurnitureInput, kind: ModernKind, options: Record<string, string>, tree: TreeMeasures, set: (patch: Partial<FurnitureInput>) => void) {
+    const offers = (m: Measure) => kind.measures!.includes(m);
+    const [w, d] = (f.size ?? FURNITURE[f.type].size).map((x) => Math.round(x * tree.crownShare * 20) / 20);
+    const number = (key: string, label: StringKey, value: number, step: number, change: (v: number) => void) =>
+      html`<label>${this.t(label)}<input type="number" data-measure=${key} min="0" step=${step} .value=${String(value)} @change=${(e: Event) => {
+        const v = (e.target as HTMLInputElement).valueAsNumber;
+        if (v > 0 || (v === 0 && key === "crown_from")) change(v);
+      }} /></label>`;
+    const own = (key: Measure, v: number) => set({ options: { ...options, [key]: v } });
+    // from now on the piece is as wide as its crown, so the plan's outline is the crown's too
+    const crown = (size: [number, number]) => set({ size, ...(offers("crown") ? { options: { ...options, crown: "fill" } } : {}) });
+    const rate = growthOf(kind, options) ?? 1;
+    return html`<div class="row">
+        ${number("crown_width", "editor.tree_crown_width", w, 0.05, (v) => crown([v, d]))}
+        ${number("crown_depth", "editor.tree_crown_depth", d, 0.05, (v) => crown([w, v]))}
+        ${offers("crown_from") ? number("crown_from", "editor.tree_crown_from", Math.round(tree.crownFrom * 20) / 20, 0.05, (v) => own("crown_from", v)) : nothing}
+      </div>
+      <div class="row">
+        ${number("trunk", "editor.tree_trunk", Math.round(tree.trunk * 100), 1, (v) => own("trunk", v / 100))}
+        ${offers("age")
+          ? html`<label>${this.t("editor.tree_age")} · ${Math.round(tree.age * 100)}<input type="range" data-measure="age" min="0" max="100" step="1" .value=${String(Math.round(tree.age * 100))} @change=${(e: Event) => own("age", (e.target as HTMLInputElement).valueAsNumber)} /></label>`
+          : nothing}
+      </div>
+      ${kind.measures!.some((m) => m in options)
+        ? html`<button data-measure-reset @click=${() => {
+            const rest = Object.fromEntries(Object.entries(options).filter(([k]) => !offers(k as Measure)));
+            const wide = Math.round((f.height ?? FURNITURE[f.type].height) * rate * 20) / 20;
+            set({ options: Object.keys(rest).length ? rest : undefined, size: [wide, wide] });
+          }}>${this.t("editor.tree_natural")}</button>`
+        : html`<p class="muted">${this.t("editor.tree_hint")}</p>`}`;
+  }
+
   private renderFurnitureInspector(sel: { room: string; index: number }) {
     const m = this._model!;
     const r = this.levelInput?.rooms.find((x) => x.id === sel.room);
@@ -4670,6 +4710,10 @@ export class HomeslicePanel extends LitElement {
       const def = FURNITURE[f.type].size;
       set({ size: next[0] === def[0] && next[1] === def[1] ? undefined : next });
     };
+    const tall = f.height ?? FURNITURE[f.type].height;
+    const tree = kind?.measures && treeMeasures(kindId!, resolved!.options, tall);
+    // a crown of its own width stays as it is, whatever height or species is chosen
+    const ownCrown = resolved?.options.crown === "fill";
     return html`<h2>${this.t(`furniture.${f.type}` as StringKey)}</h2>
       <p class="muted">${this.roomName(r)} · ${this.t("editor.furniture_drag")}</p>
       <label>${this.t("editor.furniture_type")}
@@ -4678,7 +4722,7 @@ export class HomeslicePanel extends LitElement {
         </select>
       </label>
       <div class="row">
-        ${f.area
+        ${f.area || tree
           ? nothing
           : html`<label>${this.t("editor.furniture_width")}<input type="number" min="0.01" step="0.05" .value=${String(w)} @change=${size(0)} /></label>
               <label>${this.t("editor.furniture_depth")}<input type="number" min="0.01" step="0.05" .value=${String(d)} @change=${size(1)} /></label>`}
@@ -4687,6 +4731,7 @@ export class HomeslicePanel extends LitElement {
           if (v > 0) set({ height: v === FURNITURE[f.type].height ? undefined : v });
         }} /></label>
       </div>
+      ${tree ? this.renderTreeMeasures(f, kind!, resolved!.options, tree, set) : nothing}
       ${LINE_TYPES.includes(f.type) && !f.area && (f.type !== "water" || kindId === "stream") ? this.renderLineControls(r.id, sel.index, f) : nothing}
       ${(AREA_TYPES.includes(f.type) || kind?.type === "water") && !f.line && kindId !== "stream" ? this.renderAreaControls(r.id, sel.index, f) : nothing}
       ${kind?.widths
@@ -4711,7 +4756,7 @@ export class HomeslicePanel extends LitElement {
                 @click=${() => {
                   // a tree grows wider as it grows taller: its width follows the height chosen
                   // (as wide as its species grows: a stone pine's umbrella, a cypress's pencil)
-                  const rate = growthOf(kind, resolved?.options);
+                  const rate = ownCrown ? undefined : growthOf(kind, resolved?.options);
                   const grown = rate ? Math.round(x * rate * 20) / 20 : undefined;
                   const def = FURNITURE[f.type].size;
                   set({ height: x === FURNITURE[f.type].height ? undefined : x, ...(grown ? { size: grown === def[0] && grown === def[1] ? undefined : ([grown, grown] as [number, number]) } : {}) });
@@ -4737,8 +4782,7 @@ export class HomeslicePanel extends LitElement {
                 const grows = kind?.heightBy?.option === key ? kind.heightBy.heights[x] : undefined;
                 const height = grows === undefined ? {} : { height: grows === FURNITURE[f.type].height ? undefined : grows };
                 // a species that grows its own width (a stone pine wide, a cypress narrow): the tree takes it at its height
-                const rate = kind?.growsBy?.option === key ? growthOf(kind, { ...next, [key]: x }) : undefined;
-                const tall = f.height ?? FURNITURE[f.type].height;
+                const rate = kind?.growsBy?.option === key && !ownCrown ? growthOf(kind, { ...next, [key]: x }) : undefined;
                 const wide = rate ? Math.round(tall * rate * 20) / 20 : undefined;
                 const size = wide === undefined ? {} : { size: wide === FURNITURE[f.type].size[0] && wide === FURNITURE[f.type].size[1] ? undefined : ([wide, wide] as [number, number]) };
                 // an older name is written as the piece it is now

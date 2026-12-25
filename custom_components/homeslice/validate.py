@@ -516,8 +516,8 @@ def validate(house: Any) -> list[dict[str, str]]:
                 err(fp, "accent must be a name like black, brass or oak.")
                 continue
             options = get(fi, "options")
-            if options is not MISSING and not (isinstance(options, dict) and all(isinstance(o, str) for o in options.values())):
-                err(fp, "options must name a choice per option, e.g. {handle: knob}.")
+            if options is not MISSING and not (isinstance(options, dict) and all(isinstance(o, str) or is_num(o) for o in options.values())):
+                err(fp, "options must name a choice (or give a number) per option, e.g. {handle: knob}.")
                 continue
             readings = get(fi, "readings")
             if readings is not MISSING and not (isinstance(readings, list) and all(isinstance(r, str) and "." in r for r in readings)):

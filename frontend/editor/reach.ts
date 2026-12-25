@@ -13,14 +13,14 @@ const measured = new Map<string, Footprint | null>();
  * piece that reaches past its w × d, or null when it stays inside (or isn't a built-in one
  * that can: ModernKind.reach).
  */
-export function pieceReach(model: string | undefined, size: [number, number], height: number, options?: Record<string, string>): Footprint | null {
+export function pieceReach(model: string | undefined, size: [number, number], height: number, options?: Record<string, string | number>): Footprint | null {
   if (!model?.startsWith("modern:")) return null;
-  const { id } = resolveKind(model.slice(7), options);
+  const { id, options: chosen } = resolveKind(model.slice(7), options);
   if (!MODERN[id]?.reach) return null;
   const key = JSON.stringify([model, size, height, options ?? {}]);
   if (measured.has(key)) return measured.get(key)!;
   let found: Footprint | null = null;
-  const piece = buildModern(model.slice(7), size, height, undefined, undefined, options ?? {});
+  const piece = buildModern(id, size, height, undefined, undefined, chosen);
   if (piece) {
     piece.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(piece);

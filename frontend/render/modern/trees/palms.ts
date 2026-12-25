@@ -4,6 +4,7 @@ import { leafMat, mat, matrix, random, v } from "../../modern";
 import type { Builder } from "../../modern";
 import { limb } from "../outside";
 import { palmTrunk } from "../palmbark";
+import { treeMeasures } from "./measures";
 
 // ----- palms -----
 
@@ -24,7 +25,7 @@ export function coconutPalm(b: Builder, w: number, d: number, h: number, variant
   const sway = () => v((rand() - 0.5) * R * 0.03, 0, (rand() - 0.5) * R * 0.03);
   const top = dir.clone().multiplyScalar(R * how).add(v(0, h * 0.8, 0));
   const curve = new THREE.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map((t) => dir.clone().multiplyScalar(R * how * Math.pow(t, 1.7)).add(v(0, h * 0.8 * t, 0)).add(t > 0 && t < 1 ? sway() : v(0, 0, 0))));
-  const r0 = Math.max(0.07, Math.min(0.24, 0.022 * h + 0.05));
+  const r0 = treeMeasures("tree_palm", b.options, h).trunk / 2;
   palmTrunk(b, curve, r0, r0 * 0.66, "coconut", 263 + variant, 1.5);
   // the crown shaft and coconuts
   b.batch(new THREE.SphereGeometry(0.16, 10, 8), mat("#6f6a3c", { roughness: 1 }), new THREE.Matrix4().compose(top.clone().add(v(0, 0.08, 0)), new THREE.Quaternion(), v(1, 1.4, 1)));
@@ -110,7 +111,7 @@ export function datePalm(b: Builder, w: number, d: number, h: number, variant: n
   const rand = random(277 + variant);
   const R = Math.min(w, d) / 2;
   const top = v(0, h * 0.72, 0);
-  const r0 = Math.max(0.08, Math.min(0.42, 0.035 * h + 0.06));
+  const r0 = treeMeasures("tree_palm", b.options, h).trunk / 2;
   // the trunk: a dark fibrous core, covered in the bases of old leaves set in a spiral (as
   // the leaves grew, each turned by the golden angle), each its own size, tilt and colour,
   // some broken off; under the crown they are fresher and paler
@@ -190,7 +191,7 @@ export function fanPalm(b: Builder, w: number, d: number, h: number, variant: nu
   const rand = random(281 + variant);
   const R = Math.min(w, d) / 2;
   const top = v(0, h * 0.8, 0);
-  const r0 = Math.max(0.06, Math.min(0.32, 0.022 * h + 0.06));
+  const r0 = treeMeasures("tree_palm", b.options, h).trunk / 2;
   const stem = new THREE.CatmullRomCurve3([v(0, 0, 0), v((rand() - 0.5) * 0.1, top.y * 0.45, (rand() - 0.5) * 0.1), v((rand() - 0.5) * 0.12, top.y * 0.8, (rand() - 0.5) * 0.12), top.clone()]);
   palmTrunk(b, stem, r0, r0 * 0.7, "fan", 281 + variant, 1.45);
   // the skirt of dead leaves, straw coloured

@@ -9,6 +9,16 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   another floor or section: like the room names, they come back when it has arrived.
 - The view stays where you turned it when a layer or the roof is switched, a setting changes or the
   house is edited; it used to jump back to the start view.
+- **Trees to measure:** a tree's age, trunk thickness, crown width and where its crown starts can each
+  be set on their own, beside its height: an old, gnarled oak that stayed small, a tall young birch, a
+  pine bare up to four metres. Until you set them they follow the height as before. In YAML they are
+  options: `age` (0 young – 100 old), `trunk` and `crown_from` (metres), and `crown: fill` for a crown
+  exactly as wide as `size`. Palms take `trunk`.
+- **Branches grow up and out:** on most broadleaf trees some branches bent down sharply to reach low
+  leaves, plain to see in winter. Low leaves now have limbs of their own further down the trunk.
+  Broadleaf trees already placed keep their size and shape, but their branches and leaves sit differently.
+- Trees, bushes and flower beds follow the date on a card that stays open too (a wall tablet); until now
+  they kept the season of the day it was loaded.
 
 ## [0.6.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.6.0) – 2026-12-25
 

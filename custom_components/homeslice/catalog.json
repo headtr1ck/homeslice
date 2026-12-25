@@ -9842,7 +9842,13 @@
      "8",
      "9"
     ]
-   }
+   },
+   "measures": [
+    "age",
+    "trunk",
+    "crown_from",
+    "crown"
+   ]
   },
   {
    "model": "modern:tree_palm",
@@ -9884,7 +9890,10 @@
      "8",
      "9"
     ]
-   }
+   },
+   "measures": [
+    "trunk"
+   ]
   },
   {
    "model": "modern:tree_conifer",
@@ -9939,7 +9948,13 @@
      "8",
      "9"
     ]
-   }
+   },
+   "measures": [
+    "age",
+    "trunk",
+    "crown_from",
+    "crown"
+   ]
   },
   {
    "model": "modern:tree_stump",

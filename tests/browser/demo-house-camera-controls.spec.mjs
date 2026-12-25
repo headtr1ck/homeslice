@@ -134,6 +134,18 @@ test.describe.serial("demo house, the view stays when the house is built again",
     assert(same(await camera(), before), `after an edit: ${JSON.stringify([before, await camera()])}`);
   });
 
+  test("a new day: built again with the date's trees, the view stays", async () => {
+    const before = await turned();
+    await rebuilt(() => page.evaluate(() => {
+      window.card.newDay(); // the same day: nothing to do
+      if (window.card.loadedFor === undefined) throw new Error("built again on the same day");
+      window.card.renderer.calendar.now = new Date(Date.now() - 86400000);
+      window.card.newDay();
+    }));
+    assert(await page.evaluate(() => window.card.renderer.calendar.now.toDateString() === new Date().toDateString()), "still yesterday's date");
+    assert(same(await camera(), before), `after a new day: ${JSON.stringify([before, await camera()])}`);
+  });
+
   test("on one floor too", async () => {
     await act(page, () => page.evaluate(() => void window.card.selectLevel("ground")));
     const before = await turned();

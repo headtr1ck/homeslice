@@ -265,9 +265,11 @@ export interface FurnitureInput {
   accent?: string;
   /**
    * Modern pieces: choices the piece offers (see model/modern.ts options), e.g.
-   * `{handle: knob}` (bar, knob, handleless or push to open).
+   * `{handle: knob}` (bar, knob, handleless or push to open). A tree's own measures too, as
+   * numbers: age (0 young – 100 old, not years), trunk (its thickness, metres), crown_from (metres from the
+   * ground to its crown); `crown: fill` makes the crown exactly as wide as `size`.
    */
-  options?: Record<string, string>;
+  options?: Record<string, string | number>;
   /**
    * The entity this piece is, e.g. a floor lamp's light (it then glows where the piece
    * stands) or a TV's media player (shown in the room's popup).

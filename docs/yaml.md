@@ -135,6 +135,8 @@ levels:
           #   modern:hedge_trimmed (clipped) species privet|hornbeam|beech|yew|thuja|cherry_laurel|boxwood|photinia|holly; modern:hedge_leafy (natural) species cherry_laurel|privet|hornbeam|beech|hawthorn|photinia|holly|yew|thuja; season as a tree's
           #   modern:flower_bed species mixed|tulip|daffodil|crocus|iris|allium|peony|poppy|foxglove|lavender|coneflower|sunflower|dahlia, season as a tree's, edging timber|stone|none; its height the flower's
           #   modern:tree_conifer species spruce|fir|pine|black_pine|stone_pine|cedar|larch|cypress; modern:tree_palm species coconut|date|fan; all variant 1-9
+          #   a tree's own measures (else they follow its height): age 0-100 (young to old, not years), trunk (thickness, m), crown_from (m above the ground), crown: fill (the crown exactly as wide as size); palms: trunk
+          - { type: tree, at: [4, 4], model: modern:tree_deciduous, size: [5, 5], height: 6, options: { species: oak, age: 90, trunk: 0.7, crown_from: 2, crown: fill } }
           # wardrobe frames (modern:wardrobe): fronts doors|drawer_doors|drawers_2_doors|drawers_3_doors|door_shelf_door|doors_top|glass|shelves|rail; mirror none|doors; hinge left|right (single doors, kitchen units too)
           # tall units (modern:kitchen_tall): fronts doors|drawers_doors|dishwasher|oven|oven_microwave|oven_steam|coffee|fridge|fridge_freezer|apothecary|niche
           - { type: car, at: [2, 3], model: modern:car_estate, entity: device_tracker.car, readings: [sensor.car_battery, sensor.car_range] }  # only while home

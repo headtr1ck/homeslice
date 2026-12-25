@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { FABRIC, FINISHES, MODERN, resolveKind } from "../model/modern";
+import { FABRIC, FINISHES, MODERN, resolveKind, type Measure } from "../model/modern";
 import type { PieceShape } from "../model/lines";
 import { fabricTexture, finishLook } from "./finishes";
 import { BUILDERS as CAR_HATCHBACK } from "./modern/car-hatchback";
@@ -1533,8 +1533,8 @@ export function buildModern(name: string, size: [number, number], height: number
   if (!def || !build) return null;
   const color = finish && FINISHES[finish] ? finish : def.finishes[0];
   const accentColor = accent && FINISHES[accent] && def.accents ? accent : (def.accents?.[0] ?? "black");
-  // only the options the piece offers, with values it knows
-  const b = new Builder(Object.fromEntries(Object.entries(options).filter(([k, val]) => def.options?.[k]?.includes(val))));
+  // only the options the piece offers, with values it knows (and its own measures)
+  const b = new Builder(Object.fromEntries(Object.entries(options).filter(([k, val]) => def.options?.[k]?.includes(val) || def.measures?.includes(k as Measure))));
   const fabricLike =
     ["sofa", "armchair", "bed", "rug"].includes(def.type) || kind.startsWith("sofa") || def.finishes === FABRIC || ["garden_sofa", "chair_office", "curtains", "dog_bed", "lounge_ottoman", "gaming_chair"].includes(kind);
   const fabric = fabricLike && !SHARED[color] ? fabricTexture(FINISHES[color]) : null;

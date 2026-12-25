@@ -1483,6 +1483,46 @@ test.describe.serial("editor", () => {
     assert(errors.length === 0, errors.join(" | "));
   });
 
+  test("furniture: a tree's age, trunk and crown each set on their own", async () => {
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => {
+      const m = structuredClone(window.panel._model);
+      const kitchen = m.levels.find((l) => l.id === window.panel._level).rooms.find((r) => r.id === "kitchen");
+      kitchen.furniture = [{ type: "tree", model: "modern:tree_deciduous", at: [1.5, 1.5], size: [6, 6], height: 7, options: { species: "poplar" } }];
+      window.panel.commit(m);
+      window.panel._furn = { room: "kitchen", index: 0 };
+    });
+    const measure = (key) => page.locator(`homeslice-panel .inspector [data-measure="${key}"]`);
+    const set = async (key, value) => {
+      await measure(key).fill(String(value));
+      await measure(key).dispatchEvent("change");
+    };
+    const tree = async () => (await room("kitchen")).furniture[0];
+    // a poplar's crown is narrow in its size: its real width is shown
+    assert(Number(await measure("crown_width").inputValue()) < 2, `crown shown: ${await measure("crown_width").inputValue()}`);
+    await set("crown_width", 3);
+    await set("crown_depth", 3);
+    await set("trunk", 60);
+    await set("crown_from", 2.5);
+    await set("age", 90);
+    let t = await tree();
+    assert(JSON.stringify(t.size) === "[3,3]" && t.height === 7, `size: ${JSON.stringify(t)}`);
+    assert(t.options.crown === "fill" && Number(t.options.trunk) === 0.6 && Number(t.options.crown_from) === 2.5 && Number(t.options.age) === 90 && t.options.species === "poplar", `options: ${JSON.stringify(t.options)}`);
+    // another height or species leaves them as they are
+    await page.locator('homeslice-panel .inspector .heights button[data-height="10"]').click();
+    await page.locator('homeslice-panel .inspector [data-option="species"] button[data-value="birch"]').click();
+    t = await tree();
+    assert(t.height === 10 && JSON.stringify(t.size) === "[3,3]" && Number(t.options.trunk) === 0.6, `after another height: ${JSON.stringify(t)}`);
+    assert((await measure("trunk").inputValue()) === "60" && (await measure("crown_width").inputValue()) === "3", "the measures shown");
+    await measure("trunk").scrollIntoViewIfNeeded();
+    await shot(page, "editor-tree-measures");
+    // and back to a tree that follows its height
+    await page.locator("homeslice-panel .inspector [data-measure-reset]").click();
+    t = await tree();
+    assert(JSON.stringify(t.options) === '{"species":"birch"}' && JSON.stringify(t.size) === "[9,9]", `as it grows: ${JSON.stringify(t)}`);
+    assert(errors.length === 0, errors.join(" | "));
+  });
+
   test("furniture: a flower bed planted with a flower grows to that flower's height", async () => {
     await page.keyboard.press("Escape");
     await page.evaluate(() => {

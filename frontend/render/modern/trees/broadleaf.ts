@@ -8,6 +8,7 @@ import { barkMat, bbox, clump, limb, trunk } from "../outside";
 import { type TreeStage } from "../../../model/seasons";
 import { Cards, leafCards, leafFraction } from "../leafcards";
 import type { Broadleaf } from "./species";
+import { broadleafMeasures } from "./measures";
 import { drawHeads } from "../flowers";
 
 type V = THREE.Vector3;
@@ -39,9 +40,6 @@ export function outline(profile: [number, number][], t: number): number {
   }
   return profile[profile.length - 1][1];
 }
-
-/** How grown a tree of height h is: 0 for a sapling of a metre, 1 from 15 m. */
-export const ageOf = (h: number) => Math.max(0, Math.min(1, (h - 1) / 14));
 
 /**
  * A bush's canes: long and thin from its middle on the ground, rising and bowing over towards
@@ -144,21 +142,29 @@ function fruitShape(f: NonNullable<Broadleaf["fruit"]>): THREE.BufferGeometry {
   return new THREE.SphereGeometry(r, 8, 6).scale(1, f.long ?? 1, 1);
 }
 
+/**
+ * How high a branch may be at a point (its x and z) to reach all its clumps at a slope: falling by
+ * that much per metre at most, or (below 0) rising to each by at least as much.
+ */
+export const reachable = (at: V, clumps: { p: V }[], slope: number) => Math.min(...clumps.map((t) => t.p.y + slope * Math.hypot(t.p.x - at.x, t.p.z - at.z)));
+
 /** A broadleaf tree of species sp, h tall, its crown filling w × d, as it looks at a stage of its year. */
 export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: Broadleaf, stage: TreeStage = "summer") {
   const rand = random(sp.seed + variantOf(b));
-  // a bush is grown at 2.5 m; a tree at 15 m
-  const age = sp.stems ? Math.min(1, h / 2.5) : ageOf(h);
-  // a young tree is slimmer and starts its crown lower
-  const slim = sp.width * (0.75 + 0.25 * age);
+  const own = broadleafMeasures(sp, b.options, h);
+  const { age, older, grown: tall, crownFrom: base, crownShare: slim } = own;
   const rx = (w / 2) * slim;
   const rz = (d / 2) * slim;
   const rm = Math.min(rx, rz);
-  const base = h * sp.clear * (0.75 + 0.25 * age);
   const span = h - base;
-  // (a tree's trunk as stout as its crown asks: a big crown on a pole reads as a lollipop)
-  const r0 = Math.max(sp.stems ? 0.006 : 0.012, sp.stout * h * (sp.stems ? 1 : 1.25));
-  const levels = sp.stems ? (h < 0.6 ? 1 : h < 1.5 ? 2 : 3) : h < 1.6 ? 1 : h < 3.5 ? 2 : h < 8 ? 3 : 4;
+  const r0 = own.trunk / 2;
+  // (a bush branches until every clump has its own twig)
+  const levels = sp.stems ? (h < 0.6 ? 1 : Infinity) : tall < 1.6 ? 1 : tall < 3.5 ? 2 : tall < 8 ? 3 : 4;
+  // older than its height tells: more crooked, its crown more ragged, a wider foot (younger: less)
+  const crook = sp.crook * (1 + 0.8 * older);
+  const flare = 1 + 0.6 * older;
+  // (a tall young tree has few branches, but the leaves to fill its crown)
+  const leafy = older < 0 ? age - 0.7 * older : age;
   // an evergreen keeps its leaves: never bare, turning or budding
   if (sp.evergreen && stage !== "blossom" && stage !== "fruit") stage = "summer";
   // the stage's colours and how much of the foliage there is
@@ -177,8 +183,8 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
 
   // the foliage: clumps on the outline (a golden-angle spiral down the crown), as many as the tree's age gives
   // distinct clumps with gaps between them where the branches show: a quarter of the crown's radius each
-  const n = sp.stems ? Math.max(6, Math.round((10 + 22 * age) * sp.density)) : h < 1.6 ? 3 : Math.max(4, Math.round((10 + 22 * age) * sp.density));
-  const cs = Math.max(0.06, rm * (n <= 3 ? 0.34 : 0.25 + 0.08 * (1 - age)));
+  const n = sp.stems ? Math.max(6, Math.round((10 + 22 * age) * sp.density)) : tall < 1.6 && h < 1.6 ? 3 : Math.max(4, Math.round((10 + 22 * leafy) * sp.density));
+  const cs = Math.max(0.06, rm * (n <= 3 ? 0.34 : 0.25 + 0.08 * (1 - leafy)));
   type Tip = { p: V; s: number };
   const outer: Tip[] = [];
   const phase = rand() * 6;
@@ -186,14 +192,14 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
     const t = 1 - (i + 0.5) / n;
     const a = phase + i * 2.39996 + (rand() - 0.5) * 0.3;
     const s = cs * (0.65 + rand() * 0.55);
-    const rough = sp.rough ?? 0.16;
+    const rough = Math.max(0, (sp.rough ?? 0.16) + 0.15 * older);
     const k = outline(sp.profile, t) * (1 - rough + rand() * rough);
     const y = Math.min(h - s * 0.85, Math.max(base + s * 0.6, base + t * span));
     outer.push({ p: v(Math.cos(a) * Math.max(0, rx * k - s * 0.35), y, Math.sin(a) * Math.max(0, rz * k - s * 0.35)), s });
   }
   // here and there a clump missing, sky through the crown as in a real tree: left out before
   // the branches grow, so no branch ends bare where it was
-  const gaps = n > 8 && !sp.canes && !sp.stems ? 0.14 : 0;
+  const gaps = n > 8 && !sp.canes && !sp.stems ? 0.05 : 0;
   if (gaps) for (let i = outer.length - 1; i >= 0; i--) if (rand() < gaps) outer.splice(i, 1);
 
   // a branch from a to c, a little crooked if the species grows that way
@@ -204,9 +210,9 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
     const s = ra > 0.1 ? 8 : ra > 0.03 ? 6 : 4;
     knuckle(a, ra * 1.02, m);
     const len = a.distanceTo(c);
-    if (sp.crook > 0 && len > 0.4) {
+    if (crook > 0 && len > 0.4) {
       // crooked as a curve through a nudged middle, in a few pieces: bends, no elbows
-      const mid = a.clone().lerp(c, 0.5).add(v((rand() - 0.5) * len * sp.crook * 0.5, (rand() - 0.3) * len * sp.crook * 0.3, (rand() - 0.5) * len * sp.crook * 0.5));
+      const mid = a.clone().lerp(c, 0.5).add(v((rand() - 0.5) * len * crook * 0.5, (rand() - 0.3) * len * crook * 0.3, (rand() - 0.5) * len * crook * 0.5));
       const pts = new THREE.QuadraticBezierCurve3(a, mid, c).getPoints(4);
       for (let k = 0; k < 4; k++) {
         const r1 = ra + ((rc - ra) * k) / 4;
@@ -252,8 +258,18 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
     const k = Math.min(group.length, level === 0 ? sp.limbs : rand() < 0.4 ? 3 : 2);
     const turn = rand() * Math.PI * 2;
     const az = (t: Tip) => (Math.atan2(t.p.z - from.z, t.p.x - from.x) + turn + Math.PI * 4) % (Math.PI * 2);
-    const sorted = [...group].sort((p, q) => az(p) - az(q));
-    const subs = Array.from({ length: k }, (_, i) => sorted.slice(Math.floor((i * sorted.length) / k), Math.floor(((i + 1) * sorted.length) / k))).filter((g) => g.length);
+    const split = (tips: Tip[], n: number, by: (t: Tip) => number) => {
+      const sorted = [...tips].sort((p, q) => by(p) - by(q));
+      return Array.from({ length: n }, (_, i) => sorted.slice(Math.floor((i * sorted.length) / n), Math.floor(((i + 1) * sorted.length) / n))).filter((g) => g.length);
+    };
+    const height = (t: Tip) => t.p.y;
+    // low clumps get limbs of their own, lower down, and a group taller than it is wide splits by
+    // height: a limb feeding high and low clumps alike has to send branches down to the low ones
+    const box = new THREE.Box3().setFromPoints(group.map((t) => t.p)).getSize(v(0, 0, 0));
+    const subs =
+      level === 0 && k > 3
+        ? split(group, 2, height).flatMap((tier, i) => split(tier, i ? Math.floor(k / 2) : Math.ceil(k / 2), az))
+        : split(group, k, !sp.stems && box.y > Math.hypot(box.x, box.z) * 0.8 ? height : az);
     const centre = (g: Tip[]) => g.reduce((s, t) => s.add(t.p), v(0, 0, 0)).multiplyScalar(1 / g.length);
     // the main limbs leave the trunk one above another (the lowest to the lowest clumps), not
     // all from one point: the trunk goes on up between them, thinning
@@ -264,17 +280,20 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
       const c = centre(sub);
       const up = upTrunk > 0 && subs.length > 1 ? rank / (subs.length - 1) : 0;
       const start = from.clone().setY(from.y + up * upTrunk);
+      // (from lower on the trunk if its clumps hang low, rising to them)
+      if (level === 0) start.y = Math.max(Math.min(start.y, base * 0.8), Math.min(start.y, reachable(start, sub, -0.35)));
       const rs = r * (1 - 0.35 * up);
       // (a bush's stems fork low, near the ground: no bare canes holding the leaves up on stilts)
       const joint = start.clone().lerp(c, start.y < 0.05 ? 0.22 + rand() * 0.1 : 0.4 + rand() * 0.15);
-      // rising first, at about 27° or more, then arching out and down to clumps level with it or
-      // lower: a branch running level across the crown reads as a crossbar between the limbs
-      const level = Math.hypot(joint.x - start.x, joint.z - start.z);
-      joint.y = Math.max(joint.y, start.y + level * 0.5, start.y + 0.02);
+      // rising first, at about 27° or more: a branch running level across the crown reads as a
+      // crossbar between the limbs; but never above what it feeds, to drop to it from an elbow
+      const out = Math.hypot(joint.x - start.x, joint.z - start.z);
+      joint.y = Math.max(joint.y, start.y + out * 0.5, start.y + 0.02);
+      if (!sp.stems) joint.y = Math.min(joint.y, Math.max(start.y, reachable(joint, sub, 0.1)));
       seg(start, joint, rs, rs * 0.78);
       joints.push(joint);
       // leaves along the inner branches too, inside the crown: no hollow shell, no bare sticks to the clumps
-      if (!sp.canes && level >= 1 && joint.y > base) leafAlong(start, joint, rs * 0.78, cs * 0.55);
+      if (!sp.stems && joint.y > base) leafAlong(start, joint, rs * 0.78, cs * 0.8);
       branch(joint, rs * 0.62, sub, level + 1);
     }
   };
@@ -301,7 +320,7 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
   } else if (sp.leader && levels > 1) {
     // the trunk on up through the crown; limbs from it in tiers, each to the clumps beside it
     const topY = h - cs * 0.6;
-    trunk(b, r0, Math.max(0.006, r0 * 0.18), topY, bark, h > 4 ? 1.5 : 1.15);
+    trunk(b, r0, Math.max(0.006, r0 * 0.18), topY, bark, (h > 4 ? 1.5 : 1.15) * flare);
     const bands = Math.max(1, Math.ceil(sp.limbs / 2));
     const byY = [...outer].sort((p, q) => p.p.y - q.p.y);
     for (let i = 0; i < bands; i++) {
@@ -342,7 +361,7 @@ export function broadleafTree(b: Builder, w: number, d: number, h: number, sp: B
           b.batch(new THREE.IcosahedronGeometry(rb, 1), bark, matrix(curve.getPoint(t1).x, curve.getPoint(t1).y, curve.getPoint(t1).z));
         }
       }
-    } else trunk(b, r0, r0 * 0.72, fork, bark, h > 4 ? 1.6 : 1.15);
+    } else trunk(b, r0, r0 * 0.72, fork, bark, (h > 4 ? 1.6 : 1.15) * flare);
     // (an old olive's strands fork as they are; other trees' limbs leave the trunk one above another)
     branch(v(0, fork, 0), r0 * 0.62, outer, 0, sp.gnarled || levels < 2 ? 0 : span * 0.22);
   }

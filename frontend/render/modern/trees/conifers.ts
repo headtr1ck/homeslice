@@ -4,7 +4,8 @@ import { leafMat, mat, matrix, random, smallLeaf, v } from "../../modern";
 import type { Builder } from "../../modern";
 import { barkMat, clump, limb, trunk } from "../outside";
 import { Cards, leafFraction } from "../leafcards";
-import { variantOf, outline, ageOf } from "./broadleaf";
+import { variantOf, outline } from "./broadleaf";
+import { treeMeasures } from "./measures";
 
 type V = THREE.Vector3;
 
@@ -26,13 +27,14 @@ export function pineBark(t: number): THREE.Material {
 /** A spruce: a straight trunk, whorls of drooping, star-shaped skirts narrowing to a spike. */
 export function spruce(b: Builder, w: number, d: number, h: number) {
   const rand = random(53 + variantOf(b));
+  const { trunk: thick, crownFrom } = treeMeasures("tree_conifer", b.options, h);
   const R = Math.min(w, d) / 2;
-  trunk(b, Math.max(0.015, 0.012 * h), 0.01, h * 0.94, barkMat("bark"), h > 4 ? 1.4 : 1.1);
+  trunk(b, thick / 2, 0.01, h * 0.94, barkMat("bark"), h > 4 ? 1.4 : 1.1);
   const tiers = Math.max(3, Math.min(34, Math.round(h / 0.42)));
   const greens = ["#1f4426", "#24502c", "#2c5a31", "#33653a"].map((c) => leafMat(c));
   const tipsMat = leafMat("#4d7d45");
   const needle = smallLeaf(Math.min(0.09, 0.03 + 0.012 * h));
-  const y0 = h * 0.07;
+  const y0 = crownFrom;
   for (let t = 0; t < tiers; t++) {
     const f = t / (tiers - 1);
     const y = y0 + f * (h * 0.93 - y0);
@@ -73,19 +75,19 @@ export function spruce(b: Builder, w: number, d: number, h: number) {
  */
 export function pine(b: Builder, w: number, d: number, h: number) {
   const rand = random(269 + variantOf(b));
+  const { age, grown, trunk: thick, crownFrom } = treeMeasures("tree_conifer", b.options, h);
   const R = Math.min(w, d) / 2;
-  const age = ageOf(h);
   const greens = ["#24452c", "#2c5234", "#365f3c"];
   const needles = ["#2f5a33", "#3d6b3a", "#4a7843"];
   const lower = mat("#6b5244", { roughness: 1 });
   const upper = mat("#b0673d", { roughness: 1 });
-  const r0 = Math.max(0.015, 0.019 * h);
-  if (h < 4.5) {
+  const r0 = thick / 2;
+  if (grown < 4.5) {
     trunk(b, r0, r0 * 0.3, h * 0.95, barkMat("bark"), 1.1);
     const tiers = Math.max(2, Math.round(h / 0.55));
     for (let t = 0; t < tiers; t++) {
       const f = t / tiers;
-      const y = h * (0.2 + 0.72 * f);
+      const y = crownFrom + (h * 0.92 - crownFrom) * f;
       const reach = R * (1 - f) * 0.85 + 0.05;
       const n = 5;
       for (let i = 0; i < n; i++) {
@@ -113,7 +115,7 @@ export function pine(b: Builder, w: number, d: number, h: number) {
     limb(b, p, p.clone().add(v(Math.cos(a) * 0.35, 0.1, Math.sin(a) * 0.35)), 0.025, 0.01, lower, 4);
   }
   // the older, the higher the crown sits on its bare trunk
-  const crown0 = h * (0.42 + 0.18 * age);
+  const crown0 = crownFrom;
   const limbs = Math.round(6 + 4 * age);
   for (let i = 0; i < limbs; i++) {
     const f = i / (limbs - 1);
@@ -134,13 +136,14 @@ export function pine(b: Builder, w: number, d: number, h: number) {
 /** An Italian cypress: a short trunk inside a narrow, dense column, a flame-like tip. */
 export function cypress(b: Builder, w: number, d: number, h: number) {
   const rand = random(311 + variantOf(b));
-  const R = (Math.min(w, d) / 2) * 0.55;
-  trunk(b, Math.max(0.012, 0.012 * h), 0.01, h * 0.5, barkMat("bark"), 1.2);
+  const { trunk: thick, crownFrom, crownShare } = treeMeasures("tree_conifer", b.options, h);
+  const R = (Math.min(w, d) / 2) * crownShare;
+  trunk(b, thick / 2, 0.01, Math.max(h * 0.5, crownFrom + h * 0.1), barkMat("bark"), 1.2);
   const profile: [number, number][] = [[0, 0.55], [0.22, 1], [0.6, 0.85], [0.88, 0.42], [1, 0.05]];
   const tiers = Math.max(3, Math.min(30, Math.round(h / 0.45)));
   const greens = ["#1d3a22", "#24452a", "#2b5031"];
   const tips = ["#2c5532", "#365f3a", "#406a40"];
-  const y0 = Math.min(0.3, h * 0.08);
+  const y0 = crownFrom;
   for (let t = 0; t < tiers; t++) {
     const f = (t + 0.5) / tiers;
     const y = y0 + f * (h - y0);
@@ -199,13 +202,13 @@ const SPRUCE: SpruceStyle = { seed: 53, droop: [0.14, 0.32], lift: 0.14, needle:
 
 export function spruceCards(b: Builder, w: number, d: number, h: number, mats: THREE.Material[], style: SpruceStyle = SPRUCE) {
   const rand = random(style.seed + variantOf(b));
+  const { trunk: thick, crownFrom } = treeMeasures("tree_conifer", b.options, h);
   const R = Math.min(w, d) / 2;
-  const age = ageOf(h);
-  const r0 = Math.max(0.015, 0.014 * h);
+  const r0 = thick / 2;
   trunk(b, r0, 0.008, h * 0.97, barkMat("bark"), h > 4 ? 1.4 : 1.1);
   const wood = mat("#4a3a2a", { roughness: 1 });
   const card = style.needle / leafFraction("needles");
-  const base = h * (0.03 + 0.08 * age);
+  const base = crownFrom;
   const top = h * 0.95;
   // whorls at uneven heights (closer on a young tree), between them smaller branches
   const gap = Math.min(0.3, h * 0.07);
@@ -283,18 +286,18 @@ function cushionCards(cards: Cards, rand: () => number, card: number, c: THREE.V
  */
 export function cedarCards(b: Builder, w: number, d: number, h: number, m: THREE.Material) {
   const rand = random(317 + variantOf(b));
+  const { age, trunk: thick, crownFrom } = treeMeasures("tree_conifer", b.options, h);
   const R = Math.min(w, d) / 2;
-  const age = ageOf(h);
   const card = 0.03 / leafFraction("needles");
   const cards = new Cards();
-  const r0 = Math.max(0.02, 0.026 * h);
+  const r0 = thick / 2;
   const bark = barkMat("bark");
   trunk(b, r0, r0 * 0.3, h * 0.92, bark, 1.4);
   const tiers = Math.max(3, Math.round(4 + age * 4));
   for (let t = 0; t < tiers; t++) {
     const f = t / Math.max(1, tiers - 1);
     // tiers at uneven heights, not stacked like plates
-    const y = h * (0.2 + 0.7 * f) + (rand() - 0.5) * h * 0.08;
+    const y = crownFrom + (h * 0.9 - crownFrom) * f + (rand() - 0.5) * h * 0.08;
     // older trees keep their tiers wide right up to a flattened top
     const reach = R * (1 - f * (0.75 - 0.35 * age)) * (0.8 + rand() * 0.3);
     const n = 4 + Math.floor(rand() * 3);
@@ -331,15 +334,15 @@ export function cedarCards(b: Builder, w: number, d: number, h: number, m: THREE
  */
 export function stonePineCards(b: Builder, w: number, d: number, h: number, m: THREE.Material) {
   const rand = random(331 + variantOf(b));
+  const { age, trunk: thick, crownFrom } = treeMeasures("tree_conifer", b.options, h);
   const R = Math.min(w, d) / 2;
-  const age = ageOf(h);
   const card = 0.12 / leafFraction("pine");
   const cards = new Cards();
   const bark = mat("#8a5a3a", { roughness: 1 });
-  const r0 = Math.max(0.02, 0.025 * h);
-  const fork = h * (0.35 + 0.25 * age);
+  const r0 = thick / 2;
+  const fork = (crownFrom * (0.35 + 0.25 * age)) / (0.72 + 0.08 * (1 - age));
   trunk(b, r0, r0 * 0.6, fork, barkMat("bark"), 1.3);
-  const crown = h * (0.72 + 0.08 * (1 - age));
+  const crown = crownFrom;
   const arms = 3 + Math.floor(rand() * 2);
   const ends: V[] = [];
   for (let k = 0; k < arms; k++) {
@@ -370,11 +373,12 @@ export function stonePineCards(b: Builder, w: number, d: number, h: number, m: T
  */
 export function blackPineCards(b: Builder, w: number, d: number, h: number, m: THREE.Material) {
   const rand = random(337 + variantOf(b));
+  const { grown, trunk: thick, crownFrom } = treeMeasures("tree_conifer", b.options, h);
   const R = Math.min(w, d) / 2;
   const card = 0.1 / leafFraction("pine");
   const cards = new Cards();
   const bark = mat("#4a3c34", { roughness: 1 });
-  const r0 = Math.max(0.02, 0.03 * h);
+  const r0 = thick / 2;
   const lean = rand() * Math.PI * 2;
   const pts = [0, 0.3, 0.55, 0.8, 1].map((t, i) => v(Math.cos(lean) * R * 0.35 * Math.sin(t * 2.4) + (i % 2 ? 0.08 : -0.05) * R, t * h * 0.88, Math.sin(lean) * R * 0.35 * Math.sin(t * 2.4)));
   const stem = new THREE.CatmullRomCurve3(pts);
@@ -383,9 +387,10 @@ export function blackPineCards(b: Builder, w: number, d: number, h: number, m: T
     limb(b, stem.getPoint(t0), stem.getPoint(t1), r0 * (1 - t0 * 0.7), r0 * (1 - t1 * 0.7), bark, 8);
     b.batch(new THREE.IcosahedronGeometry(r0 * (1 - t1 * 0.7), 1), bark, matrix(stem.getPoint(t1).x, stem.getPoint(t1).y, stem.getPoint(t1).z));
   }
-  const clouds = Math.max(3, Math.round(3 + h * 0.5));
+  const clouds = Math.max(3, Math.round(3 + grown * 0.5));
   for (let k = 0; k < clouds; k++) {
-    const t = 0.35 + (0.6 * k) / clouds;
+    const low = crownFrom / (h * 0.88);
+    const t = low + ((0.95 - low) * k) / clouds;
     const from = stem.getPoint(t);
     const a = lean + Math.PI + (k % 2 ? 1 : -1) * (0.8 + rand() * 0.9);
     const reach = R * (0.75 - 0.35 * t) * (0.8 + rand() * 0.3);
@@ -404,13 +409,13 @@ export function blackPineCards(b: Builder, w: number, d: number, h: number, m: T
  */
 export function pineCards(b: Builder, w: number, d: number, h: number, m: THREE.Material) {
   const rand = random(269 + variantOf(b));
+  const { age, grown, trunk: thick, crownFrom } = treeMeasures("tree_conifer", b.options, h);
   const R = Math.min(w, d) / 2;
-  const age = ageOf(h);
   const card = 0.1 / leafFraction("pine");
   const cards = new Cards();
   const lower = mat("#6b5244", { roughness: 1 });
   const upper = mat("#b0673d", { roughness: 1 });
-  const r0 = Math.max(0.015, 0.019 * h);
+  const r0 = thick / 2;
   // a cushion of needles: cards lying mostly flat in a flattened ball
   const cushion = (c: THREE.Vector3, sx: number, sy: number) => {
     const n = Math.max(10, Math.round(((Math.PI * sx * sx) / (card * card)) * 6));
@@ -421,12 +426,12 @@ export function pineCards(b: Builder, w: number, d: number, h: number, m: THREE.
       cards.add(p, card * (0.8 + rand() * 0.4), -Math.PI / 2 + (rand() - 0.5) * 1.1, flatAlong(u) + (rand() - 0.5) * 0.8, (rand() - 0.5) * 0.5, c.clone().add(v(0, -sy, 0)));
     }
   };
-  if (h < 4.5) {
+  if (grown < 4.5) {
     trunk(b, r0, r0 * 0.3, h * 0.95, barkMat("bark"), 1.1);
     const tiers = Math.max(2, Math.round(h / 0.55));
     for (let t = 0; t < tiers; t++) {
       const f = t / tiers;
-      const y = h * (0.2 + 0.72 * f);
+      const y = crownFrom + (h * 0.92 - crownFrom) * f;
       const reach = R * (1 - f) * 0.85 + 0.05;
       const n = 5;
       for (let i = 0; i < n; i++) {
@@ -452,7 +457,7 @@ export function pineCards(b: Builder, w: number, d: number, h: number, m: THREE.
     const a = rand() * 6;
     limb(b, p, p.clone().add(v(Math.cos(a) * 0.35, 0.1, Math.sin(a) * 0.35)), 0.025, 0.01, lower, 4);
   }
-  const crown0 = h * (0.42 + 0.18 * age);
+  const crown0 = crownFrom;
   const limbs = Math.round(6 + 4 * age);
   for (let i = 0; i < limbs; i++) {
     const f = i / (limbs - 1);
@@ -474,11 +479,12 @@ export function pineCards(b: Builder, w: number, d: number, h: number, m: THREE.
 /** An Italian cypress on cards: a narrow, dense column of upright scaly sprays round a dark core, a flame-like tip. */
 export function cypressCards(b: Builder, w: number, d: number, h: number, m: THREE.Material) {
   const rand = random(311 + variantOf(b));
-  const R = (Math.min(w, d) / 2) * 0.55;
-  trunk(b, Math.max(0.012, 0.012 * h), 0.01, h * 0.5, barkMat("bark"), 1.2);
+  const { trunk: thick, crownFrom, crownShare } = treeMeasures("tree_conifer", b.options, h);
+  const R = (Math.min(w, d) / 2) * crownShare;
+  trunk(b, thick / 2, 0.01, Math.max(h * 0.5, crownFrom + h * 0.1), barkMat("bark"), 1.2);
   const profile: [number, number][] = [[0, 0.55], [0.22, 1], [0.6, 0.85], [0.88, 0.42], [1, 0.05]];
   const card = 0.05 / leafFraction("scale");
-  const y0 = Math.min(0.3, h * 0.08);
+  const y0 = crownFrom;
   const cards = new Cards();
   const area = 2 * Math.PI * R * 0.75 * (h - y0);
   // only leaves, from the middle out: as many as fill the column

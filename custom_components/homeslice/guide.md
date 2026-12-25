@@ -258,6 +258,10 @@ accent, options, entity, readings}]`.
   `summer`, `fruit`, `autumn`, `falling` or `winter`; `modern:tree_conifer` with `species`
   `spruce`, `fir`, `pine`, `black_pine`, `stone_pine`, `cedar`, `larch` (follows the seasons too) or
   `cypress`; `modern:tree_palm` with `species` `coconut`, `date` or `fan`.
+  A tree's own measures, where they are known, as numbers in its `options` (left out, they follow
+  its height): `age` 0 (young) to 100 (old, gnarled; not years), `trunk` (its thickness in metres, e.g. 0.45),
+  `crown_from` (metres from the ground to its crown), and `crown: fill` with `size` the crown's
+  real width (else a narrow species fills only part of its size). Palms take `trunk` only.
   Bushes grow the same way (0.3–4 m, about as wide as tall): `modern:shrub` with `species`
   `cherry_laurel`, `boxwood`, `hibiscus`, `rose`, `hydrangea`, `rhododendron`, `lilac`, `forsythia`,
   `camellia`, `oleander`, `bougainvillea`, `buddleia`, `holly`, `juniper`, `yew`, `smoke_bush`,
