@@ -5,6 +5,17 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.6.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.6.0) – 2026-12-25
+
+Light behaves like light: lamps stop at walls and fall through open doors, lit rooms stand out by
+day, and two sliders set how strong lamps and daylight are. The furniture library was gone through
+piece by piece: colours that never showed do now, many pieces have new choices (rug patterns, sheer
+curtains, what grows in the raised bed…), and several are drawn anew. The card's editor is tidier.
+
+**What may look different in your house:** curtains and lampshades now show the colour you picked
+for them (they were always white or cream), and lamps no longer light the room next door; a door
+without a contact counts as closed.
+
 - Rooms with their lights on are easier to tell by day: lamps light them more strongly. Two new
   card options (also in the card's editor) set how strong it is: `lamp_brightness` for the lamps
   and `sun_brightness` for the daylight; a softer daylight (0.7) lets lit rooms stand out most

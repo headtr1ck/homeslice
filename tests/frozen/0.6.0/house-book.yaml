@@ -1,0 +1,62 @@
+# A house with every part of the house book (info on pieces, rooms, doors and windows):
+# names, notes in Markdown, notes for an occasion, photos, links, facts, tasks, private.
+# Frozen with each release (scripts/freeze.mjs) so later ones must keep opening it.
+schema: 2
+id: house_book
+name: House book
+outline: { rect: [0, 0, 10, 8] }
+facade_openings:
+  - { id: stair_window, side: west, at: 2, width: 1, levels: [ground, first], info: { name: Stair window, tasks: [{ task: Clean the frames, every: 1y }] } }
+levels:
+  - id: ground
+    rooms:
+      - id: utility
+        name: Utility room
+        rect: [0, 0, 4, 4]
+        info:
+          note: "Paint: **Farrow & Ball** No. 2005"
+          facts: { floor: concrete, painted: "2024-05" }
+          tasks: [{ task: Repaint, every: 5y }]
+        furniture:
+          - type: item
+            at: [0.4, 0.2]
+            model: modern:shutoff_valve
+            mount: wall
+            options: { handle: wheel }
+            info:
+              name: Main water shutoff
+              note: |
+                Behind the boiler, left of the pipe.
+
+                - Handles **across** the pipe: closed.
+                - Along the pipe: open.
+
+                ![The valve, closed](main-water-shutoff-3f9a0c1d2e3b4a5c.jpg)
+              notes:
+                - { text: "**Leak!** Close this valve now.", when: binary_sensor.basement_leak }
+                - { title: Before the frost, text: Close the valve, then open the outside spigot to drain it., during: "10-15/11-15" }
+                - { title: For the plumber, text: 22 mm copper pipe. }
+                - { text: "Spare key code: 4711", private: true }
+              photos: [main-water-shutoff-3f9a0c1d2e3b4a5c.jpg]
+              links: [{ title: Manual, url: "https://example.com/valve.pdf" }, { url: "https://example.com/plumber" }]
+              facts: { model: X200, installed: "2019-04", warranty_years: 5, checked: true }
+              tasks:
+                - { task: Winterize the spigots, steps: Close the valve, then open the spigot to drain., every: "11-01" }
+                - { task: Check for drips, every: 6mo }
+                - { task: Warranty ends, date: "2027-05-01" }
+          - type: item
+            at: [3.5, 0.2]
+            model: modern:water_filter
+            mount: wall
+            info: { tasks: [{ task: New cartridge, every: 6mo }, { task: Rinse the sump, every: 2w }, { task: Check the pressure, every: 10d }] }
+          - { type: item, at: [2, 0.2], model: "modern:fuse_box", mount: wall, info: { name: Fuse box, note: Main switch on the left., private: true } }
+      - id: hall
+        rect: [4, 0, 6, 4]
+      - id: living
+        rect: [0, 4, 10, 4]
+    openings:
+      - { room: hall, side: north, at: 2, width: 1, type: door, info: { name: Front door, note: Spare key with the neighbours., notes: [{ text: Lock it, during: winter }] } }
+      - { room: living, side: south, at: 3, width: 2, info: { tasks: [{ task: Oil the hinges, every: 1y }] } }
+  - id: first
+    rooms:
+      - { id: bedroom, rect: [0, 0, 10, 8], info: { note: Quiet room., private: true } }
