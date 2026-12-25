@@ -5,6 +5,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- HACS offers only releases to download, no longer the `main` branch, which comes without the built card.
+
 ## [0.6.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.6.1) – 2026-12-25
 
 Trees to measure: a tree's age, trunk, crown width and where its crown starts can each be set on their
