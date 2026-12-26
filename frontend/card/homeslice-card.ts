@@ -2254,7 +2254,7 @@ export class HomesliceCard extends LitElement {
     this.rooms.forEach((r, i) => {
       this.renderer!.setRoomLight(r.levelId, r.room.id, lights[i]);
       this.renderer!.setRoomDaylight(r.levelId, r.room.id, lux[i]);
-      this.renderer!.setRoomTint(r.levelId, r.room.id, smooth ? null : (heat[i] as string | null));
+      this.renderer!.setRoomTint(r.levelId, r.room.id, smooth ? null : (heat[i] as string | null), !!this.config.heatmap && r.room.kind === "room");
       if (r.room.awning) this.renderer!.setAwning(r.levelId, r.room.id, awnings[i]);
     });
     const kind = this.config.heatmap;

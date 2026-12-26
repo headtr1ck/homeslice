@@ -150,6 +150,7 @@ const COLORS = {
   plinth: "#9a958c",
   wall: "#eeeae3",
   planWall: "#3a3f45",
+  heatFloor: "#a9a9a7",
   cameraView: "#4fa3ff",
   cameraMotion: "#ff4d4d",
   slab: "#6f7275",
@@ -1650,13 +1651,16 @@ if (snowCover > 0.05) {
     // furniture a shade off the rooms, so it shows even with every lamp off
     else if (this.look === "white") m.color.set(see ? "#dfe8ee" : m.userData.piece ? "#dcdad4" : "#f1f0ec");
     else m.color.set(see ? BLUEPRINT.glass : m.userData.piece ? BLUEPRINT.piece : BLUEPRINT.surface);
-    const map = plain ? null : own.map;
+    // under a heatmap a floor is neutral: wood or tiles would mix with its colours
+    const neutral = !plain && !!m.userData.neutral;
+    if (neutral) m.color.set(COLORS.heatFloor);
+    const map = plain || neutral ? null : own.map;
     if (m.map !== map) {
       m.map = map;
       m.needsUpdate = true;
     }
     const tint = m.userData.tint as string | undefined;
-    if (tint) m.color.lerp(new THREE.Color(tint), 0.55);
+    if (tint) m.color.lerp(new THREE.Color(tint), neutral ? 0.7 : 0.55);
     const daylight = m.userData.daylight as number | undefined;
     if (daylight !== undefined) m.color.multiplyScalar(0.3 + 0.7 * daylight);
   }
@@ -2261,12 +2265,13 @@ if (snowCover > 0.05) {
   // ----- live state -----
 
   /** Lights a room's floor in the light's colour; `null` switches it off. */
-  /** A room's floor tinted by a reading (heatmap), or null for its own colour. */
-  setRoomTint(levelId: string, roomId: string, color: string | null) {
+  /** A room's floor tinted by a reading (heatmap), or null for its own colour; `neutral`: plain grey instead of its finish. */
+  setRoomTint(levelId: string, roomId: string, color: string | null, neutral = false) {
     const m = this.floors.get(`${levelId}/${roomId}`)?.material;
     if (!m) return;
     if (color) m.userData.tint = color;
     else delete m.userData.tint;
+    m.userData.neutral = neutral;
     this.themeMaterial(m);
   }
 
