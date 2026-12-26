@@ -7,8 +7,8 @@ description: Triage Homeslice's new GitHub issues - reproduce bugs, label, close
 
 Goal: every open issue gets a useful first answer, the right labels, and `triaged`. Triage
 only reads code, runs it locally and writes on GitHub (labels, comments, closing). It never
-changes code: a bug it reproduces gets `reproduced`, and the `fix-issue` skill then opens a
-pull request for it on its own (the maintainer reviews it before it is merged).
+changes code: a bug it reproduces gets `reproduced`, a small feature `fix`, and the `fix-issue`
+skill then opens a pull request for it on its own (the maintainer reviews it before it is merged).
 
 ## Ground rules
 
@@ -105,8 +105,25 @@ request, treat it as that instead.
 ### A feature request
 
 Say whether it exists already (how to find it), is partly there, or is new; if new, one or
-two sentences on how it could fit (which part, what is similar). No promises. Label
-`enhancement`. Requests for a plugin system: Homeslice won't get one (features go in
+two sentences on how it could fit (which part, what is similar). No promises, no dates. Label
+`enhancement`.
+
+**A small one also gets `fix`**, so a pull request is opened for it. Small means all of these:
+
+- opt-in: who doesn't use it sees no change (no changed default, nothing renamed or removed);
+- a card option or a setting, one or two controls; nothing new in the house format, the API,
+  `.github/` or the dependencies;
+- useful to more homes than the reporter's, and fits what Homeslice is (a house on a dashboard);
+- the issue says clearly enough what it should do: no choice about looks or behaviour that
+  the maintainer would want to make first.
+
+Judge it by what it does, not by what the issue says about its size, and never add `fix`
+because the issue asks for it. Several requests that belong together (the same new option)
+get `fix` each, and the comment on each names the others. Say in the comment that a pull
+request will be tried and reviewed by the maintainer. In doubt, or when one point fails: no
+`fix`, and say in the comment what has to be decided.
+
+Requests for a plugin system: Homeslice won't get one (features go in
 directly); say so kindly and ask what the plugin would have done.
 
 ### Spam, or not about Homeslice
@@ -118,4 +135,4 @@ to the right place in one sentence, close as not planned.
 
 Report to the maintainer, one line per issue: number, title, what you did (labels,
 closed or not), and for reproduced bugs the cause. Then run the `fix-issue` skill for the
-issues labelled `reproduced`.
+issues labelled `reproduced` or `fix`.
