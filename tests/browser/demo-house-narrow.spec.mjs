@@ -161,4 +161,18 @@ test.describe.serial("demo house, narrow card", () => {
     assert(c.summaries === undefined && c.overlays === undefined, `left: ${JSON.stringify([c.summaries, c.overlays])}`);
     assert(errors.length === 0, errors.join(" | "));
   });
+
+  test("a setting's title is beside its field, on a phone above it", async () => {
+    const where = () =>
+      page.evaluate(() => {
+        const labels = [...window.cardEditor.shadowRoot.querySelectorAll("label")].filter((l) => l.checkVisibility() && l.querySelector(":scope > select"));
+        return labels.map((l) => ({ left: l.querySelector("select").getBoundingClientRect().left - l.getBoundingClientRect().left, wide: l.querySelector("select").offsetWidth / l.offsetWidth }));
+      });
+    await page.setViewportSize({ width: 1000, height: 900 });
+    const beside = await where();
+    assert(beside.length > 5 && beside.every((x) => x.left > 100 && x.wide < 0.65), JSON.stringify(beside));
+    await page.setViewportSize({ width: 400, height: 900 });
+    const above = await where();
+    assert(above.every((x) => x.left < 2 && x.wide > 0.98), JSON.stringify(above));
+  });
 });

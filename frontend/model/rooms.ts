@@ -10,6 +10,32 @@ import { outerFace, type Wall, type WallOpening } from "./walls";
 /** Whether a card's `rooms:` entry names this room: its id, `level/room` where two floors use one id, or its HA area. */
 export const names = (level: Pick<Level, "id">, room: Pick<Room, "id" | "areaId">, id: string) => id === room.id || id === `${level.id}/${room.id}` || id === room.areaId;
 
+/** What a card shows of one room: its label without the name, or with other readings than the card's `values`. */
+export interface CardRoom {
+  name?: boolean;
+  values?: string[];
+}
+/** A card's `rooms:`: a list shows only these rooms, a map all of them; both can say what a room's label shows. */
+export type CardRooms = string | (string | Record<string, CardRoom>)[] | Record<string, CardRoom>;
+
+/** A card's `rooms:` taken apart: the only rooms it shows (undefined: all), and what it says about single ones. */
+export function cardRooms(rooms: CardRooms | undefined): { only?: string[]; own: Record<string, CardRoom> } {
+  const list = typeof rooms === "string" ? [rooms] : rooms;
+  if (!Array.isArray(list)) return { own: list ?? {} };
+  const own = Object.assign({}, ...list.filter((x) => typeof x !== "string")) as Record<string, CardRoom>;
+  return { ...(list.length ? { only: list.flatMap((x) => (typeof x === "string" ? [x] : Object.keys(x))) } : {}), own };
+}
+
+/** The other way round, as short as it can be written. */
+export function writeCardRooms(only: string[] | undefined, own: Record<string, CardRoom>): CardRooms | undefined {
+  const said = Object.fromEntries(Object.entries(own).filter(([, o]) => o && Object.keys(o).length));
+  if (only) return only.map((id) => (said[id] ? { [id]: said[id] } : id));
+  return Object.keys(said).length ? said : undefined;
+}
+
+/** What a card says about this room: by its id, over that by `level/room` (where two floors use one id). */
+export const cardRoom = (own: Record<string, CardRoom>, levelId: string, roomId: string): CardRoom => ({ ...own[roomId], ...own[`${levelId}/${roomId}`] });
+
 /**
  * The house reduced to the rooms named (all levels stay, so their order and heights do; the
  * other levels are empty). `missing`: the entries that name no room.

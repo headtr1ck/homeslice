@@ -1,5 +1,5 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
-import { HEATMAPS, HEATMAP_STEPS, areaEntities, areaValues, type AreaValue, areaPopup, areaReading, areaTemperature, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName } from "../ha/hass";
+import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName } from "../ha/hass";
 import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, type Signal, type SignalKind } from "../ha/signal";
 import { allOff, isBlind, moveBlinds, type AllOff } from "../ha/alloff";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
@@ -10,7 +10,7 @@ import type { FurnitureMount, FurnitureType, House, InfoInput, Issue, Room, Side
 import { defaultKind, kindTags, type Tag } from "../model/modern";
 import { areaLightRooms, listedLights, placeLights, type PlacedLight } from "../model/lights";
 import { deriveWalls, innerPolygon, type Wall } from "../model/walls";
-import { onlyRooms } from "../model/rooms";
+import { cardRoom, cardRooms, onlyRooms, type CardRoom, type CardRooms } from "../model/rooms";
 import { sideDrawing, sideLayout, type SideDrawing } from "../model/sideview";
 import { stairTreads } from "../model/stairs";
 import { conditionKey, inSeason } from "../model/seasons";
@@ -186,8 +186,10 @@ export interface HomesliceCardConfig {
    * Only these rooms, with their walls, doors and windows and what stands in them: a card for
    * one room, or a few (room ids, `level/room` where two floors use one id, or area ids). The
    * rest of the house is left out: not drawn, not listed, not switched by Everything off.
+   * What single rooms' labels show goes with them: `- kitchen: { name: false, values: [humidity] }`;
+   * as a map (`kitchen: { … }`, no dashes) the card shows every room.
    */
-  rooms?: string[];
+  rooms?: CardRooms;
   /** The floor shown first (level id); default: the whole house, or in plan mode the entrance floor. */
   level?: string;
   /** Wall tablets: seconds without a touch until the start view comes back (popup closed, camera reset). */
@@ -355,7 +357,7 @@ interface Label {
   x: number;
   y: number;
   name: string;
-  /** What the label says: the name, the room's `display_name`, or null for none. */
+  /** What the label says: the name, the room's `display_name`, or null (the card shows none). */
   title: string | null;
   values: AreaValue[];
   lux: string | null;
@@ -365,9 +367,6 @@ interface Label {
   hasLights: boolean;
   on: boolean;
 }
-
-/** The area's readings of this kind are the room's (not an appliance's in it, see RoomInput). */
-const has = (room: Room, kind: string) => !room.without?.some((k) => k === kind);
 
 /** The label has more to say than the room's name. */
 const hasReadings = (l: Label) => l.values.length > 0 || !!l.lux || l.presence || l.alerts.length > 0;
@@ -544,7 +543,9 @@ export class HomesliceCard extends LitElement {
   };
 
   private _hass?: Hass;
-  private config!: HomesliceCardConfig;
+  /** (`rooms`: only the ids; what the card says about single rooms is in `ownRooms`) */
+  private config!: Omit<HomesliceCardConfig, "rooms"> & { rooms?: string[] };
+  private ownRooms: Record<string, CardRoom> = {};
   private _issues: Issue[] = [];
   private _error = "";
   /** No house of that name yet: the card says where to draw one. */
@@ -648,15 +649,16 @@ export class HomesliceCard extends LitElement {
   };
 
   setConfig(config: HomesliceCardConfig) {
-    const previous = this.config as HomesliceCardConfig | undefined;
+    const previous = this.config as typeof this.config | undefined;
+    const before = this.ownRooms;
     // the viewer's choice of a radio, of a plan's floors, lasts until the card's own changes
     if (this.baseConfig.signal !== config.signal) this.pickedRadio = undefined;
     if (this.baseConfig.mode !== config.mode || this.baseConfig.floors !== config.floors) this._planAll = null;
-    // (one room written without brackets)
-    if (typeof config.rooms === "string") config = { ...config, rooms: [config.rooms] };
     this.baseConfig = config;
+    const { only, own } = cardRooms(config.rooms);
+    this.ownRooms = own;
     // the viewer's own layer choices (this device) over the card's, and the floors chosen on a plan
-    this.config = { house: "home", ...config, ...this.layerChoices(config), ...(config.mode === "plan" && this._planAll !== null ? { floors: this._planAll ? ("all" as const) : undefined } : {}) };
+    this.config = { house: "home", ...config, ...this.layerChoices(config), rooms: only, ...(config.mode === "plan" && this._planAll !== null ? { floors: this._planAll ? ("all" as const) : undefined } : {}) };
     clearInterval(this.kioskTimer);
     this.kioskTimer = this.isConnected && this.kiosk ? window.setInterval(this.kioskTick, 1000) : 0;
     if (!this.kiosk) this._night = false;
@@ -668,7 +670,7 @@ export class HomesliceCard extends LitElement {
     if (config.roof === "show" || config.roof === "hide") this.view.roof = config.roof === "show";
     else if (config.roof === "toggle" || config.roof === "toggle_hidden") this.view.roof = this.savedRoof() ?? config.roof === "toggle";
     // (no roof over some rooms of a house: it would hide them)
-    if (config.rooms?.length) this.view.roof = false;
+    if (only) this.view.roof = false;
     this._labelsChoice = config.room_labels === "toggle" ? this.savedLabels() : null;
     // weak devices: simple furniture unless the card asks for detailed
     if (this.quality === "low" && config.view?.furniture === undefined) this.view.furniture = "simple";
@@ -701,7 +703,7 @@ export class HomesliceCard extends LitElement {
     this.loadedFor = undefined;
     // a changed look or what the rooms show applies at once (a new house is drawn by load())
     const visual = ["look", "accent", "heatmap", "values", "thresholds", "lux", "presence", "heating", "badges", "climate_hints", "heatmap_style", "signal", "rules", "hide", "summaries"] as const;
-    if (this.renderer && this.house && this.hass && visual.some((k) => JSON.stringify(previous?.[k]) !== JSON.stringify(config[k]))) {
+    if (this.renderer && this.house && this.hass && (JSON.stringify(before) !== JSON.stringify(own) || visual.some((k) => JSON.stringify(previous?.[k]) !== JSON.stringify(config[k])))) {
       this.stateSignature = "";
       this.syncStates();
       this.scheduleDraw();
@@ -1101,11 +1103,16 @@ export class HomesliceCard extends LitElement {
     if (!house) return;
     // (a lamp placed in a room the card leaves out isn't one of its area's rooms shown)
     this.listed = listedLights(house);
-    if (!this.config.rooms?.length) return this.show(house, walls);
+    const unknown = Object.keys(this.ownRooms).filter((id) => !this.config.rooms?.includes(id) && !house.levels.some((l) => l.rooms.some((r) => id === r.id || id === `${l.id}/${r.id}`)));
+    const noRoom = (ids: string[]) => ids.map((id) => ({ severity: "warning" as const, path: "rooms", message: `This house has no room "${id}".` }));
+    if (!this.config.rooms?.length) {
+      this._issues = [...issues, ...noRoom(unknown)];
+      return this.show(house, walls);
+    }
     const some = onlyRooms(house, walls, this.config.rooms);
     if (some.missing.length === this.config.rooms.length) this._error = this.t("card.no_rooms", { rooms: some.missing.join(", ") });
     else {
-      this._issues = [...issues, ...some.missing.map((id) => ({ severity: "warning" as const, path: "rooms", message: `This house has no room "${id}".` }))];
+      this._issues = [...issues, ...noRoom(some.missing)];
       await this.show(some.house, some.walls);
     }
   }
@@ -1912,7 +1919,7 @@ export class HomesliceCard extends LitElement {
     });
     for (const l of this.house!.levels)
       for (const room of l.rooms)
-        for (const f of has(room, kind) ? room.furniture : []) {
+        for (const f of (room.sensors as Record<string, string | null> | undefined)?.[kind] === null ? [] : room.furniture) {
           const s = f.entity?.startsWith("sensor.") ? hass.states[f.entity] : undefined;
           const v = Number(s?.state);
           if (s?.attributes.device_class === kind && Number.isFinite(v)) (out[l.id] ??= []).push({ at: f.at, value: v });
@@ -2465,7 +2472,7 @@ export class HomesliceCard extends LitElement {
     const doorNotes = [alarmTriggered(hass), ...this.openings.map((o) => [o.lock && hass.states[o.lock]?.state, o.contact && hass.states[o.contact]?.state, o.contact && this.config.sensor_timeout ? hass.states[o.contact]?.last_updated : null])];
     const values = this.rooms.map((r) => this.roomValues(r));
     // lux readings, rounded so small changes don't redraw (outside, the sun does it)
-    const lux = this.rooms.map((r) => (this.config.lux && r.room.kind === "room" ? this.reading(r.room, "illuminance") : null)).map((v) => (v === null ? null : Math.round(daylight(v) * 20) / 20));
+    const lux = this.rooms.map((r) => (this.config.lux && r.room.kind === "room" ? roomReading(hass, r.room, "illuminance") : null)).map((v) => (v === null ? null : Math.round(daylight(v) * 20) / 20));
     // an alarm turns the room's floor red, over its lights
     const sensors = this.rooms.map((r) => this.roomSensors(r.room, r.levelId));
     sensors.forEach((s, i) => {
@@ -2524,7 +2531,7 @@ export class HomesliceCard extends LitElement {
     const weak = reception?.filter((x) => inTrouble(x) || x.role).map((x) => [x.entity, x.quality, x.role]);
     const heat = this.rooms.map((r) => {
       const kind = this.config.heatmap;
-      const v = !kind || !r.room.areaId || r.room.kind !== "room" ? null : reception ? meanQuality(reception.filter((x) => x.areaId === r.room.areaId)) : this.reading(r.room, kind);
+      const v = !kind || r.room.kind !== "room" ? null : reception ? (r.room.areaId ? meanQuality(reception.filter((x) => x.areaId === r.room.areaId)) : null) : roomReading(hass, r.room, kind);
       return v === null || !kind ? null : smooth ? v : stepColor(v, this.steps[kind] ?? []);
     });
     // smooth: each level's readings where they are (room middles, placed sensors), spread across its floors
@@ -2759,17 +2766,12 @@ export class HomesliceCard extends LitElement {
     return { ...HEATMAP_STEPS, ...this.config.thresholds };
   }
 
-  /** A room's reading of a kind, or null. */
-  private reading(room: Room, kind: string) {
-    return !room.areaId || !has(room, kind) ? null : areaReading(this.hass!, room.areaId, kind);
-  }
-
   /** The readings on a room's label. */
   private roomValues(r: PlacedRoom): AreaValue[] {
-    if (!this.hass || !r.room.areaId) return [];
-    const kinds = (this.config.values ?? ["temperature"]).filter((k) => has(r.room, k));
-    const values = areaValues(this.hass, r.room.areaId, kinds, this.steps);
-    const q = this.config.heatmap === "signal" && r.room.kind === "room" ? meanQuality(this.reception().filter((s) => s.areaId === r.room.areaId)) : null;
+    if (!this.hass) return [];
+    const kinds = cardRoom(this.ownRooms, r.levelId, r.room.id).values ?? this.config.values ?? ["temperature"];
+    const values = roomValues(this.hass, r.room, kinds, this.steps);
+    const q = this.config.heatmap === "signal" && r.room.areaId && r.room.kind === "room" ? meanQuality(this.reception().filter((s) => s.areaId === r.room.areaId)) : null;
     return q === null ? values : [...values, { kind: "signal", text: `${Math.round(q)} %`, color: stepColor(q, this.steps.signal), icon: "mdi:signal" }];
   }
 
@@ -2798,7 +2800,7 @@ export class HomesliceCard extends LitElement {
   /** A room's lux reading for its label, when the card shows them. */
   private luxText(r: PlacedRoom): string | null {
     if (!this.config.lux || !this.hass || r.room.kind !== "room") return null;
-    const v = this.reading(r.room, "illuminance");
+    const v = roomReading(this.hass, r.room, "illuminance");
     return v === null ? null : `${formatNumber(this.hass.locale, Math.round(v), 0)} lx`;
   }
 
@@ -2818,8 +2820,8 @@ export class HomesliceCard extends LitElement {
     // an alarm going off: the rooms where something moves
     if (room.kind === "room" && s.presence && alarmTriggered(this.hass)) alerts.unshift("alarm");
     // humid: air the room (when the air outside is drier), or a mould risk
-    if (this.config.climate_hints && room.kind === "room" && room.areaId) {
-      const hint = climateHint(this.hass, room.areaId, this.outsideAir(), (kind) => this.reading(room, kind));
+    if (this.config.climate_hints && room.kind === "room") {
+      const hint = climateHint(this.hass, room, this.outsideAir());
       if (hint) alerts.push(hint);
     }
     return { presence: this.config.presence !== false && s.presence, alerts };
@@ -4003,7 +4005,7 @@ export class HomesliceCard extends LitElement {
         levelIndex: r.levelIndex,
         ...p,
         name,
-        title: r.room.displayName === undefined ? name : r.room.displayName,
+        title: cardRoom(this.ownRooms, r.levelId, r.room.id).name === false ? null : (r.room.displayName ?? name),
         values: this.roomValues(r),
         lux: this.luxText(r),
         areaId: r.room.areaId,
@@ -4396,7 +4398,8 @@ export class HomesliceCard extends LitElement {
   }
 
   private renderPopup(p: Popup) {
-    const temperature = p.areaId && this.hass && !this.rooms.find((r) => r.key === p.key)?.room.without?.includes("temperature") ? areaTemperature(this.hass, p.areaId) : null;
+    const room = this.rooms.find((r) => r.key === p.key)?.room;
+    const temperature = room && this.hass ? roomValues(this.hass, room, ["temperature"])[0]?.text : undefined;
     return html`<div class="backdrop" @click=${() => this.closePopup()}>
       <span class="turn-back" tabindex="0" @focus=${this.focusPopup}></span>
       <div class="popup ${p.menu || p.signal ? "with-menu" : ""}" role="dialog" aria-modal="true" aria-label=${p.name} tabindex="-1" @click=${(e: Event) => e.stopPropagation()}>

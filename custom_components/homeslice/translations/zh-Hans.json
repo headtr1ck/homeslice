@@ -23,6 +23,10 @@
       "title": "Homeslice：实体 {ref} 已不存在",
       "description": "房屋 **{house}** 将 `{ref}` 用于房间 {room} 的门或窗，但 Home Assistant 已无法识别此实体。请选择其他实体，或移除该关联。"
     },
+    "missing_entity_room": {
+      "title": "Homeslice：实体 {ref} 已不存在",
+      "description": "房屋 **{house}** 将 `{ref}` 用作房间 {room} 的传感器，但 Home Assistant 已不再识别该实体。请为房间选择其他传感器，或设为自动。"
+    },
     "missing_entity_facade": {
       "title": "Homeslice：实体 {ref} 已不存在",
       "description": "房屋 **{house}** 将 `{ref}` 用于外墙窗户 {opening}，但 Home Assistant 已无法识别此实体。请选择其他实体，或移除该关联。"

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { expandHouse } from "./expand";
 import { pointInPolygon } from "./geometry";
-import { onlyRooms } from "./rooms";
+import { cardRoom, cardRooms, onlyRooms, writeCardRooms } from "./rooms";
 import { deriveWalls, hingeAtStart, type Wall } from "./walls";
 
 const load = (raw: unknown) => {
@@ -77,5 +77,30 @@ describe("a card's rooms", () => {
     const ground = onlyRooms(detached.house, detached.walls, ["carport"]).house.levels[0];
     expect(ground.outline).toEqual([]);
     expect(ground.annexBuildings).toMatchObject([{ open: true }]);
+  });
+});
+
+describe("a card's rooms option", () => {
+  it("a list shows only its rooms, a map every room; both say what single labels show", () => {
+    expect(cardRooms(undefined)).toEqual({ own: {} });
+    expect(cardRooms([])).toEqual({ own: {} });
+    expect(cardRooms("kitchen")).toEqual({ only: ["kitchen"], own: {} });
+    expect(cardRooms({ kitchen: { name: false } })).toEqual({ own: { kitchen: { name: false } } });
+    expect(cardRooms(["living", { kitchen: { values: [] } }])).toEqual({ only: ["living", "kitchen"], own: { kitchen: { values: [] } } });
+  });
+
+  it("is written as short as it can be, and read back the same", () => {
+    expect(writeCardRooms(undefined, { kitchen: {} })).toBeUndefined();
+    for (const rooms of [["living", { kitchen: { name: false } }], { kitchen: { name: false } }, ["living"]]) {
+      const { only, own } = cardRooms(rooms);
+      expect(writeCardRooms(only, own)).toEqual(rooms);
+    }
+  });
+
+  it("goes by the room's id, and by level/id over that", () => {
+    const own = { bath: { name: false, values: ["humidity"] }, "first/bath": { name: true } };
+    expect(cardRoom(own, "ground", "bath")).toEqual({ name: false, values: ["humidity"] });
+    expect(cardRoom(own, "first", "bath")).toEqual({ name: true, values: ["humidity"] });
+    expect(cardRoom(own, "ground", "kitchen")).toEqual({});
   });
 });

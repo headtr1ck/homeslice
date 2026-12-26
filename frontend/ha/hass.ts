@@ -182,25 +182,23 @@ export function windowState(hass: Hass, contact?: string, tilt?: string): { stat
   return { state: open ? "open" : "closed", known: !!tilt || said };
 }
 
-/**
- * The area's temperature: the sensor chosen in the area settings, otherwise the first
- * temperature sensor HA assigns to the area.
- */
-export function areaTemperature(hass: Hass, areaId: string): string | null {
-  const chosen = hass.areas?.[areaId]?.temperature_entity_id;
-  const id = chosen ?? areaEntities(hass, areaId, "sensor").find((e) => hass.states[e]?.attributes.device_class === "temperature");
-  const s = id ? hass.states[id] : undefined;
-  if (!s || isNaN(Number(s.state))) return null;
-  const unit = (s.attributes.unit_of_measurement as string | undefined) ?? "";
-  return `${formatNumber(hass.locale, Number(s.state), 1)} ${unit}`.trim();
+/** A room as far as its readings go: its area, and the sensors the house names for it (null: nothing measures that). */
+export interface Measured {
+  areaId?: string;
+  sensors?: Partial<Record<string, string | null>>;
 }
 
-/** The area's sensor of a kind: the one chosen in HA's area settings, else the first. */
-function areaSensor(hass: Hass, areaId: string, deviceClass: string): string | undefined {
+/** The sensor for a reading when the house names none: the one chosen in the area's settings in HA, else the area's first. */
+export function areaSensor(hass: Hass, areaId: string | undefined, kind: string): string | undefined {
+  if (!areaId) return undefined;
   const area = hass.areas?.[areaId];
-  const chosen = deviceClass === "temperature" ? area?.temperature_entity_id : deviceClass === "humidity" ? area?.humidity_entity_id : undefined;
-  return chosen ?? areaEntities(hass, areaId, "sensor").find((e) => hass.states[e]?.attributes.device_class === deviceClass);
+  const chosen = kind === "temperature" ? area?.temperature_entity_id : kind === "humidity" ? area?.humidity_entity_id : undefined;
+  return chosen ?? areaEntities(hass, areaId, "sensor").find((e) => hass.states[e]?.attributes.device_class === kind);
 }
+
+/** Whether something measures this in the room, also while it has no value. */
+export const measures = (hass: Hass, room: Measured, kind: string) =>
+  room.sensors?.[kind] !== null && (!!room.sensors?.[kind] || !!areaSensor(hass, room.areaId, kind) || (!!room.areaId && climateMeasure(hass, room.areaId, kind) !== null));
 
 /** Without a sensor: what a thermostat or AC of the area measures (temperature, humidity). */
 function climateMeasure(hass: Hass, areaId: string, deviceClass: string): number | null {
@@ -213,12 +211,18 @@ function climateMeasure(hass: Hass, areaId: string, deviceClass: string): number
   return null;
 }
 
-/** The area's first reading of a sensor kind (temperature, humidity, carbon_dioxide…), or null. */
-export function areaReading(hass: Hass, areaId: string, deviceClass: string): number | null {
-  const id = areaSensor(hass, areaId, deviceClass);
-  const v = id ? Number(hass.states[id]?.state) : NaN;
-  return Number.isFinite(v) ? v : climateMeasure(hass, areaId, deviceClass);
+/** What a room measures of a kind (temperature, humidity, carbon_dioxide…) and its unit, or null. */
+function measure(hass: Hass, room: Measured, kind: string): { value: number; unit: string } | null {
+  const named = room.sensors?.[kind];
+  if (named === null) return null;
+  const s = hass.states[named ?? areaSensor(hass, room.areaId, kind) ?? ""];
+  if (s && Number.isFinite(Number(s.state))) return { value: Number(s.state), unit: (s.attributes.unit_of_measurement as string | undefined) ?? "" };
+  const value = named || !room.areaId ? null : climateMeasure(hass, room.areaId, kind);
+  return value === null ? null : { value, unit: kind === "humidity" ? "%" : (hass.config?.unit_system?.temperature ?? "°C") };
 }
+
+/** A room's reading of a sensor kind, or null. */
+export const roomReading = (hass: Hass, room: Measured, kind: string): number | null => measure(hass, room, kind)?.value ?? null;
 
 /** Grams of water in a cubic metre of air at this temperature (°C) and relative humidity (%). */
 export function absoluteHumidity(t: number, rh: number) {
@@ -227,14 +231,13 @@ export function absoluteHumidity(t: number, rh: number) {
 
 /**
  * A room's climate hint: `mould` from 70 % humidity on, `air` from 60 % when airing helps
- * (the outside air holds less water; unknown outside: always), else null. `read`: the
- * room's readings, when they aren't all the area's.
+ * (the outside air holds less water; unknown outside: always), else null.
  */
-export function climateHint(hass: Hass, areaId: string, outside: { temperature: number; humidity: number } | null, read = (kind: string) => areaReading(hass, areaId, kind)): "mould" | "air" | null {
-  const rh = read("humidity");
+export function climateHint(hass: Hass, room: Measured, outside: { temperature: number; humidity: number } | null): "mould" | "air" | null {
+  const rh = roomReading(hass, room, "humidity");
   if (rh === null || rh < 60) return null;
   if (rh >= 70) return "mould";
-  const t = read("temperature") ?? 20;
+  const t = roomReading(hass, room, "temperature") ?? 20;
   if (outside && absoluteHumidity(outside.temperature, outside.humidity) > absoluteHumidity(t, rh) * 0.9) return null;
   return "air";
 }
@@ -252,17 +255,13 @@ export interface AreaValue {
   icon?: string;
 }
 
-/** The area's readings of these kinds, written with their units and coloured by the steps. */
-export function areaValues(hass: Hass, areaId: string, kinds: string[], steps: Record<string, Steps> = HEATMAP_STEPS): AreaValue[] {
+/** A room's readings of these kinds, written with their units and coloured by the steps. */
+export function roomValues(hass: Hass, room: Measured, kinds: string[], steps: Record<string, Steps> = HEATMAP_STEPS): AreaValue[] {
   return kinds.flatMap((kind) => {
-    const id = areaSensor(hass, areaId, kind);
-    const s = id ? hass.states[id] : undefined;
-    const sensed = Number(s?.state);
-    const v = s && Number.isFinite(sensed) ? sensed : climateMeasure(hass, areaId, kind);
-    if (v === null) return [];
-    const unit = s && Number.isFinite(sensed) ? ((s.attributes.unit_of_measurement as string | undefined) ?? "") : kind === "humidity" ? "%" : (hass.config?.unit_system?.temperature ?? "°C");
-    const text = `${formatNumber(hass.locale, v, VALUE_KINDS[kind] ?? 0)}${unit === "%" ? "" : " "}${unit}`.trim();
-    return [{ kind, text, color: steps[kind] ? stepColor(v, steps[kind]) : null }];
+    const m = measure(hass, room, kind);
+    if (!m) return [];
+    const text = `${formatNumber(hass.locale, m.value, VALUE_KINDS[kind] ?? 0)}${m.unit === "%" ? "" : " "}${m.unit}`.trim();
+    return [{ kind, text, color: steps[kind] ? stepColor(m.value, steps[kind]) : null }];
   });
 }
 

@@ -508,13 +508,14 @@ export function expandHouse(input: unknown): ExpandResult {
         else if (ri.floor_level) room.floorLevel = ri.floor_level;
       }
       if (ri.display_name !== undefined) {
-        if (typeof ri.display_name !== "string" || !ri.display_name.trim()) err(`${rp}.display_name`, "display_name must be the text on the room's label, or none for no name.");
-        else room.displayName = ri.display_name === "none" ? null : ri.display_name;
+        if (typeof ri.display_name !== "string" || !ri.display_name.trim()) err(`${rp}.display_name`, "display_name must be the text on the room's label.");
+        else room.displayName = ri.display_name;
       }
       for (const kind of ROOM_READINGS) {
-        if (ri[kind] === undefined) continue;
-        if (ri[kind] !== "none") err(`${rp}.${kind}`, `${kind} can only be none (not shown for this room); its value comes from the area's sensors.`);
-        else (room.without ??= []).push(kind);
+        const sensor = ri[kind];
+        if (sensor === undefined) continue;
+        if (typeof sensor !== "string" || !(sensor === "none" || sensor.startsWith("sensor."))) err(`${rp}.${kind}`, `${kind} must be the sensor that measures this room, e.g. sensor.…, or none.`);
+        else (room.sensors ??= {})[kind] = sensor === "none" ? null : sensor;
       }
       if (typeof ri.underfloor === "string" && ri.underfloor.includes(".")) room.underfloor = ri.underfloor;
       if (ri.wall) room.wall = ri.wall;

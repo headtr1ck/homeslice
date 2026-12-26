@@ -93,7 +93,6 @@ export function makeHass(fixture, onChange) {
     fetched: [],
     /** Test helper: models on their way in: the details asked for, how many were thrown away. */
     imports: { previews: [], discarded: 0, made: 0 },
-    areaUpdates: [],
     async callWS(msg) {
       // HA's entity registry, those switched off too
       if (msg.type === "config/entity_registry/list") return [...Object.keys(fixture.entities).map((entity_id) => ({ entity_id, disabled_by: null })), ...(fixture.disabledEntities ?? []).map((entity_id) => ({ entity_id, disabled_by: "integration" }))];
@@ -272,12 +271,6 @@ export function makeHass(fixture, onChange) {
       if (msg.type === "homeslice/underlay/delete") {
         delete underlays[slotKey(msg)];
         return null;
-      }
-      if (msg.type === "config/area_registry/update") {
-        hass.areaUpdates.push(structuredClone(msg));
-        const { type, id, area_id, ...patch } = msg;
-        Object.assign(fixture.areas[area_id], patch);
-        return structuredClone(fixture.areas[area_id]);
       }
       if (msg.type === "energy/get_prefs") return structuredClone(fixture.energy_prefs ?? { energy_sources: [], device_consumption: [] });
       if (msg.type === "homeslice/model") {

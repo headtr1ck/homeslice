@@ -14,6 +14,7 @@ from homeassistant.helpers import (
 )
 
 from .const import DOMAIN
+from .validate import ROOM_READINGS
 
 
 # Where a reference is: (translation key, placeholder name, id). The phrase around the id
@@ -29,6 +30,9 @@ def references(model: dict[str, Any]) -> Iterator[tuple[str, str, Where]]:
         for room in level.get("rooms", []):
             if room.get("area_id"):
                 yield "area", room["area_id"], ("missing_area", "room", room.get("id", "?"))
+            for reading in ROOM_READINGS:
+                if room.get(reading, "none") != "none":
+                    yield "entity", room[reading], ("missing_entity_room", "room", room.get("id", "?"))
         for opening in level.get("openings", []):
             for key in ("cover", "contact"):
                 if opening.get(key):
