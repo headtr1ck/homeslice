@@ -131,6 +131,9 @@ vertical:
   motion: binary_sensor.…}]`: a camera where it hangs and what it sees; `direction` is
   degrees clockwise from the plan's top (0 up, 90 right). The view turns red while
   `motion` is on; a tap shows the camera.
+- `devices: [{entity: switch.…, at: [x, y]}]`: devices nobody sees (a relay behind a switch, a plug
+  behind the sofa), any entity of them; not drawn, the signal map shows them there. One to see is a
+  piece of furniture (`modern:smart_plug`…) with its `entity`.
 - Finishes: `floor` (wood, oak_herringbone, tile_white, terrazzo, concrete, carpet…;
   outdoor: lawn, paving, gravel, decking), `wall` for the room's inside walls (paint_white,
   paint_sage, acoustic_oak, brick_red, tile_subway…) and `wall_sides: {north: acoustic_oak}`

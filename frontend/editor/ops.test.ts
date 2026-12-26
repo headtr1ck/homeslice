@@ -63,6 +63,7 @@ import {
   addCamera,
   updateCamera,
   removeCamera,
+  placeDevice,
   setLightShape,
   setLightHidden,
   removeLight,
@@ -531,6 +532,16 @@ describe("lights", () => {
     expect(rooms(m).left.cameras).toHaveLength(1);
     m = removeCamera(m, "g", "left", 0);
     expect(rooms(m).left.cameras).toBeUndefined();
+  });
+  it("places, moves between rooms and removes a device's hidden point", () => {
+    let m = placeDevice(house(), "g", "left", "switch.relay", [1, 1]);
+    expect(rooms(m).left.devices).toEqual([{ entity: "switch.relay", at: [1, 1] }]);
+    m = placeDevice(m, "g", "right", "switch.relay", [0.5, 0.25]);
+    expect(rooms(m).left.devices).toBeUndefined();
+    expect(rooms(m).right.devices).toEqual([{ entity: "switch.relay", at: [0.5, 0.25] }]);
+    // it turns with the floor
+    expect(rooms(transformLevel(m, "g", { turn: 180, about: [5, 4], by: [0, 0] })).right.devices).toEqual([{ entity: "switch.relay", at: [4.5, 7.75] }]);
+    expect(rooms(placeDevice(m, "g", "right", "switch.relay")).right.devices).toBeUndefined();
   });
   it("turns a light into spots or a strip and back", () => {
     // an automatic light gets pinned where it is

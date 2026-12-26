@@ -14,6 +14,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Rooms on their own floor height:** a sunken living room, a garage a few steps down, a raised study.
   Set *Floor height* on a room in the editor (`floor_level` in YAML). Furniture, doors and windows go
   with it, the step shows between open rooms, in sections, in the side view and when walking.
+- **Devices nobody sees:** a room in the editor lists the devices of its area that aren't on the plan yet. Drag one to
+  its place, as a smart plug or sensor where that is clear, or as a hidden point: a relay behind a switch isn't drawn
+  in the house, but the signal map shows it where it is (`devices` on a room in YAML).
 - **Steps between rooms at different heights:** draw a short stair (`S`) against the edge of the higher room, or
   under a door to it, and it becomes steps up to it; also from the garden up to a terrace door. Their height
   and number follow the floors, and walking through the house goes up and down them

@@ -1957,6 +1957,7 @@ export class HomesliceCard extends LitElement {
       for (const r of l.rooms) {
         for (const f of r.furniture) put(f.entity, l.id, f.at, this.floorAt(l.id, f.at) + (f.elevation ?? 0) + f.height + 0.1);
         for (const c of r.cameras) put(c.entity, l.id, c.at, this.floorAt(l.id, c.at) + c.height + 0.1);
+        for (const d of r.devices) put(d.entity, l.id, d.at, this.floorAt(l.id, d.at) + 0.3);
       }
     for (const l of this.lamps) put(l.entity, l.levelId, l.at, this.lampHeight(l));
     for (const o of this.openings) for (const e of [o.contact, o.tilt, o.lock, o.cover, o.blind]) put(e, o.levelId, o.at, o.top);
@@ -3085,6 +3086,7 @@ export class HomesliceCard extends LitElement {
     // the room's own blinds, contacts and awning, even when HA has them in no area
     const placed = [
       ...r.room.cameras.map((c) => c.entity),
+      ...r.room.devices.map((d) => d.entity),
       ...this.openings.filter((o) => o.levelId === r.levelId && o.room === r.room.id).flatMap((o) => [o.cover, o.contact]),
       ...(r.room.roofWindows ?? []).flatMap((w) => [w.cover, w.contact]),
       ...this.roomLights(key),

@@ -1434,6 +1434,7 @@ function unlinkRoom(r: RoomInput): RoomInput {
   delete out.floor_level;
   delete out.lights;
   delete out.cameras;
+  delete out.devices;
   for (const f of out.furniture ?? []) {
     delete f.entity;
     delete f.readings;
@@ -1691,6 +1692,18 @@ export function updateCamera(model: HouseInput, levelId: string, roomId: string,
   for (const [k, v] of Object.entries(patch)) {
     if (v === undefined) delete (c as unknown as Record<string, unknown>)[k];
     else (c as unknown as Record<string, unknown>)[k] = k === "at" ? [round((v as number[])[0]), round((v as number[])[1])] : v;
+  }
+  return m;
+}
+
+/** Puts a device's hidden point into a room at a room-relative point (from wherever it was on this floor); without one it goes. */
+export function placeDevice(model: HouseInput, levelId: string, roomId: string, entity: string, at?: [number, number]): HouseInput {
+  const m = clone(model);
+  for (const r of level(m, levelId).rooms) {
+    const devices = (r.devices ?? []).filter((d) => d.entity !== entity);
+    if (at && r.id === roomId) devices.push({ entity, at: [round(at[0]), round(at[1])] });
+    if (devices.length) r.devices = devices;
+    else delete r.devices;
   }
   return m;
 }
@@ -2174,13 +2187,14 @@ export function bendEdge(model: HouseInput, levelId: string, target: { room: str
 function splitInto(m: HouseInput, l: LevelInput, roomId: string, keep: Vec2[], parts: { poly: Vec2[]; room: RoomInput }[]) {
   const room = l.rooms.find((r) => r.id === roomId)!;
   const oldMin = bbox(roomPolygon(m, room)).min;
-  const { furniture, lights, cameras, roof_windows } = room;
+  const { furniture, lights, cameras, devices, roof_windows } = room;
   const polys = [keep, ...parts.map((p) => p.poly)];
   const rooms = [setRoomPolygon({ ...room }, keep), ...parts.map((p) => setRoomPolygon({ ...p.room }, p.poly))];
   for (const r of rooms) {
     delete r.furniture;
     delete r.lights;
     delete r.cameras;
+    delete r.devices;
     delete r.roof_windows;
   }
   const mins = polys.map((p) => bbox(p).min);
@@ -2196,6 +2210,10 @@ function splitInto(m: HouseInput, l: LevelInput, roomId: string, keep: Vec2[], p
   for (const c of cameras ?? []) {
     const to = pick(c.at);
     (rooms[to].cameras ??= []).push({ ...c, at: rebase(c.at, to) });
+  }
+  for (const d of devices ?? []) {
+    const to = pick(d.at);
+    (rooms[to].devices ??= []).push({ ...d, at: rebase(d.at, to) });
   }
   for (const w of roof_windows ?? []) {
     const to = pick(w.at);
@@ -2337,7 +2355,7 @@ export function assignArea(
   // (a shape wholly inside the room needs no carving: the new room is a hole in it)
   const host = target.host?.keep && l.rooms.find((r) => r.id === target.host!.room);
   if (host) {
-    const { area_id: _a, name: _n, furniture: _f, lights: _l, cameras: _c, roof_windows: _w, railing: _r, ...finishes } = host;
+    const { area_id: _a, name: _n, furniture: _f, lights: _l, cameras: _c, devices: _d, roof_windows: _w, railing: _r, ...finishes } = host;
     splitInto(m, l, host.id, normalizeOrientation(target.host!.keep!), [{ poly: normalizeOrientation(poly), room: { ...finishes, ...props } }]);
     return { model: m, room: id };
   }
@@ -2420,6 +2438,7 @@ export function drawRoomOver(model: HouseInput, levelId: string, poly: Vec2[], p
     };
     r.furniture = split(r.furniture, (x) => (added.furniture ??= []).push(x));
     r.cameras = split(r.cameras, (x) => (added.cameras ??= []).push(x));
+    r.devices = split(r.devices, (x) => (added.devices ??= []).push(x));
     r.roof_windows = split(r.roof_windows, (x) => (added.roof_windows ??= []).push(x));
     if (r.lights) {
       const stay = r.lights.filter((li) => !li.at || !inP(li.at));
@@ -2427,7 +2446,7 @@ export function drawRoomOver(model: HouseInput, levelId: string, poly: Vec2[], p
         if (li.at && inP(li.at)) (added.lights ??= []).push({ ...li, at: toNew(li.at), ...(li.to ? { to: toNew(li.to) } : {}), ...(li.spots ? { spots: li.spots.map(toNew) } : {}) });
       r.lights = stay.length ? stay : undefined;
     }
-    for (const k of ["furniture", "cameras", "roof_windows", "lights"] as const) if (r[k] === undefined) delete r[k];
+    for (const k of ["furniture", "cameras", "devices", "roof_windows", "lights"] as const) if (r[k] === undefined) delete r[k];
     // its doors and windows on the new room's sides
     for (const o of l.openings ?? []) {
       if (o.room !== r.id) continue;
@@ -2458,7 +2477,7 @@ export function drawRoomOver(model: HouseInput, levelId: string, poly: Vec2[], p
     }
     const centre = labelPoint(R);
     const keep = rest.find((f) => pointInPolygon(centre, f)) ?? rest.reduce((a, b) => (Math.abs(signedArea(a)) >= Math.abs(signedArea(b)) ? a : b));
-    const { area_id: _a, name: _n, furniture: _f, lights: _l, cameras: _c, roof_windows: _w, id: _id, rect: _r, polygon: _p, ...finishes } = r;
+    const { area_id: _a, name: _n, furniture: _f, lights: _l, cameras: _c, devices: _d, roof_windows: _w, id: _id, rect: _r, polygon: _p, ...finishes } = r;
     const taken = [...l.rooms.map((x) => x.id), id];
     const parts = rest
       .filter((f) => f !== keep)
@@ -2545,6 +2564,7 @@ export function transformLevel(model: HouseInput, levelId: string, t: { turn: 0 
     if (r.ground?.points) next.ground = { ...next.ground, points: r.ground.points.map((pt) => ({ ...pt, at: rel(pt.at) })) };
     if (r.furniture) next.furniture = r.furniture.map((f) => ({ ...f, at: rel(f.at), ...(f.line ? { line: f.line.map(rel) } : {}), ...(f.area ? { area: f.area.map(rel) } : {}), ...(t.turn || f.rotation ? { rotation: ((f.rotation ?? 0) + t.turn) % 360 } : {}) }));
     if (r.cameras) next.cameras = r.cameras.map((c) => ({ ...c, at: rel(c.at), ...(c.direction !== undefined || t.turn ? { direction: ((c.direction ?? 180) + t.turn) % 360 } : {}) }));
+    if (r.devices) next.devices = r.devices.map((d) => ({ ...d, at: rel(d.at) }));
     if (r.roof_windows) next.roof_windows = r.roof_windows.map((w) => ({ ...w, at: rel(w.at) }));
     if (r.lights) next.lights = r.lights.map((li) => ({ ...li, ...(li.at ? { at: rel(li.at) } : {}), ...(li.to ? { to: rel(li.to) } : {}), ...(li.spots ? { spots: li.spots.map(rel) } : {}), ...(li.line ? { line: li.line.map(rel) } : {}) }));
     if (r.wall_sides) next.wall_sides = Object.fromEntries(Object.entries(r.wall_sides).map(([s, v]) => [side(s as Side), v]));
