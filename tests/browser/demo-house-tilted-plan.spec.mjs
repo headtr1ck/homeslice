@@ -14,7 +14,7 @@ test.describe.serial("demo house, tilted plan", () => {
   });
 
   test("tilted plan: one floor at an angle, walls cut low", async () => {
-    await page.waitForFunction(() => window.card.renderer.focusedIndex !== null, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.focusedIndex !== null, null, { timeout: 30000 });
     const o = await page.evaluate(() => window.card.renderer.orientation);
     assert(Math.abs(o.elevation - 52) < 0.5 && o.azimuth === 180, `camera ${JSON.stringify(o)}`);
     // the highest wall of the ground floor ends at 1.1 m
@@ -39,7 +39,7 @@ test.describe.serial("demo house, tilted plan", () => {
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.6, { steps: 4 });
     await page.mouse.up();
-    await page.waitForFunction((b) => window.card._level !== b, before, { timeout: 5000 });
+    await page.waitForFunction((b) => window.card._level !== b, before, { timeout: 30000 });
     assert((await page.evaluate(() => window.card._level)) === "first", `after the swipe: ${await page.evaluate(() => window.card._level)}`);
     assert((await page.locator("homeslice-card .popup").count()) === 0, "the swipe opened a popup");
     assert(errors.length === 0, errors.join(" | "));

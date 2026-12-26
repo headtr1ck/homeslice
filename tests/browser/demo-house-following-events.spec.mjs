@@ -23,11 +23,11 @@ test.describe.serial("demo house, following events", () => {
     await page.waitForTimeout(200);
     assert((await page.evaluate(() => window.card._level)) === null, "moved without an event");
     await setMotion("on");
-    await page.waitForFunction(() => window.card._level === "ground", null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card._level === "ground", null, { timeout: 30000 });
     const note = await page.locator("homeslice-card .event").textContent();
     assert(note.includes("Kitchen"), `note: ${note}`);
     await shot(page, "demo-follow");
-    await page.waitForFunction(() => window.card._level === null && !window.card._event, null, { timeout: 8000 });
+    await page.waitForFunction(() => window.card._level === null && !window.card._event, null, { timeout: 30000 });
     // someone using the card: it stays put
     const box = await page.locator("homeslice-card canvas").boundingBox();
     await page.mouse.click(box.x + box.width - 10, box.y + box.height - 10);

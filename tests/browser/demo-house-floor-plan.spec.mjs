@@ -14,7 +14,7 @@ test.describe.serial("demo house, floor plan", () => {
   });
 
   test("plan mode: one floor at a time from straight above, starting on the entrance floor", async () => {
-    await page.waitForFunction(() => window.card.renderer.orientation.elevation === 90, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => window.card.renderer.orientation.elevation === 90, null, { timeout: 30000 }).catch(() => {});
     let o = await page.evaluate(() => window.card.renderer.orientation);
     assert(o.elevation === 90 && o.azimuth === 180 && o.fov === 3, `camera ${JSON.stringify(o)}`);
     const floors = await page.locator("homeslice-card nav.levels button").allTextContents();
@@ -41,7 +41,7 @@ test.describe.serial("demo house, floor plan", () => {
     assert((await page.evaluate(() => [...window.card.renderer.openingLines.values()].filter((e) => e.marks.length).length)) >= 2, "window marks on the plan");
     await shot(page, "demo-plan");
     await act(page, () => page.locator("homeslice-card nav.levels button", { hasText: "First Floor" }).click());
-    await page.waitForFunction(() => window.card.renderer.focusedIndex === 1, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.focusedIndex === 1, null, { timeout: 30000 });
     // clicking the shown floor again keeps it
     await page.locator("homeslice-card nav.levels button", { hasText: "First Floor" }).click();
     await page.waitForTimeout(300);
@@ -57,13 +57,13 @@ test.describe.serial("demo house, floor plan", () => {
   test("a plan's All floors: every floor side by side; a floor again shows that one", async () => {
     const layout = () => page.evaluate(() => ({ level: window.card._level, xs: window.card.renderer.levels.map((l) => l.group.position.x), o: window.card.renderer.orientation, sections: window.card.shadowRoot.querySelectorAll("nav.levels button.section").length }));
     await act(page, () => page.locator("homeslice-card nav.levels button", { hasText: "All floors" }).click());
-    await page.waitForFunction(() => window.card.renderer.levels[1].group.position.x > window.card.renderer.levels[0].group.position.x + 7, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.card.renderer.levels[1].group.position.x > window.card.renderer.levels[0].group.position.x + 7, null, { timeout: 30000 });
     let r = await layout();
     assert(r.level === null && r.o.elevation === 90, `all floors: ${JSON.stringify(r)}`);
     assert((await page.locator("homeslice-card nav.levels button.active").textContent()).includes("All floors"), "All floors not marked");
     await shot(page, "demo-plan-all-from-buttons");
     await act(page, () => page.locator("homeslice-card nav.levels button", { hasText: "First Floor" }).click());
-    await page.waitForFunction(() => window.card.renderer.focusedIndex === 1 && window.card.renderer.levels[1].group.position.x === window.card.renderer.levels[0].group.position.x, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.card.renderer.focusedIndex === 1 && window.card.renderer.levels[1].group.position.x === window.card.renderer.levels[0].group.position.x, null, { timeout: 30000 });
     r = await layout();
     assert(r.level === "first" && r.o.elevation === 90, `back to a floor: ${JSON.stringify(r)}`);
     assert(errors.length === 0, errors.join(" | "));

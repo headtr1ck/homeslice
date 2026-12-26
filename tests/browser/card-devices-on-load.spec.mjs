@@ -39,7 +39,8 @@ test("fans already on when the card loads turn right away, one that is off doesn
   // (the redraws of loading pass first: they turn the blades a step, too)
   await page.waitForTimeout(500);
   const before = [await turn("fan.ceiling"), await turn("switch.standing"), await turn("switch.other")];
-  await page.waitForTimeout(700);
+  // (however long the next picture takes)
+  await page.waitForFunction((b) => ["fan.ceiling", "switch.standing"].every((id, i) => window.card.renderer.deviceState(id).turn[0] > b[i]), before, { timeout: 30000 }).catch(() => {});
   const after = [await turn("fan.ceiling"), await turn("switch.standing"), await turn("switch.other")];
   await shot(page, "card-devices-on-load");
   assert(after[0] > before[0] && after[1] > before[1], `standing still: ${JSON.stringify({ before, after })}`);

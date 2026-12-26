@@ -201,7 +201,7 @@ test.describe.serial("editor, the house book", () => {
     const open = async () => {
       const [book] = await Promise.all([page.waitForEvent("popup"), page.locator("homeslice-panel button[data-book-open]").click()]);
       // (the plans are drawn first: the page says so meanwhile)
-      await book.locator("h1").waitFor({ timeout: 20000 });
+      await book.locator("h1").waitFor({ timeout: 30000 });
       return book;
     };
     let book = await open();

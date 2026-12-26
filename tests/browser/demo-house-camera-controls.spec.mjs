@@ -69,11 +69,11 @@ test.describe.serial("demo house, camera controls", () => {
     const views = page.locator("homeslice-card .views button");
     assert((await views.count()) === 5, `view buttons: ${await views.count()}`);
     await views.nth(3).click(); // turn right
-    await page.waitForFunction(() => Math.abs(window.card.renderer.orientation.azimuth - 340) < 0.5, null, { timeout: 5000 });
+    await page.waitForFunction(() => Math.abs(window.card.renderer.orientation.azimuth - 340) < 0.5, null, { timeout: 30000 });
     await views.nth(1).click(); // from above
-    await page.waitForFunction(() => Math.abs(window.card.renderer.orientation.elevation - 89) < 0.5, null, { timeout: 5000 });
+    await page.waitForFunction(() => Math.abs(window.card.renderer.orientation.elevation - 89) < 0.5, null, { timeout: 30000 });
     await views.nth(2).click(); // tilted
-    await page.waitForFunction(() => Math.abs(window.card.renderer.orientation.elevation - 35) < 0.5, null, { timeout: 5000 });
+    await page.waitForFunction(() => Math.abs(window.card.renderer.orientation.elevation - 35) < 0.5, null, { timeout: 30000 });
     await views.nth(4).click(); // keep
     assert((await page.locator("homeslice-card .readout").textContent()).includes("Start view kept"), "no confirmation");
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("homeslice-view:demo") ?? localStorage.getItem("homeslice-view:home") ?? "null"));

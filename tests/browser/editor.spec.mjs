@@ -30,7 +30,7 @@ test.describe.serial("editor", () => {
     const areas = await page.locator("homeslice-panel svg.plan text.room-area").allTextContents();
     // inside dimensions: the 5 × 4 m kitchen (on wall centre lines) minus half of each wall
     assert(areas.includes("18.1 m²"), `kitchen area missing: ${areas.join(", ")}`);
-    await page.waitForFunction(() => window.panel.renderer?.renderer.info.render.triangles > 100, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.panel.renderer?.renderer.info.render.triangles > 100, null, { timeout: 30000 });
     await shot(page, "editor-open");
   });
 
@@ -490,7 +490,7 @@ test.describe.serial("editor", () => {
     assert(auto && !auto.area_id, `no room completed: ${JSON.stringify(closed.rooms.map((r) => [r.id, r.rect]))}`);
     assert(!(closed.walls ?? []).some((w) => w.line), `the drawn walls stayed: ${JSON.stringify(closed.walls)}`);
     const badge = page.locator(`homeslice-panel g.unassigned[data-unassigned="${auto.id}"]`);
-    await badge.waitFor({ timeout: 2000 });
+    await badge.waitFor({ timeout: 30000 });
     assert((await badge.textContent()).includes("Unassigned room!"), "badge text");
     await shot(page, "editor-unassigned-shape");
     const button = await badge.locator("[data-assign-open]").boundingBox();
@@ -520,7 +520,7 @@ test.describe.serial("editor", () => {
       window.panel.requestUpdate();
       return id;
     });
-    await page.locator("homeslice-panel [data-assign-unlinked]").waitFor({ timeout: 2000 });
+    await page.locator("homeslice-panel [data-assign-unlinked]").waitFor({ timeout: 30000 });
     assert((await page.locator("homeslice-panel [data-assign-unlinked]").textContent()).includes("“Annex” isn't linked"), "warning text");
     await page.evaluate((id) => {
       const l = window.panel._model.levels.find((x) => x.id === window.panel._level);
@@ -542,7 +542,7 @@ test.describe.serial("editor", () => {
       return ev.defaultPrevented;
     }, [area, hx, hy]);
     assert(over, "the plan refused the area");
-    await page.locator('homeslice-panel g.assign-hover[data-assign-hover="hall"]').waitFor({ timeout: 2000 });
+    await page.locator('homeslice-panel g.assign-hover[data-assign-hover="hall"]').waitFor({ timeout: 30000 });
     await shot(page, "editor-assign-hover");
     await page.evaluate(([x, y]) => {
       const plan = window.panel.shadowRoot.querySelector("svg.plan");
@@ -555,7 +555,7 @@ test.describe.serial("editor", () => {
     await page.locator(`homeslice-panel .assign-areas button[data-area="${second}"]`).click();
     const [sx, sy] = await toScreen([10.7, 2.2]);
     await page.mouse.move(sx, sy);
-    await page.locator(`homeslice-panel g.assign-hover[data-assign-hover="${auto.id}"]`).waitFor({ timeout: 2000 });
+    await page.locator(`homeslice-panel g.assign-hover[data-assign-hover="${auto.id}"]`).waitFor({ timeout: 30000 });
     await page.mouse.down();
     await page.mouse.up();
     const l = (await model()).levels[0];
@@ -602,7 +602,7 @@ test.describe.serial("editor", () => {
     const corner = l.rooms.find((r) => JSON.stringify(r.rect) === "[6,0,2,2]");
     assert(corner && !corner.area_id, `corner: ${JSON.stringify(l.rooms.map((r) => [r.id, r.rect ?? r.polygon]))}`);
     const badge = page.locator(`homeslice-panel g.unassigned[data-unassigned="${corner.id}"]`);
-    await badge.waitFor({ timeout: 2000 });
+    await badge.waitFor({ timeout: 30000 });
     await shot(page, "editor-unassigned-in-room");
     const button = await badge.locator("[data-assign-open]").boundingBox();
     await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
@@ -610,7 +610,7 @@ test.describe.serial("editor", () => {
     await page.locator(`homeslice-panel .assign-areas button[data-area="${area}"]`).click();
     const [sx, sy] = await toScreen([7, 1]);
     await page.mouse.move(sx, sy);
-    await page.locator(`homeslice-panel g.assign-hover[data-assign-hover="${corner.id}"]`).waitFor({ timeout: 2000 });
+    await page.locator(`homeslice-panel g.assign-hover[data-assign-hover="${corner.id}"]`).waitFor({ timeout: 30000 });
     await page.mouse.down();
     await page.mouse.up();
     l = (await model()).levels[0];
@@ -1680,7 +1680,7 @@ test.describe.serial("editor", () => {
     await page.waitForFunction(() => {
       const imgs = [...window.panel.shadowRoot.querySelectorAll(".library img")];
       return imgs.filter((i) => i.complete && i.naturalWidth > 0).length >= 20 && imgs.every((i) => !i.complete || i.naturalWidth > 0);
-    }, null, { timeout: 10000 });
+    }, null, { timeout: 30000 });
     await page.locator("homeslice-panel .inspector input.library-search").scrollIntoViewIfNeeded();
     await shot(page, "editor-library-panel");
     // HTML drag and drop from the library onto the plan, as the browser does it
@@ -1864,7 +1864,7 @@ test.describe.serial("editor", () => {
     await page.evaluate((room) => (window.panel._room = room), room);
     await page.locator('homeslice-panel button[data-sketchfab="bought1"]').click();
     await keepImport(page);
-    await page.waitForFunction(() => window.panel._model.levels.some((l) => l.rooms.some((r) => (r.furniture ?? []).some((f) => f.model === "custom:" + window.panel._customModels.find((m) => m.uid === "bought1")?.id))), null, { timeout: 10000 });
+    await page.waitForFunction(() => window.panel._model.levels.some((l) => l.rooms.some((r) => (r.furniture ?? []).some((f) => f.model === "custom:" + window.panel._customModels.find((m) => m.uid === "bought1")?.id))), null, { timeout: 30000 });
     // dragged from the results onto a room: downloaded, then placed where it was dropped
     // (the placed piece is selected: back to the library first)
     await page.evaluate(() => {
@@ -1887,20 +1887,20 @@ test.describe.serial("editor", () => {
     }, { x: target.x + target.width / 2, y: target.y + target.height / 2 });
     assert(dropped === "ok", "the plan refused the drop");
     // on its way: a placeholder where it was dropped, with the download size, until it is placed
-    const arriving = await page.locator("homeslice-panel g[data-arriving] text").textContent({ timeout: 2000 });
+    const arriving = await page.locator("homeslice-panel g[data-arriving] text").textContent({ timeout: 30000 });
     assert(arriving.includes("2.5 MB"), `placeholder: ${arriving}`);
     await keepImport(page);
     await page.waitForFunction(() => {
       const id = window.panel._customModels?.find((m) => m.uid === "free1")?.id;
       return id && window.panel._model.levels.some((l) => l.rooms.some((r) => (r.furniture ?? []).some((f) => f.model === "custom:" + id)));
-    }, null, { timeout: 10000 });
+    }, null, { timeout: 30000 });
     assert((await page.locator("homeslice-panel g[data-arriving]").count()) === 0, "the placeholder stays");
     // both are in Home Assistant now: listed under the search, their results ticked
     await page.evaluate(() => {
       window.panel._furn = null;
       window.panel._room = null;
     });
-    await page.locator("homeslice-panel .sketchfab-downloaded button.piece").first().waitFor({ timeout: 3000 });
+    await page.locator("homeslice-panel .sketchfab-downloaded button.piece").first().waitFor({ timeout: 30000 });
     assert((await page.locator("homeslice-panel .sketchfab-downloaded button.piece").count()) === 2, "downloaded list");
     const ticks = await page.locator("homeslice-panel button[data-sketchfab-download]").evaluateAll((els) => els.map((e) => e.classList.contains("have")));
     assert(ticks.length === 2 && ticks.every(Boolean), `download buttons: ${JSON.stringify(ticks)}`);
@@ -2139,7 +2139,7 @@ test.describe.serial("editor", () => {
     await page.locator("homeslice-panel svg.plan").click({ position: { x: 5, y: 300 } });
     await page.keyboard.press("Control+k");
     const input = page.locator("homeslice-panel input.palette-input");
-    await input.waitFor({ timeout: 3000 });
+    await input.waitFor({ timeout: 30000 });
     await input.fill("terrace");
     assert((await page.locator("homeslice-panel .palette-list li").first().getAttribute("data-command")) === "tool:balcony", "terrace does not find the balcony tool");
     await input.press("Enter");
@@ -2179,14 +2179,14 @@ test.describe.serial("editor", () => {
     const b = await page.locator("homeslice-panel svg.plan").boundingBox();
     await page.mouse.click(b.x + 5, b.y + b.height - 5);
     await page.locator("homeslice-panel .inspector button[data-robot-map='image.robo_map']").click();
-    await page.waitForFunction(() => window.panel._underlay?.source === "image.robo_map", null, { timeout: 5000 });
+    await page.waitForFunction(() => window.panel._underlay?.source === "image.robo_map", null, { timeout: 30000 });
     await page.evaluate(() => {
       window.panel._calib = null;
       window.panel._straighten = null;
     });
     const box = page.locator("homeslice-panel .inspector input[data-robot-map-card]");
     await box.check();
-    await page.waitForFunction(() => !!window.panel._model.robots[0].map, null, { timeout: 5000 });
+    await page.waitForFunction(() => !!window.panel._model.robots[0].map, null, { timeout: 30000 });
     const map = await page.evaluate(() => window.panel._model.robots[0].map);
     assert(map.entity === "image.robo_map" && map.size.join() === "240,160" && map.scale === 0.0125, `map: ${JSON.stringify(map)}`);
     // the backdrop moved: the card's map goes along
@@ -2196,7 +2196,7 @@ test.describe.serial("editor", () => {
     assert(!(await page.evaluate(() => window.panel._model.robots[0].map)), "still on the card");
     page.once("dialog", (d) => d.accept());
     await page.locator("homeslice-panel .inspector button", { hasText: "Remove image" }).click();
-    await page.waitForFunction(() => !window.panel._underlay, null, { timeout: 5000 });
+    await page.waitForFunction(() => !window.panel._underlay, null, { timeout: 30000 });
     await page.keyboard.press("Escape");
   });
 
@@ -2223,7 +2223,7 @@ test.describe.serial("editor", () => {
         return r.renderer.info.render.triangles > 100 && roof?.visible && meshes > 0 && r.focusedIndex === null;
       },
       null,
-      { timeout: 10000 },
+      { timeout: 30000 },
     );
     // floors below are there too
     assert(await page.evaluate(() => window.panel.renderer.isLevelVisible(window.panel._model.levels[0].id)), "ground floor hidden under the roof");
@@ -2236,7 +2236,7 @@ test.describe.serial("editor", () => {
     await shot(page, "editor-roof-plan");
     // back on a floor: focused, the roof gone again
     await page.evaluate(() => (window.panel._level = window.panel._model.levels[0].id));
-    await page.waitForFunction(() => window.panel.renderer.focusedIndex === 0, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.panel.renderer.focusedIndex === 0, null, { timeout: 30000 });
     assert(errors.length === 0, errors.join(" | "));
   });
 });

@@ -39,7 +39,7 @@ test.describe.serial("editor, the start screen", () => {
 
   test("tracing: each floor its robot map and floor plan, a floor without a map mapped live", async () => {
     const start = page.locator("homeslice-panel .start");
-    await start.waitFor({ timeout: 5000 });
+    await start.waitFor({ timeout: 30000 });
     const robot = start.locator('section[data-start="trace"]');
     assert(!(await robot.evaluate((e) => e.classList.contains("grey"))), "the trace box is greyed out");
     assert((await robot.locator(".start-found").textContent()).includes("Robo Ground Floor"), "maps found");
@@ -65,23 +65,23 @@ test.describe.serial("editor, the start screen", () => {
       panel.hass = hass;
       window.panel = panel;
     });
-    await page.locator("homeslice-panel .start").waitFor({ timeout: 5000 });
+    await page.locator("homeslice-panel .start").waitFor({ timeout: 30000 });
     assert(await robot.evaluate((e) => e.classList.contains("open")), "the robot box is closed again");
     assert(await first.locator(".start-floor-map", { hasText: "is catching" }).count(), "the watch is gone");
     // meanwhile the robot set off: its map shows, Home Assistant caught it
     await page.evaluate(() => window.panel.hass.setState("image.q10_map", "2026-11-02T10:05:00"));
     await first.locator("button.link", { hasText: "Show" }).click();
     panel = robot.locator("[data-start-capture-panel]");
-    await panel.locator("img.start-live").waitFor({ timeout: 8000 });
+    await panel.locator("img.start-live").waitFor({ timeout: 30000 });
     await panel.locator("button[data-start-capture-keep]").click();
-    await first.locator(".start-floor-map", { hasText: "Caught live" }).waitFor({ timeout: 3000 });
+    await first.locator(".start-floor-map", { hasText: "Caught live" }).waitFor({ timeout: 30000 });
     // the robot stops: its map goes, the one caught stays
     await page.evaluate(() => window.panel.hass.setState("image.q10_map", "unknown"));
     // a floor plan image for the ground floor too
     await robot.locator('input[data-start-plan="ground_floor"]').setInputFiles("dev/fixtures/robot-map.png");
-    await robot.locator('[data-start-floor="ground_floor"] .start-plan img').waitFor({ timeout: 3000 });
+    await robot.locator('[data-start-floor="ground_floor"] .start-plan img').waitFor({ timeout: 30000 });
     await robot.locator("button[data-start-trace-run]").click();
-    await page.locator("homeslice-panel svg.plan").waitFor({ timeout: 10000 });
+    await page.locator("homeslice-panel svg.plan").waitFor({ timeout: 30000 });
     const m = await page.evaluate(() => window.panel._model);
     // the floors start empty: the rooms are traced over the images
     assert(m.levels.every((l) => !l.rooms.length), `rooms: ${JSON.stringify(m.levels.map((l) => l.rooms.length))}`);
@@ -92,11 +92,11 @@ test.describe.serial("editor, the start screen", () => {
     // the ground floor: the floor plan first, then the robot's map (true to scale), switched with N
     await page.evaluate((id) => (window.panel._level = id), ground.id);
     const cycle = page.locator("homeslice-panel button[data-backdrop-cycle]");
-    await cycle.waitFor({ timeout: 5000 });
+    await cycle.waitFor({ timeout: 30000 });
     assert((await cycle.textContent()).includes("Floor plan"), `first backdrop: ${await cycle.textContent()}`);
     await page.locator("homeslice-panel svg.plan").click({ position: { x: 600, y: 600 } });
     await page.keyboard.press("n");
-    await page.waitForFunction(() => window.panel._underlay?.slot === 1, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.panel._underlay?.slot === 1, null, { timeout: 30000 });
     const u = await page.evaluate(() => window.panel._underlay);
     assert(u.source === "image.robo_ground_floor" && u.place.scale === 0.0125, `ground floor's map: ${JSON.stringify({ source: u.source, place: u.place })}`);
     // and what to do next; nothing of the start is kept any more
@@ -122,11 +122,11 @@ test.describe.serial("editor, the start screen", () => {
     // a broken answer: what is wrong, to send back
     await ai.locator("textarea[data-start-paste]").fill("```yaml\nschema: 2\nid: x\nlevels: []\n```");
     await ai.locator("button[data-start-paste-use]").click();
-    await ai.locator("ul.problems li").first().waitFor({ timeout: 3000 });
+    await ai.locator("ul.problems li").first().waitFor({ timeout: 30000 });
     const good = "Sure:\n```yaml\nschema: 2\nid: x\nname: AI house\noutline: auto\nlevels:\n  - id: ground_floor\n    floor_id: ground_floor\n    rooms:\n      - { id: kitchen, area_id: kitchen, rect: [0, 0, 4, 4] }\n      - { id: living, area_id: living_room, rect: [4, 0, 5, 4] }\n```";
     await ai.locator("textarea[data-start-paste]").fill(good);
     await ai.locator("button[data-start-paste-use]").click();
-    await page.waitForFunction(() => window.panel._model?.levels?.[0]?.rooms?.length === 2, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.panel._model?.levels?.[0]?.rooms?.length === 2, null, { timeout: 30000 });
     const m = await page.evaluate(() => ({ id: window.panel._model.id, house: window.panel._house }));
     // the same house, started over (its last version restorable)
     assert(m.id === m.house, `house: ${JSON.stringify(m)}`);

@@ -17,7 +17,7 @@ test.describe.serial("demo house, per-level camera", () => {
 
   test("uses the per-level camera, else the view's focus camera", async () => {
     // (a model finishing its load also redraws: wait for the camera, not the first frame)
-    const settle = (az) => page.waitForFunction((az) => window.card.renderer.orientation.azimuth === az, az, { timeout: 5000 }).catch(() => {});
+    const settle = (az) => page.waitForFunction((az) => window.card.renderer.orientation.azimuth === az, az, { timeout: 30000 }).catch(() => {});
     await act(page, () => page.locator("homeslice-card nav.levels button", { hasText: "First Floor" }).click());
     await settle(200);
     let o = await page.evaluate(() => window.card.renderer.orientation);

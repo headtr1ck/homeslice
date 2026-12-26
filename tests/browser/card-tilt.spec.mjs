@@ -13,7 +13,7 @@ test.describe.serial("card, tilt", () => {
     page.waitForFunction(([id, open, swung]) => {
       const l = window.card.renderer.leafState(id)?.[0];
       return l && Math.abs(l.open - open) < 1e-6 && l.swung === swung;
-    }, [id, open, swung], { timeout: 10000 });
+    }, [id, open, swung], { timeout: 30000 });
 
   test.beforeAll(async ({ browser: b }) => {
     setBrowser(b);

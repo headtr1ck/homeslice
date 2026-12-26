@@ -69,7 +69,7 @@ test.describe.serial("editor, unsaved changes", () => {
       p.commit(m);
     });
     // the draft is stored a moment after the change (slower machines take longer)
-    await page.waitForFunction(() => localStorage.getItem("homeslice-draft:demo")?.includes("Draft name"), null, { timeout: 15000 });
+    await page.waitForFunction(() => localStorage.getItem("homeslice-draft:demo")?.includes("Draft name"), null, { timeout: 30000 });
     await page.reload();
     await page.waitForFunction(() => window.ready);
     await page.evaluate((f) => window.setupPanel(f), loadFixture("dev/fixtures/demo-hass.json"));

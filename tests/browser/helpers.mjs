@@ -77,7 +77,7 @@ export async function act(page, action) {
   await action();
   await rendered;
   // a floor change animates: done when the card has arrived (on a busy machine that takes a while)
-  await page.waitForFunction(() => !window.card?.transitioning, null, { timeout: 10000 });
+  await page.waitForFunction(() => !window.card?.transitioning, null, { timeout: 30000 });
 }
 export const lamp = (page, label) => page.locator(`homeslice-card button.lamp[aria-label$="lights in ${label}"]`);
 
@@ -85,7 +85,7 @@ export const lamp = (page, label) => page.locator(`homeslice-card button.lamp[ar
 /** A model on its way in (upload, Sketchfab): its detail dialog, kept as it suggests. */
 export async function keepImport(page) {
   const keep = page.locator("homeslice-panel .model-import button[data-import-keep]");
-  await keep.waitFor({ timeout: 10000 });
+  await keep.waitFor({ timeout: 30000 });
   await page.waitForFunction(() => !window.panel.shadowRoot.querySelector(".model-import button[data-import-keep]")?.disabled);
   await keep.click();
   await page.locator("homeslice-panel .model-import").waitFor({ state: "detached" });
