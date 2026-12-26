@@ -2745,5 +2745,16 @@
   "card.no_rooms": "Żadnego z pokoi tej karty nie ma w domu: {rooms}",
   "cardeditor.rooms_lost": "Nie ma w domu",
   "editor.floor_level": "Wysokość podłogi (m)",
-  "editor.floor_level_hint": "Powyżej (+) lub poniżej (−) poziomu tego piętra: obniżony salon, garaż kilka stopni niżej. Meble, drzwi i okna przesuwają się razem z nią; sufit zostaje."
+  "editor.floor_level_hint": "Powyżej (+) lub poniżej (−) poziomu tego piętra: obniżony salon, garaż kilka stopni niżej. Meble, drzwi i okna przesuwają się razem z nią; sufit zostaje.",
+  "card.menu": "Światła i rolety",
+  "card.menu_floor": "Piętro",
+  "card.menu_all_off": "Wyłącz wszystkie",
+  "card.menu_open_all": "Otwórz wszystkie",
+  "card.menu_close_all": "Zamknij wszystkie",
+  "card.menu_opened": "Otwarto: {count}",
+  "card.menu_closed": "Zamknięto: {count}",
+  "card.menu_none_closed": "Wszystkie otwarte",
+  "cardeditor.menu": "Przycisk z listą wszystkich świateł i rolet (wyłącz, otwórz lub zamknij wszystkie, z cofaniem)",
+  "card.menu_others_open": "inne otwarte: {count}",
+  "card.menu_empty": "Nie ma tu świateł ani rolet."
 }
