@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { stepBlend, absoluteHumidity, areaReading, climateHint, hardAlerts, areaEntities, areaLight, areaPopup, areaValues, areaSensors, areaTemperature, contactOpen, coverFeatures, coverOpen, daylight, HEATMAP_STEPS, stepColor, windowState, type Hass } from "./hass";
+import { stepBlend, absoluteHumidity, roomReading, climateHint, hardAlerts, areaEntities, areaLight, areaPopup, roomValues, measures, areaSensors, contactOpen, coverFeatures, coverOpen, daylight, HEATMAP_STEPS, stepColor, windowState, type Hass } from "./hass";
 
 const fixture = JSON.parse(readFileSync("dev/fixtures/demo-hass.json", "utf8"));
 const hass = (): Hass => ({ ...fixture, callWS: async () => null, callService: async () => null });
@@ -63,9 +63,9 @@ describe("HA helpers", () => {
 
   it("uses the area's temperature sensor, else the first one in the area", () => {
     const h = hass();
-    expect(areaTemperature(h, "living_room")).toBe("21.4 °C");
-    expect(areaTemperature(h, "bedroom")).toBe("19.2 °C");
-    expect(areaTemperature(h, "hall")).toBeNull();
+    expect(roomValues(h, { areaId: "living_room" }, ["temperature"])[0].text).toBe("21.4 °C");
+    expect(roomValues(h, { areaId: "bedroom" }, ["temperature"])[0].text).toBe("19.2 °C");
+    expect(roomValues(h, { areaId: "hall" }, ["temperature"])).toEqual([]);
   });
 
   it("reads presence and alarms of an area", () => {
@@ -105,7 +105,7 @@ describe("room popup", () => {
 
 describe("room values", () => {
   it("writes readings with their units and colours the ones outside the comfortable range", () => {
-    expect(areaValues(hass(), "living_room", ["temperature", "humidity", "carbon_dioxide", "pm25"])).toEqual([
+    expect(roomValues(hass(), { areaId: "living_room" }, ["temperature", "humidity", "carbon_dioxide", "pm25"])).toEqual([
       { kind: "temperature", text: "21.4 °C", color: null },
       { kind: "humidity", text: "48%", color: null },
       { kind: "carbon_dioxide", text: "1240 ppm", color: "#f0a33c" },
@@ -113,7 +113,7 @@ describe("room values", () => {
   });
 
   it("takes the card's own steps", () => {
-    const [co2] = areaValues(hass(), "living_room", ["carbon_dioxide"], { carbon_dioxide: [{ value: 1200, color: "red" }] });
+    const [co2] = roomValues(hass(), { areaId: "living_room" }, ["carbon_dioxide"], { carbon_dioxide: [{ value: 1200, color: "red" }] });
     expect(co2.color).toBe("red");
   });
 });
@@ -149,23 +149,35 @@ describe("heatmap steps", () => {
     delete states["sensor.living_room_temperature"];
     const areas = { ...h.areas, living_room: { ...h.areas!.living_room, temperature_entity_id: null } };
     const without = { ...h, states, areas };
-    expect(areaReading(without, "living_room", "temperature")).toBe(21.4);
-    expect(areaValues(without, "living_room", ["temperature"])[0].text).toBe("21.4 °C");
+    expect(roomReading(without, { areaId: "living_room" }, "temperature")).toBe(21.4);
+    expect(roomValues(without, { areaId: "living_room" }, ["temperature"])[0].text).toBe("21.4 °C");
+  });
+
+  it("a room's own sensor counts instead of its area's, `none` for nothing, and says what is measured", () => {
+    const h = hass();
+    const own = { areaId: "living_room", sensors: { temperature: "sensor.bedroom_temperature", humidity: null } };
+    expect(roomReading(h, own, "temperature")).toBe(19.2);
+    expect(roomReading(h, own, "humidity")).toBeNull();
+    // without an area too; a sensor that is gone reads nothing, not the thermostat's value
+    expect(roomReading(h, { sensors: { temperature: "sensor.bedroom_temperature" } }, "temperature")).toBe(19.2);
+    expect(roomReading(h, { areaId: "living_room", sensors: { temperature: "sensor.gone" } }, "temperature")).toBeNull();
+    expect(["temperature", "humidity", "carbon_dioxide", "pm25"].filter((k) => measures(h, own, k))).toEqual(["temperature", "carbon_dioxide"]);
+    expect(measures(h, {}, "temperature")).toBe(false);
   });
 
   it("hints to air a humid room when the air outside is drier, and warns of mould", () => {
     const h = hass();
     const humid = (rh: string) => ({ ...h, states: { ...h.states, "sensor.living_room_humidity": { ...h.states["sensor.living_room_humidity"], state: rh } } });
-    expect(climateHint(humid("48"), "living_room", null)).toBeNull();
-    expect(climateHint(humid("64"), "living_room", null)).toBe("air");
+    expect(climateHint(humid("48"), { areaId: "living_room" }, null)).toBeNull();
+    expect(climateHint(humid("64"), { areaId: "living_room" }, null)).toBe("air");
     // a cold winter day holds little water: airing helps
-    expect(climateHint(humid("64"), "living_room", { temperature: 2, humidity: 90 })).toBe("air");
+    expect(climateHint(humid("64"), { areaId: "living_room" }, { temperature: 2, humidity: 90 })).toBe("air");
     // a muggy summer day holds more than the room: airing doesn't
-    expect(climateHint(humid("64"), "living_room", { temperature: 28, humidity: 70 })).toBeNull();
+    expect(climateHint(humid("64"), { areaId: "living_room" }, { temperature: 28, humidity: 70 })).toBeNull();
     // outside at 17 °C it is damper than in here at 20 °C (assumed), drier than at the 21.4 °C measured
-    expect(climateHint(humid("60"), "living_room", { temperature: 17, humidity: 67 })).toBe("air");
-    expect(climateHint(humid("60"), "living_room", { temperature: 17, humidity: 67 }, (kind) => (kind === "humidity" ? 60 : null))).toBeNull();
-    expect(climateHint(humid("74"), "living_room", { temperature: 28, humidity: 70 })).toBe("mould");
+    expect(climateHint(humid("60"), { areaId: "living_room" }, { temperature: 17, humidity: 67 })).toBe("air");
+    expect(climateHint(humid("60"), { areaId: "living_room", sensors: { temperature: null } }, { temperature: 17, humidity: 67 })).toBeNull();
+    expect(climateHint(humid("74"), { areaId: "living_room" }, { temperature: 28, humidity: 70 })).toBe("mould");
     expect(absoluteHumidity(20, 50)).toBeCloseTo(8.6, 1);
     expect(hardAlerts(["rain", "air", "smoke", "mould"])).toEqual(["smoke"]);
   });

@@ -10,7 +10,7 @@ import { OPENING_GROUPS, OPENING_PRESETS, applyPreset, kindOf, presetOf, type Op
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { toStl } from "../render/stl";
 import { parse as parseYaml, stringify as toYaml } from "yaml";
-import { areaEntities, areaReading, entityName, type Hass } from "../ha/hass";
+import { areaEntities, areaSensor, entityName, measures, roomValues, type Hass } from "../ha/hass";
 import { linkDomain } from "../ha/devices";
 import { formatCount, formatNumber, loadLanguage, localize, texts, type StringKey } from "../i18n/localize";
 import en from "../i18n/en.json";
@@ -26,7 +26,8 @@ const LINE_TYPES: string[] = ["hedge", "fence", "garden_path", "water"];
 const AREA_TYPES: string[] = ["water", "flower_bed", "garden_path"];
 import { closedFaces, faceAt } from "../model/faces";
 import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, House, HouseInput, InfoInput, Issue, LightType, NoteInput, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
-import { ROOM_READINGS } from "../model/types";
+import { ROOM_READINGS, type RoomReading } from "../model/types";
+import { addChips, controls, row } from "../ui/controls";
 import { deriveWalls, innerPolygon, leftIsStart, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
 import { pieceReach } from "./reach";
 import { compareHouses, type Change } from "./compare";
@@ -5783,13 +5784,9 @@ export class HomeslicePanel extends LitElement {
       </label>
       ${(r.kind ?? "room") === "void"
         ? nothing
-        : html`${r.display_name === "none"
-              ? nothing
-              : html`<label>${this.t("editor.display_name")}
-                    <input data-display-name placeholder=${this.roomName(r)} .value=${r.display_name ?? ""} @change=${(e: Event) => set({ display_name: (e.target as HTMLInputElement).value.trim() || undefined })} />
-                  </label>`}
-            <label class="check"><input type="checkbox" data-no-name .checked=${r.display_name === "none"} @change=${(e: Event) => set({ display_name: (e.target as HTMLInputElement).checked ? "none" : undefined })} />
-              ${this.t("editor.display_name_none")}</label>`}
+        : html`<label>${this.t("editor.display_name")}
+              <input data-display-name placeholder=${this.roomName(r)} .value=${r.display_name ?? ""} @change=${(e: Event) => set({ display_name: (e.target as HTMLInputElement).value.trim() || undefined })} />
+            </label>`}
       ${r.rect && typeof r.rect[0] === "number" && typeof r.rect[1] === "number"
         ? (() => {
             const [x, y, w, d] = r.rect as [number, number, number, number];
@@ -5822,29 +5819,7 @@ export class HomeslicePanel extends LitElement {
             </label>
             <p class="muted">${this.t("editor.floor_level_hint")}</p>`
         : nothing}
-      ${r.area_id && this._hass?.areas?.[r.area_id]
-        ? (() => {
-            const areaId = r.area_id!;
-            const current = this._hass!.areas![areaId].temperature_entity_id ?? undefined;
-            // what the area measures: any of it may be an appliance's, not the room's
-            const measured = ROOM_READINGS.filter((k) => r[k] === "none" || areaReading(this._hass!, areaId, k) !== null);
-            return html`${this.entitySelect(this.t("editor.temperature_sensor"), "sensor", areaId, current, async (entity) => {
-                try {
-                  await this._hass!.callWS({ type: "config/area_registry/update", area_id: areaId, temperature_entity_id: entity ?? null });
-                } catch (e) {
-                  this._error = String((e as { message?: string }).message ?? e);
-                }
-              }, (id) => this._hass?.states[id]?.attributes.device_class === "temperature")}
-              <p class="muted">${this.t("editor.temperature_hint")}</p>
-              ${measured.length
-                ? html`<p class="muted">${this.t("editor.no_readings")}</p>
-                    ${measured.map(
-                      (k) => html`<label class="check"><input type="checkbox" data-without=${k} .checked=${r[k] === "none"} @change=${(e: Event) => set({ [k]: (e.target as HTMLInputElement).checked ? "none" : undefined })} />
-                        ${this.t(k === "illuminance" ? "editor.reading_illuminance" : `cardeditor.heatmap_${k}`)}</label>`,
-                    )}`
-                : nothing}`;
-          })()
-        : nothing}
+      ${(r.kind ?? "room") === "void" ? nothing : this.renderSensors(r, set)}
       <label>${this.t("editor.kind")}
         <select @change=${(e: Event) => {
           const kind = (e.target as HTMLSelectElement).value as RoomInput["kind"];
@@ -5854,7 +5829,7 @@ export class HomeslicePanel extends LitElement {
           ${(["room", "outdoor", "void"] as const).map((k) => html`<option value=${k} ?selected=${(r.kind ?? "room") === k}>${this.t(`editor.kind_${k}` as StringKey)}</option>`)}
         </select>
       </label>
-      ${(r.kind ?? "room") !== "void" ? html`<h4>${this.t("editor.surface_floor")}</h4>${this.renderFinishPicker("floor", r.floor, (floor) => set({ floor }), this.t("editor.default"))}` : nothing}
+      ${(r.kind ?? "room") !== "void" ? html`<div class="picked"><span>${this.t("editor.surface_floor")}</span>${this.renderFinishPicker("floor", r.floor, (floor) => set({ floor }), this.t("editor.default"))}</div>` : nothing}
       ${(r.kind ?? "room") === "room" ? this.renderWallFinishes(r, set) : nothing}
       ${(r.kind ?? "room") === "room" ? this.entitySelect(this.t("editor.underfloor"), "climate", r.area_id, r.underfloor, (underfloor) => set({ underfloor })) : nothing}
       ${(r.kind ?? "room") === "outdoor"
@@ -5893,6 +5868,45 @@ export class HomeslicePanel extends LitElement {
    * A finish picker: the current one (its picture and name), opening to every finish for
    * that surface in groups. `fallback` names what no finish means (the default).
    */
+  /** Readings added to a room (`room:kind`) before a sensor was picked for them. */
+  private _moreReadings = new Set<string>();
+
+  /** Which sensors measure a room: by themselves its area's, else the ones picked here; kinds nothing measures yet can be added. */
+  private renderSensors(r: RoomInput, set: (patch: Partial<RoomInput>) => void) {
+    const hass = this._hass;
+    if (!hass) return nothing;
+    const name = (id: string) => entityName(hass, hass.states[id]) ?? id;
+    const label = (k: RoomReading) => this.t(k === "illuminance" ? "editor.reading_illuminance" : `cardeditor.heatmap_${k}`);
+    const all = (k: RoomReading) => Object.keys(hass.states).filter((id) => id.startsWith("sensor.") && hass.states[id].attributes.device_class === k);
+    const shown = ROOM_READINGS.filter((k) => r[k] || this._moreReadings.has(`${r.id}:${k}`) || measures(hass, { areaId: r.area_id }, k));
+    const more = ROOM_READINGS.filter((k) => !shown.includes(k) && all(k).length);
+    if (!shown.length && !more.length) return nothing;
+    return html`<h4>${this.t("editor.sensors")}</h4>
+      <p class="muted">${this.t("editor.sensors_hint")}</p>
+      ${shown.map((k) => {
+        const named = r[k];
+        const auto = areaSensor(hass, r.area_id, k);
+        const mine = new Set(r.area_id ? areaEntities(hass, r.area_id, "sensor") : []);
+        const ids = all(k).sort((a, b) => Number(mine.has(b)) - Number(mine.has(a)) || name(a).localeCompare(name(b)));
+        // (one that is gone stays listed, so it can be seen and changed)
+        if (named && named !== "none" && !ids.includes(named)) ids.unshift(named);
+        const now = roomValues(hass, { areaId: r.area_id, sensors: named ? { [k]: named === "none" ? null : named } : {} }, [k])[0]?.text;
+        return row(
+          label(k),
+          html`<select data-sensor=${k} @change=${(e: Event) => set({ [k]: (e.target as HTMLSelectElement).value || undefined })}>
+            <option value="" ?selected=${!named}>${auto ? this.t("editor.sensor_auto_is", { name: name(auto) }) : this.t("editor.sensor_auto")}</option>
+            <option value="none" ?selected=${named === "none"}>${this.t("editor.sensor_none")}</option>
+            ${ids.map((id) => html`<option value=${id} ?selected=${named === id}>${mine.has(id) ? `★ ${name(id)}` : name(id)}</option>`)}
+          </select>`,
+          now,
+        );
+      })}
+      ${addChips(more.map((k) => ({ id: k, name: label(k) })), (k) => {
+        this._moreReadings.add(`${r.id}:${k}`);
+        this.requestUpdate();
+      })}`;
+  }
+
   /** A room standing apart from the house (a shed, a garage, a carport): its building's roof and walls. */
   private renderBuilding(r: RoomInput, set: (patch: Partial<RoomInput>) => void) {
     const { house } = expandHouse(this._model!);
@@ -5935,10 +5949,8 @@ export class HomeslicePanel extends LitElement {
               else if (v > 0 && v < 1) put({ thickness: v });
             }} />
           </label>
-          <h4>${this.t("editor.building_facade")}</h4>
-          ${this.renderFinishPicker("wall", b.facade, (facade) => put({ facade }), this.t("editor.default"))}`}
-      <h4>${this.t("editor.building_roof")}</h4>
-      ${this.renderFinishPicker("roof", b.finish, (roof_finish) => put({ roof_finish }), this.t("editor.default"))}`;
+          <div class="picked"><span>${this.t("editor.building_facade")}</span>${this.renderFinishPicker("wall", b.facade, (facade) => put({ facade }), this.t("editor.default"))}</div>`}
+      <div class="picked"><span>${this.t("editor.building_roof")}</span>${this.renderFinishPicker("roof", b.finish, (roof_finish) => put({ roof_finish }), this.t("editor.default"))}</div>`;
   }
 
   private renderFinishPicker(surface: Surface, current: string | undefined, pick: (id: string | undefined) => void, fallback: string) {
@@ -6029,10 +6041,9 @@ export class HomeslicePanel extends LitElement {
       set({ wall_sides: Object.keys(next).length ? next : undefined });
     };
     const free = (["north", "east", "south", "west"] as Side[]).filter((s) => !sides[s]);
-    return html`<h4>${this.t("editor.surface_wall")}</h4>
-      ${this.renderFinishPicker("wall", r.wall, (wall) => set({ wall }), this.t("editor.surface_plain"))}
+    return html`<div class="picked"><span>${this.t("editor.surface_wall")}</span>${this.renderFinishPicker("wall", r.wall, (wall) => set({ wall }), this.t("editor.surface_plain"))}</div>
       ${(Object.keys(sides) as Side[]).map(
-        (side) => html`<div class="wall-side" data-side=${side}>
+        (side) => html`<div class="wall-side picked" data-side=${side}>
           <span class="muted">${this.t(`editor.side_${side}` as StringKey)}</span>
           ${this.renderFinishPicker("wall", sides[side], (id) => setSide(side, id), this.t("editor.surface_same"))}
         </div>`,
@@ -6761,8 +6772,7 @@ export class HomeslicePanel extends LitElement {
                   </select>
                 </label>`
               : nothing}
-            <h4>${this.t("editor.roof_covering")}</h4>
-            ${this.renderFinishPicker("roof", part.finish, (finish) => set({ finish }), this.t("surface.roof_clay"))}
+            <div class="picked"><span>${this.t("editor.roof_covering")}</span>${this.renderFinishPicker("roof", part.finish, (finish) => set({ finish }), this.t("surface.roof_clay"))}</div>
             <h4>${this.t("editor.solar_panels")}</h4>
             <div class="row">
               ${num(this.t("editor.solar_rows"), this._solar.rows, 2, 1, (v) => (this._solar = { ...this._solar, rows: Math.max(1, Math.round(v)) }), 1, 20)}
@@ -7421,9 +7431,9 @@ export class HomeslicePanel extends LitElement {
     const set = (shape: Parameters<typeof setLightShape>[4]) => this.commit(setLightShape(m, this._level, r.id, l.entity, shape, rel(l.at)));
     const spots = l.spots.map(rel);
     return html`<span class="light-shape">
-      <select aria-label=${this.t("editor.light_type")} @change=${(e: Event) => set({ type: (e.target as HTMLSelectElement).value as LightType })}>
+      <label>${this.t("editor.light_type")}<select aria-label=${this.t("editor.light_type")} @change=${(e: Event) => set({ type: (e.target as HTMLSelectElement).value as LightType })}>
         ${LIGHT_TYPES.map((t) => html`<option value=${t} ?selected=${l.type === t}>${this.t(`editor.light_type_${t}` as StringKey)}</option>`)}
-      </select>
+      </select></label>
       ${l.type === "spot"
         ? html`<button title=${this.t("editor.light_spot_add")} @click=${() => {
               // the next spot continues the row (or starts it east of the first)
@@ -8298,7 +8308,7 @@ export class HomeslicePanel extends LitElement {
       this._entityFilter = "";
       onChange(id);
     };
-    return html`<div class="entity-link">
+    return html`<div class="entity-link picked">
       <span class="label">${this.t("editor.furniture_entity")}</span>
       <details class="entity-picker">
         <summary>${value ? html`<b>${name(value)}</b> <span class="muted">${deviceOf(value) ? `${deviceOf(value)} · ` : ""}${value}</span>` : "—"}</summary>
@@ -9114,8 +9124,7 @@ export class HomeslicePanel extends LitElement {
                   </select>
                 </label>`
               : nothing}
-            <h4>${this.t("editor.stairs_finish")}</h4>
-            ${this.renderFinishPicker("floor", v.finish, (finish) => set({ finish }), within ? this.t("editor.steps_finish") : this.t("surface.wood"))}
+            <div class="picked"><span>${this.t("editor.stairs_finish")}</span>${this.renderFinishPicker("floor", v.finish, (finish) => set({ finish }), within ? this.t("editor.steps_finish") : this.t("surface.wood"))}</div>
             ${turnsOf || form !== "straight"
               ? html`<label>${this.t("editor.stairs_start")}
                   <select @change=${(e: Event) => set({ ...(within ? { up } : {}), start: (e.target as HTMLSelectElement).value as Side })}>
@@ -9187,8 +9196,7 @@ export class HomeslicePanel extends LitElement {
             </label>`
           : nothing}
       </div>
-      <h4>${this.t("editor.roof_covering")}</h4>
-      ${this.renderFinishPicker("roof", m.roof?.finish, (finish) => this.commit(setRoof(m, { finish })), this.t("surface.roof_clay"))}
+      <div class="picked"><span>${this.t("editor.roof_covering")}</span>${this.renderFinishPicker("roof", m.roof?.finish, (finish) => this.commit(setRoof(m, { finish })), this.t("surface.roof_clay"))}</div>
       <div class="row">
         <label>${this.t("editor.roof_ridge")}
           <select @change=${(e: Event) => this.commit(setRoof(m, { ridge: ((e.target as HTMLSelectElement).value || undefined) as "east_west" | "north_south" | undefined }))}>
@@ -9305,7 +9313,7 @@ export class HomeslicePanel extends LitElement {
       })()}`;
   }
 
-  static override styles = css`
+  static override styles = [css`
     p.notice {
       padding: 8px 10px;
       border-radius: 8px;
@@ -10557,11 +10565,12 @@ export class HomeslicePanel extends LitElement {
       order: 3;
       flex-basis: 100%;
       display: flex;
+      flex-wrap: wrap;
       gap: 4px;
       align-items: center;
     }
-    .light-shape select {
-      flex: 1;
+    .light-shape > label:not(.check) {
+      flex: 1 1 100%;
     }
     .lamp-marker {
       cursor: grab;
@@ -12035,5 +12044,5 @@ export class HomeslicePanel extends LitElement {
         border-top: 1px solid var(--divider-color, #333);
       }
     }
-  `;
+  `, controls];
 }

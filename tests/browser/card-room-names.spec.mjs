@@ -1,4 +1,4 @@
-// a room's display_name, and readings set to none, on the card and in the editor
+// a room's name on cards and the sensors that measure it (the house), and what its label shows of them (the card)
 import { test } from "@playwright/test";
 import { assert, base, labelNames, loadFixture, open, setBrowser, shot } from "./helpers.mjs";
 
@@ -12,22 +12,40 @@ const withRooms = (rooms) => (f) => {
 test.describe.serial("a room's name and temperature", () => {
   test.beforeAll(({ browser: b }) => setBrowser(b));
 
-  test("another name on the label, or none: readings and the lights button stay, the panel keeps the full name", async () => {
-    const rooms = { kitchen: { display_name: "Cooking" }, living: { display_name: "none" }, garden: { display_name: "none" } };
-    const { page, errors } = await open("dev/fixtures/demo-hass.json", {}, undefined, withRooms(rooms));
+  test("the house's name for a room on the label; the card leaves the name or readings out, the rest stays", async () => {
+    const config = { rooms: { living: { name: false }, "ground/garden": { name: false }, bedroom: { values: [] }, sauna: { name: false } } };
+    const { page, errors } = await open("dev/fixtures/demo-hass.json", config, undefined, withRooms({ kitchen: { display_name: "Cooking" } }));
     const shown = await labelNames(page);
-    assert(shown.includes("Cooking") && shown.includes("Bedroom") && !shown.some((n) => ["Kitchen", "Living Room", "Garden", "none"].includes(n)), `labels: ${shown}`);
+    // (a map: every room is on the card)
+    assert(["Cooking", "Bedroom", "Hall"].every((n) => shown.includes(n)) && !shown.some((n) => ["Kitchen", "Living Room", "Garden"].includes(n)), `labels: ${shown}`);
     const living = page.locator(`${card} .label button.name[aria-label="Living Room"]`);
     assert(/21[.,]4/.test(await living.textContent()), `the reading is gone: ${await living.textContent()}`);
     assert((await page.locator(`${card} .label button.lamp[aria-label$="Living Room"]`).count()) === 1, "no lights button");
+    assert(!/\d/.test(await page.locator(`${card} .label button.name`, { hasText: "Bedroom" }).textContent()), "the bedroom's reading shows");
     // nothing to say about the garden: no empty label left
     assert(!(await page.evaluate(() => [...window.card.shadowRoot.querySelectorAll(".label")].some((l) => !l.children.length || [...l.querySelectorAll("button.name")].some((b) => !b.textContent.trim())))), "an empty label");
+    await page.locator(`${card} .issues`, { hasText: 'no room "sauna"' }).waitFor();
     await shot(page, "card-room-names");
     await living.click();
     assert((await page.locator(`${card} .popup h2`).textContent()) === "Living Room", "the panel's name");
     await page.locator(`${card} .popup button.close`).click();
     await page.locator(`${card} .label button.name`, { hasText: "Cooking" }).click();
     assert((await page.locator(`${card} .popup h2`).textContent()) === "Kitchen", "the renamed room's panel");
+    // changed on the card: at once
+    await page.locator(`${card} .popup button.close`).click();
+    await page.evaluate(() => window.card.setConfig({ type: "custom:homeslice-card", rooms: { living: { values: ["humidity"] } } }));
+    await page.evaluate(() => (window.card.hass = window.card.hass));
+    await page.waitForFunction(() => [...window.card.shadowRoot.querySelectorAll(".label button.name")].some((b) => /Living Room[^]*\d+\s?%/.test(b.textContent) && !/°/.test(b.textContent)));
+    assert(!errors.length, errors.join("\n"));
+    await page.close();
+  });
+
+  test("a sensor of the room's own instead of its area's, also without an area", async () => {
+    const rooms = { bedroom: { temperature: "sensor.living_room_temperature" }, hall: { area_id: undefined, humidity: "sensor.living_room_humidity" } };
+    const { page, errors } = await open("dev/fixtures/demo-hass.json", { values: ["temperature", "humidity"] }, undefined, withRooms(rooms));
+    const text = (name) => page.locator(`${card} .label button.name`, { hasText: name }).textContent();
+    assert(/21[.,]4/.test(await text("Bedroom")), `bedroom: ${await text("Bedroom")}`);
+    assert(/\d+\s?%/.test(await text("hall")), `hall: ${await text("hall")}`);
     assert(!errors.length, errors.join("\n"));
     await page.close();
   });
@@ -86,28 +104,72 @@ test.describe.serial("a room's name and temperature", () => {
     assert(!one.text.includes("64") && /ppm/.test(one.text) && /12 lx/.test(one.text) && one.hint === 0 && one.tint, `without humidity: ${JSON.stringify(one)}`);
   });
 
-  test("the editor sets them on the room, for what its area measures", async ({ browser }) => {
+  test("the house editor: the room's name on cards, and a sensor per reading", async ({ browser }) => {
     const page = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
     await page.goto(`${base}/dev/harness.html`);
     await page.waitForFunction(() => window.ready);
     await page.evaluate((f) => window.setupPanel(f), loadFixture("dev/fixtures/demo-hass.json"));
     await page.evaluate(() => (window.panel._room = "living"));
-    const living = () => page.evaluate(() => { const r = window.panel._model.levels[0].rooms.find((x) => x.id === "living"); return `${r.display_name} ${r.temperature}`; });
+    const room = (id) => page.evaluate((id) => { const { display_name, temperature, humidity } = window.panel._model.levels[0].rooms.find((x) => x.id === id); return JSON.stringify({ display_name, temperature, humidity }); }, id);
+    const is = async (id, expected) => assert((await room(id)) === JSON.stringify(expected), `${id}: ${await room(id)}`);
     const name = page.locator("homeslice-panel input[data-display-name]");
     await name.fill("Lounge");
     await name.press("Tab");
-    assert((await living()) === "Lounge undefined", await living());
-    const listed = await page.locator("homeslice-panel input[data-without]").evaluateAll((l) => l.map((x) => x.dataset.without).join());
-    assert(listed === "temperature,humidity,carbon_dioxide", `listed: ${listed}`);
-    const without = page.locator('homeslice-panel input[data-without="temperature"]');
-    await without.check();
-    await shot(page, "editor-room-name");
-    await page.locator("homeslice-panel input[data-no-name]").check();
-    assert((await living()) === "none none", await living());
-    assert(!(await name.count()), "a name to give though it shows none");
-    await page.locator("homeslice-panel input[data-no-name]").uncheck();
-    await without.uncheck();
-    assert((await living()) === "undefined undefined", await living());
+    await is("living", { display_name: "Lounge" });
+    const sensor = (k) => page.locator(`homeslice-panel select[data-sensor="${k}"]`);
+    assert((await page.locator("homeslice-panel select[data-sensor]").evaluateAll((l) => l.map((x) => x.dataset.sensor).join())) === "temperature,humidity,carbon_dioxide", "the readings listed");
+    assert(/Automatic: Living room temperature/.test(await sensor("temperature").locator("option:checked").textContent()), "automatic doesn't name its sensor");
+    await sensor("temperature").selectOption("sensor.bedroom_temperature");
+    await sensor("humidity").selectOption("none");
+    await is("living", { display_name: "Lounge", temperature: "sensor.bedroom_temperature", humidity: "none" });
+    await page.locator("homeslice-panel label.set-row", { hasText: /19[.,]2/ }).waitFor();
+    await shot(page, "editor-room-sensors");
+    await sensor("temperature").selectOption("");
+    await sensor("humidity").selectOption("");
+    await is("living", { display_name: "Lounge" });
+    // nothing measures the kitchen: a reading can be added, of the kinds Home Assistant has a sensor for
+    await page.evaluate(() => (window.panel._room = "kitchen"));
+    const add = page.locator("homeslice-panel [data-add]");
+    await page.waitForFunction(() => window.panel.shadowRoot.querySelectorAll("[data-add]").length === 3);
+    assert((await add.evaluateAll((l) => l.map((x) => x.dataset.add).join())) === "temperature,humidity,carbon_dioxide", "kinds to add");
+    await add.first().click();
+    await sensor("temperature").selectOption("sensor.living_room_temperature");
+    await is("kitchen", { temperature: "sensor.living_room_temperature" });
+    await page.close();
+  });
+
+  test("the card's editor: a room's label, with only the readings its sensors give", async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 700, height: 1000 } });
+    await page.goto(`${base}/dev/harness.html`);
+    await page.waitForFunction(() => window.ready);
+    const fixture = withRooms({ living: { display_name: "Lounge", humidity: "none" } })(loadFixture("dev/fixtures/demo-hass.json"));
+    await page.evaluate((f) => window.setupCardEditor(f, { type: "custom:homeslice-card", house: "demo" }), fixture);
+    const rooms = page.locator('homeslice-card-editor details[data-section="rooms"]');
+    await rooms.locator("summary").first().click();
+    const row = (id) => rooms.locator(`[data-one-room="${id}"]`);
+    const chips = (id) => row(id).locator("[data-chip]").evaluateAll((l) => l.map((x) => `${x.dataset.chip}${x.getAttribute("aria-pressed") === "true" ? "+" : "-"}`).join(" "));
+    const last = () => page.evaluate(() => JSON.stringify(window.editorConfigs.at(-1).rooms));
+    await row("living").locator("summary").click();
+    // (the house says nothing measures its humidity)
+    assert((await chips("living")) === "name+ temperature+ carbon_dioxide-", await chips("living"));
+    assert(/Lounge/.test(await row("living").locator('[data-chip="name"]').textContent()), "the name the label has");
+    await row("living").locator('[data-chip="carbon_dioxide"]').click();
+    await row("living").locator('[data-chip="name"]').click();
+    assert((await last()) === '{"living":{"values":["temperature","carbon_dioxide"],"name":false}}', await last());
+    await shot(page, "card-editor-room-label");
+    await row("hall").locator("summary").click();
+    assert((await chips("hall")) === "name+", `the hall has no sensor: ${await chips("hall")}`);
+    await row("living").locator("[data-same]").click();
+    assert((await last()) === undefined, `the usual written down: ${await last()}`);
+    // every label at once: of what some room measures (nothing measures the humidity now); a room of its own way stays
+    const every = rooms.locator(".options > .chips [data-chip]");
+    assert((await every.evaluateAll((l) => l.map((x) => x.dataset.chip).join())) === "temperature,carbon_dioxide", "readings for every label");
+    await row("living").locator('[data-chip="temperature"]').click();
+    await every.last().click();
+    assert((await page.evaluate(() => window.editorConfigs.at(-1).values.join())) === "temperature,carbon_dioxide", "every label's readings");
+    assert((await last()) === '{"living":{"values":[]}}' && (await chips("living")) === "name+ temperature- carbon_dioxide-", `${await last()} ${await chips("living")}`);
+    await every.last().click();
+    assert((await page.evaluate(() => "values" in window.editorConfigs.at(-1))) === false, "the usual readings written down");
     await page.close();
   });
 });

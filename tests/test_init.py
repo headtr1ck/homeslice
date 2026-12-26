@@ -172,6 +172,18 @@ async def test_repairs_follow_broken_links(hass: HomeAssistant, setup, hass_ws_c
     assert sorted(i for (d, i) in issues.issues if d == DOMAIN) == ["home_missing_entity_cover.gone"]
 
 
+async def test_repairs_name_a_rooms_missing_sensor(hass: HomeAssistant, setup, hass_ws_client) -> None:
+    house = model()
+    house["levels"][0]["rooms"][0] |= {"temperature": "sensor.gone", "humidity": "none"}
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "homeslice/model/save", "house": "home", "model": house})
+    assert (await client.receive_json())["success"]
+    await hass.async_block_till_done()
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, "home_missing_entity_sensor.gone")
+    assert issue.translation_key == "missing_entity_room"
+    assert issue.translation_placeholders["room"] == house["levels"][0]["rooms"][0]["id"]
+
+
 async def test_import_files_service_overwrites(hass: HomeAssistant, setup, hass_ws_client, tmp_path: Path) -> None:
     (tmp_path / "homeslice" / "home.yaml").write_text(HOUSE_YAML.replace("id: home", "id: home\nname: From file"))
     await hass.services.async_call(DOMAIN, "import_files", blocking=True)

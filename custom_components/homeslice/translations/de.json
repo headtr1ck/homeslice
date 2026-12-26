@@ -23,6 +23,10 @@
       "title": "Homeslice: Entität {ref} existiert nicht mehr",
       "description": "Haus **{house}** verwendet `{ref}` für eine Tür oder ein Fenster im Raum {room}, aber Home Assistant kennt diese Entität nicht mehr. Eine andere Entität auswählen oder die Verknüpfung entfernen."
     },
+    "missing_entity_room": {
+      "title": "Homeslice: Entität {ref} existiert nicht mehr",
+      "description": "Haus **{house}** nutzt `{ref}` als Sensor von Raum {room}, aber Home Assistant kennt diese Entität nicht mehr. Wähle einen anderen Sensor für den Raum oder stelle ihn auf automatisch."
+    },
     "missing_entity_facade": {
       "title": "Homeslice: Entität {ref} existiert nicht mehr",
       "description": "Haus **{house}** verwendet `{ref}` für das Fassadenfenster {opening}, aber Home Assistant kennt diese Entität nicht mehr. Eine andere Entität auswählen oder die Verknüpfung entfernen."

@@ -30898,7 +30898,7 @@
   ]
  },
  {
-  "name": "valid: display_name and readings none",
+  "name": "valid: display_name, a sensor of its own and none",
   "house": {
    "schema": 2,
    "id": "full",
@@ -30992,8 +30992,8 @@
          }
         }
        ],
-       "display_name": "none",
-       "temperature": "none",
+       "display_name": "Bath",
+       "temperature": "sensor.bath",
        "illuminance": "none"
       },
       {
@@ -31368,7 +31368,7 @@
   "errors": [
    {
     "path": "levels.g.rooms.a.display_name",
-    "message": "display_name must be the text on the room's label, or none for no name."
+    "message": "display_name must be the text on the room's label."
    }
   ]
  },
@@ -31607,12 +31607,12 @@
   "errors": [
    {
     "path": "levels.g.rooms.a.display_name",
-    "message": "display_name must be the text on the room's label, or none for no name."
+    "message": "display_name must be the text on the room's label."
    }
   ]
  },
  {
-  "name": "temperature a sensor",
+  "name": "temperature not a sensor",
   "house": {
    "schema": 2,
    "id": "full",
@@ -31706,7 +31706,7 @@
          }
         }
        ],
-       "temperature": "sensor.washer"
+       "temperature": "climate.bath"
       },
       {
        "id": "b",
@@ -31846,7 +31846,7 @@
   "errors": [
    {
     "path": "levels.g.rooms.a.temperature",
-    "message": "temperature can only be none (not shown for this room); its value comes from the area's sensors."
+    "message": "temperature must be the sensor that measures this room, e.g. sensor.…, or none."
    }
   ]
  },
@@ -32085,7 +32085,7 @@
   "errors": [
    {
     "path": "levels.g.rooms.a.carbon_dioxide",
-    "message": "carbon_dioxide can only be none (not shown for this room); its value comes from the area's sensors."
+    "message": "carbon_dioxide must be the sensor that measures this room, e.g. sensor.…, or none."
    }
   ]
  },

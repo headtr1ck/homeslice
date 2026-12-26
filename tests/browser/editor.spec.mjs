@@ -57,7 +57,7 @@ test.describe.serial("editor", () => {
     assert((await page.locator("homeslice-panel svg.plan circle.vertex").count()) === 4, "kitchen should have 4 corner handles");
   });
 
-  test("a rectangular room's size can be typed; the temperature sensor goes to the HA area", async () => {
+  test("a rectangular room's size can be typed", async () => {
     const before = await room("kitchen");
     const width = page.locator("homeslice-panel .inspector label", { hasText: "Width left–right" }).locator("input");
     await width.fill(String(before.rect[2] - 0.5));
@@ -66,12 +66,6 @@ test.describe.serial("editor", () => {
     await width.evaluate((el) => el.blur());
     await page.keyboard.press("Control+z");
     assert(JSON.stringify(await room("kitchen")) === JSON.stringify(before), "undo");
-    const temp = page.locator("homeslice-panel .inspector label", { hasText: "Temperature sensor" }).locator("select");
-    const options = await temp.locator("option").allTextContents();
-    assert(options.length >= 2, `temperature options: ${options}`);
-    await temp.selectOption({ index: 1 });
-    const updates = await page.evaluate(() => window.panel.hass.areaUpdates);
-    assert(updates.at(-1)?.area_id === "kitchen" && updates.at(-1).temperature_entity_id, `area update: ${JSON.stringify(updates)}`);
   });
 
   test("a shed apart from the house: its building's roof and walls in the room panel", async () => {
