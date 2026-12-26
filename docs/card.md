@@ -245,7 +245,8 @@ whole house and don't show. It works in every mode; the start view kept on a dev
 
 `heatmap: signal` colours the floors by how well devices are received: green, yellow, orange (weak), red
 (hardly), round each device where it stands (`heatmap_style: rooms` for one colour per room). Weak
-devices and those that don't answer are marked by name, and a button below the house opens the list of
+devices and those that don't answer are marked by name (those without a place on the plan counted in their
+room), and a button below the house opens the list of
 all devices, the weakest first. Offer it to viewers with `layers: [heatmap]`.
 
 `signal: zigbee` (or `wifi`, `zwave`, `thread`) makes it a map of one radio; viewers pick one in the list or the
