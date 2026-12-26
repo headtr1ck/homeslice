@@ -228,8 +228,8 @@ popups:                        # optional, by room id or area id
 ## A card for one room
 
 `rooms:` makes a card of just some rooms: the kids' room on the tablet in the kids' room, the
-kitchen and dining room on the kitchen dashboard. In the card's editor, tick them under *Rooms on
-the card*.
+kitchen and dining room on the kitchen dashboard. In the card's editor, switch the others off under
+*Rooms on the card*, or tap *Only this room*.
 
 ```yaml
 type: custom:homeslice-card
@@ -241,6 +241,27 @@ card is also much lighter for an old tablet. Everything on the card is about the
 buttons, summaries, warnings, *Everything off* and the lights and covers list. Walls to rooms left
 out are lowered towards you like outside walls. The roof, sections and the energy flows belong to the
 whole house and don't show. It works in every mode; the start view kept on a device is the card's own.
+
+### What a room's label shows
+
+`rooms:` also says what single rooms' labels show: `name: false` leaves out the name (the lights button,
+readings and alerts stay), `values` lists its readings instead of the card's `values`. Written as a map, without
+dashes, the card shows every room; in a list, only the rooms listed:
+
+```yaml
+rooms:                                  # every room
+  garden_2: { name: false }
+  kitchen: { values: [temperature, humidity] }
+```
+
+```yaml
+rooms:                                  # only these two
+  - living
+  - kitchen: { values: [temperature, humidity] }
+```
+
+What a room is called there (`display_name`) and which sensors measure it belong to the
+[house](yaml.md), the same for every card.
 
 ## Signal map
 

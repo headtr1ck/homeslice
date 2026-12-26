@@ -10,7 +10,7 @@ import { OPENING_GROUPS, OPENING_PRESETS, applyPreset, kindOf, presetOf, type Op
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { toStl } from "../render/stl";
 import { parse as parseYaml, stringify as toYaml } from "yaml";
-import { areaEntities, areaReading, entityName, type Hass } from "../ha/hass";
+import { areaEntities, areaSensor, entityName, measures, roomValues, type Hass } from "../ha/hass";
 import { linkDomain } from "../ha/devices";
 import { formatCount, formatNumber, loadLanguage, localize, texts, type StringKey } from "../i18n/localize";
 import en from "../i18n/en.json";
@@ -26,7 +26,8 @@ const LINE_TYPES: string[] = ["hedge", "fence", "garden_path", "water"];
 const AREA_TYPES: string[] = ["water", "flower_bed", "garden_path"];
 import { closedFaces, faceAt } from "../model/faces";
 import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, House, HouseInput, InfoInput, Issue, LightType, NoteInput, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
-import { ROOM_READINGS } from "../model/types";
+import { ROOM_READINGS, type RoomReading } from "../model/types";
+import { addChips, controls, row } from "../ui/controls";
 import { deriveWalls, innerPolygon, leftIsStart, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
 import { pieceReach } from "./reach";
 import { compareHouses, type Change } from "./compare";
@@ -5783,13 +5784,9 @@ export class HomeslicePanel extends LitElement {
       </label>
       ${(r.kind ?? "room") === "void"
         ? nothing
-        : html`${r.display_name === "none"
-              ? nothing
-              : html`<label>${this.t("editor.display_name")}
-                    <input data-display-name placeholder=${this.roomName(r)} .value=${r.display_name ?? ""} @change=${(e: Event) => set({ display_name: (e.target as HTMLInputElement).value.trim() || undefined })} />
-                  </label>`}
-            <label class="check"><input type="checkbox" data-no-name .checked=${r.display_name === "none"} @change=${(e: Event) => set({ display_name: (e.target as HTMLInputElement).checked ? "none" : undefined })} />
-              ${this.t("editor.display_name_none")}</label>`}
+        : html`<label>${this.t("editor.display_name")}
+              <input data-display-name placeholder=${this.roomName(r)} .value=${r.display_name ?? ""} @change=${(e: Event) => set({ display_name: (e.target as HTMLInputElement).value.trim() || undefined })} />
+            </label>`}
       ${r.rect && typeof r.rect[0] === "number" && typeof r.rect[1] === "number"
         ? (() => {
             const [x, y, w, d] = r.rect as [number, number, number, number];
@@ -5822,29 +5819,7 @@ export class HomeslicePanel extends LitElement {
             </label>
             <p class="muted">${this.t("editor.floor_level_hint")}</p>`
         : nothing}
-      ${r.area_id && this._hass?.areas?.[r.area_id]
-        ? (() => {
-            const areaId = r.area_id!;
-            const current = this._hass!.areas![areaId].temperature_entity_id ?? undefined;
-            // what the area measures: any of it may be an appliance's, not the room's
-            const measured = ROOM_READINGS.filter((k) => r[k] === "none" || areaReading(this._hass!, areaId, k) !== null);
-            return html`${this.entitySelect(this.t("editor.temperature_sensor"), "sensor", areaId, current, async (entity) => {
-                try {
-                  await this._hass!.callWS({ type: "config/area_registry/update", area_id: areaId, temperature_entity_id: entity ?? null });
-                } catch (e) {
-                  this._error = String((e as { message?: string }).message ?? e);
-                }
-              }, (id) => this._hass?.states[id]?.attributes.device_class === "temperature")}
-              <p class="muted">${this.t("editor.temperature_hint")}</p>
-              ${measured.length
-                ? html`<p class="muted">${this.t("editor.no_readings")}</p>
-                    ${measured.map(
-                      (k) => html`<label class="check"><input type="checkbox" data-without=${k} .checked=${r[k] === "none"} @change=${(e: Event) => set({ [k]: (e.target as HTMLInputElement).checked ? "none" : undefined })} />
-                        ${this.t(k === "illuminance" ? "editor.reading_illuminance" : `cardeditor.heatmap_${k}`)}</label>`,
-                    )}`
-                : nothing}`;
-          })()
-        : nothing}
+      ${(r.kind ?? "room") === "void" ? nothing : this.renderSensors(r, set)}
       <label>${this.t("editor.kind")}
         <select @change=${(e: Event) => {
           const kind = (e.target as HTMLSelectElement).value as RoomInput["kind"];
@@ -5893,6 +5868,45 @@ export class HomeslicePanel extends LitElement {
    * A finish picker: the current one (its picture and name), opening to every finish for
    * that surface in groups. `fallback` names what no finish means (the default).
    */
+  /** Readings added to a room (`room:kind`) before a sensor was picked for them. */
+  private _moreReadings = new Set<string>();
+
+  /** Which sensors measure a room: by themselves its area's, else the ones picked here; kinds nothing measures yet can be added. */
+  private renderSensors(r: RoomInput, set: (patch: Partial<RoomInput>) => void) {
+    const hass = this._hass;
+    if (!hass) return nothing;
+    const name = (id: string) => entityName(hass, hass.states[id]) ?? id;
+    const label = (k: RoomReading) => this.t(k === "illuminance" ? "editor.reading_illuminance" : `cardeditor.heatmap_${k}`);
+    const all = (k: RoomReading) => Object.keys(hass.states).filter((id) => id.startsWith("sensor.") && hass.states[id].attributes.device_class === k);
+    const shown = ROOM_READINGS.filter((k) => r[k] || this._moreReadings.has(`${r.id}:${k}`) || measures(hass, { areaId: r.area_id }, k));
+    const more = ROOM_READINGS.filter((k) => !shown.includes(k) && all(k).length);
+    if (!shown.length && !more.length) return nothing;
+    return html`<h4>${this.t("editor.sensors")}</h4>
+      <p class="muted">${this.t("editor.sensors_hint")}</p>
+      ${shown.map((k) => {
+        const named = r[k];
+        const auto = areaSensor(hass, r.area_id, k);
+        const mine = new Set(r.area_id ? areaEntities(hass, r.area_id, "sensor") : []);
+        const ids = all(k).sort((a, b) => Number(mine.has(b)) - Number(mine.has(a)) || name(a).localeCompare(name(b)));
+        // (one that is gone stays listed, so it can be seen and changed)
+        if (named && named !== "none" && !ids.includes(named)) ids.unshift(named);
+        const now = roomValues(hass, { areaId: r.area_id, sensors: named ? { [k]: named === "none" ? null : named } : {} }, [k])[0]?.text;
+        return row(
+          label(k),
+          html`<select data-sensor=${k} @change=${(e: Event) => set({ [k]: (e.target as HTMLSelectElement).value || undefined })}>
+            <option value="" ?selected=${!named}>${auto ? this.t("editor.sensor_auto_is", { name: name(auto) }) : this.t("editor.sensor_auto")}</option>
+            <option value="none" ?selected=${named === "none"}>${this.t("editor.sensor_none")}</option>
+            ${ids.map((id) => html`<option value=${id} ?selected=${named === id}>${mine.has(id) ? `★ ${name(id)}` : name(id)}</option>`)}
+          </select>`,
+          now,
+        );
+      })}
+      ${addChips(more.map((k) => ({ id: k, name: label(k) })), (k) => {
+        this._moreReadings.add(`${r.id}:${k}`);
+        this.requestUpdate();
+      })}`;
+  }
+
   /** A room standing apart from the house (a shed, a garage, a carport): its building's roof and walls. */
   private renderBuilding(r: RoomInput, set: (patch: Partial<RoomInput>) => void) {
     const { house } = expandHouse(this._model!);
@@ -9305,7 +9319,7 @@ export class HomeslicePanel extends LitElement {
       })()}`;
   }
 
-  static override styles = css`
+  static override styles = [css`
     p.notice {
       padding: 8px 10px;
       border-radius: 8px;
@@ -12035,5 +12049,5 @@ export class HomeslicePanel extends LitElement {
         border-top: 1px solid var(--divider-color, #333);
       }
     }
-  `;
+  `, controls];
 }

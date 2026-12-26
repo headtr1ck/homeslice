@@ -23,6 +23,10 @@
       "title": "Homeslice: encja {ref} już nie istnieje",
       "description": "Dom **{house}** używa `{ref}` dla drzwi lub okna w pokoju {room}, ale Home Assistant już nie zna tej encji. Wybierz inną encję lub usuń powiązanie."
     },
+    "missing_entity_room": {
+      "title": "Homeslice: encja {ref} już nie istnieje",
+      "description": "Dom **{house}** używa `{ref}` jako czujnika pokoju {room}, ale Home Assistant nie zna już tej encji. Wybierz inny czujnik dla pokoju albo ustaw automatyczny."
+    },
     "missing_entity_facade": {
       "title": "Homeslice: encja {ref} już nie istnieje",
       "description": "Dom **{house}** używa `{ref}` dla okna fasady {opening}, ale Home Assistant już nie zna tej encji. Wybierz inną encję lub usuń powiązanie."

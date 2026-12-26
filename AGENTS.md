@@ -13,6 +13,7 @@ before changing code; `CONTRIBUTING.md` has the setup.
 | `frontend/render/` | three.js: `scene.ts` (the house), `simple.ts` (built-in shapes), `modern.ts` (Modern furniture drawn in code), `models.ts` (glTF models), `textures.ts` |
 | `frontend/card/` | The Lovelace card and its visual config editor |
 | `frontend/editor/` | The editor panel (`homeslice-panel.ts`), its operations (`ops.ts`, pure functions on the model), libraries (`library.ts`, `openings.ts`), checklist |
+| `frontend/ui/` | Controls the settings share (rows, switches, chips), for the card's editor and the panel |
 | `frontend/ha/` | Everything that touches Home Assistant's `hass` object (keep HA internals here) |
 | `frontend/i18n/` | `en.json`, `de.json`: every user-visible text, same keys and placeholders |
 | `custom_components/homeslice/` | The integration: `store.py` (houses, previous version), `validate.py` (the rules of `expand.ts`, ported), `llm.py` + `guide.md` (AI tools and the guide), `rest_api.py`, `websocket.py`, `assets.py` (Poly Haven and uploaded models), `repairs.py`, `catalog.json` (generated) |
@@ -44,6 +45,10 @@ node scripts/clips.mjs   # after a build: the editor guide's clips (assets/clips
 - **A line in the changelog for every change users notice**, under *Unreleased* in
   `CHANGELOG.md`, in the same commit: what's new for users, then what needs their
   attention (renamed things, changed defaults). Link the issue it closes.
+- **The house says what is there, a card what it shows of it.** What is the same for every
+  card belongs in the house (a room's name on cards, the sensor that measures it); whether
+  something shows is a card option (`rooms:`, `values`, `hide`). A card offers only what the
+  house has.
 - **Two copies of the rules.** `expand.ts` (editor, card) and `validate.py` (API, AI
   tools) must agree: same rules, order and messages. Change both, regenerate the cases
   (`UPDATE_CASES=1 …`), and `pytest tests/test_validate.py` proves the Python side.
