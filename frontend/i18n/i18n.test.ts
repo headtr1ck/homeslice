@@ -26,10 +26,12 @@ describe("translations", () => {
       readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${dir}/${e.name}`) : e.name.endsWith(".ts") && !e.name.endsWith(".test.ts") ? [`${dir}/${e.name}`] : []));
     const src = files("frontend").map((f) => readFileSync(f, "utf8")).join("\n");
     // `editor.tool_${tool}` and the like: every key starting so may be meant
-    const prefixes = [...src.matchAll(/`([a-z_]+\.[A-Za-z0-9_.]*?)\$\{/g)].map((m) => m[1]);
+    const prefixes = [...new Set([...src.matchAll(/`([a-z_]+\.[A-Za-z0-9_.]*?)\$\{/g)].map((m) => m[1]))];
+    // (collected once: looking for each of the thousands of keys in all the code took seconds)
+    const quoted = new Set([...src.matchAll(/(["`])([\w.-]+)\1/g)].map((m) => m[2]));
     // (the stairs' shapes are built from their names, but only these are left)
     const built = (k: string) => prefixes.some((p) => k.startsWith(p) && !(p === "editor.stairs_" && !["editor.stairs_spiral", "editor.stairs_curved"].includes(k) && !/^editor\.stairs_[a-z]+_/.test(k)));
-    const unused = Object.keys(en).filter((k) => !src.includes(`"${k}"`) && !src.includes(`\`${k}\``) && !built(k));
+    const unused = Object.keys(en).filter((k) => !quoted.has(k) && !built(k));
     expect(unused).toEqual([]);
   });
   it("picks the language, falls back to English", () => {

@@ -648,7 +648,7 @@ export const BUILDERS: Record<string, Build> = {
     const px = -w / 2 + r + 0.025;
     b.cyl(r * 0.97, r * 0.97, 0.006, px, top, 0, black, 40);
     b.cyl(r, r, 0.01, px, top + 0.004, 0, mat(C.steel, { metalness: 0.6, roughness: 0.35 }), 40);
-    b.spinner(px, top + 0.014, 0, "y", () => {
+    b.spinner(px, top + 0.014, 0, "y", 1, () => {
       b.cyl(r * 0.96, r * 0.96, 0.003, px, top + 0.014, 0, mat("#141414", { roughness: 0.35 }), 40);
       b.cyl(r * 0.6, r * 0.6, 0.0035, px, top + 0.014, 0, mat("#202020", { roughness: 0.2 }), 32);
       b.cyl(r * 0.3, r * 0.3, 0.004, px, top + 0.014, 0, mat("#c0392b"), 20);

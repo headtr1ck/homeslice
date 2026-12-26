@@ -40,7 +40,8 @@ jobs:
           name: library
           path: test-results/
 
-  # the browser tests (Playwright, tests/browser) in five groups of spec files, each its own job
+  # the browser tests (Playwright, tests/browser) in groups of spec files, each its own job; the
+  # last one runs every file the others don't name
   browser:
     name: Browser – ${{ matrix.name }}
     runs-on: ubuntu-24.04
@@ -53,6 +54,7 @@ jobs:
           - { shard: 2, name: "card: camera, energy, looks", files: "tests/browser/demo-house.spec demo-house-camera demo-house-energy demo-house-looks demo-house-white" }
           - { shard: 3, name: "card: views and modes", files: "demo-house-following demo-house-low demo-house-heatmap demo-house-all demo-house-lux demo-house-tilted demo-house-floor demo-house-german demo-house-phone demo-house-outdoor demo-house-per-level demo-house-narrow" }
           - { shard: 4, name: "editor: phone, drafts, new house", files: "editor-phone editor-unsaved editor-starting" }
+          - { shard: 5, name: everything else }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -62,7 +64,7 @@ jobs:
       - run: npm ci
       - run: npx playwright-core install --with-deps chromium
       - run: npx vite build
-      - run: npx playwright test ${{ matrix.files }}
+      - run: npx playwright test ${{ matrix.files || '$(node scripts/rest-specs.mjs)' }}
       # screenshots, and a report with traces of what failed
       - uses: actions/upload-artifact@v7
         if: always()

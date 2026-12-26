@@ -166,12 +166,14 @@ export class Builder {
   }
   /**
    * Draws a part that turns around (x, y, z) on an axis when its device runs: fan blades,
-   * a drum. Drawn in the piece's coordinates; a card turns it (scene.ts linkDevice).
+   * a drum. Drawn in the piece's coordinates; a card turns it (scene.ts linkDevice). `blades`:
+   * how many times it looks the same in one turn, so that a slow screen still shows it turning.
    */
-  spinner(x: number, y: number, z: number, axis: "y" | "z", draw: () => void) {
+  spinner(x: number, y: number, z: number, axis: "y" | "z", blades: number, draw: () => void) {
     const part = new THREE.Group();
     part.position.set(x, y, z);
     part.userData.spin = axis;
+    part.userData.blades = blades;
     this.g.add(part);
     this.into = part;
     draw();
@@ -192,9 +194,9 @@ export class Builder {
     this.into = this.g;
     return part;
   }
-  /** Draws a part that shows (and turns) only while its device runs: a sprinkler's spray. */
+  /** Draws a part that shows (and turns) only while its device runs: a sprinkler's spray (four jets). */
   spray(x: number, y: number, z: number, draw: () => void) {
-    const part = this.spinner(x, y, z, "y", draw);
+    const part = this.spinner(x, y, z, "y", 4, draw);
     part.userData.spray = true;
     part.visible = false;
     return part;
@@ -205,7 +207,7 @@ export class Builder {
    * piece's coordinates; its batches merge within it, so it moves as one (scene.ts linkDevice).
    */
   leaf(x: number, z: number, move: { swing: number } | { slide: number }, draw: () => void) {
-    const part = this.spinner(x, 0, z, "y", () => {
+    const part = this.spinner(x, 0, z, "y", 1, () => {
       const outer = this.batches;
       this.batches = new Map();
       draw();
@@ -221,7 +223,7 @@ export class Builder {
   }
   /** Draws a part that pulses (a speaker's cone) around (x, y, z) while its device plays. */
   pulser(x: number, y: number, z: number, draw: () => void) {
-    const part = this.spinner(x, y, z, "y", draw);
+    const part = this.spinner(x, y, z, "y", 1, draw);
     delete part.userData.spin;
     part.userData.pulse = true;
     return part;
@@ -1203,7 +1205,7 @@ export function laundry(b: Builder, w: number, d: number, h: number, f: THREE.Ma
   b.add(new THREE.CircleGeometry(r * 0.94, 36), mat(kind === "washer" ? "#2c3e48" : "#3a3f44", { roughness: 0.1, metalness: 0.3 }), 0, cy, d / 2 + 0.006);
   b.add(new THREE.CircleGeometry(r * 0.7, 36), mat("#8e9398", { metalness: 0.6, roughness: 0.4 }), 0, cy, d / 2 + 0.003);
   // the drum's paddles, turning while it runs
-  b.spinner(0, cy, d / 2 + 0.004, "z", () => {
+  b.spinner(0, cy, d / 2 + 0.004, "z", 3, () => {
     for (let i = 0; i < 3; i++) b.add(new THREE.BoxGeometry(0.03, r * 0.4, 0.004).translate(0, r * 0.45, 0), mat("#6c7176", { metalness: 0.5 }), 0, cy, d / 2 + 0.004).rotation.z = (i / 3) * Math.PI * 2;
   });
   b.box(0.012, 0.012, 0.004, w * 0.12, h - 0.07, d / 2 + 0.007, ledMat());
