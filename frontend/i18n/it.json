@@ -2763,5 +2763,6 @@
   "editor.steps_here": "Questo piano: verso una stanza più alta",
   "editor.steps_auto": "Automatico",
   "editor.steps_count": "Numero di gradini",
-  "editor.steps_finish": "Come il pavimento superiore"
+  "editor.steps_finish": "Come il pavimento superiore",
+  "editor.steps_single": "{height} m è un solo gradino: il bordo del pavimento più alto è quel gradino, quindi non si disegna nulla. Indica un numero di gradini per disegnarli comunque."
 }

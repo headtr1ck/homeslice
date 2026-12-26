@@ -90,6 +90,7 @@ vertical:
     # steps: 15                         # how many steps (default: by the height, about 17–19 cm each)
   # steps within one floor, `to` its own level: up to a room with a higher floor_level (against its edge, or under a
   # door to it) or from the garden to a door; height, direction, number and finish follow the floors
+  # (up to 0.2 m is a single step: the floor's edge itself, nothing is drawn)
   # - { id: steps, rect: [6, 2, 0.6, 1.6], from: ground, to: ground }
 facade: brick_red                       # optional: the outside of the exterior walls
 energy:                                 # optional, for the card's energy overlay

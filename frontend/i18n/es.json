@@ -2763,5 +2763,6 @@
   "editor.steps_here": "Esta planta: a una habitación más alta",
   "editor.steps_auto": "Automático",
   "editor.steps_count": "Número de escalones",
-  "editor.steps_finish": "Como el suelo de arriba"
+  "editor.steps_finish": "Como el suelo de arriba",
+  "editor.steps_single": "{height} m es un solo escalón: el borde del suelo más alto es ese escalón, así que no se dibuja nada. Indica un número de escalones para dibujarlos igualmente."
 }

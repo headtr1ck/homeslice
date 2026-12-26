@@ -196,9 +196,13 @@ export function stairTreads(v: Vertical, rise: number): Tread[] {
 /** How many steps a stair takes, the last one onto the upper floor counted. */
 export const stepCount = (v: Vertical, rise: number) => stairTreadsLocal(v, rise).length + (v.within && rise > 0 ? 1 : 0);
 
+/** The highest single step, in metres: no more than this between two floors needs no steps in front. */
+const ONE_STEP = 0.2;
+
 /** The steps in the stair's own (u, w) frame. */
 function stairTreadsLocal(v: Vertical, rise: number): Tread[] {
-  if (rise <= 0) return [];
+  // (a single step between two floors of one level: the upper floor's edge is that step)
+  if (rise <= 0 || (v.within && !v.steps && rise <= ONE_STEP)) return [];
   const { L, W } = stairFrame(v);
   // steps between two floors of one level: the last one is the upper floor itself
   const risers = v.steps ?? (v.within ? Math.round(rise / 0.17) : Math.max(3, Math.round(rise / 0.19)));

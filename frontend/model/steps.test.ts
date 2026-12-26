@@ -45,6 +45,15 @@ describe("steps within a level", () => {
     expect(stairTreads(up.v, 0)).toEqual([]);
   });
 
+  it("no more than one step up: nothing to draw, the floor's edge is the step (unless a number is set)", () => {
+    const { v, issues } = house({}, -0.15);
+    expect(issues).toEqual([]);
+    expect(stairTreads(v, v.within!.rise)).toEqual([]);
+    expect(stepCount(v, v.within!.rise)).toBe(1);
+    expect(stairTreads(house({ steps: 2 }, -0.15).v, 0.15)).toHaveLength(1);
+    expect(stepCount(house({}, -0.25).v, 0.25)).toBe(2);
+  });
+
   it("reach through a wall to a door, and up from the garden to the house", () => {
     const { v } = house({ rect: [1, -0.6, 1.5, 0.42] });
     expect(v).toMatchObject({ up: "south", within: { base: -0.25, rise: 0.25 }, finish: "concrete" });

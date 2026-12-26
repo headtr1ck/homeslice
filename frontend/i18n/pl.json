@@ -2763,5 +2763,6 @@
   "editor.steps_here": "To piętro: do wyższego pokoju",
   "editor.steps_auto": "Automatycznie",
   "editor.steps_count": "Liczba stopni",
-  "editor.steps_finish": "Jak górna podłoga"
+  "editor.steps_finish": "Jak górna podłoga",
+  "editor.steps_single": "{height} m to jeden stopień: jest nim krawędź wyższej podłogi, więc nic nie jest rysowane. Podaj liczbę stopni, aby mimo to je narysować."
 }

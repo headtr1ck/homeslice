@@ -2763,5 +2763,6 @@
   "editor.steps_here": "This floor: to a higher room",
   "editor.steps_auto": "Automatic",
   "editor.steps_count": "Number of steps",
-  "editor.steps_finish": "As the upper floor"
+  "editor.steps_finish": "As the upper floor",
+  "editor.steps_single": "{height} m is a single step: the edge of the higher floor is that step, so nothing is drawn. Set a number of steps to draw them anyway."
 }

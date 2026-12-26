@@ -2763,5 +2763,6 @@
   "editor.steps_here": "本楼层：通往更高的房间",
   "editor.steps_auto": "自动",
   "editor.steps_count": "台阶数",
-  "editor.steps_finish": "与上层地面相同"
+  "editor.steps_finish": "与上层地面相同",
+  "editor.steps_single": "{height} 米只有一级台阶：较高地面的边缘就是这级台阶，因此不绘制任何内容。如仍要绘制，请设置台阶数。"
 }

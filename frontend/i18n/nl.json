@@ -2763,5 +2763,6 @@
   "editor.steps_here": "Deze verdieping: naar een hogere kamer",
   "editor.steps_auto": "Automatisch",
   "editor.steps_count": "Aantal treden",
-  "editor.steps_finish": "Zoals de bovenste vloer"
+  "editor.steps_finish": "Zoals de bovenste vloer",
+  "editor.steps_single": "{height} m is één enkele trede: de rand van de hogere vloer is die trede, dus er wordt niets getekend. Vul een aantal in om toch treden te tekenen."
 }

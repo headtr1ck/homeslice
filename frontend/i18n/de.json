@@ -2763,5 +2763,6 @@
   "editor.steps_here": "Dieses Stockwerk: zu einem höheren Raum",
   "editor.steps_auto": "Automatisch",
   "editor.steps_count": "Anzahl der Stufen",
-  "editor.steps_finish": "Wie der obere Boden"
+  "editor.steps_finish": "Wie der obere Boden",
+  "editor.steps_single": "{height} m sind eine einzelne Stufe: Die Kante des höheren Bodens ist diese Stufe, deshalb wird nichts gezeichnet. Gib eine Anzahl an, um trotzdem Stufen zu zeichnen."
 }

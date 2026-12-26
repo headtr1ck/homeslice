@@ -2763,5 +2763,6 @@
   "editor.steps_here": "Cet étage : vers une pièce plus haute",
   "editor.steps_auto": "Automatique",
   "editor.steps_count": "Nombre de marches",
-  "editor.steps_finish": "Comme le sol du haut"
+  "editor.steps_finish": "Comme le sol du haut",
+  "editor.steps_single": "{height} m, c'est une seule marche : le bord du sol le plus haut est cette marche, rien n'est donc dessiné. Indiquez un nombre de marches pour en dessiner quand même."
 }

@@ -4183,7 +4183,7 @@ export class HomeslicePanel extends LitElement {
             ${idx > v.from ? svg`<polygon class="stairwell" points=${pts(stairHoleOn(v, house!.vertical, idx))}></polygon>` : nothing}
             <polygon class="stair-hit" points=${pts(v.polygon)}></polygon>
             ${flight ? stairTreads(v, v.within?.rise ?? house!.levels[idx].height).map((t) => svg`<polygon class="stair-step" points=${pts(t.poly)}></polygon>`) : nothing}
-            ${flight ? svg`<polyline class="stair-path" marker-end="url(#arrow)" points=${pts(stairPath(v))}></polyline>` : nothing}
+            ${flight && (!v.within || stepCount(v, v.within.rise) > 1) ? svg`<polyline class="stair-path" marker-end="url(#arrow)" points=${pts(stairPath(v))}></polyline>` : nothing}
           </g>`;
         })}
       ${this._show.dims && l ? this.renderRoomDims(l.rooms, walls) : nothing}
@@ -8889,7 +8889,9 @@ export class HomeslicePanel extends LitElement {
     return html`<h2>${this.t(v.kind === "shaft" ? "editor.shaft" : within ? "editor.steps" : "editor.stairs")}</h2>
       <p class="muted">${this.n(w)} × ${this.n(d)} m · ${this.t("editor.stairs_hint")}</p>
       ${drawn?.within
-        ? drawn.within.rise
+        ? drawn.within.rise && stepCount(drawn, drawn.within.rise) < 2
+          ? html`<p data-steps-climb>${this.t("editor.steps_single", { height: this.n(drawn.within.rise) })}</p>`
+          : drawn.within.rise
           ? html`<p data-steps-climb>${this.t("editor.steps_climb", { height: this.n(drawn.within.rise), count: stepCount(drawn, drawn.within.rise) })}</p>`
           : html`<p class="warning">${this.t("editor.steps_nowhere")}</p>`
         : nothing}
