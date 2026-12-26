@@ -3,6 +3,7 @@
 
 import { innermost, labelPoint, pointInPolygon, within } from "./geometry";
 import { roomsOutlines } from "./faces";
+import { isWithin } from "./steps";
 import type { House, Level, Room, Vec2, Vertical } from "./types";
 import { outerFace, type Wall, type WallOpening } from "./walls";
 
@@ -55,7 +56,9 @@ export function onlyRooms(house: House, walls: Map<string, Wall[]>, ids: string[
       ...house,
       levels,
       // stairs storey by storey: the flight with the room it starts in, the hole and its railing with the one it leads to
+      // (steps within a level: with the room they stand in)
       vertical: house.vertical.flatMap((v) =>
+        isWithin(v) ? (over(v.from, v) ? [v] : []) :
         Array.from({ length: v.to - v.from }, (_, i): Vertical => ({ ...v, from: v.from + i, to: v.from + i + 1 })).flatMap((s): Vertical[] => {
           const [flight, hole] = [over(s.from, s), over(s.to, s)];
           return flight && hole ? [s] : flight ? [{ ...s, part: "flight" }] : hole ? [{ ...s, part: "hole" }] : [];

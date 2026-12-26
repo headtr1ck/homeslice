@@ -215,7 +215,7 @@
   "editor.terrain_point_add": "Añadir un punto",
   "editor.terrain_reach_hint": "Sin alcance, el suelo pasa por el punto y sigue suave hasta los bordes; con alcance, forma un montículo o una hondonada solo a su alrededor.",
   "editor.tool_stairs": "Dibujar escalera (S)",
-  "editor.help_stairs": "Arrastra un rectángulo donde está el hueco de la escalera: de una esquina a la opuesta. La escalera sube a la planta siguiente. Esc: cancelar.",
+  "editor.help_stairs": "Arrastra un rectángulo donde está el hueco de la escalera: de una esquina a la opuesta. La escalera sube a la planta siguiente. Esc: cancelar. Uno corto contra el borde de una habitación más alta crea escalones hasta ella.",
   "editor.stairs": "Escalera",
   "editor.shaft": "Hueco",
   "editor.stairs_hint": "arrastra para mover, las esquinas para cambiar el tamaño",
@@ -2756,5 +2756,12 @@
   "card.menu_none_closed": "Todo abierto",
   "cardeditor.menu": "Un botón con la lista de todas las luces y persianas (apagar, abrir o cerrar todo, con deshacer)",
   "card.menu_others_open": "{count} más abierto(s)",
-  "card.menu_empty": "Aquí no hay luces ni persianas."
+  "card.menu_empty": "Aquí no hay luces ni persianas.",
+  "editor.steps": "Escalones",
+  "editor.steps_climb": "{height} m de subida en {count} escalones",
+  "editor.steps_nowhere": "Estos escalones no llevan a ninguna parte: ponlos contra el borde de una habitación con el suelo más alto, o bajo una puerta hacia ella.",
+  "editor.steps_here": "Esta planta: a una habitación más alta",
+  "editor.steps_auto": "Automático",
+  "editor.steps_count": "Número de escalones",
+  "editor.steps_finish": "Como el suelo de arriba"
 }

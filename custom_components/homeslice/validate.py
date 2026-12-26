@@ -961,8 +961,8 @@ def validate(house: Any) -> list[dict[str, str]]:
             err(vp, "Stairs need rect: [x, y, width, depth] or polygon: [[x, y], …].")
         if not polygon or frm is None or to is None:
             continue
-        if to <= frm:
-            err(vp, "to must be a level above from.")
+        if to < frm:
+            err(vp, "to must be a level above from, or the same one (steps between two floor heights of it).")
             continue
         stair_shape = nullish(get(vi, "shape"), "straight")
         if stair_shape not in ("straight", "u_turn", "l_turn", "spiral", "curved"):
@@ -995,6 +995,13 @@ def validate(house: Any) -> list[dict[str, str]]:
         if sfinish is not MISSING and not finish_ok(sfinish, catalog()["floor_finishes"]):
             err(f"{vp}.finish", f"finish must be {FLOOR_HINT}, got {stringify(sfinish)}.")
             continue
+        steps = get(vi, "steps")
+        if steps is not MISSING and not (is_num(steps) and float(steps).is_integer() and 2 <= steps <= 40):
+            err(f"{vp}.steps", f"steps must be a whole number (2–40), got {stringify(steps)}.")
+            continue
+        if to == frm and (stair_shape not in ("straight", "l_turn") or (turns is not MISSING and turns > 1)):
+            err(vp, "Steps within a level go straight or turn once (turns: 0 or 1).")
+            continue
         (minx, miny), (maxx, maxy) = bbox(polygon)
         up = nullish(get(vi, "up"), "east" if maxx - minx >= maxy - miny else "south")
         if up not in SIDES:
@@ -1007,8 +1014,8 @@ def validate(house: Any) -> list[dict[str, str]]:
             continue
         length = maxx - minx if up in ("east", "west") else maxy - miny
         entry = nullish(get(vi, "entry"), 0)
-        if not is_num(entry) or entry < 0 or entry > length - 0.5:
-            err(vp, f"entry must be between 0 and {fixed(length - 0.5, 2)} m (the stairwell is {fixed(length, 2)} m long), got {text(entry)}.")
+        if not is_num(entry) or entry < 0 or entry > max(0, length - 0.5):
+            err(vp, f"entry must be between 0 and {fixed(max(0, length - 0.5), 2)} m (the stairwell is {fixed(length, 2)} m long), got {text(entry)}.")
             continue
 
     roof = nullish(get(h, "roof"), {})

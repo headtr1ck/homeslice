@@ -29,6 +29,7 @@ import { bbox, clipHalfPlane, innermost, labelPoint, nestedIn, normalizeOrientat
 import { followsGround, gardenGround, isFlat } from "../model/terrain";
 import { drapeGeometry, earthSides, liftedGround } from "./outline";
 import { type Column, type CutSource, type Strip, LOOK, acrossAxis, columnAt, pieceInSection, sectionColumns, sectionOpenings, sectionShows, sectionStrips, stripFaces } from "../model/sections";
+import { flightOn, floorHeight } from "../model/steps";
 import { galleryRails, stairStringers, stairFrame, stairHoleOn, stairRail, stairTreads } from "../model/stairs";
 
 /** `isometric`: parallel lines stay parallel; `perspective`: walls lean, like a photo. */
@@ -1424,7 +1425,7 @@ if (snowCover > 0.05) {
     }
 
     // one flight of stairs per storey the stairwell passes through
-    for (const v of vertical) if (v.kind === "stairs" && v.part !== "hole" && level.index >= v.from && level.index < v.to) g.add(this.stairs(v, level));
+    for (const v of vertical) if (flightOn(v, level.index)) g.add(this.stairs(v, level));
     g.add(this.outline(walls));
     this.trimUnderRoof(g, level);
     return g;
@@ -1834,10 +1835,7 @@ if (snowCover > 0.05) {
    * may have its own height).
    */
   private groundY(level: Level, p: Vec2): number {
-    if (pointInPolygon(p, level.outline) || level.annexes.some((a) => pointInPolygon(p, a))) return innermost(level.rooms, p)?.floorLevel ?? 0;
-    const garden = level.rooms.find((r) => r.kind === "outdoor" && pointInPolygon(p, r.polygon));
-    // (on a garden's terrain: as high as its ground is there)
-    return garden ? -level.slab + gardenGround(garden.ground, garden.furniture)(p) : 0;
+    return floorHeight(level, p);
   }
 
   /** The higher floor beside a line on a level (a railing at the edge of a step stands up there). */
@@ -1852,6 +1850,17 @@ if (snowCover > 0.05) {
   floorAt(level: number | string, p: Vec2): number {
     const l = this.model?.levels[typeof level === "string" ? this.levelIds.indexOf(level) : level];
     return l?.rooms.some((r) => r.floorLevel) ? (innermost(l.rooms, p)?.floorLevel ?? 0) : 0;
+  }
+
+  /** Where one stands at a plan point of a level: on its floor, or on the steps between two of its floors. */
+  private standingAt(levelId: string, p: Vec2): number {
+    const index = this.levelIds.indexOf(levelId);
+    for (const v of this.model?.vertical ?? []) {
+      if (!v.within || v.from !== index) continue;
+      const step = stairTreads(v, v.within.rise).find((t) => pointInPolygon(p, t.poly));
+      if (step) return v.within.base + step.top;
+    }
+    return this.floorAt(levelId, p);
   }
 
   /**
@@ -2137,9 +2146,9 @@ if (snowCover > 0.05) {
     const g = new THREE.Group();
     const { L, W, plan } = stairFrame(v);
     // (from the floor of the room they start in)
-    const base = this.groundY(level, labelPoint(v.polygon));
+    const base = v.within?.base ?? this.groundY(level, labelPoint(v.polygon));
     g.position.y = base;
-    const rise = level.height - base; // up to the ceiling: the real rise would poke out above the walls
+    const rise = v.within?.rise ?? level.height - base; // up to the ceiling: the real rise would poke out above the walls
     const look = v.finish ? this.finish(v.finish) : null;
     const wood = look ? this.lambert(look.color, { map: look.map }) : this.lambert(COLORS.tread);
     const steel = this.lambert(COLORS.steel);
@@ -2164,6 +2173,19 @@ if (snowCover > 0.05) {
       carrier.rotateX(-Math.PI / 2);
       carrier.translate(0, t.top - 0.09, 0);
       g.add(this.mesh(carrier, steel));
+    }
+    // on a plan, steps in the floor's own finish show by their edges
+    if (this.view.plan && v.within) {
+      const pts = stairTreads(v, rise).flatMap((t) => t.poly.flatMap((p, i) => [p, t.poly[(i + 1) % t.poly.length]].flatMap(([x, y]) => [x, t.top + 0.01, y])));
+      const material = new LineMaterial({ color: COLORS.planWall, linewidth: 1.2, transparent: true, opacity: 0.8 });
+      this.swingMaterials.push(material);
+      this.themeSwing(material);
+      material.resolution.set(this.size.width, this.size.height);
+      this.building?.add(material);
+      const lines = new LineSegments2(new LineSegmentsGeometry().setPositions(pts), material);
+      lines.userData.outdoor = true;
+      this.planLines.push(lines);
+      if (pts.length) g.add(lines);
     }
     if (v.shape === "straight" && v.turns === 2 && !v.railing) {
       // screen of vertical bars between the two flights
@@ -5118,7 +5140,7 @@ if (snowCover > 0.05) {
   private walkCamera(v: { levelId: string; at: Vec2; yaw: number; pitch: number }) {
     const l = this.levels[this.levelIds.indexOf(v.levelId)];
     const g = l?.group.position ?? new THREE.Vector3();
-    const eye = new THREE.Vector3(v.at[0] + g.x, g.y + this.floorAt(v.levelId, v.at) + 1.6, v.at[1] + g.z);
+    const eye = new THREE.Vector3(v.at[0] + g.x, g.y + this.standingAt(v.levelId, v.at) + 1.6, v.at[1] + g.z);
     const yaw = THREE.MathUtils.degToRad(v.yaw);
     const pitch = THREE.MathUtils.degToRad(v.pitch);
     const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));

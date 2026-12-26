@@ -215,7 +215,7 @@
   "editor.terrain_point_add": "Punt toevoegen",
   "editor.terrain_reach_hint": "Zonder bereik gaat de grond door het punt en blijft glad tot de randen; met een bereik ontstaat alleen daaromheen een heuvel of kuil.",
   "editor.tool_stairs": "Trap tekenen (S)",
-  "editor.help_stairs": "Sleep een rechthoek waar het trapgat is: van de ene hoek naar de tegenoverliggende. De trap gaat omhoog naar de volgende verdieping. Esc: annuleren.",
+  "editor.help_stairs": "Sleep een rechthoek waar het trapgat is: van de ene hoek naar de tegenoverliggende. De trap gaat omhoog naar de volgende verdieping. Esc: annuleren. Een korte tegen de rand van een hogere kamer wordt treden daarnaartoe.",
   "editor.stairs": "Trap",
   "editor.shaft": "Schacht",
   "editor.stairs_hint": "sleep om te verplaatsen, hoeken om het formaat te wijzigen",
@@ -2756,5 +2756,12 @@
   "card.menu_none_closed": "Alles open",
   "cardeditor.menu": "Een knop met de lijst van alle lampen en rolluiken (alles uit, openen of sluiten, met ongedaan maken)",
   "card.menu_others_open": "{count} andere open",
-  "card.menu_empty": "Hier zijn geen lampen of rolluiken."
+  "card.menu_empty": "Hier zijn geen lampen of rolluiken.",
+  "editor.steps": "Treden",
+  "editor.steps_climb": "{height} m omhoog in {count} treden",
+  "editor.steps_nowhere": "Deze treden leiden nergens heen: leg ze tegen de rand van een kamer met een hogere vloer, of onder een deur ernaartoe.",
+  "editor.steps_here": "Deze verdieping: naar een hogere kamer",
+  "editor.steps_auto": "Automatisch",
+  "editor.steps_count": "Aantal treden",
+  "editor.steps_finish": "Zoals de bovenste vloer"
 }

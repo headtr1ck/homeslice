@@ -215,7 +215,7 @@
   "editor.terrain_point_add": "Ajouter un point",
   "editor.terrain_reach_hint": "Sans portée, le sol passe par le point et reste lisse jusqu'aux bords ; avec une portée, il forme une butte ou un creux seulement autour de lui.",
   "editor.tool_stairs": "Dessiner un escalier (S)",
-  "editor.help_stairs": "Glissez un rectangle là où se trouve la cage d'escalier : d'un coin au coin opposé. L'escalier monte à l'étage suivant. Échap : annuler.",
+  "editor.help_stairs": "Glissez un rectangle là où se trouve la cage d'escalier : d'un coin au coin opposé. L'escalier monte à l'étage suivant. Échap : annuler. Un petit rectangle contre le bord d'une pièce plus haute devient des marches vers elle.",
   "editor.stairs": "Escalier",
   "editor.shaft": "Gaine",
   "editor.stairs_hint": "glisser pour déplacer, coins pour redimensionner",
@@ -2756,5 +2756,12 @@
   "card.menu_none_closed": "Tout est ouvert",
   "cardeditor.menu": "Un bouton avec la liste de toutes les lumières et de tous les volets (tout éteindre, ouvrir ou fermer, avec annulation)",
   "card.menu_others_open": "{count} autre(s) ouvert(s)",
-  "card.menu_empty": "Aucune lumière ni aucun volet ici."
+  "card.menu_empty": "Aucune lumière ni aucun volet ici.",
+  "editor.steps": "Marches",
+  "editor.steps_climb": "{height} m à monter en {count} marches",
+  "editor.steps_nowhere": "Ces marches ne mènent nulle part : placez-les contre le bord d'une pièce au sol plus haut, ou sous une porte qui y mène.",
+  "editor.steps_here": "Cet étage : vers une pièce plus haute",
+  "editor.steps_auto": "Automatique",
+  "editor.steps_count": "Nombre de marches",
+  "editor.steps_finish": "Comme le sol du haut"
 }

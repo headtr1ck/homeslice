@@ -215,7 +215,7 @@
   "editor.terrain_point_add": "添加控制点",
   "editor.terrain_reach_hint": "不设范围时，地面经过该点并平滑延伸到边缘；设定范围后，只在其周围形成土丘或洼地。",
   "editor.tool_stairs": "绘制楼梯（S）",
-  "editor.help_stairs": "在楼梯井位置拖一个矩形：从一个角拖到对角。楼梯通向上层。Esc：取消。",
+  "editor.help_stairs": "在楼梯井位置拖一个矩形：从一个角拖到对角。楼梯通向上层。Esc：取消。在更高房间的边缘画一个短矩形，会生成通往它的台阶。",
   "editor.stairs": "楼梯",
   "editor.shaft": "楼梯井",
   "editor.stairs_hint": "拖动移动，拖角调整大小",
@@ -2756,5 +2756,12 @@
   "card.menu_none_closed": "全部已打开",
   "cardeditor.menu": "一个按钮，列出所有灯光和窗帘（全部关灯、打开或合上，可撤销）",
   "card.menu_others_open": "另有 {count} 个打开",
-  "card.menu_empty": "这里没有灯光或窗帘。"
+  "card.menu_empty": "这里没有灯光或窗帘。",
+  "editor.steps": "台阶",
+  "editor.steps_climb": "{count} 级台阶，上升 {height} 米",
+  "editor.steps_nowhere": "这些台阶不通向任何地方：请把它们放在地面更高的房间边缘，或通往该房间的门下。",
+  "editor.steps_here": "本楼层：通往更高的房间",
+  "editor.steps_auto": "自动",
+  "editor.steps_count": "台阶数",
+  "editor.steps_finish": "与上层地面相同"
 }

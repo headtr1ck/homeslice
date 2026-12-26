@@ -181,10 +181,11 @@ export function sideDrawing(house: House, walls: Map<string, WallLike[]>, layout
       const room = level.rooms.find((x) => x.kind === "room" && pointInPolygon(c, x.polygon));
       const first = layout.bands.find((x) => x.levelId === band.levelId && x.from - 0.02 <= dot(c, d) && dot(c, d) <= x.to + 0.02);
       if (room ? !band.rooms.includes(room.id) : first !== band) continue;
-      const rise = house.levels[v.to].elevation - level.elevation;
+      const base = v.within?.base ?? room?.floorLevel ?? 0;
+      const rise = v.within?.rise ?? house.levels[v.to].elevation - level.elevation - base;
       for (const t of treads(v, rise)) {
         const us = t.poly.map((p) => dot(p, r));
-        out.steps.push({ x0: X + Math.min(...us), x1: X + Math.max(...us), y0, y1: y0 + Math.min(t.top, rise) });
+        out.steps.push({ x0: X + Math.min(...us), x1: X + Math.max(...us), y0: y0 + base, y1: y0 + base + Math.min(t.top, rise) });
       }
     }
     // balconies of this floor nearest this row (in front of it, behind it, or beside it)

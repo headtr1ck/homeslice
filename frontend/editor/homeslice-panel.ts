@@ -32,7 +32,8 @@ import { compareHouses, type Change } from "./compare";
 import { dayRange, SEASONS } from "../model/seasons";
 import { HouseRenderer } from "../render/scene";
 import { treeMeasures, type TreeMeasures } from "../render/modern/trees/measures";
-import { stairHoleOn, stairPath, stairTreads } from "../model/stairs";
+import { stairHoleOn, stairPath, stairTreads, stepCount } from "../model/stairs";
+import { fitsSteps, flightOn } from "../model/steps";
 import { misalignedWalls } from "../model/checks";
 import { FURNITURE, FURNITURE_TYPES, mountOf } from "../model/furniture";
 import { loadModel } from "../render/models";
@@ -1742,8 +1743,8 @@ export class HomeslicePanel extends LitElement {
                 ? this.t("editor.drawing_for", { area: this._hass?.areas?.[this._pendingArea]?.name ?? this._pendingArea })
                 : "";
     const m = this._model;
-    const top = !!m && m.levels.findIndex((l) => l.id === this._level) >= m.levels.length - 1;
-    // stairs lead up: on the top floor there is nowhere to go
+    // stairs lead up: on the top floor there is nowhere to go (but steps to a room on another floor height)
+    const top = !!m && m.levels.findIndex((l) => l.id === this._level) >= m.levels.length - 1 && !this.levelInput?.rooms.some((r) => r.floor_level);
     const text = this._tool === "stairs" && top ? this.t("editor.stairs_top") : this.t(`editor.help_${this._tool}` as StringKey);
     if (!action && this._hintsHidden.includes(this._tool) && !(this._tool === "stairs" && top)) return nothing;
     const name = this.t(`editor.tool_${this._tool}` as StringKey).replace(/\s*\([^)]*\)$/, "");
@@ -3157,13 +3158,17 @@ export class HomeslicePanel extends LitElement {
       this._rectPreview = null;
       const idx = this._model.levels.findIndex((l) => l.id === this._level);
       const above = this._model.levels[idx + 1];
-      if (above && Math.abs(x1 - x0) >= 0.6 && Math.abs(y1 - y0) >= 0.6) {
-        const { model, id } = addStairs(this._model, [Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)], this._level, above.id);
+      const [x, y, w, d] = [Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)];
+      const level = expandHouse(this._model).house?.levels[idx];
+      // a short one against the edge of a higher floor: steps up to it
+      const steps = !!level && Math.min(w, d) >= 0.25 && fitsSteps(level, [[x, y], [x + w, y], [x + w, y + d], [x, y + d]]);
+      if (steps || (above && w >= 0.6 && d >= 0.6)) {
+        const { model, id } = addStairs(this._model, [x, y, w, d], this._level, steps ? this._level : above.id);
         this.commit(model);
         this._stair = id;
         this._room = null;
         this._tool = "select";
-        this.tipOnce("stairs");
+        if (!steps) this.tipOnce("stairs");
       }
     } else if (drag.kind === "rect" && this._rectPreview) {
       const [[x0, y0], , [x1, y1]] = this._rectPreview;
@@ -4170,11 +4175,11 @@ export class HomeslicePanel extends LitElement {
         .filter((v) => idx >= v.from && idx <= v.to)
         .map((v) => {
           const sel = v.id === this._stair;
-          const flight = v.kind === "stairs" && idx < v.to;
+          const flight = flightOn(v, idx);
           return svg`<g data-stair=${v.id} class="stair ${sel ? "selected" : ""}">
             ${idx > v.from ? svg`<polygon class="stairwell" points=${pts(stairHoleOn(v, house!.vertical, idx))}></polygon>` : nothing}
             <polygon class="stair-hit" points=${pts(v.polygon)}></polygon>
-            ${flight ? stairTreads(v, house!.levels[idx].height).map((t) => svg`<polygon class="stair-step" points=${pts(t.poly)}></polygon>`) : nothing}
+            ${flight ? stairTreads(v, v.within?.rise ?? house!.levels[idx].height).map((t) => svg`<polygon class="stair-step" points=${pts(t.poly)}></polygon>`) : nothing}
             ${flight ? svg`<polyline class="stair-path" marker-end="url(#arrow)" points=${pts(stairPath(v))}></polyline>` : nothing}
           </g>`;
         })}
@@ -8864,7 +8869,10 @@ export class HomeslicePanel extends LitElement {
     if (!v) return nothing;
     const set = (patch: Parameters<typeof updateStairs>[2]) => this.commit(updateStairs(m, id, patch));
     const [, , w, d] = stairsRect(m, v);
-    const up = v.up ?? (w >= d ? "east" : "south");
+    // steps between two floor heights of one level: as they came out (their way, how high they climb)
+    const within = v.from === v.to;
+    const drawn = expandHouse(m).house?.vertical.find((x) => x.id === id);
+    const up = (within ? drawn?.up : undefined) ?? v.up ?? (w >= d ? "east" : "south");
     const across: Side[] = up === "north" || up === "south" ? ["east", "west"] : ["north", "south"];
     // older files: l_turn and u_turn are flights with one and two quarter turns
     const form = v.shape === "spiral" || v.shape === "curved" ? v.shape : "straight";
@@ -8875,26 +8883,41 @@ export class HomeslicePanel extends LitElement {
       m.levels.map((l, i) => html`<option value=${l.id} ?selected=${l.id === value} ?disabled=${!ok(i)}>${this.levelName(l)}</option>`);
     const fromIndex = m.levels.findIndex((l) => l.id === v.from);
     const toIndex = m.levels.findIndex((l) => l.id === v.to);
-    return html`<h2>${this.t(v.kind === "shaft" ? "editor.shaft" : "editor.stairs")}</h2>
+    return html`<h2>${this.t(v.kind === "shaft" ? "editor.shaft" : within ? "editor.steps" : "editor.stairs")}</h2>
       <p class="muted">${this.n(w)} × ${this.n(d)} m · ${this.t("editor.stairs_hint")}</p>
+      ${drawn?.within
+        ? drawn.within.rise
+          ? html`<p data-steps-climb>${this.t("editor.steps_climb", { height: this.n(drawn.within.rise), count: stepCount(drawn, drawn.within.rise) })}</p>`
+          : html`<p class="warning">${this.t("editor.steps_nowhere")}</p>`
+        : nothing}
       <div class="row">
         <label>${this.t("editor.stairs_from")}
-          <select @change=${(e: Event) => set({ from: (e.target as HTMLSelectElement).value })}>${levelOptions(v.from, (i) => i < toIndex)}</select>
+          <select @change=${(e: Event) => set({ from: (e.target as HTMLSelectElement).value })}>${levelOptions(v.from, (i) => i < toIndex || (within && i === toIndex))}</select>
         </label>
         <label>${this.t("editor.stairs_to")}
-          <select @change=${(e: Event) => set({ to: (e.target as HTMLSelectElement).value })}>${levelOptions(v.to, (i) => i > fromIndex)}</select>
+          <select data-stair-to @change=${(e: Event) => {
+            const to = (e.target as HTMLSelectElement).value;
+            // (steps find their own way up; stairs go along the stairwell again)
+            set(to === v.from ? { to, kind: "stairs", up: undefined, start: undefined, entry: undefined, shape: undefined, turns: undefined, turn: undefined } : { to, up: undefined, start: undefined });
+          }}>
+            ${m.levels.map((l, i) => html`<option value=${l.id} ?selected=${l.id === v.to} ?disabled=${i < fromIndex}>${i === fromIndex ? this.t("editor.steps_here") : this.levelName(l)}</option>`)}
+          </select>
         </label>
       </div>
-      <label>${this.t("editor.kind")}
-        <select @change=${(e: Event) => set({ kind: (e.target as HTMLSelectElement).value as "stairs" | "shaft" })}>
-          <option value="stairs" ?selected=${v.kind !== "shaft"}>${this.t("editor.stairs")}</option>
-          <option value="shaft" ?selected=${v.kind === "shaft"}>${this.t("editor.shaft")}</option>
-        </select>
-      </label>
+      ${within
+        ? nothing
+        : html`<label>${this.t("editor.kind")}
+            <select @change=${(e: Event) => set({ kind: (e.target as HTMLSelectElement).value as "stairs" | "shaft" })}>
+              <option value="stairs" ?selected=${v.kind !== "shaft"}>${this.t("editor.stairs")}</option>
+              <option value="shaft" ?selected=${v.kind === "shaft"}>${this.t("editor.shaft")}</option>
+            </select>
+          </label>`}
       ${v.kind === "shaft"
         ? nothing
         : html`<div class="row">
-              <label>${this.t("editor.stairs_shape")}
+              ${within
+                ? nothing
+                : html`<label>${this.t("editor.stairs_shape")}
                 <select data-stair-shape @change=${(e: Event) => {
                   const shape = (e.target as HTMLSelectElement).value as StairShape;
                   // round ones turn by themselves; flights keep their turns
@@ -8902,11 +8925,18 @@ export class HomeslicePanel extends LitElement {
                 }}>
                   ${(["straight", "spiral", "curved"] as const).map((sh) => html`<option value=${sh} ?selected=${form === sh}>${this.t(sh === "straight" ? "editor.stairs_flights" : `editor.stairs_${sh}`)}</option>`)}
                 </select>
-              </label>
+              </label>`}
               <label>${this.t("editor.stairs_up")}
-                <select @change=${(e: Event) => set({ up: (e.target as HTMLSelectElement).value as Side })}>
-                  ${(["north", "east", "south", "west"] as Side[]).map((sd) => html`<option value=${sd} ?selected=${up === sd}>${this.t(`editor.side_${sd}` as StringKey)}</option>`)}
+                <select data-stair-up @change=${(e: Event) => set({ up: ((e.target as HTMLSelectElement).value || undefined) as Side | undefined, ...(within ? { start: undefined } : {}) })}>
+                  ${within ? html`<option value="" ?selected=${!v.up}>${this.t("editor.steps_auto")}</option>` : nothing}
+                  ${(["north", "east", "south", "west"] as Side[]).map((sd) => html`<option value=${sd} ?selected=${(within ? v.up : up) === sd}>${this.t(`editor.side_${sd}` as StringKey)}</option>`)}
                 </select>
+              </label>
+              <label>${this.t("editor.steps_count")}
+                <input type="number" min="2" max="40" data-stair-steps placeholder=${this.t("editor.steps_auto")} .value=${v.steps ? String(v.steps) : ""} @change=${(e: Event) => {
+                  const n = Math.round(Number((e.target as HTMLInputElement).value));
+                  set({ steps: n ? Math.max(2, Math.min(40, n)) : undefined });
+                }} />
               </label>
             </div>
             ${form === "straight"
@@ -8917,7 +8947,7 @@ export class HomeslicePanel extends LitElement {
                       // (an older l_turn / u_turn becomes flights with turns)
                       set({ shape: undefined, turns: turns || undefined, turn: v.turn ?? (v.shape === "u_turn" ? "winders" : undefined) });
                     }}>
-                      ${[0, 1, 2, 3].map((n) => html`<option value=${n} ?selected=${turnsOf === n}>${this.t(`editor.stairs_turns_${n}` as StringKey)}</option>`)}
+                      ${(within ? [0, 1] : [0, 1, 2, 3]).map((n) => html`<option value=${n} ?selected=${turnsOf === n}>${this.t(`editor.stairs_turns_${n}` as StringKey)}</option>`)}
                     </select>
                   </label>
                   ${turnsOf
@@ -8936,11 +8966,15 @@ export class HomeslicePanel extends LitElement {
               </select>
             </label>
             <label>${this.t("editor.stairs_treads")}
-              <select data-stair-treads @change=${(e: Event) => set({ treads: (e.target as HTMLSelectElement).value === "solid" ? "solid" : undefined })}>
-                ${(["open", "solid"] as const).map((t) => html`<option value=${t} ?selected=${(v.treads ?? "open") === t}>${this.t(`editor.stairs_treads_${t}`)}</option>`)}
+              <select data-stair-treads @change=${(e: Event) => {
+                // (steps within a level are solid unless said, stairs open)
+                const treads = (e.target as HTMLSelectElement).value as "open" | "solid";
+                set({ treads: treads === (within ? "solid" : "open") ? undefined : treads });
+              }}>
+                ${(["open", "solid"] as const).map((t) => html`<option value=${t} ?selected=${(v.treads ?? (within ? "solid" : "open")) === t}>${this.t(`editor.stairs_treads_${t}`)}</option>`)}
               </select>
             </label>
-            ${form === "straight" && v.treads !== "solid"
+            ${form === "straight" && (v.treads ?? (within ? "solid" : "open")) !== "solid"
               ? html`<label>${this.t("editor.stairs_stringers")}
                   <select data-stair-stringers @change=${(e: Event) => set({ stringers: ((e.target as HTMLSelectElement).value || undefined) as VerticalInput["stringers"] })}>
                     ${(["", "sides", "centre", "none"] as const).map((k) => html`<option value=${k} ?selected=${(v.stringers ?? "") === k}>${this.t(`editor.stairs_stringers_${k || "carriers"}`)}</option>`)}
@@ -8948,21 +8982,23 @@ export class HomeslicePanel extends LitElement {
                 </label>`
               : nothing}
             <h4>${this.t("editor.stairs_finish")}</h4>
-            ${this.renderFinishPicker("floor", v.finish, (finish) => set({ finish }), this.t("surface.wood"))}
+            ${this.renderFinishPicker("floor", v.finish, (finish) => set({ finish }), within ? this.t("editor.steps_finish") : this.t("surface.wood"))}
             ${turnsOf || form !== "straight"
               ? html`<label>${this.t("editor.stairs_start")}
-                  <select @change=${(e: Event) => set({ start: (e.target as HTMLSelectElement).value as Side })}>
-                    ${across.map((sd) => html`<option value=${sd} ?selected=${(v.start ?? across[1]) === sd}>${this.t(`editor.side_${sd}` as StringKey)}</option>`)}
+                  <select @change=${(e: Event) => set({ ...(within ? { up } : {}), start: (e.target as HTMLSelectElement).value as Side })}>
+                    ${across.map((sd) => html`<option value=${sd} ?selected=${((within ? drawn?.start : undefined) ?? v.start ?? across[1]) === sd}>${this.t(`editor.side_${sd}` as StringKey)}</option>`)}
                   </select>
                 </label>`
               : nothing}
-            <label>${this.t("editor.stairs_entry")}
+            ${within
+              ? nothing
+              : html`<label>${this.t("editor.stairs_entry")}
               <input type="number" min="0" max=${Math.max(0, length - 0.5).toFixed(2)} step="0.05" .value=${String(v.entry ?? 0)} @change=${(e: Event) => {
                 const val = Number((e.target as HTMLInputElement).value);
                 if (val >= 0 && val <= length - 0.5) set({ entry: Math.round(val * 100) / 100 });
               }} />
             </label>
-            <p class="muted">${this.t("editor.stairs_entry_hint")}</p>`}
+            <p class="muted">${this.t("editor.stairs_entry_hint")}</p>`}`}
       <button class="danger" @click=${() => {
         this.commit(deleteStairs(m, id));
         this._stair = null;

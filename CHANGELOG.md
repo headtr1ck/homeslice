@@ -12,6 +12,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Rooms on their own floor height:** a sunken living room, a garage a few steps down, a raised study.
   Set *Floor height* on a room in the editor (`floor_level` in YAML). Furniture, doors and windows go
   with it, the step shows between open rooms, in sections, in the side view and when walking.
+- **Steps between rooms at different heights:** draw a short stair (`S`) against the edge of the higher room, or
+  under a door to it, and it becomes steps up to it; also from the garden up to a terrace door. Their height
+  and number follow the floors, and walking through the house goes up and down them
+  (`vertical` with `to` the same level in YAML).
 - **Every light and cover in one list:** `menu: true` adds a button that lists them room by room, for the
   floor shown or the whole house, with *All off*, *Open all* and *Close all* and ten seconds to undo.
   Garage doors, gates, motorised windows and awnings are never moved by *all*. New cards have the

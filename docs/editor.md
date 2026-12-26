@@ -74,7 +74,8 @@ it (the floor plan, a robot vacuum's map, true to scale): switch between them wi
 Outside walls of the floors below and above show dashed; dragging snaps to them, and an
 outside wall in line with the floor below or above moves on both (Shift: this floor only). Walls appear by themselves; a wall
 between two rooms can be dragged on its own or switched to *open* (e.g. an open kitchen).
-Stairs: `S`.
+Stairs: `S`. A short one drawn against the edge of a room with a higher floor, or under a door to it, becomes
+steps up to that room (set a room's *Floor height* first); from the garden, steps up to a door.
 
 The rooms button holds more:
 
