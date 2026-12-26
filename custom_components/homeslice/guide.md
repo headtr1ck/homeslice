@@ -121,6 +121,11 @@ vertical:
 - A roof terrace is an outdoor room inside the outline on the top floor (or the floor under a
   roof level), reaching the eave: no outside wall along it, the railing on its open edges, decking,
   and the roof above it cut away. Give the room next to it a door onto it.
+- `floor_level: -0.4` on a room: its own floor height in metres above (+) or below (−) the
+  level's floor (-3 to 2): a sunken living room, a garage a few steps down, a raised study. What
+  stands in it, its doors and windows go with it (their heights count from its floor); a door
+  between two heights starts at the higher one; the ceiling stays. A whole storey half a level
+  up or down is a level with its own `elevation`.
 - `underfloor: climate.…` on a room: underfloor heating, its loops glow in the floor while it heats, on cards with `heating: true` (also a valve, switch or binary sensor).
 - `cameras: [{entity: camera.…, at: [x, y], direction: 180, fov: 90, range: 5, height: 2.3,
   motion: binary_sensor.…}]`: a camera where it hangs and what it sees; `direction` is

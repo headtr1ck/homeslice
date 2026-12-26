@@ -2743,5 +2743,7 @@
   "cardeditor.rooms_all": "cały dom",
   "cardeditor.rooms_hint": "Zaznacz jeden lub kilka pokoi: karta rysuje, pokazuje i przełącza tylko je. Nic nie zaznaczono: cały dom.",
   "card.no_rooms": "Żadnego z pokoi tej karty nie ma w domu: {rooms}",
-  "cardeditor.rooms_lost": "Nie ma w domu"
+  "cardeditor.rooms_lost": "Nie ma w domu",
+  "editor.floor_level": "Wysokość podłogi (m)",
+  "editor.floor_level_hint": "Powyżej (+) lub poniżej (−) poziomu tego piętra: obniżony salon, garaż kilka stopni niżej. Meble, drzwi i okna przesuwają się razem z nią; sufit zostaje."
 }

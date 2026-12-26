@@ -493,6 +493,11 @@ export function expandHouse(input: unknown): ExpandResult {
       if (about) room.info = about;
       if (ri.awning) room.awning = ri.awning;
       if (ri.railing && ["glass", "metal", "wood"].includes(ri.railing)) room.railing = ri.railing;
+      if (ri.floor_level !== undefined) {
+        if (kind !== "room") err(`${rp}.floor_level`, "floor_level is for rooms inside the house (kind: room); a garden has ground.");
+        else if (!(typeof ri.floor_level === "number" && ri.floor_level >= -3 && ri.floor_level <= 2)) err(`${rp}.floor_level`, "floor_level must be metres above (+) or below (−) the level's floor (-3 to 2).");
+        else if (ri.floor_level) room.floorLevel = ri.floor_level;
+      }
       if (typeof ri.underfloor === "string" && ri.underfloor.includes(".")) room.underfloor = ri.underfloor;
       if (ri.wall) room.wall = ri.wall;
       if (Object.keys(wallSides).length) room.wallSides = wallSides;
@@ -669,6 +674,17 @@ export function expandHouse(input: unknown): ExpandResult {
     // (a house just started, rooms still to draw: nothing to show yet, but it can be kept)
     else warn(w.path, "No rooms yet: draw rooms (outline: auto follows them) or set outline on the house or this level.");
   }
+  // a room on its own floor height needs room over it, and under it upstairs
+  for (const level of levels)
+    for (const r of level.rooms) {
+      if (!r.floorLevel) continue;
+      const rp = `levels.${level.id}.rooms.${r.id}.floor_level`;
+      const clear = level.height - r.floorLevel;
+      if (clear < 2) warn(rp, `Only ${clear.toFixed(2)} m from this floor to the ceiling.`);
+      const below = levels[level.index - 1];
+      const under = r.floorLevel < 0 && below?.rooms.find((x) => x.kind === "room" && pointInPolygon(labelPoint(r.polygon), x.polygon));
+      if (under && below.height + r.floorLevel < 2) warn(rp, `This floor reaches down into "${under.id}" below, which has only ${(below.height + r.floorLevel).toFixed(2)} m left.`);
+    }
   // a building of its own over several floors (a garage with a loft) is one building: a floor
   // with no settings of its own takes those of the nearest floor of it that has them
   const set = new Map(levels.map((l) => [l, [...l.annexBuildings]] as const));

@@ -774,6 +774,12 @@ def validate(house: Any) -> list[dict[str, str]]:
                     break
             check_info(get(ri, "info"), rp)
             check_ground(ri, rp)
+            floor_level = get(ri, "floor_level")
+            if floor_level is not MISSING:
+                if get(ri, "kind") not in (MISSING, None, "room"):
+                    err(f"{rp}.floor_level", "floor_level is for rooms inside the house (kind: room); a garden has ground.")
+                elif not (is_num(floor_level) and -3 <= floor_level <= 2):
+                    err(f"{rp}.floor_level", "floor_level must be metres above (+) or below (−) the level's floor (-3 to 2).")
 
         for i, oi in enumerate(items(get(li, "openings"))):
             op = f"{lp}.openings[{i}]"
