@@ -1988,15 +1988,16 @@ export class HomesliceCard extends LitElement {
 
   /**
    * On the plan, while the map shows: the weak devices and those that don't answer, where they
-   * stand, with their names (on a phone in the tooltip only); on a Thread map every device's part.
+   * stand, with their names (on a phone in the tooltip only), those without a place on the plan
+   * counted in their room; on a Thread map every device's part.
    */
   private signalBadges() {
     if (this.config.heatmap !== "signal" || !this.renderer || !this.hass) return [];
     // (the whole house on a phone: too small to say which floor a mark is on; the labels and the list say it)
     if (this._narrow && !this._level && this.floorsOf(this.house).length > 1) return [];
     const spots = this.deviceSpots();
-    const crowds = this.signalCrowds(spots);
-    return [...crowds.values()].flatMap(({ marks }) => marks).concat(this.reception().flatMap((s) => {
+    const { marks, crowds } = this.roomMarks(spots);
+    return marks.concat(this.reception().flatMap((s) => {
       const spot = s.device ? spots.get(s.device) : undefined;
       if (!spot || crowds.has(this.roomAt(spot)?.key ?? "") || !(inTrouble(s) || (this.radio === "thread" && s.role)) || (this._level && spot.levelId !== this._level) || !this.renderer!.isLevelVisible(spot.levelId)) return [];
       const p = this.renderer!.project(spot.levelId, spot.at, spot.height);
@@ -2010,25 +2011,31 @@ export class HomesliceCard extends LitElement {
     return this.rooms.find((r) => r.levelId === spot.levelId && pointInPolygon(spot.at, r.room.polygon));
   }
 
-  /** Rooms with more than three devices to mark: one mark for all of them, a tap opens the room with its list. */
-  private signalCrowds(spots: ReturnType<HomesliceCard["deviceSpots"]>) {
-    const rooms = new Map<string, Signal[]>();
-    for (const s of this.reception()) {
-      const spot = s.device && inTrouble(s) ? spots.get(s.device) : undefined;
-      const room = spot && this.roomAt(spot);
-      if (room) rooms.set(room.key, [...(rooms.get(room.key) ?? []), s]);
+  /**
+   * One mark for several devices of a room, a tap opens the room with its list: for those without
+   * a place on the plan, and for all of a room with more than three to mark (`crowds`).
+   */
+  private roomMarks(spots: ReturnType<HomesliceCard["deviceSpots"]>) {
+    const rooms = new Map<string, { placed: Signal[]; loose: Signal[] }>();
+    for (const s of this.reception().filter(inTrouble)) {
+      const spot = s.device ? spots.get(s.device) : undefined;
+      const room = spot ? this.roomAt(spot) : this.rooms.find((r) => s.areaId && r.room.areaId === s.areaId);
+      if (!room) continue;
+      if (!rooms.has(room.key)) rooms.set(room.key, { placed: [], loose: [] });
+      rooms.get(room.key)![spot ? "placed" : "loose"].push(s);
     }
-    return new Map(
-      [...rooms].flatMap(([key, list]) => {
+    const crowds = new Set([...rooms].filter(([, r]) => r.placed.length + r.loose.length > 3).map(([key]) => key));
+    return {
+      crowds,
+      marks: [...rooms].flatMap(([key, { placed, loose }]) => {
+        const list = crowds.has(key) ? [...placed, ...loose].sort((a, b) => (a.quality ?? -1) - (b.quality ?? -1)) : loose;
         const r = this.rooms.find((x) => x.key === key)!;
-        if (list.length < 4) return [];
-        const seen = (!this._level || r.levelId === this._level) && this.renderer!.isLevelVisible(r.levelId);
+        const seen = list.length && (!this._level || r.levelId === this._level) && this.renderer!.isLevelVisible(r.levelId);
         const p = seen ? this.overFloor(r.levelId, r.point, 0.05) : null;
         const text = this.troubles(list);
-        const marks = p ? [{ entity: list[0].entity, ...p, icon: signalIcon(list[0].quality), text, title: `${this.roomName(r)}: ${text}`, urgent: list[0].quality === null, signal: true, open: (() => this.openPopup(key)) as (() => void) | undefined }] : [];
-        return [[key, { marks }] as const];
+        return p ? [{ entity: list[0].entity, ...p, icon: signalIcon(list[0].quality), text, title: `${this.roomName(r)}: ${text}`, urgent: list[0].quality === null, signal: true, open: (() => this.openPopup(key)) as (() => void) | undefined }] : [];
       }),
-    );
+    };
   }
 
   /** "3 weak · 1 not answering", empty when all is well. */

@@ -139,6 +139,26 @@ test.describe.serial("the signal map", () => {
     await full.close();
   });
 
+  test("weak devices without a place on the plan are counted in their room", async () => {
+    const { page: loose } = await open("dev/fixtures/demo-hass.json", { heatmap: "signal", level: "ground" }, undefined, (f) => {
+      withSignals(f);
+      for (const [i, state] of ["-88", "-90", "-50"].entries()) {
+        f.devices[`loose_${i}`] = { id: `loose_${i}`, name: `Loose ${i}`, area_id: "kitchen" };
+        f.entities[`sensor.loose_${i}_rssi`] = { entity_id: `sensor.loose_${i}_rssi`, device_id: `loose_${i}`, platform: "shelly" };
+        f.states[`sensor.loose_${i}_rssi`] = { entity_id: `sensor.loose_${i}_rssi`, state, attributes: { unit_of_measurement: "dBm", device_class: "signal_strength" } };
+      }
+      return f;
+    }, { icons: true });
+    const mark = loose.locator("homeslice-card .signal-mark", { hasText: "2 weak" });
+    await mark.waitFor();
+    // the lamp with a place keeps its own mark
+    await loose.locator("homeslice-card .signal-mark", { hasText: "Reading lamp" }).waitFor();
+    await shot(loose, "card-signal-loose");
+    await mark.click();
+    await loose.locator("homeslice-card .popup .signals button", { hasText: "Loose 1" }).waitFor();
+    await loose.close();
+  });
+
   test("no readings: it says why, and how many sensors wait", async () => {
     const { page: bare } = await open("dev/fixtures/demo-hass.json", { heatmap: "signal" }, undefined, (f) => ({ ...f, disabledEntities: ["sensor.plug_rssi"], user: { is_admin: true } }));
     await bare.locator("homeslice-card .signal-chip", { hasText: "No readings" }).click();
