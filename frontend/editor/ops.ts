@@ -10,6 +10,7 @@ import { edgeBlend } from "../model/terrain";
 import { closedFaces, roomsOutline } from "../model/faces";
 import type {
   RoofPartInput, CameraInput, Coord, EnergyInput, FacadeOpeningInput, FurnitureInput, HouseInput, InfoInput, LevelInput, LightType, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, RobotInput, RoofInput, Side, Vec2, VerticalInput, WallInput, WallThickness } from "../model/types";
+import { ROOM_READINGS } from "../model/types";
 
 /** Points closer than this count as the same corner (shared by neighbouring rooms). */
 export const SAME_POINT = 0.01;
@@ -1432,6 +1433,8 @@ function unlinkRoom(r: RoomInput): RoomInput {
   delete out.awning;
   delete out.underfloor;
   delete out.floor_level;
+  delete out.display_name;
+  for (const kind of ROOM_READINGS) delete out[kind];
   delete out.lights;
   delete out.cameras;
   delete out.devices;

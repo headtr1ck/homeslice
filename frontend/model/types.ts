@@ -95,10 +95,20 @@ export interface TaskInput {
   date?: string;
 }
 
-export interface RoomInput extends ShapeInput {
+/** What an area's sensors measure that the card shows for a room. */
+export const ROOM_READINGS = ["temperature", "humidity", "carbon_dioxide", "pm25", "volatile_organic_compounds", "illuminance"] as const;
+export type RoomReading = (typeof ROOM_READINGS)[number];
+
+/**
+ * A reading set to `none` (`temperature: none`): the room has none of its own, not on its label,
+ * in the heatmap or for climate hints, when the area's only sensor is an appliance's (a washer's).
+ */
+export interface RoomInput extends ShapeInput, Partial<Record<RoomReading, "none">> {
   id: string;
   area_id?: string;
   name?: string;
+  /** What its label on the card says instead of the area's name ("Bathroom"), or `none` for no name; panels and lists keep the full one. */
+  display_name?: string;
   kind?: RoomKind;
   /** The floor's finish: wood, oak_herringbone, tile_white, concrete… or polyhaven:<texture> (see model/finishes.ts). */
   floor?: string;
@@ -814,6 +824,10 @@ export interface Room {
   id: string;
   areaId?: string;
   name?: string;
+  /** The name on its label, null for none (undefined: its full name). */
+  displayName?: string | null;
+  /** Readings of its area that aren't the room's. */
+  without?: RoomReading[];
   kind: RoomKind;
   floor: string;
   /** Positive shoelace area in plan coordinates (see geometry.signedArea). */

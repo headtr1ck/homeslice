@@ -227,13 +227,14 @@ export function absoluteHumidity(t: number, rh: number) {
 
 /**
  * A room's climate hint: `mould` from 70 % humidity on, `air` from 60 % when airing helps
- * (the outside air holds less water; unknown outside: always), else null.
+ * (the outside air holds less water; unknown outside: always), else null. `read`: the
+ * room's readings, when they aren't all the area's.
  */
-export function climateHint(hass: Hass, areaId: string, outside: { temperature: number; humidity: number } | null): "mould" | "air" | null {
-  const rh = areaReading(hass, areaId, "humidity");
+export function climateHint(hass: Hass, areaId: string, outside: { temperature: number; humidity: number } | null, read = (kind: string) => areaReading(hass, areaId, kind)): "mould" | "air" | null {
+  const rh = read("humidity");
   if (rh === null || rh < 60) return null;
   if (rh >= 70) return "mould";
-  const t = areaReading(hass, areaId, "temperature") ?? 20;
+  const t = read("temperature") ?? 20;
   if (outside && absoluteHumidity(outside.temperature, outside.humidity) > absoluteHumidity(t, rh) * 0.9) return null;
   return "air";
 }
@@ -331,13 +332,6 @@ export function stepBlend(value: number, steps: Steps): [number, number, number,
     return [0, 1, 2, 3].map((i) => from[i] + (to[i] - from[i]) * t) as [number, number, number, number];
   }
   return rgba(stepColor(value, steps));
-}
-
-/** The area's light level in lux: its first illuminance sensor, or null. */
-export function areaIlluminance(hass: Hass, areaId: string): number | null {
-  const id = areaEntities(hass, areaId, "sensor").find((e) => hass.states[e]?.attributes.device_class === "illuminance");
-  const v = id ? Number(hass.states[id]?.state) : NaN;
-  return Number.isFinite(v) ? v : null;
 }
 
 /**
