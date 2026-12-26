@@ -2738,5 +2738,10 @@
   "option.roof": "Copertura",
   "option.roof_open": "Aperta",
   "option.roof_lid": "Chiusa con coperchio",
-  "option.roof_canopy": "Con tettuccio parasole"
+  "option.roof_canopy": "Con tettuccio parasole",
+  "cardeditor.rooms": "Stanze sulla scheda",
+  "cardeditor.rooms_all": "tutta la casa",
+  "cardeditor.rooms_hint": "Spunta una o più stanze: la scheda disegna, elenca e comanda solo quelle. Nessuna spuntata: tutta la casa.",
+  "card.no_rooms": "Nessuna delle stanze di questa scheda è nella casa: {rooms}",
+  "cardeditor.rooms_lost": "Non nella casa"
 }

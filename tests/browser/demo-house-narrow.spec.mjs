@@ -26,7 +26,7 @@ test.describe.serial("demo house, narrow card", () => {
 
   test("card editor: the options are in groups, closed at first", async () => {
     const groups = page.locator("homeslice-card-editor details.section");
-    assert((await groups.count()) === 7, `groups: ${await groups.count()}`);
+    assert((await groups.count()) === 8, `groups: ${await groups.count()}`);
     const slider = page.locator('homeslice-card-editor input[data-brightness="sun_brightness"]');
     assert(!(await slider.isVisible()), "a group is open at first");
     await shot(page, "card-editor-groups");

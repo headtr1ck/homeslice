@@ -1,0 +1,115 @@
+// A house with only some of its rooms, for a card of one room (or a few): what stands in
+// them, their walls with their doors and windows, and nothing else to draw or to compute.
+
+import { innermost, labelPoint, pointInPolygon, within } from "./geometry";
+import { roomsOutlines } from "./faces";
+import type { House, Level, Room, Vec2, Vertical } from "./types";
+import { outerFace, type Wall, type WallOpening } from "./walls";
+
+/** Whether a card's `rooms:` entry names this room: its id, `level/room` where two floors use one id, or its HA area. */
+export const names = (level: Pick<Level, "id">, room: Pick<Room, "id" | "areaId">, id: string) => id === room.id || id === `${level.id}/${room.id}` || id === room.areaId;
+
+/**
+ * The house reduced to the rooms named (all levels stay, so their order and heights do; the
+ * other levels are empty). `missing`: the entries that name no room.
+ */
+export function onlyRooms(house: House, walls: Map<string, Wall[]>, ids: string[]): { house: House; walls: Map<string, Wall[]>; missing: string[] } {
+  const missing = ids.filter((id) => !house.levels.some((l) => l.rooms.some((r) => names(l, r, id))));
+  const outWalls = new Map<string, Wall[]>();
+  const levels = house.levels.map((level): Level => {
+    // (a roof level stays: the rooms under it keep their slopes; the card doesn't draw it)
+    if (level.kind === "roof") return level;
+    const named = level.rooms.filter((r) => r.kind !== "void" && ids.some((id) => names(level, r, id)));
+    // (shafts and closets drawn as holes in a room's floor stay holes)
+    const rooms = level.rooms.filter((r) => named.includes(r) || (r.kind === "void" && named.some((n) => within(r.polygon, n.polygon))));
+    const kept = (levelWalls: Wall[]) => levelWalls.flatMap((w) => keepWall(w, named) ?? []);
+    const own = kept(walls.get(level.id) ?? []);
+    outWalls.set(level.id, own);
+    // their floor: the outer edge of the rooms inside, each edge out to the face of its wall
+    const inside = named.filter((r) => r.kind === "room" || (level.outline.length > 0 && pointInPolygon(labelPoint(r.polygon), level.outline)));
+    const groups = roomsOutlines(inside.map((r) => r.polygon));
+    // (a shed or a carport stays a building of its own)
+    const building = (poly: Vec2[]) => level.annexes.findIndex((b) => pointInPolygon(labelPoint(poly), b));
+    const [outline = [], ...others] = groups.filter((g) => building(g) < 0);
+    const annexes = [...others, ...groups.filter((g) => building(g) >= 0)];
+    const openings = level.openings.flatMap((o) => {
+      const at = own.flatMap((w) => w.openings).find((x) => x.id.replace(/~\d+$/, "") === o.id);
+      return at ? [{ ...o, room: at.room }] : [];
+    });
+    return {
+      ...level,
+      rooms,
+      openings,
+      outline,
+      outer: outline.length ? outerFace(outline, own) : [],
+      annexes,
+      annexesOuter: annexes.map((a) => outerFace(a, own)),
+      annexBuildings: annexes.map((a) => level.annexBuildings[building(a)] ?? { roof: "flat", pitch: 0, open: false }),
+      railings: level.railings.filter((r) => named.some((n) => pointInPolygon(middle(r.a, r.b), n.polygon))),
+    };
+  });
+  // a room that shows on a level: at a plan point
+  const over = (index: number, v: Vertical) => levels[index]?.rooms.some((r) => r.kind !== "void" && pointInPolygon(labelPoint(v.polygon), r.polygon)) ?? false;
+  return {
+    house: {
+      ...house,
+      levels,
+      // stairs storey by storey: the flight with the room it starts in, the hole and its railing with the one it leads to
+      vertical: house.vertical.flatMap((v) =>
+        Array.from({ length: v.to - v.from }, (_, i): Vertical => ({ ...v, from: v.from + i, to: v.from + i + 1 })).flatMap((s): Vertical[] => {
+          const [flight, hole] = [over(s.from, s), over(s.to, s)];
+          return flight && hole ? [s] : flight ? [{ ...s, part: "flight" }] : hole ? [{ ...s, part: "hole" }] : [];
+        }),
+      ),
+      robots: house.robots.filter((r) => levels[r.levelIndex]?.rooms.some((x) => pointInPolygon(r.dock, x.polygon))),
+      // the energy flows and the sections are of the whole house
+      energy: [],
+      sections: [],
+    },
+    walls: outWalls,
+    missing,
+  };
+}
+
+const middle = (a: Vec2, b: Vec2): Vec2 => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+
+/**
+ * A wall as the rooms shown need it, or null: one of them has to stand on it. An inside wall
+ * to a room left out is seen from outside now: it gives way to the camera like an outside
+ * wall, and a door defined from the other room is this room's.
+ */
+function keepWall(w: Wall, rooms: Room[]): Wall | null {
+  const mine = rooms.filter((r) => w.rooms.includes(r.id));
+  const m = middle(w.a, w.b);
+  if (!mine.length) return !w.rooms.length && w.type === "interior" && rooms.some((r) => pointInPolygon(m, r.polygon)) ? w : null;
+  if (w.type !== "interior") return w;
+  // the rooms shown on its two sides (a room may lie inside another: the innermost)
+  const [front, back] = [0.1, -0.1].map((d) => innermost(rooms, [m[0] + w.normal[0] * d, m[1] + w.normal[1] * d]));
+  if (front && back) return w;
+  const room = front ?? back ?? mine[0];
+  // its normal away from the room
+  const wall = front ? turned(w) : w;
+  return {
+    ...wall,
+    outward: true,
+    openings: wall.openings.map((o) => (o.room === room.id ? o : seenFrom(o, room.id))),
+  };
+}
+
+/** The same wall drawn the other way (its normal on the other side). */
+function turned(w: Wall): Wall {
+  const length = Math.hypot(w.line[1][0] - w.line[0][0], w.line[1][1] - w.line[0][1]);
+  return {
+    ...w,
+    a: w.b,
+    b: w.a,
+    line: [w.line[1], w.line[0]],
+    normal: [-w.normal[0], -w.normal[1]],
+    extendStart: w.extendEnd,
+    extendEnd: w.extendStart,
+    openings: w.openings.map((o) => ({ ...o, start: length - o.end, end: length - o.start })).reverse(),
+  };
+}
+
+/** A door or window as the room on its other side has it: left is right, in is out. */
+const seenFrom = (o: WallOpening, room: string): WallOpening => ({ ...o, room, hinge: o.hinge === "left" ? "right" : "left", swing: o.swing === "in" ? "out" : "in", tip: 1 - o.tip });

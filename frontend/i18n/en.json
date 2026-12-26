@@ -2738,5 +2738,10 @@
   "option.roof": "Cover",
   "option.roof_open": "Open",
   "option.roof_lid": "Closed with a lid",
-  "option.roof_canopy": "With a sun roof"
+  "option.roof_canopy": "With a sun roof",
+  "cardeditor.rooms": "Rooms on the card",
+  "cardeditor.rooms_all": "the whole house",
+  "cardeditor.rooms_hint": "Tick a room, or a few, for a card of just these: only they are drawn, listed and switched. None ticked: the whole house.",
+  "card.no_rooms": "None of this card's rooms are in the house: {rooms}",
+  "cardeditor.rooms_lost": "Not in the house"
 }

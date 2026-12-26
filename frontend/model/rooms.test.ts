@@ -1,0 +1,81 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
+import { expandHouse } from "./expand";
+import { pointInPolygon } from "./geometry";
+import { onlyRooms } from "./rooms";
+import { deriveWalls, hingeAtStart, type Wall } from "./walls";
+
+const load = (raw: unknown) => {
+  const house = expandHouse(raw).house!;
+  return { house, walls: new Map<string, Wall[]>(house.levels.map((l) => [l.id, deriveWalls(l, house.walls)])) };
+};
+const detached = load(parse(readFileSync("examples/houses/detached.yaml", "utf8")));
+
+describe("a card's rooms", () => {
+  it("keeps the rooms named, by id, level/id or area, and says which it doesn't know", () => {
+    const { house, missing } = onlyRooms(detached.house, detached.walls, ["kitchen", "first/bath", "attic"]);
+    expect(house.levels.map((l) => l.rooms.map((r) => r.id))).toEqual([["kitchen"], ["bath"], []]);
+    expect(missing).toEqual(["attic"]);
+    const area = detached.house.levels[0].rooms.find((r) => r.id === "living")!.areaId!;
+    expect(onlyRooms(detached.house, detached.walls, [area]).house.levels[0].rooms.map((r) => r.id)).toEqual(["living"]);
+  });
+
+  it("keeps only their walls; those to a room left out face it", () => {
+    const { house, walls } = onlyRooms(detached.house, detached.walls, ["kitchen"]);
+    const kitchen = house.levels[0].rooms[0];
+    const own = walls.get("ground")!;
+    expect(own.length).toBeGreaterThan(3);
+    expect(own.every((w) => w.rooms.includes("kitchen"))).toBe(true);
+    const outward = own.filter((w) => w.outward);
+    expect(outward.length).toBeGreaterThan(0);
+    for (const w of outward) {
+      const at = [(w.a[0] + w.b[0]) / 2 + w.normal[0] * 0.2, (w.a[1] + w.b[1]) / 2 + w.normal[1] * 0.2] as [number, number];
+      expect(pointInPolygon(at, kitchen.polygon)).toBe(false);
+    }
+    // the floor reaches to the outside walls' outer face
+    expect(house.levels[0].outer).toHaveLength(house.levels[0].outline.length);
+  });
+
+  it("a door of the room next door is this room's, hinged where it was", () => {
+    const { house, walls } = load({
+      schema: 2,
+      id: "t",
+      outline: { rect: [0, 0, 8, 4] },
+      levels: [{ id: "g", rooms: [{ id: "a", rect: [0, 0, 4, 4] }, { id: "b", rect: [4, 0, 4, 4] }], openings: [{ room: "a", side: "east", at: 1, width: 0.9, type: "door", hinge: "right", swing: "out" }] }],
+    });
+    const before = walls.get("g")!.find((w) => w.openings.length)!;
+    const some = onlyRooms(house, walls, ["b"]);
+    const after = some.walls.get("g")!.find((w) => w.openings.length)!;
+    expect(after.openings[0]).toMatchObject({ room: "b", hinge: "left", swing: "in" });
+    expect(some.house.levels[0].openings).toMatchObject([{ room: "b" }]);
+    const hinge = (w: Wall, polygon: [number, number][]) => {
+      const o = w.openings[0];
+      const t = hingeAtStart(w, o, polygon) ? o.start : o.end;
+      const l = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+      return [w.a[0] + ((w.b[0] - w.a[0]) * t) / l, w.a[1] + ((w.b[1] - w.a[1]) * t) / l].map((x) => Math.round(x * 100) / 100);
+    };
+    expect(hinge(after, house.levels[0].rooms[1].polygon)).toEqual(hinge(before, house.levels[0].rooms[0].polygon));
+  });
+
+  it("stairs: the flight with the room it starts in, only its hole with the room above", () => {
+    expect(onlyRooms(detached.house, detached.walls, ["hall"]).house.vertical).toMatchObject([{ part: "flight", from: 0, to: 1 }]);
+    expect(onlyRooms(detached.house, detached.walls, ["landing"]).house.vertical).toMatchObject([{ part: "hole", from: 0, to: 1 }]);
+    expect(onlyRooms(detached.house, detached.walls, ["hall", "landing"]).house.vertical[0].part).toBeUndefined();
+    expect(onlyRooms(detached.house, detached.walls, ["kitchen"]).house.vertical).toEqual([]);
+  });
+
+  it("a room inside another, shown alone, faces outwards all round; with the room round it, its walls stay inside walls", () => {
+    const { house, walls } = load({ schema: 2, id: "t", outline: { rect: [0, 0, 8, 7] }, levels: [{ id: "g", rooms: [{ id: "hall", rect: [0, 0, 8, 7] }, { id: "bath", rect: [3, 2, 2, 2] }] }] });
+    const alone = onlyRooms(house, walls, ["bath"]).walls.get("g")!;
+    expect(alone).toHaveLength(4);
+    expect(alone.every((w) => w.outward)).toBe(true);
+    expect(onlyRooms(house, walls, ["bath", "hall"]).walls.get("g")!.some((w) => w.outward)).toBe(false);
+  });
+
+  it("a carport stays a building of its own, on its posts", () => {
+    const ground = onlyRooms(detached.house, detached.walls, ["carport"]).house.levels[0];
+    expect(ground.outline).toEqual([]);
+    expect(ground.annexBuildings).toMatchObject([{ open: true }]);
+  });
+});

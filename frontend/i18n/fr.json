@@ -2738,5 +2738,10 @@
   "option.roof": "Protection",
   "option.roof_open": "Ouvert",
   "option.roof_lid": "Fermé par un couvercle",
-  "option.roof_canopy": "Avec un toit pare-soleil"
+  "option.roof_canopy": "Avec un toit pare-soleil",
+  "cardeditor.rooms": "Pièces sur la carte",
+  "cardeditor.rooms_all": "toute la maison",
+  "cardeditor.rooms_hint": "Cochez une ou plusieurs pièces : la carte ne dessine, ne liste et ne commande que celles-ci. Rien de coché : toute la maison.",
+  "card.no_rooms": "Aucune des pièces de cette carte n'est dans la maison : {rooms}",
+  "cardeditor.rooms_lost": "Pas dans la maison"
 }

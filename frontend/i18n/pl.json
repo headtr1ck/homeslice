@@ -2738,5 +2738,10 @@
   "option.roof": "Przykrycie",
   "option.roof_open": "Otwarta",
   "option.roof_lid": "Zamknięta pokrywą",
-  "option.roof_canopy": "Z daszkiem"
+  "option.roof_canopy": "Z daszkiem",
+  "cardeditor.rooms": "Pokoje na karcie",
+  "cardeditor.rooms_all": "cały dom",
+  "cardeditor.rooms_hint": "Zaznacz jeden lub kilka pokoi: karta rysuje, pokazuje i przełącza tylko je. Nic nie zaznaczono: cały dom.",
+  "card.no_rooms": "Żadnego z pokoi tej karty nie ma w domu: {rooms}",
+  "cardeditor.rooms_lost": "Nie ma w domu"
 }

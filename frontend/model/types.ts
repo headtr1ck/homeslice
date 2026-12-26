@@ -901,6 +901,8 @@ export interface Level {
 export interface Vertical {
   id: string;
   kind: "stairs" | "shaft";
+  /** A card of some rooms: only its flight (the floor it leads to isn't shown), or only its hole up there with the railing round it. */
+  part?: "flight" | "hole";
   polygon: Vec2[];
   from: number;
   to: number;

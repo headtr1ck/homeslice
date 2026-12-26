@@ -13,6 +13,7 @@ import {
   edgeNormal,
   edges,
   labelPoint,
+  offsetEdges,
   outwardNormal,
   project,
   scale,
@@ -102,6 +103,8 @@ export interface Wall {
    */
   extendStart: number;
   extendEnd: number;
+  /** An inside wall seen from outside, its other room left out (a card of some rooms, see rooms.ts): its normal points there. */
+  outward?: boolean;
 }
 
 interface Piece {
@@ -326,6 +329,21 @@ export function facadeHalves(poly: Vec2[], partyWalls: Side[], thickness: WallTh
     const side = sideOf(n, PARTY_SLANT);
     return (side && partyWalls.includes(side) ? thickness.party : thickness.exterior) / 2;
   });
+}
+
+/** An outline (wall centres) out to the outer faces of the walls that stand on it (nothing where it is open). */
+export function outerFace(poly: Vec2[], walls: Wall[]): Vec2[] {
+  return offsetEdges(
+    poly,
+    poly.map((a, i) => {
+      const b = poly[(i + 1) % poly.length];
+      const on = walls.find((w) => {
+        const p = project([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], w.line[0], w.line[1]);
+        return p.distance < SNAP && p.t > 0 && p.t < p.length;
+      });
+      return (on?.thickness ?? 0) / 2;
+    }),
+  );
 }
 
 /**

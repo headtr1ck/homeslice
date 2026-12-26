@@ -2,9 +2,12 @@
 // turn the little preview into the angle the card should show, and set the look.
 
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { live } from "lit/directives/live.js";
 import { entityName, type Hass } from "../ha/hass";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
+import { names, onlyRooms } from "../model/rooms";
+import type { House } from "../model/types";
 import { deriveWalls, type Wall } from "../model/walls";
 import { DEFAULT_ACCENT, DEFAULT_VIEW, HouseRenderer, viewOptions } from "../render/scene";
 import type { CardOverlay, HomesliceCardConfig } from "./homeslice-card";
@@ -44,12 +47,15 @@ export class HomesliceCardEditor extends LitElement {
     _error: { state: true },
     _placing: { state: true },
     _newCard: { state: true },
+    _floors: { state: true },
   };
 
   private _hass?: Hass;
   private _config: HomesliceCardConfig = { type: "custom:homeslice-card" };
   private _houses: { id: string; name: string }[] = [];
   private _error = "";
+  /** The house's rooms by floor, top floor first, to pick a card's rooms from (`id`: how `rooms:` names one). */
+  private _floors: { name: string; rooms: { id: string; name: string; named: (entry: string) => boolean }[] }[] = [];
   private renderer?: HouseRenderer;
   private loaded = "";
   private drag: [number, number] | null = null;
@@ -74,7 +80,7 @@ export class HomesliceCardEditor extends LitElement {
   }
 
   setConfig(config: HomesliceCardConfig) {
-    this._config = config;
+    this._config = typeof config.rooms === "string" ? { ...config, rooms: [config.rooms] } : config;
   }
 
   private t(key: StringKey, vars?: Record<string, string | number>) {
@@ -129,7 +135,8 @@ export class HomesliceCardEditor extends LitElement {
       }
     }
     const house = this._config.house ?? "home";
-    const key = `${house}|${JSON.stringify({ ...this.view, azimuth: 0, elevation: 0 })}`;
+    const only = this._config.rooms ?? [];
+    const key = `${house}|${only}|${JSON.stringify({ ...this.view, azimuth: 0, elevation: 0 })}`;
     if (this.loaded !== key) {
       this.loaded = key;
       try {
@@ -138,7 +145,10 @@ export class HomesliceCardEditor extends LitElement {
         if (!h) return;
         const walls = new Map<string, Wall[]>();
         for (const l of h.levels) walls.set(l.id, deriveWalls(l, h.walls, issues));
-        this.renderer.setModel(h, walls, viewOptions(this.view));
+        this._floors = this.roomsByFloor(h);
+        const some = only.length ? onlyRooms(h, walls, only) : null;
+        const found = some && some.missing.length < only.length;
+        this.renderer.setModel(found ? some.house : h, found ? some.walls : walls, { ...viewOptions(this.view), ...(found ? { roof: false } : {}) });
         this._error = "";
       } catch (e) {
         this._error = String((e as { message?: string }).message ?? e);
@@ -146,6 +156,53 @@ export class HomesliceCardEditor extends LitElement {
       }
     }
     this.draw();
+  }
+
+  private roomsByFloor(house: House) {
+    const ids = house.levels.flatMap((l) => l.rooms.map((r) => r.id));
+    return [...house.levels].reverse().flatMap((l) => {
+      const rooms = l.rooms
+        .filter((r) => r.kind !== "void")
+        .map((r) => ({ id: ids.indexOf(r.id) === ids.lastIndexOf(r.id) ? r.id : `${l.id}/${r.id}`, name: (r.areaId && this._hass?.areas?.[r.areaId]?.name) || r.name || r.id, named: (entry: string) => names(l, r, entry) }));
+      return rooms.length ? [{ name: (l.floorId && this._hass?.floors?.[l.floorId]?.name) || l.name, rooms }] : [];
+    });
+  }
+
+  /** The rooms the card shows: none ticked is the whole house. */
+  private renderRooms() {
+    const only = this._config.rooms ?? [];
+    const all = this._floors.flatMap((f) => f.rooms);
+    if (all.length < 2) return nothing;
+    const chosen = all.filter((r) => only.some(r.named));
+    // entries of rooms the house doesn't have (any more): shown, so they can go
+    const lost = only.filter((id) => !all.some((r) => r.named(id)));
+    const set = (ids: string[], keep = lost) => this.change({ rooms: ids.length + keep.length ? [...ids, ...keep] : undefined });
+    return html`<details class="section" data-section="rooms">
+      <summary><ha-icon icon="mdi:floor-plan"></ha-icon>${this.t("cardeditor.rooms")}<span class="chosen">${chosen.map((r) => r.name).join(", ") || (lost.length ? lost.join(", ") : this.t("cardeditor.rooms_all"))}</span></summary>
+      <div class="options">
+        <p class="hint">${this.t("cardeditor.rooms_hint")}</p>
+        ${this._floors.map(
+          (f) => html`<fieldset class="rooms">
+            <legend>${f.name}</legend>
+            ${f.rooms.map(
+              (r) => html`<label class="check"
+                ><input type="checkbox" data-room=${r.id} .checked=${chosen.includes(r)} @change=${(e: Event) => {
+                  const others = chosen.filter((x) => x !== r).map((x) => x.id);
+                  set((e.target as HTMLInputElement).checked ? [...others, r.id] : others);
+                }} />
+                ${r.name}</label
+              >`,
+            )}
+          </fieldset>`,
+        )}
+        ${lost.length
+          ? html`<fieldset class="rooms">
+              <legend>${this.t("cardeditor.rooms_lost")}</legend>
+              ${lost.map((id) => html`<label class="check"><input type="checkbox" data-room=${id} .checked=${live(true)} @change=${() => set(chosen.map((r) => r.id), lost.filter((x) => x !== id))} />${id}</label>`)}
+            </fieldset>`
+          : nothing}
+      </div>
+    </details>`;
   }
 
   private draw() {
@@ -405,6 +462,7 @@ export class HomesliceCardEditor extends LitElement {
         </label>
       </div>
       </div>
+      ${this.renderRooms()}
       ${this.renderOnCard()}
       ${this.section("house", "mdi:home-outline", html`
         <label
@@ -920,6 +978,21 @@ export class HomesliceCardEditor extends LitElement {
     }
     .section[open] summary::after {
       transform: rotate(-135deg);
+    }
+    .section .chosen {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: right;
+      font-weight: 400;
+      color: var(--secondary-text-color);
+    }
+    fieldset.rooms {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px 12px;
     }
     .section .options {
       display: flex;

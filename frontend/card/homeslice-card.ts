@@ -9,6 +9,7 @@ import type { FurnitureMount, FurnitureType, House, InfoInput, Issue, Room, Side
 import { defaultKind, kindTags, type Tag } from "../model/modern";
 import { areaLightRooms, listedLights, placeLights, type PlacedLight } from "../model/lights";
 import { deriveWalls, innerPolygon, type Wall } from "../model/walls";
+import { onlyRooms } from "../model/rooms";
 import { sideDrawing, sideLayout, type SideDrawing } from "../model/sideview";
 import { stairTreads } from "../model/stairs";
 import { conditionKey, inSeason } from "../model/seasons";
@@ -177,6 +178,12 @@ export interface HomesliceCardConfig {
   side_look?: Side;
   /** Plans: `all` starts with every floor at once, side by side (default: one floor); the floor buttons switch. */
   floors?: "one" | "all";
+  /**
+   * Only these rooms, with their walls, doors and windows and what stands in them: a card for
+   * one room, or a few (room ids, `level/room` where two floors use one id, or area ids). The
+   * rest of the house is left out: not drawn, not listed, not switched by Everything off.
+   */
+  rooms?: string[];
   /** The floor shown first (level id); default: the whole house, or in plan mode the entrance floor. */
   level?: string;
   /** Wall tablets: seconds without a touch until the start view comes back (popup closed, camera reset). */
@@ -618,6 +625,8 @@ export class HomesliceCard extends LitElement {
     const previous = this.config as HomesliceCardConfig | undefined;
     // the viewer's choice of a plan's floors lasts until the card's own changes
     if (this.baseConfig.mode !== config.mode || this.baseConfig.floors !== config.floors) this._planAll = null;
+    // (one room written without brackets)
+    if (typeof config.rooms === "string") config = { ...config, rooms: [config.rooms] };
     this.baseConfig = config;
     // the viewer's own layer choices (this device) over the card's, and the floors chosen on a plan
     this.config = { house: "home", ...config, ...this.layerChoices(config), ...(config.mode === "plan" && this._planAll !== null ? { floors: this._planAll ? ("all" as const) : undefined } : {}) };
@@ -631,6 +640,8 @@ export class HomesliceCard extends LitElement {
     if (config.energy && config.view?.roof === undefined) this.view.roof = true;
     if (config.roof === "show" || config.roof === "hide") this.view.roof = config.roof === "show";
     else if (config.roof === "toggle" || config.roof === "toggle_hidden") this.view.roof = this.savedRoof() ?? config.roof === "toggle";
+    // (no roof over some rooms of a house: it would hide them)
+    if (config.rooms?.length) this.view.roof = false;
     this._labelsChoice = config.room_labels === "toggle" ? this.savedLabels() : null;
     // weak devices: simple furniture unless the card asks for detailed
     if (this.quality === "low" && config.view?.furniture === undefined) this.view.furniture = "simple";
@@ -824,7 +835,8 @@ export class HomesliceCard extends LitElement {
   }
 
   private get viewKey() {
-    return `homeslice-view:${this.config.house ?? "home"}`;
+    // (a card of some rooms has a start view of its own)
+    return [`homeslice-view:${this.config.house ?? "home"}`, ...(this.config.rooms ?? [])].join(":");
   }
 
   private savedViews(): { all?: { azimuth: number; elevation: number }; levels?: Record<string, { azimuth: number; elevation: number }> } {
@@ -1039,7 +1051,24 @@ export class HomesliceCard extends LitElement {
     const walls = new Map<string, Wall[]>();
     if (house) for (const level of house.levels) walls.set(level.id, deriveWalls(level, house.walls, issues));
     this._issues = issues;
-    if (house) await this.show(house, walls);
+    if (!house) return;
+    // (a lamp placed in a room the card leaves out isn't one of its area's rooms shown)
+    this.listed = listedLights(house);
+    if (!this.config.rooms?.length) return this.show(house, walls);
+    const some = onlyRooms(house, walls, this.config.rooms);
+    if (some.missing.length === this.config.rooms.length) this._error = this.t("card.no_rooms", { rooms: some.missing.join(", ") });
+    else {
+      this._issues = [...issues, ...some.missing.map((id) => ({ severity: "warning" as const, path: "rooms", message: `This house has no room "${id}".` }))];
+      await this.show(some.house, some.walls);
+    }
+  }
+
+  /** The lights placed anywhere in the house (the rooms a card leaves out too). */
+  private listed = new Set<string>();
+
+  /** The floors to choose from: a roof level only while the card shows the roof, none without a room the card shows. */
+  private floorsOf(house: House | undefined) {
+    return (house?.levels ?? []).filter((l) => (l.kind !== "roof" || this.view.roof) && (!this.config.rooms?.length || l.rooms.length));
   }
 
   private async show(house: House, walls: Map<string, Wall[]>) {
@@ -1965,7 +1994,7 @@ export class HomesliceCard extends LitElement {
 
   private renderRoofToggle() {
     const mode = this.config.roof;
-    if ((mode !== "toggle" && mode !== "toggle_hidden") || this.plan || this._walking) return nothing;
+    if ((mode !== "toggle" && mode !== "toggle_hidden") || this.plan || this._walking || this.config.rooms?.length) return nothing;
     const on = !!this.view.roof;
     return html`<button class="roof-toggle ${on ? "on" : ""}" title=${this.t("card.roof_toggle")} aria-label=${this.t("card.roof_toggle")} aria-pressed=${on}
       @click=${() => {
@@ -2342,7 +2371,7 @@ export class HomesliceCard extends LitElement {
       if (r) where = { levelId: r.levelId, roomId: r.room.id };
       text = this.hass.areas?.[m.area_id]?.name ?? "";
     } else if (m.floor_id) {
-      const level = this.house.levels.find((l) => l.floorId === m.floor_id);
+      const level = this.floorsOf(this.house).find((l) => l.floorId === m.floor_id);
       if (level) where = { levelId: level.id };
       text = this.hass.floors?.[m.floor_id]?.name ?? level?.name ?? "";
     } else if (m.entity_id) {
@@ -2480,9 +2509,10 @@ export class HomesliceCard extends LitElement {
 
   /** The floor shown first: the configured one, else the entrance floor (HA floor level 0), else the lowest. */
   private startLevel(house: House): string | null {
-    if (this.config.level && house.levels.some((l) => l.id === this.config.level)) return this.config.level;
-    const entrance = house.levels.find((l) => l.floorId && this.hass?.floors?.[l.floorId]?.level === 0);
-    return (entrance ?? house.levels.find((l) => l.rooms.some((r) => r.kind === "outdoor")) ?? house.levels[0])?.id ?? null;
+    const levels = this.floorsOf(house);
+    if (this.config.level && levels.some((l) => l.id === this.config.level)) return this.config.level;
+    const entrance = levels.find((l) => l.floorId && this.hass?.floors?.[l.floorId]?.level === 0);
+    return (entrance ?? levels.find((l) => l.rooms.some((r) => r.kind === "outdoor")) ?? levels[0])?.id ?? null;
   }
 
   /** The side view looks from the next side (1: clockwise, −1: back). */
@@ -2501,7 +2531,7 @@ export class HomesliceCard extends LitElement {
   private sideDrawingFor(look: Side): SideDrawing | null {
     if (!this.house) return null;
     if (this.sideCache?.house !== this.house || this.sideCache.look !== look)
-      this.sideCache = { house: this.house, look, drawing: sideDrawing(this.house, this.walls, sideLayout(this.house, look), stairTreads) };
+      this.sideCache = { house: this.house, look, drawing: sideDrawing(this.house, this.walls, sideLayout(this.house, look), stairTreads, !this.config.rooms?.length) };
     return this.sideCache.drawing;
   }
 
@@ -2676,7 +2706,7 @@ export class HomesliceCard extends LitElement {
   /** Places the lamps; only redone when the house's lights or their areas change. */
   private syncLamps(hass: Hass) {
     if (!this.house) return;
-    const listed = listedLights(this.house);
+    const listed = this.listed;
     const lamps = this.house.levels.flatMap((level) => {
       const lit = areaLightRooms(level.rooms);
       return level.rooms
@@ -3021,7 +3051,7 @@ export class HomesliceCard extends LitElement {
   /** A result: its floor, then its entry (a piece, a door) or its room's panel. */
   private async goTo(f: Found) {
     this._search = null;
-    if (this.house && this.house.levels.length > 1 && this._level !== f.levelId) await this.selectLevel(f.levelId);
+    if (this.floorsOf(this.house).length > 1 && this._level !== f.levelId) await this.selectLevel(f.levelId);
     const room = `${f.levelId}/${f.roomId}`;
     if (f.kind === "room") this.openPopup(room);
     else if (f.info) this.openInfo(f.info, f.type, f.entity, room);
@@ -3348,7 +3378,7 @@ export class HomesliceCard extends LitElement {
       const dy = e.clientY - sw.y;
       if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) / 2 && Date.now() - sw.at < 800) {
         // left: the floor above, right: the floor below
-        const levels = this.house.levels;
+        const levels = this.floorsOf(this.house);
         const i = levels.findIndex((l) => l.id === this._level);
         const next = levels[i + (dx < 0 ? 1 : -1)];
         if (next) {
@@ -3548,12 +3578,15 @@ export class HomesliceCard extends LitElement {
     this._labels = labels;
     // single lamps on the focused level, in rooms with more than one
     const buttons: LampButton[] = [];
-    if (this._level && this.renderer.isLevelVisible(this._level) && !hideLights) {
+    // (a card of rooms on one floor: they are always in focus)
+    const floors = this.config.rooms?.length ? this.floorsOf(this.house) : [];
+    const focused = this._level ?? (floors.length === 1 ? floors[0].id : null);
+    if (focused && this.renderer.isLevelVisible(focused) && !hideLights) {
       const perRoom = new Map<string, number>();
       for (const l of this.lamps) perRoom.set(`${l.levelId}/${l.roomId}`, (perRoom.get(`${l.levelId}/${l.roomId}`) ?? 0) + 1);
       // lamp groups: one button for the lamps one light feeds (pieces on a group entity) and
       // for those a lamp names in `with`; theirs go
-      const here = this.lamps.filter((l) => l.levelId === this._level);
+      const here = this.lamps.filter((l) => l.levelId === focused);
       const inGroup = new Set(here.flatMap((l) => l.with ?? []));
       const byEntity = new Map<string, typeof here>();
       for (const l of here) {
@@ -3590,8 +3623,7 @@ export class HomesliceCard extends LitElement {
   }
 
   protected override render() {
-    // a roof level is a floor button only while the card shows the roof
-    const levels = [...(this.house?.levels ?? [])].reverse().filter((l) => l.kind !== "roof" || this.view.roof);
+    const levels = this.floorsOf(this.house).reverse();
     return html`
       <ha-card class="${this.config.lamp_style === "circle" ? "" : "bare-lamps"} ${this._night ? "night-dim" : ""}" style=${this._night ? `--night-brightness:${Math.min(1, Math.max(0.1, this.config.night_brightness ?? 0.4))}` : ""}>
         ${this.config.clock && this._clock ? html`<div class="clock" role="timer">${this._clock}</div>` : nothing}
