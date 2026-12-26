@@ -13,6 +13,7 @@ The card needs no extra dashboard resource: the integration serves it.
 - [Using it](#using-it)
 - [All options](#all-options)
 - [A card for one room](#a-card-for-one-room)
+- [Signal map](#signal-map)
 - [What needs doing, on the plan](#what-needs-doing-on-the-plan)
 - [Energy](#energy)
 - [Show a room on request](#show-a-room-on-request)
@@ -30,7 +31,7 @@ The card needs no extra dashboard resource: the integration serves it.
   state, people stand in their rooms, robot vacuums drive around with their dock's warnings
   (see [robots](robots.md)).
 - **On the plan:** readings on the room labels, a heatmap (temperature, humidity, CO₂,
-  PM2.5), presence, leak/smoke/gas alarms, a window open in the rain, notes for bin day,
+  PM2.5, Wi-Fi and Zigbee signal), presence, leak/smoke/gas alarms, a window open in the rain, notes for bin day,
   thirsty plants, post and an appliance's time left, cameras with what they see.
 - **Energy:** solar, battery, grid and devices with animated power flows and their readings.
 - **Around the house:** the real sun and its path today, weather (rain, snow, fog), a
@@ -110,7 +111,8 @@ accent: "#4fc3f7"              # the night look's outline colour
 presence: true                 # mark rooms with motion/occupancy/presence; leak, smoke and gas alarms always show
 lux: false                     # true: rooms as bright as their lux sensor reads (dark rooms look dark), with the reading
 quality: auto                  # low: for weak wall tablets (no shadows, plain colours, simple furniture); high; auto picks
-heatmap: temperature           # optional: tint rooms by temperature (blue cold … red hot), humidity, carbon_dioxide or pm25
+heatmap: temperature           # optional: tint rooms by temperature (blue cold … red hot), humidity, carbon_dioxide, pm25
+                               #   or signal: how well devices are received (Wi-Fi, Zigbee), see below
 heatmap_style: smooth          # rooms (default): one colour per room; smooth: blended across the floor between the
                                #   readings (room middles and placed sensor pieces)
 values: [temperature, humidity, carbon_dioxide]   # readings on the room labels (default: temperature), a dot when out of range
@@ -237,6 +239,32 @@ card is also much lighter for an old tablet. Everything on the card is about the
 buttons, summaries, warnings, *Everything off* and the lights and covers list. Walls to rooms left
 out are lowered towards you like outside walls. The roof, sections and the energy flows belong to the
 whole house and don't show. It works in every mode; the start view kept on a device is the card's own.
+
+## Signal map
+
+`heatmap: signal` colours the rooms by how well their devices are received: green, yellow, orange
+(weak), red (hardly). Devices that are weak or don't answer are marked where they stand (their piece, lamp,
+door or window), and a button below the house opens the list of all devices, the weakest first. With
+`heatmap_style: smooth` the colours lie round the devices themselves. Offer it to viewers with
+`layers: [heatmap]`.
+
+The readings are the devices' own signal sensors in Home Assistant: signal strength (RSSI, in dBm),
+Zigbee link quality, or a signal in percent. **Many integrations add these switched off**: open
+*Settings → Devices & services → Entities*, filter for disabled ones, search for `rssi`, `signal` or
+`linkquality` and switch on those you want. The list says how many are waiting. Bluetooth beacons
+and mobile networks are left out: their dBm mean something else.
+
+What routers add, by their integrations in Home Assistant:
+
+| | Signal of each device | Which access point |
+|---|---|---|
+| **UniFi Network** | no: it comes from the devices themselves (Shelly, ESPHome…) | yes, with the band (2.4, 5, 6 GHz) |
+| **FRITZ!Box Tools** | yes | yes |
+| **Netgear** | yes, in percent (switched off at first) | – |
+| **MikroTik** | yes | – |
+
+Place a *Wi-Fi router* or *Access point* from the library and link it to any entity of yours: it shows how many
+devices are on it, and says when it doesn't answer.
 
 ## What needs doing, on the plan
 

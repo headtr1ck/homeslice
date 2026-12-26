@@ -3,7 +3,7 @@
 
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
-import { entityName, type Hass } from "../ha/hass";
+import { HEATMAPS, entityName, type Hass } from "../ha/hass";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { names, onlyRooms } from "../model/rooms";
@@ -647,9 +647,10 @@ export class HomesliceCardEditor extends LitElement {
             const h = (e.target as HTMLSelectElement).value;
             this.change({ heatmap: h ? (h as HomesliceCardConfig["heatmap"]) : undefined });
           }}>
-            ${(["", "temperature", "humidity", "carbon_dioxide", "pm25"] as const).map((h) => html`<option value=${h} ?selected=${(this._config.heatmap ?? "") === h}>${this.t(`cardeditor.heatmap_${h || "none"}`)}</option>`)}
+            ${HEATMAPS.map((h) => html`<option value=${h} ?selected=${(this._config.heatmap ?? "") === h}>${this.t(`cardeditor.heatmap_${h || "none"}`)}</option>`)}
           </select>
         </label>
+        ${this._config.heatmap === "signal" ? html`<p class="hint">${this.t("cardeditor.signal_hint")}</p>` : nothing}
         <label ?hidden=${!this._config.heatmap}
           >${this.t("cardeditor.heatmap_style")}
           <select @change=${(e: Event) => this.change({ heatmap_style: (e.target as HTMLSelectElement).value === "smooth" ? "smooth" : undefined })}>

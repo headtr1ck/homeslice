@@ -2764,5 +2764,22 @@
   "editor.steps_auto": "Automatycznie",
   "editor.steps_count": "Liczba stopni",
   "editor.steps_finish": "Jak górna podłoga",
-  "editor.steps_single": "{height} m to jeden stopień: jest nim krawędź wyższej podłogi, więc nic nie jest rysowane. Podaj liczbę stopni, aby mimo to je narysować."
+  "editor.steps_single": "{height} m to jeden stopień: jest nim krawędź wyższej podłogi, więc nic nie jest rysowane. Podaj liczbę stopni, aby mimo to je narysować.",
+  "cardeditor.heatmap_signal": "Sygnał (Wi-Fi, Zigbee)",
+  "cardeditor.signal_hint": "Kolor pokoju pochodzi z czujników siły sygnału lub jakości łącza jego urządzeń; wiele integracji dodaje je wyłączone: najpierw włącz je w Home Assistant. Słabe urządzenia widać tam, gdzie stoją.",
+  "card.signal": "Sygnał",
+  "card.signal_count_weak": "słabe: {count}",
+  "card.signal_count_silent": "bez odpowiedzi: {count}",
+  "card.signal_good": "Wszystko dobrze",
+  "card.signal_none": "Brak odczytów",
+  "card.signal_silent": "Nie odpowiada",
+  "card.signal_weak": "Słaby",
+  "card.signal_rest": "Średni i dobry",
+  "card.signal_all": "Wszystkie",
+  "card.signal_radio": "Radio",
+  "card.signal_none_hint": "Żadne z urządzeń nie podaje, jak dobrze jest odbierane. Mapa odczytuje ich czujniki siły sygnału (RSSI) lub jakości łącza; wiele integracji dodaje je wyłączone.",
+  "card.signal_off": "Wyłączone czujniki sygnału w Home Assistant: {count}. Włącz te, które chcesz widzieć na mapie.",
+  "card.signal_entities": "Otwórz encje",
+  "card.signal_aps": "Punkty dostępowe",
+  "card.signal_devices": "Urządzenia: {count}"
 }

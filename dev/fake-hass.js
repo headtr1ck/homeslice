@@ -94,6 +94,8 @@ export function makeHass(fixture, onChange) {
     imports: { previews: [], discarded: 0, made: 0 },
     areaUpdates: [],
     async callWS(msg) {
+      // HA's entity registry, those switched off too
+      if (msg.type === "config/entity_registry/list") return [...Object.keys(fixture.entities).map((entity_id) => ({ entity_id, disabled_by: null })), ...(fixture.disabledEntities ?? []).map((entity_id) => ({ entity_id, disabled_by: "integration" }))];
       // several houses: the fixture's model is the first; `houses` holds the rest
       const houses = (fixture.houses ??= fixture.model ? { [fixture.model.id]: fixture.model } : {});
       const underlays = (fixture.underlays ??= {});

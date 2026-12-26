@@ -2764,5 +2764,22 @@
   "editor.steps_auto": "自动",
   "editor.steps_count": "台阶数",
   "editor.steps_finish": "与上层地面相同",
-  "editor.steps_single": "{height} 米只有一级台阶：较高地面的边缘就是这级台阶，因此不绘制任何内容。如仍要绘制，请设置台阶数。"
+  "editor.steps_single": "{height} 米只有一级台阶：较高地面的边缘就是这级台阶，因此不绘制任何内容。如仍要绘制，请设置台阶数。",
+  "cardeditor.heatmap_signal": "信号（Wi-Fi、Zigbee）",
+  "cardeditor.signal_hint": "房间颜色来自其设备的信号强度或链路质量传感器；许多集成默认停用它们，请先在 Home Assistant 中启用。信号弱的设备会显示在其所在位置。",
+  "card.signal": "信号",
+  "card.signal_count_weak": "{count} 个较弱",
+  "card.signal_count_silent": "{count} 个无响应",
+  "card.signal_good": "一切正常",
+  "card.signal_none": "没有读数",
+  "card.signal_silent": "无响应",
+  "card.signal_weak": "较弱",
+  "card.signal_rest": "一般和良好",
+  "card.signal_all": "全部",
+  "card.signal_radio": "无线类型",
+  "card.signal_none_hint": "您的设备都没有报告接收质量。此地图读取设备的信号强度（RSSI）或链路质量传感器；许多集成默认停用它们。",
+  "card.signal_off": "Home Assistant 中已停用的信号传感器：{count}。请启用您想在地图上看到的传感器。",
+  "card.signal_entities": "打开实体",
+  "card.signal_aps": "接入点",
+  "card.signal_devices": "设备：{count}"
 }

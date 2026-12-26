@@ -20,6 +20,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   floor shown or the whole house, with *All off*, *Open all* and *Close all* and ten seconds to undo.
   Garage doors, gates, motorised windows and awnings are never moved by *all*. New cards have the
   button; a tap on a count of covers opens the list too.
+- **Signal map:** `heatmap: signal` (also in the heatmap layer) colours the rooms by how well their Wi-Fi and
+  Zigbee devices are received, marks weak and silent ones where they stand, and lists them all, the
+  weakest first. With UniFi and FRITZ!Box it tells the access point each device is on, and an access point
+  placed on the plan shows how many it serves. Many integrations add their signal sensors switched off:
+  [how to switch them on](https://github.com/headtr1ck/homeslice/blob/main/docs/card.md#signal-map).
 - HACS offers only releases to download, no longer the `main` branch, which comes without the built card.
 
 ## [0.6.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.6.1) – 2026-12-25
