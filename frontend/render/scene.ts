@@ -2319,9 +2319,9 @@ if (snowCover > 0.05) {
   /**
    * A reading spread smoothly across a level's rooms (heatmap_style: smooth): each point of
    * the floor takes the inverse-distance mean of the samples (room middles, placed sensors)
-   * and that value's colour; null removes it.
+   * and that value's colour; null removes it. `rooms`: only these (ids) are coloured.
    */
-  setHeatField(levelId: string, samples: { at: Vec2; value: number }[] | null, color: (v: number) => [number, number, number, number]) {
+  setHeatField(levelId: string, samples: { at: Vec2; value: number }[] | null, color: (v: number) => [number, number, number, number], rooms?: Set<string>) {
     const old = this.heatFields.get(levelId);
     const l = this.levels[this.levelIds.indexOf(levelId)];
     if (!samples?.length || !l) {
@@ -2398,6 +2398,7 @@ if (snowCover > 0.05) {
       this.heatFields.set(levelId, { texture, material, meshes });
       this.applyLevel(l);
     }
+    for (const m of this.heatFields.get(levelId)!.meshes) m.visible = !rooms || rooms.has(String(m.parent?.userData.room).slice(levelId.length + 1));
     this.draw();
   }
 

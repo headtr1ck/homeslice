@@ -2765,7 +2765,7 @@
   "editor.steps_count": "台阶数",
   "editor.steps_finish": "与上层地面相同",
   "editor.steps_single": "{height} 米只有一级台阶：较高地面的边缘就是这级台阶，因此不绘制任何内容。如仍要绘制，请设置台阶数。",
-  "cardeditor.heatmap_signal": "信号（Wi-Fi、Zigbee）",
+  "cardeditor.heatmap_signal": "信号（Wi-Fi、Zigbee、Z-Wave、Thread）",
   "cardeditor.signal_hint": "房间颜色来自其设备的信号强度或链路质量传感器；许多集成默认停用它们，请先在 Home Assistant 中启用。信号弱的设备会显示在其所在位置。",
   "card.signal": "信号",
   "card.signal_count_weak": "{count} 个较弱",
@@ -2781,5 +2781,10 @@
   "card.signal_off": "Home Assistant 中已停用的信号传感器：{count}。请启用您想在地图上看到的传感器。",
   "card.signal_entities": "打开实体",
   "card.signal_aps": "接入点",
-  "card.signal_devices": "设备：{count}"
+  "card.signal_devices": "设备：{count}",
+  "card.signal_other": "其他",
+  "card.signal_mesh": "Thread 网状网络",
+  "card.signal_mesh_hint": "Home Assistant 无法获得 Thread 设备的信号强度，只知道它们在网络中的角色：路由器会转发其他设备的消息。",
+  "card.signal_role_router": "路由器",
+  "card.signal_role_end": "终端设备"
 }

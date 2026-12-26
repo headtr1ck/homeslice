@@ -1,10 +1,10 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, areaValues, type AreaValue, areaIlluminance, areaPopup, areaReading, areaTemperature, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName } from "../ha/hass";
-import { accessPoints, apOnline, looksLikeSignal, meanQuality, signalIcon, signals, WEAK, type Signal, type SignalKind } from "../ha/signal";
+import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, steady, type Signal, type SignalKind } from "../ha/signal";
 import { allOff, isBlind, moveBlinds, type AllOff } from "../ha/alloff";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
-import { labelPoint } from "../model/geometry";
+import { labelPoint, pointInPolygon } from "../model/geometry";
 import { walkStep } from "../model/walk";
 import type { FurnitureMount, FurnitureType, House, InfoInput, Issue, Room, Side, TaskInput, Vec2 } from "../model/types";
 import { defaultKind, kindTags, type Tag } from "../model/modern";
@@ -260,7 +260,9 @@ export interface HomesliceCardConfig {
   snow_depth?: string;
   /** Show underfloor heating loops glowing in the floor while they heat (default false). */
   heating?: boolean;
-  /** `smooth`: the heatmap blends across the floors between the readings; `rooms` (default): one colour per room. */
+  /** `heatmap: signal` of one radio only, e.g. a Zigbee map (default: every device). */
+  signal?: "wifi" | "zigbee" | "zwave" | "thread";
+  /** `smooth`: the heatmap blends across the floors between the readings (`signal`'s default); `rooms` (default): one colour per room. */
   heatmap_style?: "rooms" | "smooth";
   /** A strip of what needs attention now (alarms, leaks, jammed locks, silent sensors, robots); a tap shows where (default false). */
   warnings?: boolean;
@@ -450,8 +452,6 @@ interface Described {
   entity?: string;
 }
 
-const RADIOS: Record<SignalKind, string> = { wifi: "Wi-Fi", zigbee: "Zigbee", zwave: "Z-Wave" };
-
 /** What the menu lists: lights, or blinds and other covers. */
 type MenuKind = "light" | "cover";
 
@@ -639,7 +639,8 @@ export class HomesliceCard extends LitElement {
 
   setConfig(config: HomesliceCardConfig) {
     const previous = this.config as HomesliceCardConfig | undefined;
-    // the viewer's choice of a plan's floors lasts until the card's own changes
+    // the viewer's choice of a radio, of a plan's floors, lasts until the card's own changes
+    if (this.baseConfig.signal !== config.signal) this.pickedRadio = undefined;
     if (this.baseConfig.mode !== config.mode || this.baseConfig.floors !== config.floors) this._planAll = null;
     // (one room written without brackets)
     if (typeof config.rooms === "string") config = { ...config, rooms: [config.rooms] };
@@ -689,7 +690,7 @@ export class HomesliceCard extends LitElement {
     } else this.applySavedViews();
     this.loadedFor = undefined;
     // a changed look or what the rooms show applies at once (a new house is drawn by load())
-    const visual = ["look", "accent", "heatmap", "values", "thresholds", "lux", "presence", "heating", "badges", "climate_hints", "heatmap_style", "rules", "hide", "summaries"] as const;
+    const visual = ["look", "accent", "heatmap", "values", "thresholds", "lux", "presence", "heating", "badges", "climate_hints", "heatmap_style", "signal", "rules", "hide", "summaries"] as const;
     if (this.renderer && this.house && this.hass && visual.some((k) => JSON.stringify(previous?.[k]) !== JSON.stringify(config[k]))) {
       this.stateSignature = "";
       this.syncStates();
@@ -778,7 +779,16 @@ export class HomesliceCard extends LitElement {
                   <select @change=${(e: Event) => this.setLayer({ heatmap: ((e.target as HTMLSelectElement).value || undefined) as HomesliceCardConfig["heatmap"] })}>
                     ${HEATMAPS.map((h) => html`<option value=${h} ?selected=${(c.heatmap ?? "") === h}>${this.t(`cardeditor.heatmap_${h || "none"}`)}</option>`)}
                   </select>
-                </label>`
+                </label>
+                ${c.heatmap === "signal" && this.radios.length > 1
+                  ? html`<label
+                      >${this.t("card.signal_radio")}
+                      <select data-radio-layer @change=${(e: Event) => this.pickRadio(((e.target as HTMLSelectElement).value || null) as SignalKind | null)}>
+                        <option value="" ?selected=${!this.radio}>${this.t("card.signal_all")}</option>
+                        ${this.radios.map((k) => html`<option value=${k} ?selected=${this.radio === k}>${this.radioName(k)}</option>`)}
+                      </select>
+                    </label>`
+                  : nothing}`
               : nothing}
           </div>`
         : nothing;
@@ -1814,7 +1824,7 @@ export class HomesliceCard extends LitElement {
 
   private _people: { key: string; x: number; y: number; color: string; name: string; picture?: string; pet?: boolean }[] = [];
   /** `open`: what a tap does instead of HA's details (what needs doing there). */
-  private _badges: { entity: string; x: number; y: number; icon: string; text: string; urgent: boolean; open?: () => void }[] = [];
+  private _badges: { entity: string; x: number; y: number; icon: string; text: string; title?: string; urgent: boolean; open?: () => void }[] = [];
   private _openingBadges: { key: string; entity: string; x: number; y: number; icon: string; text: string; urgent: boolean; lock?: boolean }[] = [];
 
   /** A placed piece's tags, from its built-in model (or the type's default piece). */
@@ -1902,8 +1912,29 @@ export class HomesliceCard extends LitElement {
 
   // ----- the signal map: how well devices are received -----
 
-  /** Only one kind of radio on the map and in its list (picked in the list). */
-  private signalKind: SignalKind | null = null;
+  /** The radio the viewer picked (null: all of them); undefined: as the card says. */
+  private pickedRadio: SignalKind | null | undefined;
+  private get radio(): SignalKind | null {
+    return this.pickedRadio === undefined ? (this.config.signal ?? null) : this.pickedRadio;
+  }
+
+  private pickRadio(kind: SignalKind | null) {
+    this.pickedRadio = kind;
+    this.stateSignature = "";
+    this.syncStates();
+    this.requestUpdate();
+  }
+
+  private radioName(kind: SignalKind) {
+    return { wifi: "Wi-Fi", zigbee: "Zigbee", zwave: "Z-Wave", thread: "Thread", other: this.t("card.signal_other") }[kind];
+  }
+
+  /** The radios the home's devices use. */
+  private get radios() {
+    const list = this.reception(true);
+    return RADIOS.filter((k) => list.some((s) => s.kind === k));
+  }
+
   /** Signal sensors switched off in Home Assistant (counted when the list opens). */
   private _signalsOff = 0;
 
@@ -1911,14 +1942,15 @@ export class HomesliceCard extends LitElement {
   private reception(all = false): Signal[] {
     if (!this.hass) return [];
     const mine = this.config.rooms?.length ? new Set(this.rooms.map((r) => r.room.areaId)) : null;
-    return signals(this.hass).filter((s) => (all || !this.signalKind || s.kind === this.signalKind) && (!mine || (s.areaId && mine.has(s.areaId))));
+    return signals(this.hass).filter((s) => (all || !this.radio || s.kind === this.radio) && (!mine || (s.areaId && mine.has(s.areaId))));
   }
 
   /** Where each device stands on the plan: its piece, lamp, door or window, camera or robot. */
   private deviceSpots(): Map<string, { levelId: string; at: Vec2; height: number }> {
     const out = new Map<string, { levelId: string; at: Vec2; height: number }>();
     const put = (entity: string | undefined, levelId: string, at: Vec2, height: number) => {
-      const device = entity ? this.hass?.entities?.[entity]?.device_id : undefined;
+      const own = entity ? this.hass?.entities?.[entity]?.device_id : undefined;
+      const device = own ? sameDevice(this.hass!, own) : undefined;
       if (device && !out.has(device)) out.set(device, { levelId, at, height });
     };
     for (const l of this.house?.levels ?? [])
@@ -1938,38 +1970,65 @@ export class HomesliceCard extends LitElement {
     const spots = this.deviceSpots();
     for (const s of list) {
       const spot = s.device ? spots.get(s.device) : undefined;
-      if (spot && s.quality !== null) (out[spot.levelId] ??= []).push({ at: spot.at, value: Math.round(s.quality / 5) * 5 });
+      if (spot && typeof s.quality === "number") (out[spot.levelId] ??= []).push({ at: spot.at, value: steady(s.quality) });
     }
     for (const r of this.rooms) {
       if (r.room.kind !== "room" || !r.room.areaId) continue;
       const v = meanQuality(list.filter((s) => s.areaId === r.room.areaId && !(s.device && spots.has(s.device))));
-      if (v !== null) (out[r.levelId] ??= []).push({ at: r.point, value: v });
+      if (v !== null) (out[r.levelId] ??= []).push({ at: r.point, value: steady(v) });
     }
     return out;
   }
 
-  /** On the plan, while the map shows: the weak devices and those that don't answer, where they stand. */
+  /** The rooms of a floor with a device that tells its signal: the others stay as they are, nothing is known there. */
+  private heardRooms(list: Signal[], levelId: string, samples: { at: Vec2 }[]) {
+    const heard = new Set(list.filter((s) => typeof s.quality === "number").map((s) => s.areaId));
+    return new Set(this.rooms.filter((r) => r.levelId === levelId && ((r.room.areaId && heard.has(r.room.areaId)) || samples.some((s) => pointInPolygon(s.at, r.room.polygon)))).map((r) => r.room.id));
+  }
+
+  /**
+   * On the plan, while the map shows: the weak devices and those that don't answer, where they
+   * stand, with their names (on a phone in the tooltip only); on a Thread map every device's part.
+   */
   private signalBadges() {
     if (this.config.heatmap !== "signal" || !this.renderer || !this.hass) return [];
     const spots = this.deviceSpots();
     return this.reception().flatMap((s) => {
       const spot = s.device ? spots.get(s.device) : undefined;
-      if (!spot || (s.quality !== null && s.quality >= WEAK) || (this._level && spot.levelId !== this._level) || !this.renderer!.isLevelVisible(spot.levelId)) return [];
+      if (!spot || !(inTrouble(s) || (this.radio === "thread" && s.role)) || (this._level && spot.levelId !== this._level) || !this.renderer!.isLevelVisible(spot.levelId)) return [];
       const p = this.renderer!.project(spot.levelId, spot.at, spot.height);
-      return p ? [{ entity: s.entity, ...p, icon: signalIcon(s.quality), text: s.quality === null ? this.t("card.signal_silent") : `${s.quality} %`, urgent: s.quality === null }] : [];
+      const says = s.quality === null ? this.t("card.signal_silent") : s.role ? this.t(`card.signal_role_${s.role}`) : `${steady(s.quality!)} %`;
+      const title = `${this.signalName(s)}: ${says}`;
+      return p ? [{ entity: s.entity, ...p, icon: s.role === "router" ? "mdi:router-network" : signalIcon(s.quality), text: this._narrow ? says : `${this.signalName(s)} · ${says}`, title, urgent: s.quality === null }] : [];
+    });
+  }
+
+  /** Moves the signal map's marks off the rooms' labels, the lamp buttons and each other. */
+  private keepClear<T extends { x: number; y: number; text: string }>(marks: T[]): T[] {
+    type Box = { x: number; y: number; w: number; h: number };
+    const taken: Box[] = [
+      ...(this.labelsHidden ? [] : this._labels).map((l) => ({ x: l.x, y: l.y, w: 100, h: l.hasLights ? 78 : 40 })),
+      ...this._lampButtons.map((b) => ({ x: b.x, y: b.y, w: 34, h: 34 })),
+    ];
+    const free = (b: Box) => taken.every((o) => Math.abs(o.x - b.x) >= (o.w + b.w) / 2 || Math.abs(o.y - b.y) >= (o.h + b.h) / 2);
+    return marks.map((m) => {
+      const box = { x: m.x, y: m.y, w: Math.min(200, m.text.length * 6.5 + 34), h: 26 };
+      // (the nearest free place above or below; none: where it is)
+      const dy = [0, -30, 30, -58, 58, -86, 86].find((d) => free({ ...box, y: box.y + d })) ?? 0;
+      taken.push({ ...box, y: box.y + dy });
+      return { ...m, y: m.y + dy };
     });
   }
 
   /** The routers and access points placed on the plan (their piece linked to any entity of theirs), with the devices on each. */
   private placedAccessPoints() {
     const hass = this.hass;
-    if (!hass || this.config.heatmap !== "signal") return [];
-    const known = new Map(accessPoints(hass).map((a) => [a.device, a]));
+    if (!hass || this.config.heatmap !== "signal" || (this.radio && this.radio !== "wifi")) return [];
     return (this.house?.levels ?? []).flatMap((l) =>
       l.rooms.flatMap((r) =>
         r.furniture.flatMap((f) => {
           const device = f.entity && /^modern:(wifi_router|access_point)$/.test(f.model ?? "") ? hass.entities?.[f.entity]?.device_id : undefined;
-          return device ? [{ levelId: l.id, f, entity: f.entity!, device, clients: known.get(device)?.clients ?? null, online: apOnline(hass, device) }] : [];
+          return device ? [{ levelId: l.id, f, entity: f.entity!, device, clients: clientsOf(hass, device), online: apOnline(hass, device) }] : [];
         }),
       ),
     );
@@ -1980,23 +2039,27 @@ export class HomesliceCard extends LitElement {
       if ((this._level && a.levelId !== this._level) || !this.renderer!.isLevelVisible(a.levelId)) return [];
       const p = this.overFloor(a.levelId, a.f.at, (a.f.elevation ?? 0) + a.f.height + 0.1);
       const text = !a.online ? this.t("card.signal_silent") : a.clients === null ? "" : this.t("card.signal_devices", { count: a.clients });
-      return p && text ? [{ entity: a.entity, ...p, icon: "mdi:router-wireless", text, urgent: !a.online }] : [];
+      return p && text ? [{ entity: a.entity, ...p, icon: "mdi:router-wireless", text, title: `${this.entityName(a.entity)}: ${text}`, urgent: !a.online }] : [];
     });
   }
 
   /** The device's name (its signal sensor's without one). */
   private signalName(s: Signal) {
-    const d = s.device ? this.hass?.devices?.[s.device] : undefined;
+    // (the sensor's own device: the router may have another entry for it, by its host name)
+    const own = this.hass?.entities?.[s.entity]?.device_id;
+    const d = own ? this.hass?.devices?.[own] : undefined;
     return d?.name_by_user || d?.name || this.entityName(s.entity);
   }
 
   private openSignal() {
     this._popup = { key: "signal", name: this.t("card.signal"), signal: true, sections: [] };
     // many integrations add these sensors switched off: say how many wait (their ids are all there is)
+    // (only admins can switch them on)
+    if (!this.hass?.user?.is_admin) return;
     void this.hass
-      ?.callWS<{ entity_id: string; disabled_by: string | null }[]>({ type: "config/entity_registry/list" })
+      .callWS<(Parameters<typeof looksLikeSignal>[0] & { disabled_by: string | null })[]>({ type: "config/entity_registry/list" })
       .then((list) => {
-        this._signalsOff = list.filter((e) => e.disabled_by && looksLikeSignal(e.entity_id)).length;
+        this._signalsOff = list.filter((e) => e.disabled_by && looksLikeSignal(e)).length;
         this.requestUpdate();
       })
       .catch(() => undefined);
@@ -2007,24 +2070,25 @@ export class HomesliceCard extends LitElement {
     if (this.config.heatmap !== "signal" || !this.house) return nothing;
     const list = this.reception();
     const silent = list.filter((s) => s.quality === null).length;
-    const weak = list.filter((s) => s.quality !== null && s.quality < WEAK).length;
+    const weak = list.filter((s) => s.quality !== null && inTrouble(s)).length;
     const state = !list.length
       ? this.t("card.signal_none")
       : [weak ? this.t("card.signal_count_weak", { count: weak }) : "", silent ? this.t("card.signal_count_silent", { count: silent }) : ""].filter(Boolean).join(" · ") || this.t("card.signal_good");
     return html`<div class="summary"><button class="badge signal-chip" style="--badge-color:${silent ? "var(--error-color, #db4437)" : weak ? this.steps.signal[1]?.color : "inherit"}" title=${this.t("card.signal")} @click=${() => this.openSignal()}>
       <ha-icon icon=${silent ? "mdi:signal-off" : "mdi:signal"}></ha-icon>
-      <span class="info"><span class="badge-name">${this.t("card.signal")}</span><span class="badge-state">${state}</span></span>
+      <span class="info"><span class="badge-name">${this.t("card.signal")}${this.radio ? ` · ${this.radioName(this.radio)}` : ""}</span><span class="badge-state">${state}</span></span>
+      ${this.radio === "thread" ? nothing : html`<span class="signal-scale" aria-hidden="true">${this.steps.signal.map((x) => html`<i style="background:${x.color ?? "none"}"></i>`)}</span>`}
     </button></div>`;
   }
 
   /** Devices with their reception, a tap shows Home Assistant's details (its history). */
   private renderSignals(list: Signal[]) {
-    const color = (s: Signal) => (s.quality === null ? "var(--error-color, #db4437)" : (stepColor(s.quality, this.steps.signal) ?? "inherit"));
+    const color = (s: Signal) => (s.quality === undefined ? "inherit" : s.quality === null ? "var(--error-color, #db4437)" : (stepColor(s.quality, this.steps.signal) ?? "inherit"));
     const points = new Map(accessPoints(this.hass!).map((a) => [a.key, a.name]));
     const text = (s: Signal) => {
       const st = this.hass!.states[s.entity];
       const unit = String(st?.attributes.unit_of_measurement ?? "");
-      return s.quality === null ? this.t("card.signal_silent") : unit && unit !== "%" ? `${st.state.replace("-", "−")}\u00a0${unit}` : "";
+      return s.quality === null ? this.t("card.signal_silent") : s.role ? this.t(`card.signal_role_${s.role}`) : unit && unit !== "%" ? `${st.state.replace("-", "−")}\u00a0${unit}` : "";
     };
     return html`<div class="signals">
       ${list.map(
@@ -2032,9 +2096,9 @@ export class HomesliceCard extends LitElement {
           this.closePopup();
           this.moreInfo(s.entity);
         }}>
-          <ha-icon icon=${signalIcon(s.quality)}></ha-icon>
+          <ha-icon icon=${s.role === "router" ? "mdi:router-network" : signalIcon(s.quality)}></ha-icon>
           <span class="who">${this.signalName(s)}<small>${[s.areaId ? this.hass!.areas?.[s.areaId]?.name : "", text(s), s.ap ? points.get(s.ap) : "", s.band].filter(Boolean).join(" · ")}</small></span>
-          ${s.quality === null ? nothing : html`<strong>${s.quality} %</strong>`}
+          ${typeof s.quality === "number" ? html`<strong>${s.quality} %</strong>` : nothing}
         </button>`,
       )}
     </div>`;
@@ -2049,21 +2113,16 @@ export class HomesliceCard extends LitElement {
   /** The signal list: what doesn't answer, what is weak, the rest; and what to do when nothing tells its signal. */
   private renderSignalPopup() {
     const all = this.reception(true);
-    const kinds = (["wifi", "zigbee", "zwave"] as const).filter((k) => all.some((s) => s.kind === k));
+    const kinds = this.radios;
     const list = this.reception();
     const groups = [
       ["card.signal_silent", list.filter((s) => s.quality === null)],
-      ["card.signal_weak", list.filter((s) => s.quality !== null && s.quality < WEAK)],
-      ["card.signal_rest", list.filter((s) => s.quality !== null && s.quality >= WEAK)],
+      ["card.signal_weak", list.filter((s) => s.quality !== null && inTrouble(s))],
+      ["card.signal_rest", list.filter((s) => typeof s.quality === "number" && !inTrouble(s))],
+      ["card.signal_mesh", list.filter((s) => s.quality === undefined)],
     ] as const;
     // (a card of some rooms: their devices only)
     const points = this.config.rooms?.length ? [] : accessPoints(this.hass!);
-    const pick = (kind: SignalKind | null) => {
-      this.signalKind = kind;
-      this.stateSignature = "";
-      this.syncStates();
-      this.requestUpdate();
-    };
     const off = this._signalsOff
       ? html`<p class="signal-hint">${this.t("card.signal_off", { count: this._signalsOff })}</p>
           <div class="menu-row"><button class="signal-entities" @click=${() => {
@@ -2075,14 +2134,14 @@ export class HomesliceCard extends LitElement {
     return html`<div class="menu">
         ${kinds.length > 1
           ? html`<div class="menu-row" role="group" aria-label=${this.t("card.signal_radio")}>
-              ${([null, ...kinds] as const).map((k) => html`<button data-radio=${k ?? "all"} aria-pressed=${this.signalKind === k} @click=${() => pick(k)}>${k ? RADIOS[k] : this.t("card.signal_all")}</button>`)}
+              ${([null, ...kinds] as const).map((k) => html`<button data-radio=${k ?? "all"} aria-pressed=${this.radio === k} @click=${() => this.pickRadio(k)}>${k ? this.radioName(k) : this.t("card.signal_all")}</button>`)}
             </div>`
           : nothing}
         ${all.length ? nothing : html`<p class="signal-hint">${this.t("card.signal_none_hint")}</p>`}
         ${all.length ? nothing : off}
       </div>
-      <div class="menu-body">${groups.map(([title, of]) => (of.length ? html`<h3>${this.t(title)} (${of.length})</h3>${this.renderSignals(of)}` : nothing))}
-        ${points.length && this.signalKind !== "zigbee" && this.signalKind !== "zwave"
+      <div class="menu-body">${groups.map(([title, of]) => (of.length ? html`<h3>${this.t(title)} (${of.length})</h3>${title === "card.signal_mesh" ? html`<p class="signal-hint mesh">${this.t("card.signal_mesh_hint")}</p>` : nothing}${this.renderSignals(of)}` : nothing))}
+        ${points.length && (!this.radio || this.radio === "wifi")
           ? html`<h3>${this.t("card.signal_aps")} (${points.length})</h3>
               <div class="signals">${points.map((a) => html`<div class="point"><ha-icon icon="mdi:router-wireless"></ha-icon><span class="who">${a.name}</span><strong>${this.t("card.signal_devices", { count: a.clients })}</strong></div>`)}</div>`
           : nothing}
@@ -2404,11 +2463,12 @@ export class HomesliceCard extends LitElement {
         : this.config.look === "auto" && hass.states["sun.sun"]?.state === "below_horizon"
           ? "night"
           : "day";
-    const smooth = this.config.heatmap_style === "smooth";
+    // (devices stand somewhere in a room: their colours lie round them unless the card says rooms)
+    const smooth = (this.config.heatmap_style ?? (this.config.heatmap === "signal" ? "smooth" : "rooms")) === "smooth";
     const reception = this.config.heatmap === "signal" ? this.reception() : null;
     const points = this.placedAccessPoints().map((a) => [a.device, a.clients, a.online]);
-    // (in steps of five: readings jump about all the time, the house is drawn again only when it shows)
-    const weak = reception?.map((x) => [x.entity, x.quality === null ? null : Math.round(x.quality / 5)]);
+    // (only what shows on the plan: readings jump about all the time)
+    const weak = reception?.filter((x) => inTrouble(x) || x.role).map((x) => [x.entity, typeof x.quality === "number" ? steady(x.quality) : x.quality, x.role]);
     const heat = this.rooms.map((r) => {
       const kind = this.config.heatmap;
       const v = !kind || !r.room.areaId || r.room.kind !== "room" ? null : reception ? meanQuality(reception.filter((x) => x.areaId === r.room.areaId)) : areaReading(hass, r.room.areaId, kind);
@@ -2458,7 +2518,7 @@ export class HomesliceCard extends LitElement {
       if (r.room.awning) this.renderer!.setAwning(r.levelId, r.room.id, awnings[i]);
     });
     const kind = this.config.heatmap;
-    for (const l of this.house.levels) this.renderer.setHeatField(l.id, fields?.[l.id] ?? null, (v) => (kind ? stepBlend(v, this.steps[kind] ?? []) : [0, 0, 0, 0]));
+    for (const l of this.house.levels) this.renderer.setHeatField(l.id, fields?.[l.id] ?? null, (v) => (kind ? stepBlend(v, this.steps[kind] ?? []) : [0, 0, 0, 0]), reception && fields?.[l.id] ? this.heardRooms(reception, l.id, fields[l.id]) : undefined);
     this.openings.forEach((o, i) => {
       this.renderer!.setCover(o.id, covers[i]);
       if (blinds[i]) this.renderer!.setBlind(o.id, blinds[i]![0], blinds[i]![1]);
@@ -2651,7 +2711,7 @@ export class HomesliceCard extends LitElement {
     if (!this.hass || !r.room.areaId) return [];
     const values = areaValues(this.hass, r.room.areaId, this.config.values ?? ["temperature"], this.steps);
     const q = this.config.heatmap === "signal" && r.room.kind === "room" ? meanQuality(this.reception().filter((s) => s.areaId === r.room.areaId)) : null;
-    return q === null ? values : [...values, { kind: "signal", text: `${q} %`, color: stepColor(q, this.steps.signal), icon: "mdi:signal" }];
+    return q === null ? values : [...values, { kind: "signal", text: `${steady(q)} %`, color: stepColor(q, this.steps.signal), icon: "mdi:signal" }];
   }
 
   /** How high a room's own floor is over its level's, there. */
@@ -3955,7 +4015,7 @@ export class HomesliceCard extends LitElement {
     this._energyLabels = this.energyLabels();
     this.placeRobotLabels();
     this._dockAlerts = shown(this.dockAlerts());
-    this._badges = shown([...this.pieceBadges(), ...this.attentionBadges(), ...this.signalBadges(), ...this.accessPointBadges()]);
+    this._badges = shown([...this.pieceBadges(), ...this.attentionBadges(), ...this.keepClear([...this.signalBadges(), ...this.accessPointBadges()])]);
     this._openingBadges = shown(this.openingBadges());
     this._ruleMarks = shown(this.ruleMarks());
     this._sunTimes = this.sunTimeLabels();
@@ -4073,7 +4133,7 @@ export class HomesliceCard extends LitElement {
           )}
           ${this._sunTimes.map((t) => html`<div class="sun-time" style="left:${t.x}px;top:${t.y}px">${t.text}</div>`)}
           ${this._badges.map(
-            (b) => html`<button class="piece-badge ${b.urgent ? "urgent" : ""} ${b.open ? "todo-badge" : ""}" style="left:${b.x}px;top:${b.y}px" title=${b.text} @click=${() => (b.open ? b.open() : this.moreInfo(b.entity))}>
+            (b) => html`<button class="piece-badge ${b.urgent ? "urgent" : ""} ${b.open ? "todo-badge" : ""}" style="left:${b.x}px;top:${b.y}px" title=${b.title ?? b.text} aria-label=${b.title ?? b.text} @click=${() => (b.open ? b.open() : this.moreInfo(b.entity))}>
               <ha-icon icon=${b.icon}></ha-icon><span>${b.text}</span>
             </button>`,
           )}
@@ -5892,9 +5952,27 @@ export class HomesliceCard extends LitElement {
       border-color: var(--primary-color, #03a9f4);
       background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent);
     }
+    .signal-scale {
+      display: inline-flex;
+      margin-left: 4px;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .signal-scale i {
+      width: 8px;
+      height: 8px;
+    }
+    .piece-badge span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 180px;
+    }
     .signal-hint {
       margin: 0;
       color: var(--secondary-text-color);
+    }
+    .signal-hint.mesh {
+      margin-bottom: 8px;
     }
     .signals {
       display: grid;

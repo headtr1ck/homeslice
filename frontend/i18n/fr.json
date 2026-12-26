@@ -2765,7 +2765,7 @@
   "editor.steps_count": "Nombre de marches",
   "editor.steps_finish": "Comme le sol du haut",
   "editor.steps_single": "{height} m, c'est une seule marche : le bord du sol le plus haut est cette marche, rien n'est donc dessiné. Indiquez un nombre de marches pour en dessiner quand même.",
-  "cardeditor.heatmap_signal": "Signal (Wi-Fi, Zigbee)",
+  "cardeditor.heatmap_signal": "Signal (Wi-Fi, Zigbee, Z-Wave, Thread)",
   "cardeditor.signal_hint": "La couleur d'une pièce vient des capteurs de signal ou de qualité de liaison de ses appareils ; beaucoup d'intégrations les ajoutent désactivés : activez-les d'abord dans Home Assistant. Les appareils faibles s'affichent là où ils sont.",
   "card.signal": "Signal",
   "card.signal_count_weak": "{count} faible(s)",
@@ -2781,5 +2781,10 @@
   "card.signal_off": "Capteurs de signal désactivés dans Home Assistant : {count}. Activez ceux que vous voulez voir sur la carte.",
   "card.signal_entities": "Ouvrir les entités",
   "card.signal_aps": "Points d'accès",
-  "card.signal_devices": "Appareils : {count}"
+  "card.signal_devices": "Appareils : {count}",
+  "card.signal_other": "Autres",
+  "card.signal_mesh": "Réseau Thread",
+  "card.signal_mesh_hint": "Home Assistant ne reçoit pas la force du signal des appareils Thread, seulement leur rôle dans le réseau : les routeurs relaient les messages des autres.",
+  "card.signal_role_router": "Routeur",
+  "card.signal_role_end": "Appareil final"
 }

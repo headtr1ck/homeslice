@@ -56,6 +56,7 @@ export function makeHass(fixture, onChange) {
     floors: fixture.floors,
     devices: fixture.devices,
     entities: fixture.entities,
+    user: fixture.user,
     get states() {
       return states;
     },
