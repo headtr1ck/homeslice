@@ -59,7 +59,7 @@ test.describe.serial("the signal map", () => {
     assert((await tint("ground/kitchen")) === "#58b368", `kitchen (−58 dBm): ${await tint("ground/kitchen")}`);
     assert((await tint("first/bedroom")) === "#f0a33c", `bedroom (−84 dBm): ${await tint("first/bedroom")}`);
     const seen = await marks();
-    for (const m of ["Reading lamp · 15 %", "Bedroom lamp · 30 %", "Kids lamp · Not answering", "Devices: 4"]) assert(seen.includes(m), `no mark ${m}: ${seen}`);
+    for (const m of ["Reading lamp · 16 %", "Bedroom lamp · 32 %", "Kids lamp · Not answering", "Devices: 4"]) assert(seen.includes(m), `no mark ${m}: ${seen}`);
     assert(/3 weak · 1 not answering/.test(await chip().textContent()), await chip().textContent());
     await shot(page, "card-signal");
   });
@@ -114,6 +114,29 @@ test.describe.serial("the signal map", () => {
       }),
     );
     await page.locator('homeslice-card .piece-badge.urgent[title*="Hall AP"]', { hasText: "Not answering" }).waitFor();
+  });
+
+  test("many weak devices in one room: one mark, a tap opens the room with its list", async () => {
+    const crowd = (f) => {
+      withSignals(f);
+      const living = f.model.levels[0].rooms.find((r) => r.id === "living");
+      for (let i = 0; i < 6; i++) {
+        f.devices[`weak_${i}`] = { id: `weak_${i}`, name: `Weak ${i}`, area_id: "living_room" };
+        f.entities[`switch.weak_${i}`] = { entity_id: `switch.weak_${i}`, device_id: `weak_${i}` };
+        f.states[`switch.weak_${i}`] = { entity_id: `switch.weak_${i}`, state: "on", attributes: {} };
+        f.entities[`sensor.weak_${i}_rssi`] = { entity_id: `sensor.weak_${i}_rssi`, device_id: `weak_${i}`, platform: "shelly" };
+        f.states[`sensor.weak_${i}_rssi`] = { entity_id: `sensor.weak_${i}_rssi`, state: "-88", attributes: { unit_of_measurement: "dBm", device_class: "signal_strength" } };
+        (living.furniture ??= []).push({ type: "item", at: [1 + i * 0.4, 2], entity: `switch.weak_${i}` });
+      }
+      return f;
+    };
+    const { page: full } = await open("dev/fixtures/demo-hass.json", { heatmap: "signal" }, undefined, crowd, { icons: true });
+    const mark = full.locator("homeslice-card .signal-mark", { hasText: "7 weak" });
+    await mark.waitFor();
+    await shot(full, "card-signal-crowd");
+    await mark.click();
+    await full.locator("homeslice-card .popup .signals button", { hasText: "Weak 5" }).waitFor();
+    await full.close();
   });
 
   test("no readings: it says why, and how many sensors wait", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Hass } from "./hass";
-import { accessPoints, apOnline, clientsOf, looksLikeSignal, meanQuality, quality, sameDevice, signals, steady } from "./signal";
+import { accessPoints, apOnline, clientsOf, looksLikeSignal, meanQuality, quality, sameDevice, signals } from "./signal";
 
 type E = { state: string; a?: Record<string, unknown>; device?: string; area?: string; platform?: string; tk?: string };
 type D = { name?: string; area?: string; mac?: string; ble?: string };
@@ -40,8 +40,11 @@ describe("signals", () => {
         "sensor.trv_rssi": { state: "-88", a: dbm, platform: "shelly", device: "trv" },
         "sensor.router_rsrp": { state: "-98", a: dbm, platform: "huawei_lte" },
         "sensor.stick_lte_rssi": { state: "-71", a: dbm, platform: "mqtt" },
-        "sensor.stick_kanal_0": { state: "-101", a: dbm, platform: "zwave_js", tk: "average_background_rssi" },
+        "sensor.stick_kanal_0": { state: "-101", a: dbm, platform: "zwave_js", tk: "avg_signal_noise" },
         "sensor.battery": { state: "50", a: pct },
+        "sensor.heater_control_signal": { state: "20", a: pct, platform: "mill", tk: "control_signal" },
+        "sensor.lock_ble_strength": { state: "-80", a: dbm, platform: "loqed" },
+        "sensor.charger_cellular_rssi": { state: "-80", a: dbm, platform: "nrgkick" },
         "sensor.wlan_clients_ratio": { state: "50", a: pct },
         "sensor.broken_rssi": { state: "0", a: dbm },
       },
@@ -60,17 +63,18 @@ describe("signals", () => {
     const off = (entity_id: string, more = {}) => looksLikeSignal({ entity_id, ...more });
     expect(["sensor.plug_rssi", "sensor.lamp_linkquality", "sensor.cam_signal_strength", "sensor.esp_wifi_signal", "sensor.stecker_signalstarke", "sensor.esp_wlan_signal", "sensor.kamera_wlan_signalstarke"].map((id) => off(id))).toEqual(Array(7).fill(true));
     expect(off("sensor.x_1", { original_name: "Signalstärke" })).toBe(true);
-    expect([off("sensor.router_rsrp"), off("sensor.power"), off("binary_sensor.x_rssi"), off("sensor.t_rssi", { platform: "bthome" }), off("sensor.hintergrund_rssi_kanal_0")]).toEqual(Array(5).fill(false));
+    expect([off("sensor.router_rsrp"), off("sensor.power"), off("binary_sensor.x_rssi"), off("sensor.t_rssi", { platform: "bthome" }), off("sensor.kanal_0", { platform: "zwave_js", translation_key: "avg_signal_noise" }), off("sensor.p1_reseau_wi_fi"), off("sensor.p1_ssid_wi_fi")]).toEqual(Array(7).fill(false));
+    // ordinary names of devices are no reason to leave them out
+    expect(["sensor.steckdose_nr_2_rssi", "sensor.tv_hintergrundbeleuchtung_signalstarke", "sensor.background_light_rssi", "sensor.ble_proxy_wifi_signal"].map((id) => off(id))).toEqual(Array(4).fill(true));
+    expect(signals(hass({ "sensor.steckdose_nr_2_rssi": { state: "-60", a: dbm }, "sensor.tv_hintergrundbeleuchtung_signalstarke": { state: "-70", a: dbm } }))).toHaveLength(2);
   });
 
-  it("qualities: dBm, link quality and percent on one scale, Zigbee by its own; steps only go down", () => {
+  it("qualities: dBm, link quality and percent on one scale, Zigbee by its own", () => {
     expect([-40, -50, -67, -80, -100].map((v) => quality(v, "dbm"))).toEqual([100, 100, 66, 40, 0]);
     expect([-65, -85, -95].map((v) => quality(v, "dbm", "zigbee"))).toEqual([100, 43, 14]);
     expect([255, 128, 0].map((v) => quality(v, "lqi"))).toEqual([100, 50, 0]);
     expect(meanQuality([{ entity: "a", kind: "wifi", quality: 66 }, { entity: "b", kind: "wifi", quality: 41 }, { entity: "c", kind: "wifi", quality: null }])).toBe(53.5);
     expect(meanQuality([{ entity: "c", kind: "wifi", quality: null }])).toBeNull();
-    // 38 stays weak, 58 stays fair
-    expect([38, 58, 60].map(steady)).toEqual([35, 55, 60]);
   });
 });
 
@@ -129,7 +133,8 @@ describe("what routers tell", () => {
       "sensor.lock_role": role("sleepy_end_device", "lock"),
       "sensor.plug_role": role("leader", "plug"),
       "sensor.blind_role": role("unavailable", "blind"),
-      "sensor.valve_role": role("unassigned", "valve"),
+      "sensor.valve_role": role("detached", "valve"),
+      "sensor.wifi_thing_role": role("unassigned", "thing"),
       "sensor.bulb_wi_fi_rssi": { state: "-55", a: dbm, device: "bulb", platform: "matter", tk: "wifi_rssi" },
     });
     expect(signals(h).map((s) => [s.device, s.kind, s.quality, s.role])).toEqual([
@@ -139,5 +144,17 @@ describe("what routers tell", () => {
       ["plug", "thread", undefined, "router"],
       ["lock", "thread", undefined, "end"],
     ]);
+  });
+
+  it("one of two integrations down: the device still answers", () => {
+    const h = hass({ "sensor.a_fritz_signal": { state: "unavailable", a: dbm, device: "fritz_plug", platform: "fritz" }, "sensor.plug_rssi": { state: "-60", a: dbm, device: "plug", platform: "shelly" } }, { plug: { mac: "11:11:11:11:11:11" }, fritz_plug: { mac: "11:11:11:11:11:11" }, x: { mac: "00:00:00:00:00:00" }, y: { mac: "00:00:00:00:00:00" } });
+    expect(signals(h).map((s) => s.quality)).toEqual([80]);
+    expect(sameDevice(h, "y")).toBe("y");
+  });
+
+  it("a reading that jumps about a little keeps what it shows", () => {
+    const h = hass({ "sensor.plug_rssi": { state: "-60", a: dbm } });
+    const at = (state: string) => signals({ ...h, states: { "sensor.plug_rssi": { ...h.states["sensor.plug_rssi"], state } } } as Hass)[0].quality;
+    expect(["-60", "-62", "-58", "-63", "-61"].map(at)).toEqual([80, 80, 80, 74, 74]);
   });
 });

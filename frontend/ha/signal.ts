@@ -41,13 +41,15 @@ type Entry = NonNullable<Hass["entities"]>[string];
 // What a signal sensor is called: by its integration (`translation_key`, the same in every
 // language) or in its id, which Home Assistant writes in the home's language.
 const WORD = "signal|strength|st(a|ae|ar)rke|quality|qualit(a|ae)t|level|percent(age)?|prozent|sterkte|kwaliteit|puissance|force|intensite|qualite|fuerza|intensidad|calidad|forza|intensita|potenza|qualita|sila|moc|jakosc";
-const NAMED = new RegExp(`(^|_)(wi_?fi|wlan|rssi|signal\\w{0,2}|segnale|senal|sygnalu?|signal(st(a|ae)rke|sterkte|qualit(a|ae)t))(_(${WORD}|du|de|del|della|di|la|wi_?fi|wlan|signal|segnale|senal|sygnalu|dbm))*$`);
+const SIGNAL = "rssi|signal\\w{0,2}|segnale|senal|sygnalu?|signal(st(a|ae)rke|sterkte|qualit(a|ae)t)";
+// (a bare "Wi-Fi" is a network's name or a switch, not how strong it is)
+const NAMED = new RegExp(`(^|_)((${SIGNAL})(_(${WORD}|du|de|del|della|di|la|wi_?fi|wlan|dbm))*|(wi_?fi|wlan)(_(${WORD}|${SIGNAL}|dbm))+)$`);
 const LINK = /(^|_)(linkquality|link_?quality|lqi)$/;
-// other uses of dBm: mobile networks (−100 is fine there) and the noise on a Z-Wave channel (less is better)
-const NOT_RECEPTION = /(^|_)(rsr[pq]|rscp|sinr|snr|ecio|lte|nr|5g|gsm|cell)(_|$)|background|hintergrund|noise|rauschen/i;
+// other things in dBm or percent: mobile networks (−100 is fine there), Bluetooth, how hard a heater is driven
+const NOT_RECEPTION = /(^|_)(rsr[pq]|rscp|sinr|snr|ecio|lte|gsm|cellular)(_|$)|(^|_)ble_(rssi|signal|strength)|(rssi|signal|strength)_ble(_|$)|control_signal|steuersignal|stellsignal/;
 // Bluetooth beacons are heard by several receivers and move about; 433 MHz senders only pass by
 const OTHER_RADIO =
-  /bluetooth|ibeacon|bermuda|cellular|(^|_)(ble|lte)(_|$)|^(bthome|switchbot|inkbird|sensorpush|thermopro|thermobeacon|oralb|aranet|mopeka|qingping|moat|kegtron|bluemaestro|leaone|sensorpro|private_ble_device|rfxtrx)$/i;
+  /bluetooth|ibeacon|bermuda|cellular|(^|_)(ble|lte)(_|$)|^(bthome|switchbot|inkbird|sensorpush|thermopro|thermobeacon|oralb|aranet|mopeka|qingping|moat|kegtron|bluemaestro|leaone|sensorpro|private_ble_device|rfxtrx|teltonika)$/i;
 const OWN_RADIO = /^(homematic|hahomematic|enocean|lutron|insteon)/;
 
 /** What says what a sensor is: its integration's own name for it, and its id. */
@@ -56,7 +58,8 @@ const names = (id: string, entry?: Partial<Entry> & { unique_id?: unknown; origi
 /** A sensor's way of telling reception, or null: it tells something else. */
 function scale(s: HassEntityState, entry?: Entry): Scale | null {
   const called = names(s.entity_id, entry);
-  if (called.some((n) => NOT_RECEPTION.test(n))) return null;
+  // (Z-Wave JS also tells the noise on its channels, the less the better)
+  if (called.some((n) => NOT_RECEPTION.test(n)) || /noise/.test(entry?.translation_key ?? "")) return null;
   const unit = String(s.attributes.unit_of_measurement ?? "").toLowerCase();
   if (unit === "dbm" && s.attributes.device_class === "signal_strength") return "dbm";
   if (unit === "lqi" || (called.some((n) => LINK.test(n)) && (unit === "" || unit === "%"))) return unit === "%" ? "percent" : "lqi";
@@ -95,7 +98,7 @@ function grouped(hass: Hass): Grouped {
   const devices = hass.devices ?? {};
   const done = groups.get(devices);
   if (done) return done;
-  const macs = (id: string) => (devices[id].connections ?? []).filter(([k]) => k === "mac").map(([, mac]) => mac.toLowerCase());
+  const macs = (id: string) => (devices[id].connections ?? []).filter(([k, mac]) => k === "mac" && !/^(00:){5}00$|^(ff:){5}ff$/i.test(mac)).map(([, mac]) => mac.toLowerCase());
   const byMac = new Map<string, string>();
   const of = new Map<string, string>();
   const root = (id: string): string => (of.get(id) === id || !of.has(id) ? id : root(of.get(id)!));
@@ -224,14 +227,17 @@ const DOWN = new Set(["disconnected", "heartbeat_missed", "adoption_failed", "in
 /** Whether an access point answers: not reported down or away, and something of it available. */
 export function apOnline(hass: Hass, device: string): boolean {
   const own = entitiesOf(hass, device).flatMap((id) => hass.states[id] ?? []);
-  if (own.some((s) => (s.entity_id.startsWith("device_tracker.") && s.state === "not_home") || (hass.entities?.[s.entity_id]?.translation_key === "device_state" && DOWN.has(s.state)))) return false;
+  // (UniFi's own word first: another integration may just not see it)
+  const said = own.find((s) => hass.entities?.[s.entity_id]?.translation_key === "device_state" && s.state !== "unavailable" && s.state !== "unknown");
+  if (said) return !DOWN.has(said.state);
+  if (own.some((s) => s.entity_id.startsWith("device_tracker.") && s.state === "not_home")) return false;
   return !own.length || own.some((s) => s.state !== "unavailable");
 }
 
 // ----- Thread -----
 
-/** What a device is in a Thread mesh, as Matter's and HomeKit's sensors say it; null: it lost its network. */
-const ROLES: Record<string, "router" | "end" | null> = { router: "router", leader: "router", border_router: "router", reed: "end", child: "end", end_device: "end", sleepy_end_device: "end", unassigned: null, detached: null };
+/** What a device is in a Thread mesh, as Matter's and HomeKit's sensors say it; null: it lost its network. (Matter's `unassigned`: not on Thread at all, a device on Wi-Fi.) */
+const ROLES: Record<string, "router" | "end" | null> = { router: "router", leader: "router", border_router: "router", reed: "end", child: "end", end_device: "end", sleepy_end_device: "end", detached: null };
 
 /** Home Assistant knows no signal of Thread devices, only their part in the mesh and whether they answer. */
 function thread(hass: Hass): { id: string; role: "router" | "end" | null }[] {
@@ -245,6 +251,22 @@ function thread(hass: Hass): { id: string; role: "router" | "end" | null }[] {
 }
 
 // ----- the whole -----
+
+const shown = new WeakMap<object, Map<string, number>>();
+
+/**
+ * Readings jump about by a few dBm all the time: a device keeps the quality it shows until it
+ * changed by five, so the house is drawn again only when something did.
+ */
+function settled(hass: Hass, id: string, q: number): number {
+  const registry = hass.entities ?? hass;
+  let last = shown.get(registry);
+  if (!last) shown.set(registry, (last = new Map()));
+  const was = last.get(id);
+  if (was !== undefined && Math.abs(q - was) < 5) return was;
+  last.set(id, q);
+  return q;
+}
 
 const memo = new WeakMap<object, { list: Signal[]; aps: AccessPoint[] }>();
 
@@ -262,16 +284,21 @@ function read(hass: Hass) {
     const on = kind === "wifi" ? net.clients.get(device ?? id) : undefined;
     out.set(device ?? id, { entity: id, ...(device ? { device } : {}), ...(areaId ? { areaId } : {}), kind, ...(q === undefined ? {} : { quality: q }), ...(role ? { role } : {}), ...(on?.ap ? { ap: on.ap } : {}), ...(on?.band ? { band: on.band } : {}) });
   };
+  const silent: { id: string; kind: SignalKind }[] = [];
   for (const { id, how, kind } of sensors(hass)) {
     const s = hass.states[id];
     if (!s) continue;
+    if (s.state === "unavailable") silent.push({ id, kind });
     // (unknown: not heard since a restart, as battery devices often are; it may be fine)
-    const q = s.state === "unavailable" ? null : quality(Number(s.state), how, kind);
-    if (q !== null || s.state === "unavailable") add(id, kind, q);
+    const q = quality(Number(s.state), how, kind);
+    if (q !== null && s.state !== "") add(id, kind, settled(hass, id, q));
   }
   // devices that don't tell it themselves, where their router does
-  for (const c of net.clients.values()) if (c.dbm !== undefined) add(c.entity, "wifi", quality(c.dbm, "dbm"));
-  for (const { id, role } of thread(hass)) add(id, "thread", role ? undefined : null, role ?? undefined);
+  for (const c of net.clients.values()) if (c.dbm !== undefined) add(c.entity, "wifi", settled(hass, c.entity, quality(c.dbm, "dbm") ?? 0));
+  const mesh = thread(hass);
+  for (const { id, role } of mesh) if (role) add(id, "thread", undefined, role);
+  // silent only when nothing else of the device tells (one of two integrations may be down)
+  for (const { id, kind } of [...silent, ...mesh.filter((m) => !m.role).map(({ id }) => ({ id, kind: "thread" as const }))]) add(id, kind, null);
   // the silent, the weak, the good, then those nothing is known of (routers of the mesh first)
   const rank = (s: Signal) => (s.quality === null ? -1 : (s.quality ?? (s.role === "router" ? 101 : 102)));
   const result = {
@@ -294,12 +321,6 @@ export function meanQuality(list: Signal[]): number | null {
   return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;
 }
 
-/**
- * A quality in steps of five, always down: readings jump about all the time, the house is drawn
- * again only when it shows; and no rounding makes a weak one fair (the colours change at fives).
- */
-export const steady = (q: number) => Math.floor(q / 5) * 5;
-
 /** Weak or silent: a device to look after. */
 export const inTrouble = (s: Signal) => s.quality === null || (s.quality !== undefined && s.quality < WEAK);
 
@@ -309,7 +330,7 @@ export function looksLikeSignal(e: { entity_id: string; platform?: string; trans
   // (all a Thread device tells is its part in the mesh)
   if (e.translation_key === "thread_routing_role" || e.translation_key === "thread_status") return true;
   const called = names(e.entity_id, e as Partial<Entry>);
-  return !called.some((n) => NOT_RECEPTION.test(n)) && called.some((n) => LINK.test(n) || NAMED.test(n));
+  return !called.some((n) => NOT_RECEPTION.test(n)) && !/noise/.test(e.translation_key ?? "") && called.some((n) => LINK.test(n) || NAMED.test(n));
 }
 
 /** The icon for a quality: fuller the better, crossed out when nothing comes. */
