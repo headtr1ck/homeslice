@@ -5,34 +5,43 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
-- **A card for one room, or a few:** `rooms: [kitchen]` (in the card's editor: *Rooms on the card*) shows only
-  these rooms, with their walls, doors, windows and furniture. Labels, lamp buttons, warnings and
-  *Everything off* are about them alone, and an old tablet draws only a fraction of the house
-  ([how](https://github.com/headtr1ck/homeslice/blob/main/docs/card.md#a-card-for-one-room)).
-- **Heatmaps are easier to read:** while one shows, the floors are plain grey, so wood and tiles no longer mix with its
-  colours (a cool bedroom looked brown, not blue).
-- **Rooms on their own floor height:** a sunken living room, a garage a few steps down, a raised study.
-  Set *Floor height* on a room in the editor (`floor_level` in YAML). Furniture, doors and windows go
-  with it, the step shows between open rooms, in sections, in the side view and when walking.
-- **Devices nobody sees:** a room in the editor lists the devices of its area that aren't on the plan yet. Drag one to
-  its place, as a smart plug or sensor where that is clear, or as a hidden point: a relay behind a switch isn't drawn
-  in the house, but the signal map shows it where it is (`devices` on a room in YAML).
-- **Steps between rooms at different heights:** draw a short stair (`S`) against the edge of the higher room, or
-  under a door to it, and it becomes steps up to it; also from the garden up to a terrace door. Their height
-  and number follow the floors, and walking through the house goes up and down them
-  (`vertical` with `to` the same level in YAML).
-- Fans, speakers, energy flows and flashing lights keep moving the right way on slow screens, where they could
-  seem to stand still or run backwards.
-- **Every light and cover in one list:** `menu: true` adds a button that lists them room by room, for the
-  floor shown or the whole house, with *All off*, *Open all* and *Close all* and ten seconds to undo.
-  Garage doors, gates, motorised windows and awnings are never moved by *all*. New cards have the
-  button; a tap on a count of covers opens the list too.
+## [0.7.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.0) – 2026-12-26
+
+See how well your devices are received: a signal map for Wi-Fi, Zigbee, Z-Wave and Thread colours the
+floors, names the weak devices and lists them all. Rooms can lie at their own height, with steps
+between them. A card can show a single room, and a new button lists every light and cover in the house.
+
+**What may look different in your house:** while a heatmap shows, the floors are plain grey instead of
+wood or tiles.
+
 - **Signal map:** `heatmap: signal` (also in the heatmap layer) colours the floors by how well devices are received,
   names the weak and the silent ones where they stand, and lists them all, the weakest first. For all radios or
   one: a Wi-Fi, Zigbee, Z-Wave or Thread map (Thread devices tell no signal: their mesh shows instead). With UniFi
   and FRITZ!Box it tells the access point each device is on, and an access point placed on the plan shows how many
   it serves and when it is gone. Many integrations add their signal sensors switched off:
   [what to switch on](https://github.com/headtr1ck/homeslice/blob/main/docs/card.md#signal-map).
+- **Devices nobody sees:** a room in the editor lists the devices of its area that aren't on the plan yet. Drag one to
+  its place, as a smart plug or sensor where that is clear, or as a hidden point: a relay behind a switch isn't drawn
+  in the house, but the signal map shows it where it is (`devices` on a room in YAML).
+- **Every light and cover in one list:** `menu: true` adds a button that lists them room by room, for the
+  floor shown or the whole house, with *All off*, *Open all* and *Close all* and ten seconds to undo.
+  Garage doors, gates, motorised windows and awnings are never moved by *all*. New cards have the
+  button; a tap on a count of covers opens the list too.
+- **A card for one room, or a few:** `rooms: [kitchen]` (in the card's editor: *Rooms on the card*) shows only
+  these rooms, with their walls, doors, windows and furniture. Labels, lamp buttons, warnings and
+  *Everything off* are about them alone, and an old tablet draws only a fraction of the house
+  ([how](https://github.com/headtr1ck/homeslice/blob/main/docs/card.md#a-card-for-one-room)).
+- **Rooms on their own floor height:** a sunken living room, a garage a few steps down, a raised study.
+  Set *Floor height* on a room in the editor (`floor_level` in YAML). Furniture, doors and windows go
+  with it, the step shows between open rooms, in sections, in the side view and when walking.
+- **Steps between rooms at different heights:** draw a short stair (`S`) against the edge of the higher room, or
+  under a door to it, and it becomes steps up to it; also from the garden up to a terrace door. Their height
+  and number follow the floors, and walking through the house goes up and down them
+  (`vertical` with `to` the same level in YAML).
+- **Heatmaps are easier to read:** while one shows, the floors are plain grey, so wood and tiles no longer mix with its
+  colours (a cool bedroom looked brown, not blue).
+- Fans, speakers, energy flows and flashing lights keep moving the right way on slow screens, where they could
+  seem to stand still or run backwards.
 - HACS offers only releases to download, no longer the `main` branch, which comes without the built card.
 
 ## [0.6.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.6.1) – 2026-12-25
