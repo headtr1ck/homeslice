@@ -304,6 +304,7 @@
   "cardeditor.roof": "显示屋顶（仅总览）",
   "cardeditor.furniture": "精细家具（关闭则用简化形状）",
   "cardeditor.interactive": "允许在仪表板上转动和缩放",
+  "cardeditor.reverse_touch": "单指左右拖动时反向转动房屋（鼠标不变）",
   "cardeditor.more": "房屋本身在侧边栏的 Homeslice 面板中编辑。房间弹窗可在 YAML 中修改（popups）。",
   "card.energy_solar": "太阳能",
   "card.energy_battery": "电池",

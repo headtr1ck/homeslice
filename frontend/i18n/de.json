@@ -304,6 +304,7 @@
   "cardeditor.roof": "Dach anzeigen (nur Übersicht)",
   "cardeditor.furniture": "Detaillierte Möbel (aus: einfache Formen)",
   "cardeditor.interactive": "Drehen und Zoomen im Dashboard erlauben",
+  "cardeditor.reverse_touch": "Ein Finger dreht das Haus andersherum (seitwärts; die Maus wie bisher)",
   "cardeditor.more": "Das Haus selbst wird im Homeslice-Panel in der Seitenleiste bearbeitet. Raum-Popups lassen sich in YAML ändern (popups).",
   "card.energy_solar": "Solar",
   "card.energy_battery": "Batterie",

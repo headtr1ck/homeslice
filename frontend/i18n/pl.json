@@ -304,6 +304,7 @@
   "cardeditor.roof": "Pokaż dach (tylko widok ogólny)",
   "cardeditor.furniture": "Szczegółowe meble (wyłączone: proste bryły)",
   "cardeditor.interactive": "Zezwól na obracanie i powiększanie na dashboardzie",
+  "cardeditor.reverse_touch": "Jeden palec obraca dom w drugą stronę (w poziomie; mysz jak dotąd)",
   "cardeditor.more": "Sam dom edytuje się w panelu Homeslice na pasku bocznym. Wyskakujące okna pokoi można zmienić w YAML (popups).",
   "card.energy_solar": "Słońce",
   "card.energy_battery": "Bateria",

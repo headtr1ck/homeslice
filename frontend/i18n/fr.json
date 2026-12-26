@@ -304,6 +304,7 @@
   "cardeditor.roof": "Afficher le toit (vue d'ensemble uniquement)",
   "cardeditor.furniture": "Meubles détaillés (désactivé : formes simples)",
   "cardeditor.interactive": "Autoriser la rotation et le zoom sur le tableau de bord",
+  "cardeditor.reverse_touch": "Un doigt tourne la maison dans l'autre sens (horizontalement ; la souris comme avant)",
   "cardeditor.more": "La maison elle-même se modifie dans le panneau Homeslice de la barre latérale. Les fenêtres contextuelles des pièces peuvent être modifiées en YAML (popups).",
   "card.energy_solar": "Solaire",
   "card.energy_battery": "Batterie",

@@ -304,6 +304,7 @@
   "cardeditor.roof": "Mostra il tetto (solo panoramica)",
   "cardeditor.furniture": "Mobili dettagliati (spento: forme semplici)",
   "cardeditor.interactive": "Consenti rotazione e zoom nella dashboard",
+  "cardeditor.reverse_touch": "Un dito gira la casa al contrario (in orizzontale; il mouse come prima)",
   "cardeditor.more": "La casa si modifica nel pannello Homeslice nella barra laterale. I popup delle stanze si possono cambiare in YAML (popups).",
   "card.energy_solar": "Solare",
   "card.energy_battery": "Batteria",
