@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAP_STEPS, areaEntities, areaValues, type AreaValue, areaIlluminance, areaPopup, areaReading, areaTemperature, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName } from "../ha/hass";
-import { allOff } from "../ha/alloff";
+import { allOff, isBlind, moveBlinds, type AllOff } from "../ha/alloff";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { labelPoint } from "../model/geometry";
@@ -241,6 +241,11 @@ export interface HomesliceCardConfig {
    * the overview) switched off in one tap, with ten seconds to undo it.
    */
   all_off?: boolean;
+  /**
+   * A button opening one list of every light and every blind of the floor shown (or the whole
+   * house), room by room, with *All off*, *Open all* and *Close all* (10 seconds to undo).
+   */
+  menu?: boolean;
   /** Today's sun path as an arc around the house, with sunrise and sunset (needs HA's location). */
   sun_path?: boolean;
   /** Rain, snow and fog around the house from that weather (default true). */
@@ -443,6 +448,9 @@ interface Described {
   entity?: string;
 }
 
+/** What the menu lists: lights, or blinds and other covers. */
+type MenuKind = "light" | "cover";
+
 interface Popup {
   key: string;
   /** What needs doing at a place without a house-book entry (its place key). */
@@ -455,6 +463,8 @@ interface Popup {
   info?: { info: InfoInput; entity?: string; back?: string };
   /** A room's own house-book entry, and what in it has one (shown above its cards). */
   about?: { info?: InfoInput; items: Described[] };
+  /** The menu of all lights or blinds: which, and of which floor (null: the whole house). */
+  menu?: { kind: MenuKind; level: string | null };
   sections: { title: string; cards: Record<string, unknown>[] }[];
 }
 
@@ -778,6 +788,7 @@ export class HomesliceCard extends LitElement {
     const tools = [
       c.time_travel && !this._replay ? html`<button class="time-travel-open" title=${this.t("card.time_travel")} @click=${() => this.openTimeTravel()}><ha-icon icon="mdi:history"></ha-icon></button>` : nothing,
       c.all_off && this.house && !this._replay ? html`<button class="all-off" title=${this.t("card.all_off")} @click=${() => this.allOffNow()}><ha-icon icon="mdi:power"></ha-icon></button>` : nothing,
+      c.menu && this.house && !this._replay ? html`<button class="menu-open" title=${this.t("card.menu")} aria-label=${this.t("card.menu")} @click=${() => this.openMenu()}><ha-icon icon="mdi:tune-variant"></ha-icon></button>` : nothing,
       c.walk && this.house ? html`<button class="walk-open" title=${this.t("card.walk")} @click=${() => this.startWalk()}><ha-icon icon="mdi:walk"></ha-icon></button>` : nothing,
       c.layers?.length
         ? html`<button class="layers-open" title=${this.t("card.layers")} aria-expanded=${this._layersOpen} @click=${() => (this._layersOpen = !this._layersOpen)}><ha-icon icon="mdi:layers-outline"></ha-icon></button>`
@@ -885,7 +896,7 @@ export class HomesliceCard extends LitElement {
   }
 
   static getStubConfig() {
-    return { house: "home", view: { azimuth: 250, elevation: 38 } };
+    return { house: "home", view: { azimuth: 250, elevation: 38 }, menu: true };
   }
 
   getCardSize() {
@@ -917,7 +928,7 @@ export class HomesliceCard extends LitElement {
     });
     if (!hass || !this.config) return;
     for (const c of this.popupCards) c.hass = hass;
-    if (this._popup?.media) this.requestUpdate();
+    if (this._popup?.media || this._popup?.menu) this.requestUpdate();
     for (const c of this.overlayCards.values()) c.hass = hass;
     if (this.loadedFor !== this.config.house) {
       this.loadedFor = this.config.house;
@@ -930,7 +941,17 @@ export class HomesliceCard extends LitElement {
   }
 
   protected override updated(changed: PropertyValues) {
-    if (changed.has("_popup")) void this.fillPopup();
+    if (changed.has("_popup")) {
+      void this.fillPopup();
+      // the keyboard goes into the panel, and back to where it was
+      const was = changed.get("_popup") as Popup | null | undefined;
+      const active = (this.renderRoot as ShadowRoot).activeElement as HTMLElement | null;
+      if (this._popup && !was) this.focusBefore = active;
+      // (also when one panel follows another and what had the focus is gone with the first)
+      if (this._popup && !active?.closest(".popup")) this.focusPopup();
+      // (opened from the search, which has closed: its button)
+      else if (!this._popup && was) (this.focusBefore?.isConnected ? this.focusBefore : this.renderRoot.querySelector<HTMLElement>(".search-open"))?.focus();
+    }
     this.placeControls();
     // the strip below the house came or went: watched for its height (summaries change, cards
     // in it finish drawing), the house makes room for it
@@ -1213,13 +1234,19 @@ export class HomesliceCard extends LitElement {
       .filter((l) => shown(l.id))
       .flatMap((l) => l.rooms.flatMap((r) => r.furniture.map((f) => f.entity ?? "")))
       .filter((e) => e.startsWith("fan.") || e.startsWith("media_player."));
-    const plan = allOff(hass, [...lamps, ...devices]);
-    if (!plan.entities.length) return this.note(this.t("card.all_off_none"));
+    this.runAll(allOff(hass, [...lamps, ...devices]), "card.all_off_note", "card.all_off_none");
+  }
+
+  /** Runs a switch-everything plan and offers its undo for ten seconds; a note when there is nothing to do. */
+  private runAll(plan: AllOff, done: StringKey, none: StringKey) {
+    const hass = this.hass;
+    if (!hass) return;
+    if (!plan.entities.length) return this.note(this.t(none));
     for (const c of plan.off) void hass.callService(c.domain, c.service, c.data, { entity_id: c.entity_id });
     clearTimeout(this.undoTimer);
     this._note = null;
     this._undo = {
-      text: this.t("card.all_off_note", { count: plan.entities.length }),
+      text: this.t(done, { count: plan.entities.length }),
       // one after another: a TV is on before it plays again
       run: async () => {
         for (const c of plan.undo) await this.hass?.callService(c.domain, c.service, c.data, { entity_id: c.entity_id });
@@ -1352,7 +1379,7 @@ export class HomesliceCard extends LitElement {
     if (!this.renderer || !this.hass) return [];
     return this.placedPeople(this.hass).flatMap((p) => {
       if ((this._level && p.levelId !== this._level) || !this.renderer!.isLevelVisible(p.levelId)) return [];
-      const xy = this.renderer!.project(p.levelId, p.at, p.pet ? 0.75 : 1.75);
+      const xy = this.overFloor(p.levelId, p.at, p.pet ? 0.75 : 1.75);
       return xy ? [{ ...p, ...xy }] : [];
     });
   }
@@ -1667,7 +1694,9 @@ export class HomesliceCard extends LitElement {
       : b.showState
         ? html`<span class="info"><span class="badge-name">${b.name}</span><span class="badge-state">${b.state}</span></span>`
         : html`<span class="info"><span class="badge-state badge-only">${b.name}</span></span>`}`;
-    const details = () => (b.room ? this.openPopup(b.room) : b.entities.length === 1 ? this.hold(b.entities[0]) : undefined);
+    // (a count of lights or covers: the list of them)
+    const kind = cfg.type === "light" || cfg.type === "cover" ? cfg.type : null;
+    const details = () => (b.room ? this.openPopup(b.room) : b.entities.length === 1 ? this.hold(b.entities[0]) : kind ? this.openMenu(kind) : undefined);
     if (lights) {
       // like a lamp button: a tap switches, a drag up or down dims, a long press shows the room or the light
       return html`<button
@@ -1806,7 +1835,7 @@ export class HomesliceCard extends LitElement {
             })
             .filter(Boolean);
           if (!badge && !readings.length) return [];
-          const p = this.renderer!.project(level.id, f.at, (f.elevation ?? 0) + f.height + 0.1);
+          const p = this.overFloor(level.id, f.at, (f.elevation ?? 0) + f.height + 0.1);
           if (!p) return [];
           const text = [badge?.key ? this.t(`card.badge_${badge.key}`, badge.vars) : "", ...readings].filter(Boolean).join(" · ");
           return [{ entity: f.entity ?? f.readings![0], ...p, icon: badge?.icon ?? (tags.includes("vehicle") ? "mdi:car-info" : "mdi:information-outline"), text, urgent: !!badge?.urgent }];
@@ -1870,7 +1899,7 @@ export class HomesliceCard extends LitElement {
     for (const level of this.house.levels)
       for (const room of level.rooms) {
         const f = room.furniture.find((x) => x.entity === entity);
-        if (f) return { levelId: level.id, at: f.at, height: (f.elevation ?? 0) + f.height + 0.05 };
+        if (f) return { levelId: level.id, at: f.at, height: this.floorAt(level.id, f.at) + (f.elevation ?? 0) + f.height + 0.05 };
       }
     const o = this.openings.find((x) => x.cover === entity || x.contact === entity || x.lock === entity);
     if (o) return { levelId: o.levelId, at: o.at, height: o.top };
@@ -1878,7 +1907,7 @@ export class HomesliceCard extends LitElement {
     if (lamp) return { levelId: lamp.levelId, at: lamp.at, height: this.lampHeight(lamp) };
     const where = whereIs(this.house, this.hass, entity, this.openings);
     const room = where?.roomId ? this.rooms.find((r) => r.key === `${where.levelId}/${where.roomId}`) : undefined;
-    return room ? { levelId: room.levelId, at: room.point, height: 0.4 } : null;
+    return room ? { levelId: room.levelId, at: room.point, height: this.floorAt(room.levelId, room.point) + 0.4 } : null;
   }
 
   /** The card's rules that match now, placed where their entities are. */
@@ -2031,7 +2060,7 @@ export class HomesliceCard extends LitElement {
       const items = this.robotNeeds[i] ?? [];
       const level = this.house!.levels[r.levelIndex];
       if (!items.length || !level || (this._level && level.id !== this._level) || !this.renderer!.isLevelVisible(level.id)) return [];
-      const p = this.renderer!.project(level.id, r.dock, 0.25);
+      const p = this.overFloor(level.id, r.dock, 0.25);
       return p ? [{ key: `dock-${r.index}`, entity: r.entity, x: p.x + 16, y: p.y - 16, items }] : [];
     });
   }
@@ -2423,14 +2452,25 @@ export class HomesliceCard extends LitElement {
     return areaValues(this.hass, r.room.areaId, this.config.values ?? ["temperature"], this.steps);
   }
 
-  /** How high a lamp is above its floor: its piece's top, a strip's height, else near the ceiling. */
+  /** How high a room's own floor is over its level's, there. */
+  private floorAt(levelId: string, at: Vec2) {
+    return this.renderer?.floorAt(levelId, at) ?? 0;
+  }
+
+  /** Where something `h` metres above the floor there is on screen. */
+  private overFloor(levelId: string, at: Vec2, h: number) {
+    return this.renderer!.project(levelId, at, this.floorAt(levelId, at) + h);
+  }
+
+  /** How high a lamp is above its level's floor: its piece's top, a strip's height, else near the ceiling. */
   private lampHeight(l: PlacedLight): number {
     const level = this.house?.levels.find((x) => x.id === l.levelId);
     // under a sloped roof: the ceiling where the lamp is
     const ceiling = this.renderer?.ceilingAt(l.levelId, l.at) ?? level?.height ?? 2.6;
-    if (l.height !== undefined) return l.height;
+    const floor = this.floorAt(l.levelId, l.at);
+    if (l.height !== undefined) return floor + l.height;
     const piece = level?.rooms.find((r) => r.id === l.roomId)?.furniture.find((f) => f.entity === l.entity);
-    if (piece) return piece.mount === "ceiling" ? Math.max(0.3, ceiling - piece.height) : (piece.elevation ?? 0) + piece.height * 0.9;
+    if (piece) return piece.mount === "ceiling" ? Math.max(0.3, ceiling - piece.height) : floor + (piece.elevation ?? 0) + piece.height * 0.9;
     return ceiling * 0.9;
   }
 
@@ -2772,6 +2812,95 @@ export class HomesliceCard extends LitElement {
     this._popup = { key, name: this.roomName(r), areaId, sections, ...(own || items.length ? { about: { ...(own ? { info: own } : {}), items } } : {}) };
   }
 
+  // ----- the menu: every light and every blind in one list -----
+
+  /** A room's blinds and other covers: on its doors and windows, in its roof, over its terrace, else in its area. */
+  private roomCovers(r: PlacedRoom): string[] {
+    const placed = [
+      ...this.openings.filter((o) => o.levelId === r.levelId && o.room === r.room.id).flatMap((o) => [o.cover, o.blind, o.contact]),
+      ...(r.room.roofWindows ?? []).flatMap((w) => [w.cover, w.contact]),
+      r.room.awning,
+    ].filter((e): e is string => !!e?.startsWith("cover.") && !!this.hass?.states[e]);
+    return [...new Set([...placed, ...(r.room.areaId && this.hass ? areaEntities(this.hass, r.room.areaId, "cover") : [])])];
+  }
+
+  /** What the menu lists, by room, the top floor first (an entity once, in the first room that has it). */
+  private menuRooms({ kind, level }: NonNullable<Popup["menu"]>) {
+    const seen = new Set<string>();
+    return this.rooms
+      .filter((r) => !level || r.levelId === level)
+      .sort((a, b) => b.levelIndex - a.levelIndex)
+      .flatMap((r) => {
+        const entities = (kind === "light" ? this.roomLights(r.key) : this.roomCovers(r)).filter((e) => this.hass?.states[e] && !seen.has(e) && seen.add(e));
+        return entities.length ? [{ room: r, entities }] : [];
+      });
+  }
+
+  /** Opens the menu: lights first, of the floor shown; the other kind when there are none of these. */
+  private openMenu(kind: MenuKind = "light", level = this._level) {
+    if (!this.hass) return;
+    const both = this.menuRooms({ kind, level });
+    const other: MenuKind = kind === "light" ? "cover" : "light";
+    const menu = !both.length && this.menuRooms({ kind: other, level }).length ? { kind: other, level } : { kind, level };
+    const floors = !level && this.floorsOf(this.house).length > 1;
+    this._popup = {
+      key: "menu",
+      name: this.t("card.menu"),
+      menu,
+      sections: this.menuRooms(menu).map(({ room, entities }) => ({
+        title: floors ? `${this.roomName(room)} · ${this.levelName(room.levelId)}` : this.roomName(room),
+        cards: entities.map((entity) => ({ type: "tile", entity, features: menu.kind === "light" ? [{ type: "light-brightness" }] : coverFeatures(this.hass!, entity) })),
+      })),
+    };
+  }
+
+  /** The menu's head: lights or blinds with how many are on or open, whose floor, and all at once. */
+  private renderMenu(menu: NonNullable<Popup["menu"]>) {
+    const hass = this.hass!;
+    const inverted = this.house?.invertedCovers ?? [];
+    const of = (kind: MenuKind) => this.menuRooms({ kind, level: menu.level }).flatMap((x) => x.entities);
+    const entities = of(menu.kind);
+    // (awnings and garage doors that don't say what they are, but hang where one does: never moved with the blinds)
+    const others = new Set((this.house?.levels ?? []).flatMap((l) => [...l.rooms.map((r) => r.awning), ...l.openings.filter((o) => o.type === "garage_door").map((o) => o.cover)]));
+    const moves = (e: string) => isBlind(hass, e) && !others.has(e);
+    const tab = (kind: MenuKind, icon: string) => {
+      const list = of(kind);
+      const on = list.filter((e) => (kind === "light" ? hass.states[e].state === "on" : (coverOpen(hass, e, inverted.includes(e)) ?? 0) > 0));
+      // (what "close all" leaves alone, an awning or the garage, is counted on its own)
+      const n = kind === "light" ? on.length : on.filter(moves).length;
+      const count = [
+        n ? this.t(kind === "light" ? "card.summary_count_on" : "card.summary_count_open", { count: n }) : this.t(kind === "light" ? "card.summary_none_on" : "card.summary_none_open"),
+        ...(on.length > n ? [this.t("card.menu_others_open", { count: on.length - n })] : []),
+      ].join(" · ");
+      return list.length
+        ? html`<button data-menu=${kind} aria-pressed=${kind === menu.kind} @click=${() => this.openMenu(kind, menu.level)}><ha-icon icon=${icon}></ha-icon><span>${this.t(`card.summary_type_${kind}`)}<small>${count}</small></span></button>`
+        : nothing;
+    };
+    const blinds = entities.filter(moves);
+    const move = (open: boolean) => this.runAll(moveBlinds(hass, blinds, open, inverted), open ? "card.menu_opened" : "card.menu_closed", open ? "card.menu_none_closed" : "card.summary_none_open");
+    const floors = this.floorsOf(this.house).filter((l) => l.kind !== "roof");
+    return html`<div class="menu">
+      <div class="tabs">${tab("light", "mdi:lightbulb-group")}${tab("cover", "mdi:window-shutter")}</div>
+      <div class="menu-row">
+        ${floors.length > 1
+          ? html`<select aria-label=${this.t("card.menu_floor")} @change=${(e: Event) => this.openMenu(menu.kind, (e.target as HTMLSelectElement).value || null)}>
+              <option value="" ?selected=${!menu.level}>${this.t("card.all_floors")}</option>
+              ${[...floors].reverse().map((l) => html`<option value=${l.id} ?selected=${l.id === menu.level}>${this.levelName(l.id)}</option>`)}
+            </select>`
+          : nothing}
+        ${menu.kind === "light" && entities.length
+          ? html`<button data-all="off" @click=${() => this.runAll(allOff(hass, entities), "card.all_off_note", "card.all_off_none")}><ha-icon icon="mdi:lightbulb-off-outline"></ha-icon>${this.t("card.menu_all_off")}</button>`
+          : blinds.length
+            ? html`<button data-all="open" @click=${() => move(true)}><ha-icon icon="mdi:arrow-up"></ha-icon>${this.t("card.menu_open_all")}</button>
+                <button data-all="close" @click=${() => move(false)}><ha-icon icon="mdi:arrow-down"></ha-icon>${this.t("card.menu_close_all")}</button>`
+            : nothing}
+        <span class="done" role="status"
+          >${this._note ?? this._undo?.text ?? ""}${this._undo ? html`<button @click=${() => this.undoNow()}>${this.t("card.undo")}</button>` : nothing}</span
+        >
+      </div>
+    </div>`;
+  }
+
   // ----- what needs doing: HA's to-do items and calendar events, on the plan -----
 
   /** Follows the card's to-do lists (HA's own subscription, as its to-do card) and fetches its calendars' coming events. */
@@ -2891,7 +3020,7 @@ export class HomesliceCard extends LitElement {
       let p: { x: number; y: number } | null = null;
       if (place.kind === "piece") {
         const f = room?.furniture[Number(/\/p(\d+)$/.exec(key)?.[1])];
-        p = f ? this.renderer!.project(place.levelId, f.at, (f.elevation ?? 0) + f.height + 0.1) : null;
+        p = f ? this.overFloor(place.levelId, f.at, (f.elevation ?? 0) + f.height + 0.1) : null;
         // above the piece's own note, if it has one
         if (p && (f?.entity || f?.readings?.length)) p = { ...p, y: p.y - 30 };
       } else if (place.kind === "opening") {
@@ -2899,7 +3028,7 @@ export class HomesliceCard extends LitElement {
         p = o ? this.renderer!.project(o.levelId, o.at, o.top + 0.15) : null;
       } else {
         const r = this.rooms.find((x) => x.key === key);
-        p = r ? this.renderer!.project(r.levelId, r.point, 0.05) : null;
+        p = r ? this.overFloor(r.levelId, r.point, 0.05) : null;
         // above the room's name
         if (p) p = { ...p, y: p.y - 44 };
       }
@@ -3166,6 +3295,12 @@ export class HomesliceCard extends LitElement {
         : nothing}`;
   }
 
+  /** What had the focus before a panel opened. */
+  private focusBefore: HTMLElement | null = null;
+
+  /** Into the open panel, at its start (Tab past its end comes round here too: the house behind it is out of reach). */
+  private focusPopup = () => this.renderRoot.querySelector<HTMLElement>(".popup")?.focus({ preventScroll: true });
+
   private closePopup() {
     this._popup = null;
     this.popupCards = [];
@@ -3185,9 +3320,14 @@ export class HomesliceCard extends LitElement {
     if (this._popup !== popup) return;
     this.popupCards = [];
     const containers = this.renderRoot.querySelectorAll<HTMLElement>(".popup .cards");
-    popup.sections.forEach((section, i) => {
+    // (another floor or kind in the menu: nothing of the last one stays)
+    if (popup.menu) for (const c of containers) c.replaceChildren();
+    for (const [i, section] of popup.sections.entries()) {
       const container = containers[i];
-      if (!container) return;
+      if (!container) continue;
+      // the menu may list a whole house: room by room, so it opens at once on a weak tablet too
+      if (popup.menu && i) await new Promise((r) => setTimeout(r));
+      if (this._popup !== popup) return;
       container.replaceChildren(
         ...section.cards.map((config) => {
           const el = helpers.createCardElement(config);
@@ -3196,7 +3336,7 @@ export class HomesliceCard extends LitElement {
           return el;
         }),
       );
-    });
+    }
   }
 
   private hoverLevel(index: number | null) {
@@ -3553,7 +3693,7 @@ export class HomesliceCard extends LitElement {
       // on theirs)
       if (shows && !shows.has(r.key)) continue;
       const at = this.renderer.sectionShown ? this.renderer.sectionLabelPoint(r.levelId, r.room.id, r.room.polygon) : r.point;
-      const p = at && this.renderer.project(r.levelId, at, 0.05);
+      const p = at && this.overFloor(r.levelId, at, 0.05);
       if (!p) continue;
       const areaId = r.room.areaId;
       labels.push({
@@ -3629,7 +3769,7 @@ export class HomesliceCard extends LitElement {
         ${this.config.clock && this._clock ? html`<div class="clock" role="timer">${this._clock}</div>` : nothing}
         ${this.renderWeather()}
           ${this.house && !this._side && (levels.length > 1 || (this.showsSections && this.house.sections?.length))
-          ? html`<nav class="levels">
+          ? html`<nav class="levels" ?inert=${!!this._popup}>
               ${(levels.length > 1 ? levels : []).map(
                 (l) => html`<button
                   class="${this._level === l.id ? "active" : ""} ${this._hover === l.index ? "hover" : ""}"
@@ -3654,7 +3794,7 @@ export class HomesliceCard extends LitElement {
                   )}
             </nav>`
           : nothing}
-        <div class="wrap">
+        <div class="wrap" ?inert=${!!this._popup}>
           ${this.renderOverlays("behind")}
           ${this._side ? this.renderSide(this._side) : nothing}
           <canvas
@@ -3796,7 +3936,9 @@ export class HomesliceCard extends LitElement {
             </button>`,
           )}
           ${this._dim ? html`<div class="dim" style="left:${this._dim.x}px;top:${this._dim.y}px"><div class="bar" style="height:${this._dim.pct}%"></div><span>${this._dim.pct} %</span></div>` : nothing}
-          ${this._undo
+          ${this._popup?.menu
+            ? nothing
+            : this._undo
             ? html`<div class="toast undo" role="status">${this._undo.text}<button @click=${() => this.undoNow()}>${this.t("card.undo")}</button></div>`
             : this._note
               ? html`<div class="toast" role="status">${this._note}</div>`
@@ -3926,7 +4068,8 @@ export class HomesliceCard extends LitElement {
   private renderPopup(p: Popup) {
     const temperature = p.areaId && this.hass ? areaTemperature(this.hass, p.areaId) : null;
     return html`<div class="backdrop" @click=${() => this.closePopup()}>
-      <div class="popup" role="dialog" aria-modal="true" aria-label=${p.name} @click=${(e: Event) => e.stopPropagation()}>
+      <span class="turn-back" tabindex="0" @focus=${this.focusPopup}></span>
+      <div class="popup ${p.menu ? "with-menu" : ""}" role="dialog" aria-modal="true" aria-label=${p.name} tabindex="-1" @click=${(e: Event) => e.stopPropagation()}>
         <div
           class="grabber"
           @pointerdown=${this.onSheetDown}
@@ -3943,6 +4086,7 @@ export class HomesliceCard extends LitElement {
             <ha-icon icon="mdi:close"></ha-icon>
           </button>
         </header>
+        ${p.menu ? this.renderMenu(p.menu) : nothing}
         ${p.todo
           ? html`<div class="house-book">${this.renderTodo(this._attention.get(p.todo) ?? [])}</div>`
           : p.info
@@ -3955,13 +4099,14 @@ export class HomesliceCard extends LitElement {
           : !p.sections.length && (p.about || this.itemsInRoom(p.key).length)
           ? html`${this.itemsInRoom(p.key).length ? html`<div class="house-book">${this.renderTodo(this.itemsInRoom(p.key))}</div>` : nothing}${p.about ? this.renderAbout(p) : nothing}`
           : p.sections.length
-          ? html`${this.itemsInRoom(p.key).length ? html`<div class="house-book">${this.renderTodo(this.itemsInRoom(p.key))}</div>` : nothing}${p.about ? this.renderAbout(p) : nothing}${p.sections.map(
+          ? html`${this.itemsInRoom(p.key).length ? html`<div class="house-book">${this.renderTodo(this.itemsInRoom(p.key))}</div>` : nothing}${p.about ? this.renderAbout(p) : nothing}<div class=${p.menu ? "menu-rooms" : ""}>${p.sections.map(
               (s) => html`<section>
                 ${s.title ? html`<h3>${s.title}</h3>` : nothing}
                 <div class="cards"></div>
               </section>`,
-            )}`
-          : html`<p class="empty">${this.t("popup.empty")}</p>`}
+            )}</div>`
+          : html`<p class="empty">${this.t(p.menu ? "card.menu_empty" : "popup.empty")}</p>`}
+        <span tabindex="0" @focus=${this.focusPopup}></span>
       </div>
     </div>`;
   }
@@ -4486,6 +4631,7 @@ export class HomesliceCard extends LitElement {
       color: var(--primary-color, #03a9f4);
     }
     .walk-open,
+    .menu-open,
     .all-off {
       width: 36px;
       height: 36px;
@@ -4980,6 +5126,8 @@ export class HomesliceCard extends LitElement {
     }
     .toast {
       position: absolute;
+      /* over the labels and lamp buttons: a tap on Undo is never one on a lamp */
+      z-index: 5;
       left: 50%;
       bottom: 64px;
       transform: translateX(-50%);
@@ -5447,6 +5595,102 @@ export class HomesliceCard extends LitElement {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 8px;
+    }
+    .menu {
+      display: grid;
+      gap: 12px;
+      padding: 8px 0 12px;
+    }
+    /* the menu's head stays, its rooms scroll */
+    .popup.with-menu {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .popup.with-menu > * {
+      flex: none;
+    }
+    .popup.with-menu > .menu-rooms {
+      flex: 0 1 auto;
+      min-height: 0;
+      overflow: auto;
+    }
+    /* a phone on its side: too low for a head that stays, all of it scrolls */
+    @media (max-height: 500px) {
+      .popup.with-menu {
+        display: block;
+        overflow: auto;
+      }
+      .popup.with-menu > .menu-rooms {
+        overflow: visible;
+      }
+    }
+    .popup:focus {
+      outline: none;
+    }
+    .backdrop > .turn-back {
+      position: absolute;
+    }
+    .menu .tabs,
+    .menu .menu-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .menu button,
+    .menu select {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 16px;
+      border: 1px solid var(--divider-color, #444);
+      border-radius: 22px;
+      background: none;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      --mdc-icon-size: 20px;
+    }
+    .menu select {
+      background: var(--card-background-color, #1c1f24);
+    }
+    .menu .tabs button {
+      flex: 1;
+      min-height: 56px;
+      padding: 6px 12px;
+      border-radius: 14px;
+      text-align: left;
+      --mdc-icon-size: 24px;
+    }
+    .menu .tabs button[aria-pressed="true"] {
+      border-color: var(--primary-color, #03a9f4);
+      background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent);
+    }
+    .menu .tabs small {
+      display: block;
+      color: var(--secondary-text-color);
+    }
+    .menu .done {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--secondary-text-color);
+    }
+    .menu .done button {
+      border-color: transparent;
+      background: var(--primary-color, #03a9f4);
+      color: var(--text-primary-color, #fff);
+    }
+    /* rooms side by side, each with its tiles below its name */
+    .menu-rooms {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+      gap: 0 16px;
+    }
+    .menu-rooms .cards {
+      grid-template-columns: 1fr;
     }
     .popup .close {
       width: 44px;

@@ -5,7 +5,7 @@ import { misalignedWalls } from "./checks";
 import { areaLightRooms, placeLights } from "./lights";
 import { stairHole } from "./stairs";
 import type { HouseInput, Room, Vec2 } from "./types";
-import { deriveWalls, type Wall } from "./walls";
+import { deriveWalls, wallFoot, type Wall } from "./walls";
 
 // A 10 × 8 m house with two rooms side by side and a shared wall on the west.
 const twoRooms = (): HouseInput => ({
@@ -622,5 +622,44 @@ describe("rooms inside rooms", () => {
     const room = (id: string, areaId: string | undefined, polygon: Vec2[]) => ({ id, areaId, kind: "room", polygon }) as unknown as Room;
     const rooms = [room("living", "living_room", sq(0, 0, 6, 5)), room("nook", "living_room", sq(6, 0, 2, 2)), room("hall", "hall", sq(0, 5, 3, 2)), room("store", undefined, sq(3, 5, 2, 2))];
     expect([...areaLightRooms(rooms)].sort()).toEqual(["hall", "living"]);
+  });
+});
+
+describe("a room on its own floor height", () => {
+  const split = (between: "wall" | "open" = "wall") => {
+    const { house, issues } = expandHouse({
+      schema: 2,
+      id: "t",
+      outline: { rect: [0, 0, 10, 4] },
+      levels: [
+        {
+          id: "g",
+          rooms: [{ id: "hall", rect: [0, 0, 5, 4] }, { id: "living", rect: [5, 0, 5, 4], floor_level: -0.5 }],
+          walls: between === "open" ? [{ between: ["hall", "living"], type: "open" }] : [],
+          openings: [
+            { room: "living", side: "south", at: 1, width: 1 },
+            ...(between === "wall" ? [{ room: "living", side: "west" as const, at: 1, width: 0.9, type: "door" as const }] : []),
+          ],
+        },
+      ],
+    });
+    return { issues, walls: deriveWalls(house!.levels[0], house!.walls, issues) };
+  };
+
+  it("its walls start at its floor, its windows count from there, a door to the hall stands on the hall's", () => {
+    const { walls, issues } = split();
+    expect(issues).toEqual([]);
+    const inner = walls.find((w) => w.type === "interior")!;
+    expect(wallFoot(inner)).toBe(-0.5);
+    expect(inner.openings[0].sill).toBe(0);
+    const south = walls.find((w) => w.side === "south" && w.rooms[0] === "living")!;
+    expect(south.floors).toEqual([0, -0.5]);
+    expect(south.openings[0].sill).toBeCloseTo(0.9 - 0.5);
+    // the hall's own walls stay as they are
+    expect(walls.filter((w) => w.rooms.join() === "hall").every((w) => !w.floors)).toBe(true);
+  });
+
+  it("open to the hall: the step between them is known", () => {
+    expect(split("open").walls.find((w) => w.type === "open")!.floors).toEqual(expect.arrayContaining([0, -0.5]));
   });
 });

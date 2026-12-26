@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { signedArea } from "./geometry";
 import type { Vec2 } from "./types";
-import { closedFaces, faceAt, roomsOutline } from "./faces";
+import { closedFaces, faceAt, roomsOutline, without } from "./faces";
 
 const area = (p: Vec2[]) => Math.round(Math.abs(signedArea(p)) * 100) / 100;
 
@@ -76,5 +76,21 @@ describe("roomsOutline", () => {
     const outline = roomsOutline([sq(0, 0, 6, 5), sq(2, 2, 1, 1), sq(10, 0, 2, 2)]);
     expect(outline).toHaveLength(4);
     expect(Math.abs(signedArea(outline))).toBeCloseTo(30);
+  });
+});
+
+describe("without", () => {
+  const box = (x: number, y: number, w: number, d: number): Vec2[] => [[x, y], [x + w, y], [x + w, y + d], [x, y + d]];
+  const size = (polys: Vec2[][]) => polys.reduce((n, p) => n + Math.abs(signedArea(p)), 0);
+
+  it("cuts a room off its outline, whether or not other rooms cover the rest", () => {
+    expect(size(without([box(0, 0, 10, 8)], [box(5, 0, 5, 4)]))).toBeCloseTo(80 - 20);
+    // from side to side: two parts are left
+    expect(without([box(0, 0, 10, 8)], [box(4, 0, 2, 8)])).toHaveLength(2);
+    expect(without([box(0, 0, 4, 4)], [box(0, 0, 4, 4)])).toEqual([]);
+  });
+
+  it("leaves the outline whole round a room in the middle", () => {
+    expect(size(without([box(0, 0, 10, 8)], [box(4, 3, 2, 2)]))).toBeCloseTo(80);
   });
 });

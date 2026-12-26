@@ -2743,5 +2743,18 @@
   "cardeditor.rooms_all": "het hele huis",
   "cardeditor.rooms_hint": "Vink een of meer kamers aan: de kaart tekent, toont en schakelt dan alleen die. Niets aangevinkt: het hele huis.",
   "card.no_rooms": "Geen van de kamers van deze kaart is in het huis: {rooms}",
-  "cardeditor.rooms_lost": "Niet in het huis"
+  "cardeditor.rooms_lost": "Niet in het huis",
+  "editor.floor_level": "Vloerhoogte (m)",
+  "editor.floor_level_hint": "Boven (+) of onder (−) het niveau van deze verdieping: een verdiepte woonkamer, een garage een paar treden lager. Meubels, deuren en ramen gaan mee; het plafond blijft.",
+  "card.menu": "Lampen en rolluiken",
+  "card.menu_floor": "Verdieping",
+  "card.menu_all_off": "Alles uit",
+  "card.menu_open_all": "Alles openen",
+  "card.menu_close_all": "Alles sluiten",
+  "card.menu_opened": "{count} geopend",
+  "card.menu_closed": "{count} gesloten",
+  "card.menu_none_closed": "Alles open",
+  "cardeditor.menu": "Een knop met de lijst van alle lampen en rolluiken (alles uit, openen of sluiten, met ongedaan maken)",
+  "card.menu_others_open": "{count} andere open",
+  "card.menu_empty": "Hier zijn geen lampen of rolluiken."
 }

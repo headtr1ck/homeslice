@@ -92,6 +92,8 @@ function keepWall(w: Wall, rooms: Room[]): Wall | null {
   return {
     ...wall,
     outward: true,
+    // (no step down to a room that isn't there)
+    ...(wall.floors ? { floors: [wall.floors[1], wall.floors[1]] as [number, number] } : {}),
     openings: wall.openings.map((o) => (o.room === room.id ? o : seenFrom(o, room.id))),
   };
 }
@@ -107,6 +109,7 @@ function turned(w: Wall): Wall {
     normal: [-w.normal[0], -w.normal[1]],
     extendStart: w.extendEnd,
     extendEnd: w.extendStart,
+    ...(w.floors ? { floors: [w.floors[1], w.floors[0]] as [number, number] } : {}),
     openings: w.openings.map((o) => ({ ...o, start: length - o.end, end: length - o.start })).reverse(),
   };
 }

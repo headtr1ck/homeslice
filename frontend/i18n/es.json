@@ -2743,5 +2743,18 @@
   "cardeditor.rooms_all": "toda la casa",
   "cardeditor.rooms_hint": "Marca una o varias habitaciones: la tarjeta solo dibuja, muestra y controla esas. Ninguna marcada: toda la casa.",
   "card.no_rooms": "Ninguna de las habitaciones de esta tarjeta está en la casa: {rooms}",
-  "cardeditor.rooms_lost": "No está en la casa"
+  "cardeditor.rooms_lost": "No está en la casa",
+  "editor.floor_level": "Altura del suelo (m)",
+  "editor.floor_level_hint": "Por encima (+) o por debajo (−) del nivel de esta planta: un salón hundido, un garaje unos escalones más abajo. Muebles, puertas y ventanas van con él; el techo se queda.",
+  "card.menu": "Luces y persianas",
+  "card.menu_floor": "Planta",
+  "card.menu_all_off": "Apagar todo",
+  "card.menu_open_all": "Abrir todo",
+  "card.menu_close_all": "Cerrar todo",
+  "card.menu_opened": "{count} abiertas",
+  "card.menu_closed": "{count} cerradas",
+  "card.menu_none_closed": "Todo abierto",
+  "cardeditor.menu": "Un botón con la lista de todas las luces y persianas (apagar, abrir o cerrar todo, con deshacer)",
+  "card.menu_others_open": "{count} más abierto(s)",
+  "card.menu_empty": "Aquí no hay luces ni persianas."
 }

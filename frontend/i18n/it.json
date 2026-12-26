@@ -2743,5 +2743,18 @@
   "cardeditor.rooms_all": "tutta la casa",
   "cardeditor.rooms_hint": "Spunta una o più stanze: la scheda disegna, elenca e comanda solo quelle. Nessuna spuntata: tutta la casa.",
   "card.no_rooms": "Nessuna delle stanze di questa scheda è nella casa: {rooms}",
-  "cardeditor.rooms_lost": "Non nella casa"
+  "cardeditor.rooms_lost": "Non nella casa",
+  "editor.floor_level": "Altezza del pavimento (m)",
+  "editor.floor_level_hint": "Sopra (+) o sotto (−) il livello di questo piano: un soggiorno ribassato, un garage qualche gradino più in basso. Mobili, porte e finestre lo seguono; il soffitto resta.",
+  "card.menu": "Luci e tapparelle",
+  "card.menu_floor": "Piano",
+  "card.menu_all_off": "Spegni tutto",
+  "card.menu_open_all": "Apri tutto",
+  "card.menu_close_all": "Chiudi tutto",
+  "card.menu_opened": "{count} aperte",
+  "card.menu_closed": "{count} chiuse",
+  "card.menu_none_closed": "Tutto aperto",
+  "cardeditor.menu": "Un pulsante con l'elenco di tutte le luci e tapparelle (spegni, apri o chiudi tutto, con annulla)",
+  "card.menu_others_open": "{count} altro aperto",
+  "card.menu_empty": "Qui non ci sono luci né tapparelle."
 }

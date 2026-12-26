@@ -128,6 +128,12 @@ export interface RoomInput extends ShapeInput {
   /** On a room of a building standing on its own (a shed, a garage, a carport): that building's roof and walls. */
   building?: BuildingInput;
   /**
+   * The room's own floor height: metres above (+) or below (−) its floor's, −3 to 2 (a sunken
+   * living room −0.4, a garage three steps down). What stands in it, its doors and windows go
+   * with it, a door to a room on another height starts at the higher floor; the ceiling stays.
+   */
+  floor_level?: number;
+  /**
    * Underfloor heating: the entity that says it heats (a climate entity, a valve, a switch
    * or binary sensor). Its loops glow in the floor while it does.
    */
@@ -799,6 +805,8 @@ export interface Room {
   /** A garden's terrain: its corners' heights (at their plan positions) and its points (`at` in plan coordinates); see RoomInput.ground. */
   ground?: Ground;
   railing?: "glass" | "metal" | "wood";
+  /** Its floor above (+) or below (−) the level's, when it isn't on it. */
+  floorLevel?: number;
   /** Windows in the roof above it, `at` in plan coordinates. */
   roofWindows?: { at: Vec2; width: number; height: number; cover?: string; contact?: string }[];
   underfloor?: string;

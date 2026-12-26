@@ -5,6 +5,7 @@
 
 import { clipHalfPlane, edgeDistance, pointInPolygon, signedArea } from "./geometry";
 import type { House, Section, Side, Vec2 } from "./types";
+import { wallFoot } from "./walls";
 
 /** The way one looks, on the plan. */
 export const LOOK: Record<Side, Vec2> = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] };
@@ -127,8 +128,9 @@ export function lineInside(p0: Vec2, d: Vec2, outer: Vec2[], holes: Vec2[][] = [
 
 /** What a floor offers a cut: its walls (with their doors and windows) and its slabs. */
 export interface CutSource {
-  walls: { a: Vec2; b: Vec2; normal: Vec2; thickness: number; height: number; extendStart: number; extendEnd: number; openings: { start: number; end: number; sill: number; height: number }[] }[];
-  slabs: { outer: Vec2[]; holes: Vec2[][] }[];
+  walls: { a: Vec2; b: Vec2; normal: Vec2; thickness: number; height: number; floors?: [number, number]; extendStart: number; extendEnd: number; openings: { start: number; end: number; sill: number; height: number }[] }[];
+  /** (`top`, `depth`: a slab of a room on its own floor height; else the level's) */
+  slabs: { outer: Vec2[]; holes: Vec2[][]; top?: number; depth?: number }[];
   slab: number;
 }
 
@@ -160,6 +162,7 @@ export function stripFaces(strips: Strip[], src: CutSource): CutFace[] {
       const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
       const u: Vec2 = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
       const t = w.thickness / 2;
+      const foot = wallFoot(w);
       const p = (along: number, side: number): Vec2 => [w.a[0] + u[0] * along + w.normal[0] * t * side, w.a[1] + u[1] * along + w.normal[1] * t * side];
       const body = [p(-w.extendStart, -1), p(len + w.extendEnd, -1), p(len + w.extendEnd, 1), p(-w.extendStart, 1)];
       for (const [t0, t1] of stretches(lineInside(p0, d, body))) {
@@ -167,11 +170,11 @@ export function stripFaces(strips: Strip[], src: CutSource): CutFace[] {
         const m = at((t0 + t1) / 2);
         const along = (m[0] - w.a[0]) * u[0] + (m[1] - w.a[1]) * u[1];
         const o = w.openings.find((x) => along > x.start && along < x.end);
-        const solid: [number, number][] = o ? [[0, o.sill], [o.sill + o.height, w.height]] : [[0, w.height]];
+        const solid: [number, number][] = o ? [[foot, o.sill], [o.sill + o.height, w.height]] : [[foot, w.height]];
         for (const [y0, y1] of solid) if (y1 - y0 > 1e-3) faces.push({ a: at(t0), b: at(t1), y0, y1: Math.min(y1, w.height) });
       }
     }
-    for (const sl of src.slabs) for (const [t0, t1] of stretches(lineInside(p0, d, sl.outer, sl.holes))) faces.push({ a: at(t0), b: at(t1), y0: -src.slab, y1: 0 });
+    for (const sl of src.slabs) for (const [t0, t1] of stretches(lineInside(p0, d, sl.outer, sl.holes))) faces.push({ a: at(t0), b: at(t1), y0: (sl.top ?? 0) - (sl.depth ?? src.slab), y1: sl.top ?? 0 });
   }
   return faces;
 }

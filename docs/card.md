@@ -172,6 +172,8 @@ snow_depth: sensor.snow_depth  # that much snow (up to 1 m) on the roofs, the ga
 sun_path: true                 # today's sun path as an arc around the house, sunrise and sunset times
 time_travel: true              # a button to replay the last day from HA's history (lights, doors, blinds, devices)
 all_off: true                  # an Everything off button: lights, fans and media of the floor shown (the house in the overview), 10 s to undo
+menu: true                     # a button listing every light and cover of the floor shown or the house, room by room: all off,
+                               #   open or close all (never garage doors, gates, windows or awnings), 10 s to undo
 walk: true                     # a button to walk through the house at eye level (keys, touch stick, drag to look)
 layers: [energy, heating, heatmap, values, presence, climate]   # a layers button: viewers switch these (kept per device)
 rules:                         # looks by state, no code: while it matches, a pulsing ring, the piece's colour,
@@ -232,7 +234,7 @@ rooms: [kids]
 
 Only these rooms are drawn, with their walls, doors and windows and what stands in them, so such a
 card is also much lighter for an old tablet. Everything on the card is about them: labels, lamp
-buttons, summaries, warnings and *Everything off*. Walls to rooms left
+buttons, summaries, warnings, *Everything off* and the lights and covers list. Walls to rooms left
 out are lowered towards you like outside walls. The roof, sections and the energy flows belong to the
 whole house and don't show. It works in every mode; the start view kept on a device is the card's own.
 
