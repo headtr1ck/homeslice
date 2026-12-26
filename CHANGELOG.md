@@ -5,6 +5,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **A card for one room, or a few:** `rooms: [kitchen]` (in the card's editor: *Rooms on the card*) shows only
+  these rooms, with their walls, doors, windows and furniture. Labels, lamp buttons, warnings and
+  *Everything off* are about them alone, and an old tablet draws only a fraction of the house
+  ([how](https://github.com/headtr1ck/homeslice/blob/main/docs/card.md#a-card-for-one-room)).
 - HACS offers only releases to download, no longer the `main` branch, which comes without the built card.
 
 ## [0.6.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.6.1) – 2026-12-25

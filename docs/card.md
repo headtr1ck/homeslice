@@ -12,6 +12,7 @@ The card needs no extra dashboard resource: the integration serves it.
 - [What the card shows](#what-the-card-shows)
 - [Using it](#using-it)
 - [All options](#all-options)
+- [A card for one room](#a-card-for-one-room)
 - [What needs doing, on the plan](#what-needs-doing-on-the-plan)
 - [Energy](#energy)
 - [Show a room on request](#show-a-room-on-request)
@@ -91,6 +92,8 @@ controls_direction: horizontal # the controls in rows (horizontal) or columns (v
 interactive: false             # true: drag to turn, scroll/pinch to zoom, two fingers move, double-click to reset;
                                #   buttons turn, show from above or tilted, and keep a start view on this device
 energy: false                  # true: energy overlay (shows the roof unless view.roof: false)
+rooms: [kitchen, dining]       # only these rooms (ids; level/id where two floors use one; or area ids): a card for one
+                               #   room or a few, only they are drawn, listed and switched (see below)
 mode: 3d                       # or plan: a drawn floor plan from above (dark walls, door swings),
                                #   or tilted: a plan at an angle with low walls; both one floor at a time
                                #   or side: a plain 2D side view of every room at once (each floor's
@@ -215,6 +218,23 @@ popups:                        # optional, by room id or area id
       - type: weather-forecast
         entity: weather.home
 ```
+
+## A card for one room
+
+`rooms:` makes a card of just some rooms: the kids' room on the tablet in the kids' room, the
+kitchen and dining room on the kitchen dashboard. In the card's editor, tick them under *Rooms on
+the card*.
+
+```yaml
+type: custom:homeslice-card
+rooms: [kids]
+```
+
+Only these rooms are drawn, with their walls, doors and windows and what stands in them, so such a
+card is also much lighter for an old tablet. Everything on the card is about them: labels, lamp
+buttons, summaries, warnings and *Everything off*. Walls to rooms left
+out are lowered towards you like outside walls. The roof, sections and the energy flows belong to the
+whole house and don't show. It works in every mode; the start view kept on a device is the card's own.
 
 ## What needs doing, on the plan
 

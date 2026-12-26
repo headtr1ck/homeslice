@@ -2738,5 +2738,10 @@
   "option.roof": "Abdeckung",
   "option.roof_open": "Offen",
   "option.roof_lid": "Mit Deckel geschlossen",
-  "option.roof_canopy": "Mit Sonnendach"
+  "option.roof_canopy": "Mit Sonnendach",
+  "cardeditor.rooms": "Räume auf der Karte",
+  "cardeditor.rooms_all": "das ganze Haus",
+  "cardeditor.rooms_hint": "Einen oder mehrere Räume ankreuzen: Die Karte zeigt, listet und schaltet dann nur diese. Nichts angekreuzt: das ganze Haus.",
+  "card.no_rooms": "Keiner der Räume dieser Karte ist im Haus: {rooms}",
+  "cardeditor.rooms_lost": "Nicht im Haus"
 }

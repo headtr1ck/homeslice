@@ -2738,5 +2738,10 @@
   "option.roof": "Cubierta",
   "option.roof_open": "Abierto",
   "option.roof_lid": "Cerrado con tapa",
-  "option.roof_canopy": "Con techo parasol"
+  "option.roof_canopy": "Con techo parasol",
+  "cardeditor.rooms": "Habitaciones en la tarjeta",
+  "cardeditor.rooms_all": "toda la casa",
+  "cardeditor.rooms_hint": "Marca una o varias habitaciones: la tarjeta solo dibuja, muestra y controla esas. Ninguna marcada: toda la casa.",
+  "card.no_rooms": "Ninguna de las habitaciones de esta tarjeta está en la casa: {rooms}",
+  "cardeditor.rooms_lost": "No está en la casa"
 }

@@ -426,7 +426,7 @@ export function roofGeometry(faces: { pts: THREE.Vector3[]; along: THREE.Vector3
 function holesFor(level: Level, vertical: Vertical[]): Vec2[][] {
   // a stairwell cuts the floors it leads up to, not the one it starts on (nor the floor before
   // the first step of a stair starting there)
-  return vertical.filter((v) => level.index > v.from && level.index <= v.to).map((v) => stairHoleOn(v, vertical, level.index));
+  return vertical.filter((v) => level.index > v.from && level.index <= v.to && v.part !== "flight").map((v) => stairHoleOn(v, vertical, level.index));
 }
 
 /** Lamps lighting the scene at once (a fixed number: changing it would rebuild every shader). */
@@ -948,7 +948,8 @@ if (snowCover > 0.05) {
       this.cutBuilding = null;
       const baseY = this.view.sideBySide ? 0 : level.elevation + level.index * this.view.explode;
       group.position.y = baseY;
-      if (this.view.sideBySide) {
+      // (a floor without rooms or outline, one a card of some rooms leaves out, takes no place)
+      if (this.view.sideBySide && (level.outer.length || level.rooms.length)) {
         // each floor to the right of the one below, a gap between
         const { min, max } = bbox(level.outer.length ? level.outer : level.rooms.flatMap((r) => r.polygon));
         group.position.x = this.sideX - min[0];
@@ -1209,7 +1210,7 @@ if (snowCover > 0.05) {
         // (a section draws it as it is, as an outline or not at all, by where it stands)
         piece.userData.sectionRoom = room.id;
         g.add(piece);
-        const behind = f.mount === "wall" && f.elevation! + f.height > this.view.cutHeight && !room.furniture.some((o) => standsOn(f, o)) && walls.find((w) => w.type !== "interior" && w.type !== "open" && hangsOn(f, w));
+        const behind = f.mount === "wall" && f.elevation! + f.height > this.view.cutHeight && !room.furniture.some((o) => standsOn(f, o)) && walls.find((w) => (w.type !== "interior" || w.outward) && w.type !== "open" && hangsOn(f, w));
         if (behind) this.hanging.push({ piece, normal: behind.normal });
         // tall things in the garden (trees, a shed) fade when they stand in front of the house
         if (room.kind === "outdoor" && f.height >= 1.8) this.occluders.push(piece);
@@ -1222,7 +1223,7 @@ if (snowCover > 0.05) {
     // free-standing railings: galleries, the edges of a stairwell
     for (const r of level.railings ?? []) this.railingSegment(g, r.a, r.b, 0, r.style);
     // a stair with a railing has one round its well upstairs too
-    for (const v of vertical) if (v.railing && v.to === level.index) for (const [a, b] of galleryRails(v, walls)) this.railingSegment(g, a, b, 0, v.railing);
+    for (const v of vertical) if (v.railing && v.to === level.index && v.part !== "flight") for (const [a, b] of galleryRails(v, walls)) this.railingSegment(g, a, b, 0, v.railing);
     for (const room of level.rooms) for (const c of room.cameras ?? []) this.camera3d(g, c);
 
     // walls, split around openings; each face in its room's finish (or the facade's)
@@ -1268,7 +1269,7 @@ if (snowCover > 0.05) {
       const finishes: [THREE.Material, THREE.Material] = [finishMat(faceFinish(w, w.normal)), finishMat(faceFinish(w, [-w.normal[0], -w.normal[1]]))];
       const painted = finishes[0] !== wallMat || finishes[1] !== wallMat;
       // outer walls are split at the cut height; the upper part hides while it faces a low camera
-      const cuttable = w.type !== "interior";
+      const cuttable = w.type !== "interior" || !!w.outward;
       const cutAt = Math.min(this.view.cutHeight, w.height);
       // walls meeting at a corner or a T overlap there: their tops a millimetre apart, so the
       // graphics card never has to pick between two faces in the same place (they shimmered)
@@ -1404,7 +1405,7 @@ if (snowCover > 0.05) {
     }
 
     // one flight of stairs per storey the stairwell passes through
-    for (const v of vertical) if (v.kind === "stairs" && level.index >= v.from && level.index < v.to) g.add(this.stairs(v, level));
+    for (const v of vertical) if (v.kind === "stairs" && v.part !== "hole" && level.index >= v.from && level.index < v.to) g.add(this.stairs(v, level));
     g.add(this.outline(walls));
     this.trimUnderRoof(g, level);
     return g;
@@ -1804,7 +1805,7 @@ if (snowCover > 0.05) {
    * (a garden lies on the ground, its floor is drawn there), the floor itself inside.
    */
   private groundY(level: Level, p: Vec2): number {
-    if (!level.outline.length || pointInPolygon(p, level.outline) || level.annexes.some((a) => pointInPolygon(p, a))) return 0;
+    if (pointInPolygon(p, level.outline) || level.annexes.some((a) => pointInPolygon(p, a))) return 0;
     const garden = level.rooms.find((r) => r.kind === "outdoor" && pointInPolygon(p, r.polygon));
     // (on a garden's terrain: as high as its ground is there)
     return garden ? -level.slab + gardenGround(garden.ground, garden.furniture)(p) : 0;

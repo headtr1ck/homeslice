@@ -98,7 +98,7 @@ export interface SideDrawing {
 /** Where a wall's opening is, as a span of the wall (start, end along it). */
 type WallLike = { a: Vec2; b: Vec2; line: [Vec2, Vec2]; thickness: number; type: string; rooms: string[]; openings: { type: string; start: number; end: number; sill: number; height: number }[] };
 
-export function sideDrawing(house: House, walls: Map<string, WallLike[]>, layout: SideLayout, treads: (v: House["vertical"][number], rise: number) => { poly: Vec2[]; top: number }[]): SideDrawing {
+export function sideDrawing(house: House, walls: Map<string, WallLike[]>, layout: SideLayout, treads: (v: House["vertical"][number], rise: number) => { poly: Vec2[]; top: number }[], roof = true): SideDrawing {
   const { d, r } = layout;
   const dot = (p: Vec2, v: Vec2) => p[0] * v[0] + p[1] * v[1];
   const width = layout.across[1] - layout.across[0] + GAP;
@@ -165,7 +165,7 @@ export function sideDrawing(house: House, walls: Map<string, WallLike[]>, layout
     out.bars.push({ x0: X + lo - half, x1: X + hi + half, y0: y0 - level.slab, y1: y0 });
     // stairs starting on this floor, in this row
     for (const v of house.vertical) {
-      if (v.kind !== "stairs" || v.from !== band.levelIndex) continue;
+      if (v.kind !== "stairs" || v.part === "hole" || v.from !== band.levelIndex) continue;
       const c = v.polygon.reduce((acc, p) => [acc[0] + p[0] / v.polygon.length, acc[1] + p[1] / v.polygon.length], [0, 0]) as Vec2;
       // in the row of the room it stands in (else the row it is in)
       const room = level.rooms.find((x) => x.kind === "room" && pointInPolygon(c, x.polygon));
@@ -196,7 +196,7 @@ export function sideDrawing(house: House, walls: Map<string, WallLike[]>, layout
       }
     // the roof over the top floor's rows
     const top = topFloor(house);
-    if (top && level.id === top.id)
+    if (roof && top && level.id === top.id)
       for (const { part, base } of roofParts(house)) {
         const pts: [number, number][] = [];
         const span = part.overhang + 0.05;
