@@ -50,6 +50,7 @@ import type {
   Vertical,
   WallThickness,
 } from "./types";
+import { ROOM_READINGS } from "./types";
 
 export const DEFAULTS = {
   levelHeight: 2.6,
@@ -510,9 +511,10 @@ export function expandHouse(input: unknown): ExpandResult {
         if (typeof ri.display_name !== "string" || !ri.display_name.trim()) err(`${rp}.display_name`, "display_name must be the text on the room's label, or none for no name.");
         else room.displayName = ri.display_name === "none" ? null : ri.display_name;
       }
-      if (ri.temperature !== undefined) {
-        if (ri.temperature !== "none") err(`${rp}.temperature`, "temperature can only be none (the room has no temperature); its sensor is chosen in Home Assistant's area settings.");
-        else room.noTemperature = true;
+      for (const kind of ROOM_READINGS) {
+        if (ri[kind] === undefined) continue;
+        if (ri[kind] !== "none") err(`${rp}.${kind}`, `${kind} can only be none (not shown for this room); its value comes from the area's sensors.`);
+        else (room.without ??= []).push(kind);
       }
       if (typeof ri.underfloor === "string" && ri.underfloor.includes(".")) room.underfloor = ri.underfloor;
       if (ri.wall) room.wall = ri.wall;

@@ -708,6 +708,10 @@ export class HomesliceCardEditor extends LitElement {
           ><input type="checkbox" .checked=${this._config.interactive === true} @change=${(e: Event) => this.change({ interactive: (e.target as HTMLInputElement).checked || undefined })} />
           ${this.t("cardeditor.interactive")}</label
         >
+        <label class="check" ?hidden=${!this._config.interactive}
+          ><input type="checkbox" data-reverse-touch .checked=${this._config.reverse_touch === true} @change=${(e: Event) => this.change({ reverse_touch: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.reverse_touch")}</label
+        >
         <label class="check"
           ><input type="checkbox" .checked=${this._config.room_panel !== false} @change=${(e: Event) => this.change({ room_panel: (e.target as HTMLInputElement).checked ? undefined : false })} />
           ${this.t("cardeditor.room_panel")}</label

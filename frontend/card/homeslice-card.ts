@@ -1,5 +1,5 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
-import { HEATMAPS, HEATMAP_STEPS, areaEntities, areaValues, type AreaValue, areaIlluminance, areaPopup, areaReading, areaTemperature, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName } from "../ha/hass";
+import { HEATMAPS, HEATMAP_STEPS, areaEntities, areaValues, type AreaValue, areaPopup, areaReading, areaTemperature, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName } from "../ha/hass";
 import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, type Signal, type SignalKind } from "../ha/signal";
 import { allOff, isBlind, moveBlinds, type AllOff } from "../ha/alloff";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
@@ -100,6 +100,8 @@ export interface HomesliceCardConfig {
   room_panel?: boolean;
   /** Drag to turn, scroll/pinch to zoom, two fingers (or a trackpad scroll) to move, double-click to reset (default false: the view is locked). */
   interactive?: boolean;
+  /** Touch screens: dragging sideways with one finger turns the house the other way round; the mouse stays as it is (default false). */
+  reverse_touch?: boolean;
   /**
    * The roof: `show` always, `hide` never, or a roof button for the viewer starting shown
    * (`toggle`) or hidden (`toggle_hidden`); the choice stays on that device. Default: as `view.roof` says.
@@ -363,6 +365,9 @@ interface Label {
   hasLights: boolean;
   on: boolean;
 }
+
+/** The area's readings of this kind are the room's (not an appliance's in it, see RoomInput). */
+const has = (room: Room, kind: string) => !room.without?.some((k) => k === kind);
 
 /** The label has more to say than the room's name. */
 const hasReadings = (l: Label) => l.values.length > 0 || !!l.lux || l.presence || l.alerts.length > 0;
@@ -1907,7 +1912,7 @@ export class HomesliceCard extends LitElement {
     });
     for (const l of this.house!.levels)
       for (const room of l.rooms)
-        for (const f of kind === "temperature" && room.noTemperature ? [] : room.furniture) {
+        for (const f of has(room, kind) ? room.furniture : []) {
           const s = f.entity?.startsWith("sensor.") ? hass.states[f.entity] : undefined;
           const v = Number(s?.state);
           if (s?.attributes.device_class === kind && Number.isFinite(v)) (out[l.id] ??= []).push({ at: f.at, value: v });
@@ -2460,7 +2465,7 @@ export class HomesliceCard extends LitElement {
     const doorNotes = [alarmTriggered(hass), ...this.openings.map((o) => [o.lock && hass.states[o.lock]?.state, o.contact && hass.states[o.contact]?.state, o.contact && this.config.sensor_timeout ? hass.states[o.contact]?.last_updated : null])];
     const values = this.rooms.map((r) => this.roomValues(r));
     // lux readings, rounded so small changes don't redraw (outside, the sun does it)
-    const lux = this.rooms.map((r) => (this.config.lux && r.room.areaId && r.room.kind === "room" ? areaIlluminance(hass, r.room.areaId) : null)).map((v) => (v === null ? null : Math.round(daylight(v) * 20) / 20));
+    const lux = this.rooms.map((r) => (this.config.lux && r.room.kind === "room" ? this.reading(r.room, "illuminance") : null)).map((v) => (v === null ? null : Math.round(daylight(v) * 20) / 20));
     // an alarm turns the room's floor red, over its lights
     const sensors = this.rooms.map((r) => this.roomSensors(r.room, r.levelId));
     sensors.forEach((s, i) => {
@@ -2756,13 +2761,13 @@ export class HomesliceCard extends LitElement {
 
   /** A room's reading of a kind, or null. */
   private reading(room: Room, kind: string) {
-    return !room.areaId || (kind === "temperature" && room.noTemperature) ? null : areaReading(this.hass!, room.areaId, kind);
+    return !room.areaId || !has(room, kind) ? null : areaReading(this.hass!, room.areaId, kind);
   }
 
   /** The readings on a room's label. */
   private roomValues(r: PlacedRoom): AreaValue[] {
     if (!this.hass || !r.room.areaId) return [];
-    const kinds = (this.config.values ?? ["temperature"]).filter((k) => k !== "temperature" || !r.room.noTemperature);
+    const kinds = (this.config.values ?? ["temperature"]).filter((k) => has(r.room, k));
     const values = areaValues(this.hass, r.room.areaId, kinds, this.steps);
     const q = this.config.heatmap === "signal" && r.room.kind === "room" ? meanQuality(this.reception().filter((s) => s.areaId === r.room.areaId)) : null;
     return q === null ? values : [...values, { kind: "signal", text: `${Math.round(q)} %`, color: stepColor(q, this.steps.signal), icon: "mdi:signal" }];
@@ -2792,8 +2797,8 @@ export class HomesliceCard extends LitElement {
 
   /** A room's lux reading for its label, when the card shows them. */
   private luxText(r: PlacedRoom): string | null {
-    if (!this.config.lux || !this.hass || !r.room.areaId || r.room.kind !== "room") return null;
-    const v = areaIlluminance(this.hass, r.room.areaId);
+    if (!this.config.lux || !this.hass || r.room.kind !== "room") return null;
+    const v = this.reading(r.room, "illuminance");
     return v === null ? null : `${formatNumber(this.hass.locale, Math.round(v), 0)} lx`;
   }
 
@@ -2814,7 +2819,7 @@ export class HomesliceCard extends LitElement {
     if (room.kind === "room" && s.presence && alarmTriggered(this.hass)) alerts.unshift("alarm");
     // humid: air the room (when the air outside is drier), or a mould risk
     if (this.config.climate_hints && room.kind === "room" && room.areaId) {
-      const hint = climateHint(this.hass, room.areaId, this.outsideAir(), this.reading(room, "temperature"));
+      const hint = climateHint(this.hass, room.areaId, this.outsideAir(), (kind) => this.reading(room, kind));
       if (hint) alerts.push(hint);
     }
     return { presence: this.config.presence !== false && s.presence, alerts };
@@ -3750,7 +3755,8 @@ export class HomesliceCard extends LitElement {
         if (this.dragDistance < 6) return;
         this.dragged = true;
         this.hoverLevel(null);
-        this.renderer.orbit(-dx * 0.35, dy * 0.25);
+        const way = this.config.reverse_touch && e.pointerType === "touch" ? 1 : -1;
+        this.renderer.orbit(way * dx * 0.35, dy * 0.25);
       }
       this.afterCameraMove();
       return;
@@ -4390,7 +4396,7 @@ export class HomesliceCard extends LitElement {
   }
 
   private renderPopup(p: Popup) {
-    const temperature = p.areaId && this.hass && !this.rooms.find((r) => r.key === p.key)?.room.noTemperature ? areaTemperature(this.hass, p.areaId) : null;
+    const temperature = p.areaId && this.hass && !this.rooms.find((r) => r.key === p.key)?.room.without?.includes("temperature") ? areaTemperature(this.hass, p.areaId) : null;
     return html`<div class="backdrop" @click=${() => this.closePopup()}>
       <span class="turn-back" tabindex="0" @focus=${this.focusPopup}></span>
       <div class="popup ${p.menu || p.signal ? "with-menu" : ""}" role="dialog" aria-modal="true" aria-label=${p.name} tabindex="-1" @click=${(e: Event) => e.stopPropagation()}>

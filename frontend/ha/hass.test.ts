@@ -164,7 +164,7 @@ describe("heatmap steps", () => {
     expect(climateHint(humid("64"), "living_room", { temperature: 28, humidity: 70 })).toBeNull();
     // outside at 17 °C it is damper than in here at 20 °C (assumed), drier than at the 21.4 °C measured
     expect(climateHint(humid("60"), "living_room", { temperature: 17, humidity: 67 })).toBe("air");
-    expect(climateHint(humid("60"), "living_room", { temperature: 17, humidity: 67 }, null)).toBeNull();
+    expect(climateHint(humid("60"), "living_room", { temperature: 17, humidity: 67 }, (kind) => (kind === "humidity" ? 60 : null))).toBeNull();
     expect(climateHint(humid("74"), "living_room", { temperature: 28, humidity: 70 })).toBe("mould");
     expect(absoluteHumidity(20, 50)).toBeCloseTo(8.6, 1);
     expect(hardAlerts(["rain", "air", "smoke", "mould"])).toEqual(["smoke"]);

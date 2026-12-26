@@ -113,8 +113,9 @@ levels:
         area_id: living_room            # Home Assistant area
         # display_name: Lounge          # optional: another name on its label on the card, or none for no name
                                         # (panels and lists keep the area's)
-        # temperature: none             # optional: no room temperature (label, heatmap, climate hints), when the
-                                        # area's only temperature sensor is an appliance's
+        # temperature: none             # optional: not shown for this room (label, heatmap, climate hints), when only an
+                                        # appliance measures it; also humidity, carbon_dioxide, pm25,
+                                        # volatile_organic_compounds and illuminance
         rect: [0, 0, 6, 8]              # x, y, width, depth (or polygon: [[x, y], …])
         floor: oak_herringbone          # optional finishes: floor, inside walls, one side
         wall: paint_sage

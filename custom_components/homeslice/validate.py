@@ -29,6 +29,7 @@ WALL_HINT = "a wall finish like paint_white, acoustic_oak or brick_red (see the 
 MODEL_REF = re.compile(r"^(builtin|(kenney|polyhaven|custom|modern|piece):[A-Za-z0-9_-]+)$")
 LIGHT_TYPES = ["lamp", "spot", "strip", "indirect"]
 SIDES = ["north", "south", "east", "west"]
+ROOM_READINGS = ["temperature", "humidity", "carbon_dioxide", "pm25", "volatile_organic_compounds", "illuminance"]
 ENERGY_KINDS = ["solar", "battery", "grid", "inverter", "device"]
 
 
@@ -791,11 +792,9 @@ def validate(house: Any) -> list[dict[str, str]]:
             display_name = get(ri, "display_name")
             if display_name is not MISSING and not (isinstance(display_name, str) and display_name.strip()):
                 err(f"{rp}.display_name", "display_name must be the text on the room's label, or none for no name.")
-            if get(ri, "temperature") not in (MISSING, "none"):
-                err(
-                    f"{rp}.temperature",
-                    "temperature can only be none (the room has no temperature); its sensor is chosen in Home Assistant's area settings.",
-                )
+            for reading in ROOM_READINGS:
+                if get(ri, reading) not in (MISSING, "none"):
+                    err(f"{rp}.{reading}", f"{reading} can only be none (not shown for this room); its value comes from the area's sensors.")
 
         for i, oi in enumerate(items(get(li, "openings"))):
             op = f"{lp}.openings[{i}]"
