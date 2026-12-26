@@ -10,7 +10,7 @@ import type { FurnitureMount, FurnitureType, House, InfoInput, Issue, Room, Side
 import { defaultKind, kindTags, type Tag } from "../model/modern";
 import { areaLightRooms, listedLights, placeLights, type PlacedLight } from "../model/lights";
 import { deriveWalls, innerPolygon, type Wall } from "../model/walls";
-import { onlyRooms } from "../model/rooms";
+import { onlyRooms, roomOptions, type RoomOptions } from "../model/rooms";
 import { sideDrawing, sideLayout, type SideDrawing } from "../model/sideview";
 import { stairTreads } from "../model/stairs";
 import { conditionKey, inSeason } from "../model/seasons";
@@ -112,6 +112,12 @@ export interface HomesliceCardConfig {
    * and shown on a wider one.
    */
   room_labels?: "show" | "hide" | "toggle";
+  /**
+   * Single rooms' own settings, by room id (`level/room` where two floors use one id): `name`,
+   * another name on the label or `false` for none; `temperature: false`, no room temperature
+   * (when the area's only sensor is an appliance's).
+   */
+  room_options?: Record<string, RoomOptions>;
   /**
    * Where the card's controls are (turning, walk, time travel, layers, roof, labels): a corner
    * (default `bottom_left`), past what else is there (the floors, the weather, the buttons).
@@ -353,6 +359,8 @@ interface Label {
   x: number;
   y: number;
   name: string;
+  /** What the label says: the name, the card's own one, or null for none. */
+  title: string | null;
   values: AreaValue[];
   lux: string | null;
   areaId?: string;
@@ -361,6 +369,9 @@ interface Label {
   hasLights: boolean;
   on: boolean;
 }
+
+/** The label has more to say than the room's name. */
+const hasReadings = (l: Label) => l.values.length > 0 || !!l.lux || l.presence || l.alerts.length > 0;
 
 /** The power label of an energy item. */
 interface EnergyLabel {
@@ -1902,7 +1913,7 @@ export class HomesliceCard extends LitElement {
     });
     for (const l of this.house!.levels)
       for (const room of l.rooms)
-        for (const f of room.furniture) {
+        for (const f of kind === "temperature" && this.noTemperature(l.id, room.id) ? [] : room.furniture) {
           const s = f.entity?.startsWith("sensor.") ? hass.states[f.entity] : undefined;
           const v = Number(s?.state);
           if (s?.attributes.device_class === kind && Number.isFinite(v)) (out[l.id] ??= []).push({ at: f.at, value: v });
@@ -2514,7 +2525,7 @@ export class HomesliceCard extends LitElement {
     const weak = reception?.filter((x) => inTrouble(x) || x.role).map((x) => [x.entity, x.quality, x.role]);
     const heat = this.rooms.map((r) => {
       const kind = this.config.heatmap;
-      const v = !kind || !r.room.areaId || r.room.kind !== "room" ? null : reception ? meanQuality(reception.filter((x) => x.areaId === r.room.areaId)) : areaReading(hass, r.room.areaId, kind);
+      const v = !kind || !r.room.areaId || r.room.kind !== "room" ? null : reception ? meanQuality(reception.filter((x) => x.areaId === r.room.areaId)) : this.reading(r, kind);
       return v === null || !kind ? null : smooth ? v : stepColor(v, this.steps[kind] ?? []);
     });
     // smooth: each level's readings where they are (room middles, placed sensors), spread across its floors
@@ -2749,10 +2760,21 @@ export class HomesliceCard extends LitElement {
     return { ...HEATMAP_STEPS, ...this.config.thresholds };
   }
 
+  /** The card says this room has no temperature of its own. */
+  private noTemperature(levelId: string, roomId: string) {
+    return roomOptions(this.config.room_options, levelId, roomId).temperature === false;
+  }
+
+  /** A room's reading of a kind, or null. */
+  private reading(r: { levelId: string; room: Room }, kind: string) {
+    return !r.room.areaId || (kind === "temperature" && this.noTemperature(r.levelId, r.room.id)) ? null : areaReading(this.hass!, r.room.areaId, kind);
+  }
+
   /** The readings on a room's label. */
   private roomValues(r: PlacedRoom): AreaValue[] {
     if (!this.hass || !r.room.areaId) return [];
-    const values = areaValues(this.hass, r.room.areaId, this.config.values ?? ["temperature"], this.steps);
+    const kinds = (this.config.values ?? ["temperature"]).filter((k) => k !== "temperature" || !this.noTemperature(r.levelId, r.room.id));
+    const values = areaValues(this.hass, r.room.areaId, kinds, this.steps);
     const q = this.config.heatmap === "signal" && r.room.kind === "room" ? meanQuality(this.reception().filter((s) => s.areaId === r.room.areaId)) : null;
     return q === null ? values : [...values, { kind: "signal", text: `${Math.round(q)} %`, color: stepColor(q, this.steps.signal), icon: "mdi:signal" }];
   }
@@ -2803,7 +2825,7 @@ export class HomesliceCard extends LitElement {
     if (room.kind === "room" && s.presence && alarmTriggered(this.hass)) alerts.unshift("alarm");
     // humid: air the room (when the air outside is drier), or a mould risk
     if (this.config.climate_hints && room.kind === "room" && room.areaId) {
-      const hint = climateHint(this.hass, room.areaId, this.outsideAir());
+      const hint = climateHint(this.hass, room.areaId, this.outsideAir(), this.reading({ levelId, room }, "temperature"));
       if (hint) alerts.push(hint);
     }
     return { presence: this.config.presence !== false && s.presence, alerts };
@@ -3978,6 +4000,26 @@ export class HomesliceCard extends LitElement {
     const hideLights = hide?.includes("light") ?? false;
     const shown = <T extends { entity: string }>(items: T[]) => (hide?.length ? items.filter((i) => !hiddenEntity(hide, i.entity)) : items);
     const labels: Label[] = [];
+    const addLabel = (r: PlacedRoom, p: { x: number; y: number }) => {
+      const lights = this.roomLights(r.key);
+      const name = this.roomName(r);
+      const own = roomOptions(this.config.room_options, r.levelId, r.room.id).name;
+      const l: Label = {
+        key: r.key,
+        levelIndex: r.levelIndex,
+        ...p,
+        name,
+        title: own === false ? null : own || name,
+        values: this.roomValues(r),
+        lux: this.luxText(r),
+        areaId: r.room.areaId,
+        ...this.roomSensors(r.room, r.levelId),
+        hasLights: lights.length > 0 && !hideLights,
+        on: lightsLook(this.hass!, lights) !== null,
+      };
+      // (without a name there may be nothing to show)
+      if (l.title !== null || l.hasLights || hasReadings(l)) labels.push(l);
+    };
     // the side view: a label in each drawn room, a little over its floor
     const side = this._side ? this.sideDrawingFor(this._side) : null;
     const cut = this.renderer.sectionShown;
@@ -3987,7 +4029,7 @@ export class HomesliceCard extends LitElement {
         const box = side.rooms.find((x) => x.key === r.key);
         if (!box) continue;
         const p = this.sideToScreen(side, (box.x0 + box.x1) / 2, box.y0 + Math.min(1.2, (box.y1 - box.y0) / 2));
-        labels.push({ key: r.key, levelIndex: r.levelIndex, ...p, name: this.roomName(r), values: this.roomValues(r), lux: this.luxText(r), areaId: r.room.areaId, ...this.roomSensors(r.room, r.levelId), hasLights: this.roomLights(r.key).length > 0 && !hideLights, on: lightsLook(this.hass, this.roomLights(r.key)) !== null });
+        addLabel(r, p);
         continue;
       }
       if (!this.renderer.isLevelVisible(r.levelId)) continue;
@@ -4001,19 +4043,7 @@ export class HomesliceCard extends LitElement {
       const at = this.renderer.sectionShown ? this.renderer.sectionLabelPoint(r.levelId, r.room.id, r.room.polygon) : r.point;
       const p = at && this.overFloor(r.levelId, at, 0.05);
       if (!p) continue;
-      const areaId = r.room.areaId;
-      labels.push({
-        key: r.key,
-        levelIndex: r.levelIndex,
-        ...p,
-        name: this.roomName(r),
-        values: this.roomValues(r),
-        lux: this.luxText(r),
-        areaId,
-        ...this.roomSensors(r.room, r.levelId),
-        hasLights: this.roomLights(r.key).length > 0 && !hideLights,
-        on: lightsLook(this.hass, this.roomLights(r.key)) !== null,
-      });
+      addLabel(r, p);
     }
     if (side) {
       // the drawing has rooms only: the rest of the overlays wait for the 3D house
@@ -4152,16 +4182,16 @@ export class HomesliceCard extends LitElement {
                     <ha-icon icon=${l.on ? "mdi:lightbulb-on" : "mdi:lightbulb-outline"}></ha-icon>
                   </button>`
                 : nothing}
-              <button class="name" @click=${() => this.openPopup(l.key)}>
-                <span class="name">${l.name}</span>
-                ${l.values.length || l.lux || l.presence || l.alerts.length
+              ${l.title === null && !hasReadings(l) ? nothing : html`<button class="name" aria-label=${l.title === null ? l.name : nothing} @click=${() => this.openPopup(l.key)}>
+                ${l.title === null ? nothing : html`<span class="name">${l.title}</span>`}
+                ${hasReadings(l)
                   ? html`<span class="temp"
                       >${l.alerts.map((a) => html`<ha-icon class="alert-icon" icon=${alertIcon(a)} title=${this.t(`card.alert_${a}` as StringKey)}></ha-icon>`)}${l.presence
                         ? html`<ha-icon class="presence" icon="mdi:motion-sensor" title=${this.t("card.presence")}></ha-icon>`
                         : nothing}${[...l.values.map((v) => html`<span class="value">${v.color ? html`<i class="dot" style="background:${v.color}"></i>` : nothing}${v.icon ? html`<ha-icon class="value-icon" icon=${v.icon}></ha-icon>` : nothing}${v.text}</span>`), ...(l.lux ? [html`<span class="value">${l.lux}</span>`] : [])].map((v, i) => (i ? html` · ${v}` : v))}</span
                     >`
                   : nothing}
-              </button>
+              </button>`}
             </div>`,
           )}
           ${this._robotLabels.map(
@@ -4372,7 +4402,8 @@ export class HomesliceCard extends LitElement {
   }
 
   private renderPopup(p: Popup) {
-    const temperature = p.areaId && this.hass ? areaTemperature(this.hass, p.areaId) : null;
+    const room = this.rooms.find((r) => r.key === p.key);
+    const temperature = p.areaId && this.hass && !(room && this.noTemperature(room.levelId, room.room.id)) ? areaTemperature(this.hass, p.areaId) : null;
     return html`<div class="backdrop" @click=${() => this.closePopup()}>
       <span class="turn-back" tabindex="0" @focus=${this.focusPopup}></span>
       <div class="popup ${p.menu || p.signal ? "with-menu" : ""}" role="dialog" aria-modal="true" aria-label=${p.name} tabindex="-1" @click=${(e: Event) => e.stopPropagation()}>

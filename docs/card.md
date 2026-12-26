@@ -87,6 +87,11 @@ roof: toggle                   # the roof: show, hide, or a roof button for the 
                                #   toggle_hidden (hidden at first); the choice stays on that device
 room_labels: toggle            # the rooms' labels: show (default), hide (rooms with an alert keep theirs), or toggle:
                                #   a labels button, hidden at first on a phone (a card up to 640 px wide), kept on that device
+room_options:                  # single rooms' own settings, by room id (level/id where two floors use one)
+  ground/patio_2: { name: false }           # no name on its label (or another one: name: Bathroom); its readings, alerts
+                               #   and lights button stay, and its panel and the lists keep the full name
+  laundry: { temperature: false }           # no room temperature on its label, in the heatmap and for climate hints: when
+                               #   the area's only sensor is an appliance's (its panel still lists it)
 controls_corner: bottom_left   # where the controls are (turning, walk, time travel, layers, roof, labels): bottom_left,
                                #   bottom_right, top_left or top_right; past the floors, weather, buttons, summaries or cards there
 controls_direction: horizontal # the controls in rows (horizontal) or columns (vertical, e.g. along a phone's edge)

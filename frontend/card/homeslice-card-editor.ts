@@ -6,7 +6,7 @@ import { live } from "lit/directives/live.js";
 import { HEATMAPS, entityName, type Hass } from "../ha/hass";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
-import { names, onlyRooms } from "../model/rooms";
+import { names, onlyRooms, roomOptions, type RoomOptions } from "../model/rooms";
 import type { House } from "../model/types";
 import { deriveWalls, type Wall } from "../model/walls";
 import { DEFAULT_ACCENT, DEFAULT_VIEW, HouseRenderer, viewOptions } from "../render/scene";
@@ -48,6 +48,7 @@ export class HomesliceCardEditor extends LitElement {
     _placing: { state: true },
     _newCard: { state: true },
     _floors: { state: true },
+    _oneRoom: { state: true },
   };
 
   private _hass?: Hass;
@@ -55,7 +56,9 @@ export class HomesliceCardEditor extends LitElement {
   private _houses: { id: string; name: string }[] = [];
   private _error = "";
   /** The house's rooms by floor, top floor first, to pick a card's rooms from (`id`: how `rooms:` names one). */
-  private _floors: { name: string; rooms: { id: string; name: string; named: (entry: string) => boolean }[] }[] = [];
+  private _floors: { name: string; rooms: { id: string; level: string; room: string; name: string; named: (entry: string) => boolean }[] }[] = [];
+  /** The room whose own settings show. */
+  private _oneRoom = "";
   private renderer?: HouseRenderer;
   private loaded = "";
   private drag: [number, number] | null = null;
@@ -163,7 +166,7 @@ export class HomesliceCardEditor extends LitElement {
     return [...house.levels].reverse().flatMap((l) => {
       const rooms = l.rooms
         .filter((r) => r.kind !== "void")
-        .map((r) => ({ id: ids.indexOf(r.id) === ids.lastIndexOf(r.id) ? r.id : `${l.id}/${r.id}`, name: (r.areaId && this._hass?.areas?.[r.areaId]?.name) || r.name || r.id, named: (entry: string) => names(l, r, entry) }));
+        .map((r) => ({ id: ids.indexOf(r.id) === ids.lastIndexOf(r.id) ? r.id : `${l.id}/${r.id}`, level: l.id, room: r.id, name: (r.areaId && this._hass?.areas?.[r.areaId]?.name) || r.name || r.id, named: (entry: string) => names(l, r, entry) }));
       return rooms.length ? [{ name: (l.floorId && this._hass?.floors?.[l.floorId]?.name) || l.name, rooms }] : [];
     });
   }
@@ -203,6 +206,46 @@ export class HomesliceCardEditor extends LitElement {
           : nothing}
       </div>
     </details>`;
+  }
+
+  /** One room's own name and temperature on the card. */
+  private renderRoomOptions() {
+    const all = this._config.room_options ?? {};
+    const r = this._floors.flatMap((f) => f.rooms).find((x) => x.id === this._oneRoom);
+    const o = r ? roomOptions(all, r.level, r.room) : {};
+    const set = (part: RoomOptions) => {
+      const { [r!.room]: plain, [`${r!.level}/${r!.room}`]: exact, ...others } = all;
+      // (where another floor has a room of this id, its settings stay)
+      const kept = plain && r!.id !== r!.room ? { ...others, [r!.room]: plain } : others;
+      const own = Object.fromEntries(Object.entries({ ...o, ...part }).filter(([, v]) => v !== undefined)) as RoomOptions;
+      const next = Object.keys(own).length ? { ...kept, [r!.id]: own } : kept;
+      this.change({ room_options: Object.keys(next).length ? next : undefined });
+    };
+    return html`<fieldset class="one-room">
+      <legend>${this.t("cardeditor.room_options")}</legend>
+      <select data-one-room aria-label=${this.t("cardeditor.room_options")} @change=${(e: Event) => (this._oneRoom = (e.target as HTMLSelectElement).value)}>
+        <option value="" ?selected=${!r}>${this.t("cardeditor.room_options_pick")}</option>
+        ${this._floors.map(
+          (f) => html`<optgroup label=${f.name}>
+            ${f.rooms.map((x) => html`<option value=${x.id} ?selected=${x === r}>${x.name}${Object.keys(roomOptions(all, x.level, x.room)).length ? " •" : ""}</option>`)}
+          </optgroup>`,
+        )}
+      </select>
+      ${r
+        ? html`<label ?hidden=${o.name === false}
+              >${this.t("cardeditor.room_name")}
+              <input type="text" data-room-name placeholder=${r.name} .value=${o.name || ""} @change=${(e: Event) => set({ name: (e.target as HTMLInputElement).value.trim() || undefined })} />
+            </label>
+            <label class="check"
+              ><input type="checkbox" data-room-no-name .checked=${o.name === false} @change=${(e: Event) => set({ name: (e.target as HTMLInputElement).checked ? false : undefined })} />
+              ${this.t("cardeditor.room_name_hide")}</label
+            >
+            <label class="check"
+              ><input type="checkbox" data-room-no-temperature .checked=${o.temperature === false} @change=${(e: Event) => set({ temperature: (e.target as HTMLInputElement).checked ? false : undefined })} />
+              ${this.t("cardeditor.room_no_temperature")}</label
+            >`
+        : nothing}
+    </fieldset>`;
   }
 
   private draw() {
@@ -572,6 +615,7 @@ export class HomesliceCardEditor extends LitElement {
             ${(["show", "hide", "toggle"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.room_labels ?? "show") === v}>${this.t(`cardeditor.room_labels_${v}`)}</option>`)}
           </select>
         </label>
+        ${this.renderRoomOptions()}
         <fieldset class="values">
           <legend>${this.t("cardeditor.values")}</legend>
           ${(["temperature", "humidity", "carbon_dioxide", "pm25", "volatile_organic_compounds"] as const).map((kind) => {
@@ -839,7 +883,8 @@ export class HomesliceCardEditor extends LitElement {
       /* a dragged placeholder is placed against the editor */
       position: relative;
     }
-    fieldset.on-card {
+    fieldset.on-card,
+    fieldset.one-room {
       border: none;
       padding: 0;
       margin: 0;
@@ -847,7 +892,8 @@ export class HomesliceCardEditor extends LitElement {
       flex-direction: column;
       gap: 8px;
     }
-    fieldset.on-card legend {
+    fieldset.on-card legend,
+    fieldset.one-room legend {
       padding: 0;
       margin-bottom: 4px;
       font-size: 12px;
@@ -1037,6 +1083,7 @@ export class HomesliceCardEditor extends LitElement {
       color: var(--primary-text-color);
     }
     select,
+    input[type="text"],
     input[type="number"] {
       font: inherit;
       font-size: 14px;

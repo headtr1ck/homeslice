@@ -227,13 +227,14 @@ export function absoluteHumidity(t: number, rh: number) {
 
 /**
  * A room's climate hint: `mould` from 70 % humidity on, `air` from 60 % when airing helps
- * (the outside air holds less water; unknown outside: always), else null.
+ * (the outside air holds less water; unknown outside: always), else null. `inside`: the
+ * room's temperature (null: unknown).
  */
-export function climateHint(hass: Hass, areaId: string, outside: { temperature: number; humidity: number } | null): "mould" | "air" | null {
+export function climateHint(hass: Hass, areaId: string, outside: { temperature: number; humidity: number } | null, inside = areaReading(hass, areaId, "temperature")): "mould" | "air" | null {
   const rh = areaReading(hass, areaId, "humidity");
   if (rh === null || rh < 60) return null;
   if (rh >= 70) return "mould";
-  const t = areaReading(hass, areaId, "temperature") ?? 20;
+  const t = inside ?? 20;
   if (outside && absoluteHumidity(outside.temperature, outside.humidity) > absoluteHumidity(t, rh) * 0.9) return null;
   return "air";
 }
