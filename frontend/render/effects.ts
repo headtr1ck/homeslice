@@ -2,6 +2,13 @@
 // brightness breathing, flickering like a candle or flashing. Pure, so the frame loop only asks.
 import type { LightEffect } from "../ha/hass";
 
+/**
+ * How far something that repeats moves on in one frame: as far as it should, at most 0.4 of its
+ * period (a fan's blades, a beat, a flash). Further, the pictures would show it standing still or
+ * running backwards, as wheels do in films: on a slow screen it goes slower instead.
+ */
+export const visibleStep = (step: number, period: number) => Math.min(step, 0.4 * period);
+
 export interface EffectLook {
   rgb: [number, number, number];
   brightness: number;

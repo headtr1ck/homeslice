@@ -3,7 +3,7 @@
 // are drawn on request, and during short transitions (focusing a floor) only until the
 // transition ends.
 
-import { effectAt, effectSeed } from "./effects";
+import { effectAt, effectSeed, visibleStep } from "./effects";
 import type { LightEffect } from "../ha/hass";
 import { conditionKey, treeStage } from "../model/seasons";
 import { resolveKind } from "../model/modern";
@@ -106,6 +106,9 @@ export function viewOptions(
 
 /** The least power that moves the pulses on a flow line. */
 const MIN_FLOW_WATTS = 10;
+/** The pulses on a flow line and the gaps between them, in metres. */
+const DASH = 0.45;
+const GAP = 1.35;
 // a robot's map picture on the card: fetched again at most this often while it changes
 const ROBOT_MAP_MS = 5000;
 
@@ -231,6 +234,8 @@ interface Flow {
   placed: string;
   /** Watts towards `to` (negative: away from it). */
   watts: number;
+  /** How far its pulses have run, in metres. */
+  run: number;
 }
 const FOCUS_MS = 600;
 const HOVER_MS = 160;
@@ -637,6 +642,7 @@ export class HouseRenderer {
   /** Door leaves and window panes that open with their contact, by opening. */
   private leaves = new Map<string, LeafView[]>();
   private lastSpin = 0;
+  private lastFlow = 0;
   /** Whether something moved at the last frame (a gap after it is slowness, not a pause). */
   private spunLast = false;
   private turnFrame = 0;
@@ -2434,6 +2440,7 @@ if (snowCover > 0.05) {
   private lampEffects = new Set<string>();
   /** The time the frame being drawn shows, for light effects (seconds). */
   private effectTime = performance.now() / 1000;
+  private lastEffect = this.effectTime;
   /** A viewer who asked for less motion sees effects as a steady light. */
   private get stillLights() {
     return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2965,11 +2972,11 @@ if (snowCover > 0.05) {
       if (!look?.active) continue;
       // about one turn a second, faster with a fan's speed
       const speed = Math.PI * 2 * (0.5 + (look.speed ?? 0.5));
-      for (const p of list) for (const o of p.spinners) o.rotation[o.userData.spin as "y" | "z"] += speed * dt;
+      for (const p of list) for (const o of p.spinners) o.rotation[o.userData.spin as "y" | "z"] += visibleStep(speed * dt, (Math.PI * 2) / (o.userData.blades as number));
       // speakers: a beat, about two a second
       for (const p of list)
         for (const o of p.pulsers) {
-          const phase = ((o.userData.phase as number | undefined) ?? 0) + dt * Math.PI * 4;
+          const phase = ((o.userData.phase as number | undefined) ?? 0) + visibleStep(dt * Math.PI * 4, Math.PI * 2);
           o.userData.phase = phase;
           o.scale.set(1 + 0.06 * Math.max(0, Math.sin(phase)), 1 + 0.06 * Math.max(0, Math.sin(phase)), 1);
         }
@@ -3545,8 +3552,8 @@ if (snowCover > 0.05) {
       const geometry = new LineGeometry();
       geometry.setPositions(new Array(route.length * 3).fill(0));
       const cable = new LineMaterial({ color: 0xd9dde2, linewidth: 3.5, transparent: true, opacity: 0.85, depthWrite: false });
-      const pulse = new LineMaterial({ color, linewidth: 4.5, dashed: true, dashSize: 0.45, gapSize: 1.35, transparent: true, depthWrite: false });
-      const glow = new LineMaterial({ color, linewidth: 11, dashed: true, dashSize: 0.45, gapSize: 1.35, transparent: true, opacity: 0.28, depthWrite: false });
+      const pulse = new LineMaterial({ color, linewidth: 4.5, dashed: true, dashSize: DASH, gapSize: GAP, transparent: true, depthWrite: false });
+      const glow = new LineMaterial({ color, linewidth: 11, dashed: true, dashSize: DASH, gapSize: GAP, transparent: true, opacity: 0.28, depthWrite: false });
       for (const m of [cable, pulse, glow]) m.resolution.set(this.size.width, this.size.height);
       const line = new Line2(geometry, cable);
       const dots = new THREE.Group();
@@ -3555,7 +3562,7 @@ if (snowCover > 0.05) {
       dots.children.forEach((c, i) => (c.renderOrder = 11 + i));
       this.root.add(line, dots);
       this.energyObjects.push(line, dots);
-      this.flows.push({ key: item.key, to: item.to, route, line, dots, pulse, glow, geometry, placed: "", watts: 0 });
+      this.flows.push({ key: item.key, to: item.to, route, line, dots, pulse, glow, geometry, placed: "", watts: 0, run: 0 });
     }
   }
 
@@ -3872,11 +3879,13 @@ if (snowCover > 0.05) {
 
   /** For tests: the energy overlay's state. */
   energyState() {
-    return { items: this.energyPoints.size, flows: this.flows.map((f) => ({ key: f.key, to: f.to, watts: f.watts, visible: f.line.visible, dots: f.dots.visible })) };
+    return { items: this.energyPoints.size, flows: this.flows.map((f) => ({ key: f.key, to: f.to, watts: f.watts, visible: f.line.visible, dots: f.dots.visible, run: f.run })) };
   }
 
   /** Moves the flow lines with their levels and the dots along them. */
   private updateFlows(now: number) {
+    const dt = Math.max(0, now - this.lastFlow) / 1000;
+    this.lastFlow = now;
     for (const f of this.flows) {
       const hub = this.energyPoints.get(f.to);
       const from = this.energyPoints.get(f.key);
@@ -3895,8 +3904,8 @@ if (snowCover > 0.05) {
       if (!f.dots.visible) continue;
       // pulses run towards `to` when positive; faster with more power
       const speed = Math.min(4, 0.6 + Math.abs(f.watts) / 800); // m/s
-      const offset = (((now / 1000) * speed) % 1.8) * (f.watts > 0 ? -1 : 1);
-      f.pulse.dashOffset = f.glow.dashOffset = offset;
+      f.run += visibleStep(speed * dt, DASH + GAP) * (f.watts > 0 ? 1 : -1);
+      f.pulse.dashOffset = f.glow.dashOffset = -f.run % (DASH + GAP);
     }
   }
 
@@ -5466,7 +5475,9 @@ if (snowCover > 0.05) {
   /** Draws a frame at the current size and camera. */
   draw(now = performance.now()) {
     this.fitCamera();
-    this.effectTime = now / 1000;
+    // (a strobe flashes every half second: its flashes stay visible on a slow screen)
+    this.effectTime += visibleStep(Math.max(0, now / 1000 - this.lastEffect), 0.5);
+    this.lastEffect = now / 1000;
     if (this.lightEffects) this.runEffects();
     if (this.clipSets.length) this.placeClipping();
     if (this.spillsMoved) this.applySpills();

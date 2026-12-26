@@ -20,6 +20,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   floor shown or the whole house, with *All off*, *Open all* and *Close all* and ten seconds to undo.
   Garage doors, gates, motorised windows and awnings are never moved by *all*. New cards have the
   button; a tap on a count of covers opens the list too.
+- Fans, speakers, energy flows and flashing lights keep moving the right way on slow screens, where they could
+  seem to stand still or run backwards.
 - HACS offers only releases to download, no longer the `main` branch, which comes without the built card.
 
 ## [0.6.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.6.1) – 2026-12-25

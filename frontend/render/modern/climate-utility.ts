@@ -189,7 +189,7 @@ function outdoor(b: Builder, w: number, d: number, h: number, f: THREE.Material,
   b.add(new THREE.TorusGeometry(r + 0.012, 0.016, 6, 32), f, cx, cy, zf);
   // the fan: a hub and swept blades behind the grille, turning while it runs
   const blade = mat("#3c3f43", { side: THREE.DoubleSide, roughness: 0.6 });
-  b.spinner(cx, cy, zf + 0.012, "z", () => {
+  b.spinner(cx, cy, zf + 0.012, "z", big ? 4 : 3, () => {
     b.add(new THREE.CylinderGeometry(r * 0.17, r * 0.19, 0.03, 18), blade, cx, cy, zf + 0.012).rotation.x = Math.PI / 2;
     const n = big ? 4 : 3;
     for (let i = 0; i < n; i++) b.add(fanBlade(r * 0.15, r * 0.92), blade, cx, cy, zf + 0.012).rotation.z = (i / n) * Math.PI * 2;
@@ -297,7 +297,7 @@ function laundryUnit(b: Builder, w: number, d: number, h: number, f: THREE.Mater
   b.add(new THREE.CircleGeometry(r * 0.98, 36), mat("#202326"), 0, cy, fz + 0.009);
   b.add(new THREE.CircleGeometry(r * 0.78, 36), drum, 0, cy, fz + 0.01);
   b.add(new THREE.RingGeometry(r * 0.5, r * 0.53, 32), mat("#7e8389", { metalness: 0.6 }), 0, cy, fz + 0.011);
-  b.spinner(0, cy, fz + 0.012, "z", () => {
+  b.spinner(0, cy, fz + 0.012, "z", 3, () => {
     for (let i = 0; i < 3; i++) b.add(new THREE.BoxGeometry(0.035, r * 0.3, 0.012).translate(0, r * 0.55, 0), mat("#6c7176", { metalness: 0.5 }), 0, cy, fz + 0.012).rotation.z = (i / 3) * Math.PI * 2;
     const rand = random(kind === "washer" ? 41 : 43);
     for (let i = 0; i < 4; i++) {
@@ -714,7 +714,7 @@ export const BUILDERS: Record<string, Build> = {
       }
     }
     b.cyl(r * 0.16, r * 0.16, 0.012, 0, y, 0.052, a, 20).rotation.x = Math.PI / 2;
-    b.spinner(0, y, 0.01, "z", () => {
+    b.spinner(0, y, 0.01, "z", 3, () => {
       const blade = mat("#cfe3ea", { transparent: true, opacity: 0.7, side: THREE.DoubleSide });
       b.add(new THREE.CylinderGeometry(r * 0.13, r * 0.15, 0.04, 16), a, 0, y, 0.01).rotation.x = Math.PI / 2;
       for (let k = 0; k < 3; k++) b.add(fanBlade(r * 0.12, r * 0.86, 0.3), blade, 0, y, 0.01).rotation.z = (k / 3) * Math.PI * 2;
@@ -789,7 +789,7 @@ export const BUILDERS: Record<string, Build> = {
     b.add(new THREE.SphereGeometry(0.075, 24, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), opal(), 0, my - 0.07, 0);
     b.cyl(0.002, 0.002, 0.08, 0.05, my - 0.15, 0, a, 4);
     b.sphere(0.008, 0.05, my - 0.152, 0, a, 1, 1.3, 1, 8);
-    b.spinner(0, my, 0, "y", () => {
+    b.spinner(0, my, 0, "y", 5, () => {
       const L = r - 0.17;
       const w0 = Math.min(0.1, L * 0.25);
       const w1 = Math.min(0.15, L * 0.33);

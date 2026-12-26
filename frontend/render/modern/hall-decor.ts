@@ -771,7 +771,7 @@ export const BUILDERS: Record<string, Build> = {
     b.add(new THREE.TorusGeometry(0.022, 0.005, 6, 10, Math.PI).rotateZ(-Math.PI / 2), chrome, rb * 0.9, 0.058 + bh * 0.6, bz);
     const al = mat("#d8dadc", { metalness: 0.5, roughness: 0.4 });
     // the beater turns while a linked mixer runs
-    b.spinner(0, 0, bz, "y", () => {
+    b.spinner(0, 0, bz, "y", 2, () => {
       b.cyl(0.006, 0.006, hy - R - 0.058 - bh * 0.4, 0, 0.058 + bh * 0.4, bz, al, 8);
       const paddle = new THREE.Shape([new THREE.Vector2(-0.008, 0), new THREE.Vector2(0.008, 0), new THREE.Vector2(rb * 0.45, bh * 0.4), new THREE.Vector2(rb * 0.3, bh * 0.5), new THREE.Vector2(-rb * 0.3, bh * 0.5), new THREE.Vector2(-rb * 0.45, bh * 0.4)]);
       paddle.holes.push(new THREE.Path([new THREE.Vector2(-0.004, bh * 0.08), new THREE.Vector2(-rb * 0.32, bh * 0.4), new THREE.Vector2(rb * 0.32, bh * 0.4), new THREE.Vector2(0.004, bh * 0.08)]));

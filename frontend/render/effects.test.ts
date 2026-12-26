@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effectAt, effectSeed } from "./effects";
+import { effectAt, effectSeed, visibleStep } from "./effects";
 import { lightEffect, lightsLook, type Hass } from "../ha/hass";
 
 describe("light effects", () => {
@@ -48,5 +48,13 @@ describe("light effects", () => {
     expect(effectSeed("light.a")).not.toBe(effectSeed("light.b"));
     expect(effectSeed("light.a")).toBeGreaterThanOrEqual(0);
     expect(effectSeed("light.a")).toBeLessThan(1);
+  });
+});
+
+describe("movements that repeat", () => {
+  it("go as fast as they should, but never so far in one frame that they seem to stand still or turn back", () => {
+    expect(visibleStep(0.1, 1)).toBe(0.1);
+    // (a whole period would look like no movement, more than half of one like the other way)
+    for (const step of [0.5, 0.9, 1, 7]) expect(visibleStep(step, 1)).toBe(0.4);
   });
 });

@@ -390,7 +390,7 @@ export const BUILDERS: Record<string, Build> = {
     const fan = (x: number, y: number, z: number, s: number, light: THREE.Material) => {
       b.add(new THREE.TorusGeometry(s * 0.43, s * 0.035, 6, 24), light, x, y, z);
       ring(b, s * 0.46, s * 0.5, x, y, z - 0.004, dark("#16171a", 0.7), 24, 0.008);
-      b.spinner(x, y, z, "z", () => {
+      b.spinner(x, y, z, "z", 7, () => {
         zcyl(b, s * 0.13, s * 0.13, 0.012, x, y, z, hub, 16);
         for (let i = 0; i < 7; i++) {
           const a = (i / 7) * Math.PI * 2;
