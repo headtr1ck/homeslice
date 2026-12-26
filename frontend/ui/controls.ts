@@ -23,31 +23,114 @@ export const addChips = (items: { id: string; name: string }[], add: (id: string
   items.length ? html`<div class="chips add">${items.map((x) => html`<button type="button" data-add=${x.id} @click=${() => add(x.id)}><ha-icon icon="mdi:plus"></ha-icon>${x.name}</button>`)}</div>` : nothing;
 
 export const controls = css`
-  label.set-row {
-    display: flex;
-    flex-direction: row;
+  /* a setting: its title on the left, its field on the right, all fields one below the other */
+  label.set-row,
+  label:has(> select):not(.check, .file),
+  label:has(> input:not([type="checkbox"], [type="radio"], [type="file"])):not(.check, .file) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 4px 12px;
     min-height: 40px;
     font-size: 14px;
     color: var(--primary-text-color, #e1e1e1);
   }
-  .set-row > span {
-    flex: 1 1 40%;
+  label:has(> select):not(.check, .file) > select,
+  label:has(> input):not(.check, .file) > input:not(.switch),
+  label.set-row > select {
+    grid-column: 2;
+    box-sizing: border-box;
+    width: 100%;
     min-width: 0;
+    margin: 0;
+    text-overflow: ellipsis;
+  }
+  .set-row > input.switch {
+    justify-self: end;
   }
   .set-row small {
     display: block;
     font-size: 12px;
     color: var(--secondary-text-color, #9b9b9b);
   }
-  .set-row > select,
-  .set-row > input:not(.switch) {
-    flex: 0 1 60%;
+  /* a picker that opens: beside its title while closed, over the whole width open */
+  .picked {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 40px;
+  }
+  .picked.picked > span {
+    margin: 0;
+    font-size: 14px;
+    color: var(--primary-text-color, #e1e1e1);
+  }
+  .picked > details {
+    grid-column: 2;
     min-width: 0;
+    margin: 0;
+  }
+  .picked > details[open] {
+    grid-column: 1 / -1;
+  }
+  /* a title and its buttons, which wrap below each other beside it (2fr of the width and the gap) */
+  .choices:not(.pictured),
+  .finishes,
+  .widths,
+  .wall-views {
+    position: relative;
+    align-items: center;
+    min-height: 40px;
     box-sizing: border-box;
-    text-overflow: ellipsis;
+    padding-inline-start: calc(40% + 7px);
+  }
+  :is(.choices:not(.pictured), .finishes, .widths, .wall-views) > span.muted {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    width: 40%;
+    min-height: 40px;
+    font-size: 14px;
+    line-height: 1.2;
+    color: var(--primary-text-color, #e1e1e1);
+  }
+  /* several of them (width, depth, height): each on its own line */
+  .row:has(> label > select, > label > input) {
+    flex-wrap: wrap;
+  }
+  .row > label:has(> select, > input):not(.check, .file) {
+    flex: 1 1 100%;
+  }
+  /* phones: the title above its field */
+  @media (max-width: 700px) {
+    label:has(> select):not(.check, .file),
+    label:has(> input:not(.switch, [type="checkbox"], [type="radio"], [type="file"])):not(.check, .file) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    label:has(> select):not(.check, .file) > select,
+    label:has(> input):not(.check, .file) > input:not(.switch) {
+      grid-column: 1;
+    }
+    .picked {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .picked > details {
+      grid-column: 1;
+    }
+    .choices:not(.pictured),
+    .finishes,
+    .widths,
+    .wall-views {
+      padding-inline-start: 0;
+    }
+    :is(.choices:not(.pictured), .finishes, .widths, .wall-views) > span.muted {
+      position: static;
+      width: 100%;
+      min-height: 0;
+    }
   }
   input.switch {
     appearance: none;
