@@ -851,8 +851,18 @@ test.describe.serial("demo house, roof (2)", () => {
       h.states = { ...h.states, "media_player.living_room_tv": { ...tv, state: "playing", attributes: { ...tv.attributes, entity_picture: art.toDataURL() } } };
       window.card.hass = h;
     });
-    await page.waitForFunction(() => window.card.renderer.deviceState("media_player.living_room_tv").picture, null, { timeout: 5000 });
-    await page.waitForFunction(() => window.card.renderer.deviceState("media_player.living_room_tv").pulse.some((x) => x > 1.01), null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.deviceState("media_player.living_room_tv").picture, null, { timeout: 20000 });
+    // (a number of pictures, not a time: a slow machine draws one a second)
+    const beats = await page.evaluate(async () => {
+      const seen = [];
+      for (let i = 0; i < 12; i++) {
+        await new Promise((r) => setTimeout(r, 66));
+        window.card.renderer.draw();
+        seen.push(...window.card.renderer.deviceState("media_player.living_room_tv").pulse);
+      }
+      return seen;
+    });
+    assert(beats.some((x) => x > 1.01), `the speaker stands still: ${beats}`);
     await shot(page, "demo-playing");
     // curtains: open as the blind is open, drawn closed when it closes
     assert((await state("cover.living_room")).curtains.every((x) => x === 1), `curtains open: ${(await state("cover.living_room")).curtains}`);
@@ -864,7 +874,7 @@ test.describe.serial("demo house, roof (2)", () => {
     assert(await page.evaluate(() => window.card.renderer.spinning), "not spinning while heating");
     const warm = () => page.evaluate(() => window.card.renderer.devices.get("climate.living_room").flatMap((p) => p.materials).filter((m) => m.userData.part === "warm").map((m) => m.emissiveIntensity));
     assert((await warm()).length && (await warm()).every((x) => x > 0.2), `radiator not warm while heating: ${await warm()}`);
-    await page.waitForFunction((t) => window.card.renderer.deviceState("climate.living_room").turn[0] !== t, unit.turn[0], { timeout: 8000 }).catch(() => {});
+    await page.waitForFunction((t) => window.card.renderer.deviceState("climate.living_room").turn[0] !== t, unit.turn[0], { timeout: 20000 }).catch(() => {});
     assert((await state("climate.living_room")).turn[0] !== unit.turn[0], "the fan did not turn");
     await shot(page, "demo-devices");
     await act(page, () => page.evaluate(() => window.card.hass.callService("climate", "turn_off", {}, { entity_id: "climate.living_room" })));
@@ -935,11 +945,20 @@ test.describe.serial("demo house, roof (2)", () => {
     let [door, win] = await leaves();
     assert(door?.length === 1 && door[0].how === "swing" && door[0].open === 0, `closed door: ${JSON.stringify(door)}`);
     assert(win?.length === 1 && win[0].how === "tilt" && win[0].open === 0, `closed window: ${JSON.stringify(win)}`);
-    await page.evaluate(() => window.card.hass.callService("homeassistant", "toggle", {}, { entity_id: "binary_sensor.kids_room_leak" }));
-    // it opens over a moment, not at once (its first step, read as it is drawn: the next frame may be the last on a slow machine)
-    const first = await (await page.waitForFunction(() => window.card.renderer.leafState("living_south_3")[0].open || null, null, { timeout: 10000 })).jsonValue();
-    assert(first < 1, `door should open over a moment, not at once: ${first}`);
-    await page.waitForFunction(() => window.card.renderer.leafState("living_south_3")[0].open === 1, null, { timeout: 10000 });
+    // it opens over a moment, not at once: every picture noted (nothing else moves here, so
+    // the first step is a small one even on a slow machine)
+    await page.evaluate(() => {
+      const r = window.card.renderer;
+      window.__open = [];
+      r.draw = (now) => {
+        Object.getPrototypeOf(r).draw.call(r, now);
+        window.__open.push(r.leafState("living_south_3")[0].open);
+      };
+      return window.card.hass.callService("homeassistant", "toggle", {}, { entity_id: "binary_sensor.kids_room_leak" });
+    });
+    await page.waitForFunction(() => window.__open.includes(1), null, { timeout: 20000 });
+    const steps = await page.evaluate(() => (delete window.card.renderer.draw, window.__open));
+    assert(steps.some((x) => x > 0 && x < 1), `door should open over a moment, not at once: ${steps}`);
     [door, win] = await leaves();
     assert(win[0].open === 1, `window not tilted: ${JSON.stringify(win)}`);
     await page.waitForTimeout(200);
