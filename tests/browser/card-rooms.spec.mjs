@@ -1,6 +1,11 @@
-// card: only some rooms of the house (rooms:)
+// card: only some rooms of the house (rooms:), and the list of every light and cover (menu:)
 import { test } from "@playwright/test";
 import { act, assert, base, calls, labelNames, loadFixture, open, setBrowser, shot, state, triangles } from "./helpers.mjs";
+
+const menuButton = (page) => page.locator("homeslice-card .menu-open");
+const tiles = (page) => page.locator("homeslice-card .popup .fake-card").allTextContents();
+/** Home Assistant's tile is there from the start (else the card waits for it). */
+const withTiles = (page) => page.evaluate(() => customElements.define("hui-tile-card", class extends HTMLElement {}));
 
 test.describe.serial("a card's rooms", () => {
   test.beforeAll(({ browser: b }) => setBrowser(b));
@@ -81,5 +86,106 @@ test.describe.serial("a card's rooms", () => {
     await rooms.locator('input[data-room="kids"]').uncheck();
     assert((await page.evaluate(() => "rooms" in window.editorConfigs.at(-1))) === false, "an empty list stayed");
     await page.close();
+  });
+});
+
+test.describe.serial("the list of lights and covers", () => {
+  let page, errors;
+  test.beforeAll(async ({ browser: b }) => {
+    setBrowser(b);
+    ({ page, errors } = await open("dev/fixtures/demo-hass.json", { menu: true, summaries: [{ type: "cover", show: "count", top: "16px", right: "16px" }] }, undefined, undefined, { icons: true }));
+    await withTiles(page);
+  });
+  test.afterAll(async () => {
+    await page?.close();
+  });
+
+  test("every light by room, all off and back again", async () => {
+    await menuButton(page).click();
+    await page.locator("homeslice-card .popup .fake-card", { hasText: "light.reading_lamp" }).waitFor();
+    assert((await tiles(page)).length === 6, `tiles: ${await tiles(page)}`);
+    assert(/2 on/.test(await page.locator('homeslice-card [data-menu="light"]').textContent()), "the count of lights on");
+    await page.locator('homeslice-card [data-all="off"]').click();
+    await page.waitForFunction(() => window.card.hass.states["light.kids"].state === "off");
+    await page.locator('homeslice-card [data-menu="light"]', { hasText: "All off" }).waitFor();
+    await page.locator("homeslice-card .menu .done button").click();
+    await page.waitForFunction(() => window.card.hass.states["light.kids"].state === "on");
+  });
+
+  test("the keyboard: into the list, round in it, and back to the button", async () => {
+    const inside = () => page.evaluate(() => !!window.card.shadowRoot.activeElement?.closest(".popup"));
+    await page.keyboard.press("Escape");
+    await menuButton(page).focus();
+    await page.keyboard.press("Enter");
+    await page.locator("homeslice-card .popup .fake-card").first().waitFor();
+    for (let i = 0; i < 12; i++) {
+      assert(await inside(), `the focus left the list after ${i} tabs`);
+      await page.keyboard.press("Tab");
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => window.card.shadowRoot.activeElement?.classList.contains("menu-open"));
+    await menuButton(page).click();
+    await page.locator("homeslice-card .popup .fake-card").first().waitFor();
+  });
+
+  test("one floor only", async () => {
+    await page.locator("homeslice-card .menu select").selectOption("first");
+    await page.waitForFunction(() => window.card.shadowRoot.querySelectorAll(".popup .fake-card").length === 2);
+    await page.locator("homeslice-card .menu select").selectOption("");
+    await page.waitForFunction(() => window.card.shadowRoot.querySelectorAll(".popup .fake-card").length === 6);
+  });
+
+  test("covers: closed at once, but not the awning", async () => {
+    await page.locator('homeslice-card [data-menu="cover"]').click();
+    await page.locator("homeslice-card .popup .fake-card", { hasText: "cover.awning" }).waitFor();
+    await shot(page, "card-menu-covers");
+    await page.locator('homeslice-card [data-all="close"]').click();
+    const last = (await calls(page)).at(-1);
+    assert(last.service === "close_cover" && !last.target.entity_id.includes("cover.awning") && last.target.entity_id.length === 3, JSON.stringify(last));
+    // the awning is still out: said on its own
+    await page.locator('homeslice-card [data-menu="cover"]', { hasText: "All closed · 1 other open" }).waitFor();
+    await page.locator("homeslice-card .popup .close").click();
+  });
+
+  test("a phone on its side: the whole panel scrolls, down to the last room", async () => {
+    await page.setViewportSize({ width: 667, height: 375 });
+    await menuButton(page).click();
+    await page.locator("homeslice-card .popup .fake-card", { hasText: "light.reading_lamp" }).waitFor();
+    const scrolls = await page.evaluate(() => {
+      const popup = window.card.shadowRoot.querySelector(".popup");
+      popup.scrollTop = 9999;
+      return popup.scrollTop;
+    });
+    assert(scrolls > 100, `scrolled ${scrolls} px`);
+    // Shift+Tab from its start stays in it
+    await page.evaluate(() => window.card.shadowRoot.querySelector(".popup").focus());
+    await page.keyboard.press("Shift+Tab");
+    assert(await page.evaluate(() => !!window.card.shadowRoot.activeElement?.closest(".popup")), "the focus left the list backwards");
+    await page.keyboard.press("Escape");
+  });
+
+  test("undo on a phone: nothing lies over it", async () => {
+    await page.setViewportSize({ width: 390, height: 760 });
+    await page.evaluate(() => (window.card.setConfig({ ...window.card.config, all_off: true }), (window.card.hass = window.card.hass)));
+    await page.waitForTimeout(800);
+    await page.locator("homeslice-card .all-off").click();
+    const undo = page.locator("homeslice-card .toast.undo button");
+    await undo.waitFor();
+    await page.waitForTimeout(300);
+    const covered = await undo.evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      const at = (x, y) => window.card.shadowRoot.elementFromPoint(r.left + r.width * x, r.top + r.height * y);
+      return [0.15, 0.5, 0.85].flatMap((x) => [0.2, 0.5, 0.8].map((y) => at(x, y))).filter((e) => e !== b).map((e) => e?.className);
+    });
+    assert(!covered.length, `over Undo: ${covered}`);
+    await undo.click();
+    await page.setViewportSize({ width: 1632, height: 1000 });
+  });
+
+  test("a tap on the count of covers opens the list", async () => {
+    await page.locator('homeslice-card .badge[data-badge="count:cover"]').click();
+    await page.locator('homeslice-card [data-menu="cover"][aria-pressed="true"]').waitFor();
+    await page.keyboard.press("Escape");
+    assert(!errors.length, errors.join("\n"));
   });
 });

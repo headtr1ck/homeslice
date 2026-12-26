@@ -2745,5 +2745,16 @@
   "card.no_rooms": "Keiner der Räume dieser Karte ist im Haus: {rooms}",
   "cardeditor.rooms_lost": "Nicht im Haus",
   "editor.floor_level": "Bodenhöhe (m)",
-  "editor.floor_level_hint": "Über (+) oder unter (−) der Höhe dieses Stockwerks: ein abgesenktes Wohnzimmer, eine Garage ein paar Stufen tiefer. Möbel, Türen und Fenster gehen mit; die Decke bleibt."
+  "editor.floor_level_hint": "Über (+) oder unter (−) der Höhe dieses Stockwerks: ein abgesenktes Wohnzimmer, eine Garage ein paar Stufen tiefer. Möbel, Türen und Fenster gehen mit; die Decke bleibt.",
+  "card.menu": "Lichter und Rollos",
+  "card.menu_floor": "Stockwerk",
+  "card.menu_all_off": "Alle aus",
+  "card.menu_open_all": "Alle öffnen",
+  "card.menu_close_all": "Alle schließen",
+  "card.menu_opened": "{count} geöffnet",
+  "card.menu_closed": "{count} geschlossen",
+  "card.menu_none_closed": "Alle offen",
+  "cardeditor.menu": "Eine Taste mit der Liste aller Lichter und Rollos (alle aus, alle öffnen oder schließen, mit Rückgängig)",
+  "card.menu_others_open": "{count} weiteres offen",
+  "card.menu_empty": "Hier gibt es keine Lichter oder Rollos."
 }

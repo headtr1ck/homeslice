@@ -1,6 +1,7 @@
 // "Everything off": the lights, fans and media of the house (or a floor) that are on, switched
-// off in one go, and what puts each back as it was, for the undo that follows.
-import type { Hass } from "./hass";
+// off in one go, and what puts each back as it was, for the undo that follows. The same for
+// the blinds: all opened or closed, and back.
+import { coverOpen, type Hass } from "./hass";
 
 export interface ServiceCall {
   domain: string;
@@ -73,4 +74,36 @@ export function allOff(hass: Hass, entities: string[]): AllOff {
     done.push(entity);
   }
   return { entities: done, off: [...off.values()], undo };
+}
+
+/** Covers that aren't blinds: opening "all blinds" never opens the garage, a gate or a motorised window, nor runs out an awning. */
+const NOT_BLINDS = ["garage", "gate", "door", "window", "awning", "damper"];
+
+/** Whether a cover is a blind, a shutter or a curtain: what "open all" and "close all" move. */
+export const isBlind = (hass: Hass, entity: string) => entity.startsWith("cover.") && !NOT_BLINDS.includes(String(hass.states[entity]?.attributes.device_class ?? ""));
+
+/**
+ * Opening or closing these blinds: the ones not there already, and what puts each back where it
+ * was (CoverEntityFeature.SET_POSITION 4, else open or closed). `inverted`: covers that report
+ * (and take) open and closed the other way round.
+ */
+export function moveBlinds(hass: Hass, entities: string[], open: boolean, inverted: string[] = []): AllOff {
+  const plan: AllOff = { entities: [], off: [], undo: [] };
+  for (const entity of new Set(entities)) {
+    const flip = inverted.includes(entity);
+    const now = isBlind(hass, entity) ? coverOpen(hass, entity, flip) : null;
+    if (now === null || now === (open ? 1 : 0)) continue;
+    const service = (up: boolean) => (up !== flip ? "open_cover" : "close_cover");
+    const call = plan.off.find((c) => c.service === service(open));
+    if (call) call.entity_id.push(entity);
+    else plan.off.push({ domain: "cover", service: service(open), data: {}, entity_id: [entity] });
+    const { current_position: position, supported_features: features } = hass.states[entity].attributes;
+    plan.undo.push(
+      typeof position === "number" && (Number(features ?? 0) & 4) === 4
+        ? { domain: "cover", service: "set_cover_position", data: { position }, entity_id: [entity] }
+        : { domain: "cover", service: service(!open), data: {}, entity_id: [entity] },
+    );
+    plan.entities.push(entity);
+  }
+  return plan;
 }
