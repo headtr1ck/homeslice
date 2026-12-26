@@ -1432,6 +1432,8 @@ function unlinkRoom(r: RoomInput): RoomInput {
   delete out.awning;
   delete out.underfloor;
   delete out.floor_level;
+  delete out.display_name;
+  delete out.temperature;
   delete out.lights;
   delete out.cameras;
   delete out.devices;

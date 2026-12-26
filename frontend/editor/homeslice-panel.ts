@@ -5780,6 +5780,15 @@ export class HomeslicePanel extends LitElement {
           }
         }} />
       </label>
+      ${(r.kind ?? "room") === "void"
+        ? nothing
+        : html`${r.display_name === "none"
+              ? nothing
+              : html`<label>${this.t("editor.display_name")}
+                    <input data-display-name placeholder=${this.roomName(r)} .value=${r.display_name ?? ""} @change=${(e: Event) => set({ display_name: (e.target as HTMLInputElement).value.trim() || undefined })} />
+                  </label>`}
+            <label class="check"><input type="checkbox" data-no-name .checked=${r.display_name === "none"} @change=${(e: Event) => set({ display_name: (e.target as HTMLInputElement).checked ? "none" : undefined })} />
+              ${this.t("editor.display_name_none")}</label>`}
       ${r.rect && typeof r.rect[0] === "number" && typeof r.rect[1] === "number"
         ? (() => {
             const [x, y, w, d] = r.rect as [number, number, number, number];
@@ -5816,6 +5825,9 @@ export class HomeslicePanel extends LitElement {
         ? (() => {
             const areaId = r.area_id!;
             const current = this._hass!.areas![areaId].temperature_entity_id ?? undefined;
+            const without = html`<label class="check"><input type="checkbox" data-no-temperature .checked=${r.temperature === "none"} @change=${(e: Event) => set({ temperature: (e.target as HTMLInputElement).checked ? "none" : undefined })} />
+              ${this.t("editor.no_temperature")}</label>`;
+            if (r.temperature === "none") return without;
             return html`${this.entitySelect(this.t("editor.temperature_sensor"), "sensor", areaId, current, async (entity) => {
                 try {
                   await this._hass!.callWS({ type: "config/area_registry/update", area_id: areaId, temperature_entity_id: entity ?? null });
@@ -5823,7 +5835,8 @@ export class HomeslicePanel extends LitElement {
                   this._error = String((e as { message?: string }).message ?? e);
                 }
               }, (id) => this._hass?.states[id]?.attributes.device_class === "temperature")}
-              <p class="muted">${this.t("editor.temperature_hint")}</p>`;
+              <p class="muted">${this.t("editor.temperature_hint")}</p>
+              ${without}`;
           })()
         : nothing}
       <label>${this.t("editor.kind")}

@@ -126,6 +126,10 @@ vertical:
   stands in it, its doors and windows go with it (their heights count from its floor); a door
   between two heights starts at the higher one; the ceiling stays. A whole storey half a level
   up or down is a level with its own `elevation`.
+- `display_name: Bathroom` on a room: a shorter name on its label on the card, or `none` for no name
+  (two outdoor rooms of one area); panels and lists keep the area's name.
+- `temperature: none` on a room: no room temperature on its label, in the heatmap and for climate
+  hints, when the area's only temperature sensor is an appliance's (a washing machine).
 - `underfloor: climate.…` on a room: underfloor heating, its loops glow in the floor while it heats, on cards with `heating: true` (also a valve, switch or binary sensor).
 - `cameras: [{entity: camera.…, at: [x, y], direction: 180, fov: 90, range: 5, height: 2.3,
   motion: binary_sensor.…}]`: a camera where it hangs and what it sees; `direction` is

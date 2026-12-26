@@ -99,6 +99,10 @@ export interface RoomInput extends ShapeInput {
   id: string;
   area_id?: string;
   name?: string;
+  /** What its label on the card says instead of the area's name ("Bathroom"), or `none` for no name; panels and lists keep the full one. */
+  display_name?: string;
+  /** `none`: no room temperature on its label, in the heatmap and for climate hints (the area's only sensor is a washer's). */
+  temperature?: "none";
   kind?: RoomKind;
   /** The floor's finish: wood, oak_herringbone, tile_white, concrete… or polyhaven:<texture> (see model/finishes.ts). */
   floor?: string;
@@ -814,6 +818,10 @@ export interface Room {
   id: string;
   areaId?: string;
   name?: string;
+  /** The name on its label, null for none (undefined: its full name). */
+  displayName?: string | null;
+  /** It has no room temperature. */
+  noTemperature?: boolean;
   kind: RoomKind;
   floor: string;
   /** Positive shoelace area in plan coordinates (see geometry.signedArea). */

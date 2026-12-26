@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { expandHouse } from "./expand";
 import { pointInPolygon } from "./geometry";
-import { onlyRooms, roomOptions } from "./rooms";
+import { onlyRooms } from "./rooms";
 import { deriveWalls, hingeAtStart, type Wall } from "./walls";
 
 const load = (raw: unknown) => {
@@ -77,15 +77,5 @@ describe("a card's rooms", () => {
     const ground = onlyRooms(detached.house, detached.walls, ["carport"]).house.levels[0];
     expect(ground.outline).toEqual([]);
     expect(ground.annexBuildings).toMatchObject([{ open: true }]);
-  });
-});
-
-describe("a room's own settings on a card", () => {
-  it("go by its id, and by level/id over that", () => {
-    const all = { bath: { name: "Bath", temperature: false as const }, "first/bath": { name: false as const } };
-    expect(roomOptions(all, "ground", "bath")).toEqual({ name: "Bath", temperature: false });
-    expect(roomOptions(all, "first", "bath")).toEqual({ name: false, temperature: false });
-    expect(roomOptions(all, "ground", "kitchen")).toEqual({});
-    expect(roomOptions(undefined, "ground", "bath")).toEqual({});
   });
 });

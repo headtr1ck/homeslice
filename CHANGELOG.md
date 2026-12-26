@@ -5,10 +5,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
-- **Settings for one room:** `room_options` (*Labels and icons* in the card's editor) gives a room another name on its
-  label, or none, while its panel and the lists keep the full one
-  ([#103](https://github.com/headtr1ck/homeslice/issues/103)). `temperature: false` leaves a room without a room
-  temperature, for one where only the washing machine measures any
+- **A room's own name on its label:** `display_name` on a room (*Name on the card's label* in the editor) shows
+  "Bathroom" instead of "First Floor Bathroom", or no name at all with `none`. Its panel and the lists keep the full
+  name ([#103](https://github.com/headtr1ck/homeslice/issues/103)).
+- **Rooms without a room temperature:** `temperature: none` on a room, for one where only the washing machine
+  measures any: nothing on its label, in the heatmap and for climate hints
   ([#104](https://github.com/headtr1ck/homeslice/issues/104)).
 
 ## [0.7.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.0) – 2026-12-26

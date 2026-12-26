@@ -10,17 +10,6 @@ import { outerFace, type Wall, type WallOpening } from "./walls";
 /** Whether a card's `rooms:` entry names this room: its id, `level/room` where two floors use one id, or its HA area. */
 export const names = (level: Pick<Level, "id">, room: Pick<Room, "id" | "areaId">, id: string) => id === room.id || id === `${level.id}/${room.id}` || id === room.areaId;
 
-/** One room's own settings on a card. */
-export interface RoomOptions {
-  /** The name on its label, or false for none (its panel, lists and buttons keep the full name). */
-  name?: string | false;
-  /** false: it has no temperature, not on its label, not in the heatmap, not for its climate hint (only a washer measures one there). */
-  temperature?: false;
-}
-
-/** A card's settings for this room: by its id, over that by `level/room` (where two floors use one id). */
-export const roomOptions = (all: Record<string, RoomOptions> | undefined, levelId: string, roomId: string): RoomOptions => ({ ...all?.[roomId], ...all?.[`${levelId}/${roomId}`] });
-
 /**
  * The house reduced to the rooms named (all levels stay, so their order and heights do; the
  * other levels are empty). `missing`: the entries that name no room.

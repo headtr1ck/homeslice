@@ -506,6 +506,14 @@ export function expandHouse(input: unknown): ExpandResult {
         else if (!(typeof ri.floor_level === "number" && ri.floor_level >= -3 && ri.floor_level <= 2)) err(`${rp}.floor_level`, "floor_level must be metres above (+) or below (−) the level's floor (-3 to 2).");
         else if (ri.floor_level) room.floorLevel = ri.floor_level;
       }
+      if (ri.display_name !== undefined) {
+        if (typeof ri.display_name !== "string" || !ri.display_name.trim()) err(`${rp}.display_name`, "display_name must be the text on the room's label, or none for no name.");
+        else room.displayName = ri.display_name === "none" ? null : ri.display_name;
+      }
+      if (ri.temperature !== undefined) {
+        if (ri.temperature !== "none") err(`${rp}.temperature`, "temperature can only be none (the room has no temperature); its sensor is chosen in Home Assistant's area settings.");
+        else room.noTemperature = true;
+      }
       if (typeof ri.underfloor === "string" && ri.underfloor.includes(".")) room.underfloor = ri.underfloor;
       if (ri.wall) room.wall = ri.wall;
       if (Object.keys(wallSides).length) room.wallSides = wallSides;

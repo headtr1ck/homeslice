@@ -788,6 +788,14 @@ def validate(house: Any) -> list[dict[str, str]]:
                     err(f"{rp}.floor_level", "floor_level is for rooms inside the house (kind: room); a garden has ground.")
                 elif not (is_num(floor_level) and -3 <= floor_level <= 2):
                     err(f"{rp}.floor_level", "floor_level must be metres above (+) or below (−) the level's floor (-3 to 2).")
+            display_name = get(ri, "display_name")
+            if display_name is not MISSING and not (isinstance(display_name, str) and display_name.strip()):
+                err(f"{rp}.display_name", "display_name must be the text on the room's label, or none for no name.")
+            if get(ri, "temperature") not in (MISSING, "none"):
+                err(
+                    f"{rp}.temperature",
+                    "temperature can only be none (the room has no temperature); its sensor is chosen in Home Assistant's area settings.",
+                )
 
         for i, oi in enumerate(items(get(li, "openings"))):
             op = f"{lp}.openings[{i}]"
