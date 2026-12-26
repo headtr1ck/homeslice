@@ -753,6 +753,14 @@ def validate(house: Any) -> list[dict[str, str]]:
                     err(f"{cp}.height", "height must be metres above the floor (0–6).")
                 elif motion is not MISSING and not (isinstance(motion, str) and "." in motion):
                     err(f"{cp}.motion", "motion must be an entity id, e.g. binary_sensor.….")
+            for j, di in enumerate(items(get(ri, "devices"))):
+                dp = f"{rp}.devices.{j}"
+                entity = get(di, "entity")
+                at = get(di, "at")
+                if not isinstance(entity, str) or "." not in entity:
+                    err(dp, f"A device needs entity: any entity of it, e.g. switch.…, got {stringify(entity)}.")
+                elif not (isinstance(at, list) and len(at) == 2 and all(is_num(v) for v in at)):
+                    err(f"{dp}.at", "at must be [metres east, metres south] of the room's north-west corner.")
             check_furniture(get(ri, "furniture"), rp)
             for j, w in enumerate(items(get(ri, "roof_windows"))):
                 wp = f"{rp}.roof_windows.{j}"

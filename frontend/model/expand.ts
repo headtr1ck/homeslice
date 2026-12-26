@@ -436,6 +436,13 @@ export function expandHouse(input: unknown): ExpandResult {
         if (ci.motion !== undefined && !(typeof ci.motion === "string" && ci.motion.includes("."))) return err(`${cp}.motion`, "motion must be an entity id, e.g. binary_sensor.….");
         cameras.push({ entity: ci.entity, at: [min[0] + ci.at[0], min[1] + ci.at[1]], direction: ci.direction ?? 180, fov: ci.fov ?? 90, range: ci.range ?? 5, height: ci.height ?? 2.3, ...(ci.motion ? { motion: ci.motion } : {}) });
       });
+      const devices: Room["devices"] = [];
+      (ri.devices ?? []).forEach((di, j) => {
+        const dp = `${rp}.devices.${j}`;
+        if (typeof di?.entity !== "string" || !di.entity.includes(".")) return err(dp, `A device needs entity: any entity of it, e.g. switch.…, got ${JSON.stringify(di?.entity)}.`);
+        if (!(Array.isArray(di.at) && di.at.length === 2 && di.at.every((v) => typeof v === "number"))) return err(`${dp}.at`, "at must be [metres east, metres south] of the room's north-west corner.");
+        devices.push({ entity: di.entity, at: [min[0] + di.at[0], min[1] + di.at[1]] });
+      });
       const roofWindows: NonNullable<Room["roofWindows"]> = [];
       for (const [j, w] of (ri.roof_windows ?? []).entries()) {
         const wp = `${rp}.roof_windows.${j}`;
@@ -488,7 +495,7 @@ export function expandHouse(input: unknown): ExpandResult {
           if (list && points.length === list.length) ground = { corners: corners.map((at, k) => ({ at, height: gi.corners?.[k] ?? 0 })), points };
         }
       }
-      const room: Room = { id: ri.id, areaId: ri.area_id, name: ri.name, kind, floor: ri.floor ?? DEFAULTS.floor[kind], polygon, lights, furniture, cameras };
+      const room: Room = { id: ri.id, areaId: ri.area_id, name: ri.name, kind, floor: ri.floor ?? DEFAULTS.floor[kind], polygon, lights, furniture, cameras, devices };
       if (ground) room.ground = ground;
       if (roofWindows.length) room.roofWindows = roofWindows;
       if (about) room.info = about;

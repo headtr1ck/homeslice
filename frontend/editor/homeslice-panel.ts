@@ -61,10 +61,12 @@ import {
   type LibrarySource,
   type PolyhavenAsset,
   type PolyhavenTexture,
+  modernGroups,
 } from "./library";
 import { areaLightRooms, listedLights, placeLights, type PlacedLight } from "../model/lights";
 import { prefsSensors, type EnergyPrefs } from "../ha/energy";
 import { applyAll, checklist, type CheckItem } from "./checklist";
+import { unplacedDevices } from "./unplaced";
 import { assignMaps, bestMatch, extractYaml, mapNotes, mapScale, ownNames, type MapNote } from "./start";
 import { pollPosition, rawPosition, readRobot } from "../ha/robots";
 import { ENERGY_COLORS } from "../render/scene";
@@ -146,6 +148,7 @@ import {
   addCamera,
   updateCamera,
   removeCamera,
+  placeDevice,
   addStairs,
   deleteStairs,
   setStairsRect,
@@ -463,6 +466,7 @@ type Drag =
   | { kind: "furniture"; origin: HouseInput; room: string; index: number; startWorld: Vec2; centre: Vec2; moved: boolean }
   | { kind: "energy"; origin: HouseInput; index: number; startWorld: Vec2; at: Vec2; moved: boolean }
   | { kind: "camera"; origin: HouseInput; room: string; index: number; startWorld: Vec2; moved: boolean }
+  | { kind: "device"; origin: HouseInput; room: string; entity: string; startWorld: Vec2; moved: boolean }
   | { kind: "light"; origin: HouseInput; entity: string; room: string; startWorld: Vec2; ctx: SnapContext; moved: boolean; part?: number | "to" | { line: number } }
   | { kind: "line-point"; origin: HouseInput; room: string; index: number; point: number; ctx: SnapContext }
   | { kind: "area-point"; origin: HouseInput; room: string; index: number; point: number; ctx: SnapContext }
@@ -763,6 +767,8 @@ export class HomeslicePanel extends LitElement {
   private openingDrag: string | null = null;
   /** Furniture type being dragged from the library onto the plan. */
   private libraryDrag: LibraryItem | null = null;
+  /** The entity of a device being dragged onto the plan as a hidden point. */
+  private deviceDrag: string | null = null;
   /** The library's source (remembered in this browser). */
   // "modern" was a source of its own before it joined the built-in pieces
   private _librarySource: LibrarySource = (LIBRARY_SOURCES as string[]).includes(readPref("homeslice-library") ?? "") ? (readPref("homeslice-library") as LibrarySource) : "builtin";
@@ -2328,7 +2334,7 @@ export class HomeslicePanel extends LitElement {
   // ----- pointer handling on the plan -----
 
   /** Things that can be selected on the plan, topmost first: their attribute. */
-  private static readonly PICKABLE = ["data-robot", "data-energy", "data-camera", "data-light", "data-opening", "data-furniture", "data-freewall", "data-stair", "data-wall", "data-room", "data-outline"];
+  private static readonly PICKABLE = ["data-robot", "data-energy", "data-camera", "data-device", "data-light", "data-opening", "data-furniture", "data-freewall", "data-stair", "data-wall", "data-room", "data-outline"];
   private lastPress: { x: number; y: number } | null = null;
 
   /**
@@ -2521,6 +2527,14 @@ export class HomeslicePanel extends LitElement {
       this.clearSelection();
       this._room = room;
       this._drag = { kind: "camera", origin: clone(this._model), room, index, startWorld: world, moved: false };
+      return;
+    }
+    const hitDevice = target.closest("[data-device]") as SVGElement | null;
+    if (hitDevice) {
+      const { room, entity } = JSON.parse(hitDevice.dataset.device!) as { room: string; entity: string };
+      this.clearSelection();
+      this._room = room;
+      this._drag = { kind: "device", origin: clone(this._model), room, entity, startWorld: world, moved: false };
       return;
     }
     const hitLight = target.closest("[data-light]") as SVGElement | null;
@@ -2829,6 +2843,14 @@ export class HomeslicePanel extends LitElement {
       const { min } = bbox(roomPolygon(this._model!, room));
       this._guides = { x: s.alignX, y: s.alignY, ring: s.target };
       this._model = updateCamera(drag.origin, this._level, room.id, drag.index, { at: [s.p[0] - min[0], s.p[1] - min[1]] });
+      return;
+    }
+    if (drag.kind === "device") {
+      if (!drag.moved && Math.hypot(world[0] - drag.startWorld[0], world[1] - drag.startWorld[1]) * this._view.scale < 4) return;
+      drag.moved = true;
+      const s = snapped(world, { ...this.snapContext(), points: [] });
+      this._guides = { x: s.alignX, y: s.alignY, ring: s.target };
+      this._model = this.withDevice(drag.origin, drag.entity, s.p, drag.room);
       return;
     }
     if (drag.kind === "light") {
@@ -3154,7 +3176,7 @@ export class HomeslicePanel extends LitElement {
         return;
       }
     }
-    if (drag.kind === "vertex" || drag.kind === "edge" || drag.kind === "opening" || drag.kind === "wall" || drag.kind === "stair-move" || drag.kind === "stair-resize" || drag.kind === "light" || drag.kind === "energy" || drag.kind === "furniture" || drag.kind === "freewall-end" || drag.kind === "section-point" || drag.kind === "line-point" || drag.kind === "area-point" || drag.kind === "ground-point" || drag.kind === "ground-height" || drag.kind === "freewall-move" || drag.kind === "robot" || drag.kind === "camera") {
+    if (drag.kind === "vertex" || drag.kind === "edge" || drag.kind === "opening" || drag.kind === "wall" || drag.kind === "stair-move" || drag.kind === "stair-resize" || drag.kind === "light" || drag.kind === "device" || drag.kind === "energy" || drag.kind === "furniture" || drag.kind === "freewall-end" || drag.kind === "section-point" || drag.kind === "line-point" || drag.kind === "area-point" || drag.kind === "ground-point" || drag.kind === "ground-height" || drag.kind === "freewall-move" || drag.kind === "robot" || drag.kind === "camera") {
       if (JSON.stringify(drag.origin) !== JSON.stringify(this._model)) this.commit(this._model, drag.origin);
     } else if (drag.kind === "rect" && this._rectPreview && this._tool === "stairs") {
       const [[x0, y0], , [x1, y1]] = this._rectPreview;
@@ -4193,6 +4215,7 @@ export class HomeslicePanel extends LitElement {
       ${this._show.furniture ? this.renderFurniture() : nothing}
       ${this._show.lights ? this.renderLamps() : nothing}
       ${this.renderCameras()}
+      ${this.renderDevicePoints()}
       ${this._show.devices ? this.renderEnergyLinks() : nothing}
       ${this._show.devices ? this.renderEnergyMarkers() : nothing}
       ${this._show.devices ? this.renderRobotMarkers() : nothing}
@@ -4235,7 +4258,7 @@ export class HomeslicePanel extends LitElement {
           if (key !== was) this._assignHover = t ? { ...t, area: this.assignDrag } : null;
           return;
         }
-        if (!this.libraryDrag && !this.openingDrag) return;
+        if (!this.libraryDrag && !this.openingDrag && !this.deviceDrag) return;
         e.preventDefault();
         if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
       }}
@@ -4261,6 +4284,13 @@ export class HomeslicePanel extends LitElement {
             this.clearSelection();
             this.addOpeningAt(JSON.parse(wall.dataset.addwall!), this.eventWorld(e as unknown as PointerEvent), preset);
           }
+          return;
+        }
+        const device = this.deviceDrag;
+        this.deviceDrag = null;
+        if (device) {
+          e.preventDefault();
+          this.commit(this.withDevice(this._model!, device, this.eventWorld(e as unknown as PointerEvent)));
           return;
         }
         const item = this.libraryDrag;
@@ -4347,6 +4377,33 @@ export class HomeslicePanel extends LitElement {
         </g>`;
       }),
     )}`;
+  }
+
+  /** The model with a device's hidden point at a place on the plan: in the room there, else in `fallback`. */
+  private withDevice(m: HouseInput, entity: string, at: Vec2, fallback?: string): HouseInput {
+    const rooms = (m.levels.find((l) => l.id === this._level)?.rooms ?? []).filter((r) => r.kind !== "void");
+    const room = roomAt(m, rooms, at) ?? rooms.find((r) => r.id === fallback);
+    if (!room) return m;
+    const { min } = bbox(roomPolygon(m, room));
+    return placeDevice(m, this._level, room.id, entity, [at[0] - min[0], at[1] - min[1]]);
+  }
+
+  /** Devices nobody sees on the plan: a dot each, to drag. */
+  private renderDevicePoints() {
+    const m = this._model;
+    if (!m) return nothing;
+    return svg`${(this.levelInput?.rooms ?? []).flatMap((r) => {
+      const { min } = bbox(roomPolygon(m, r));
+      return (r.devices ?? []).map((d) => {
+        const [x, y] = this.toScreen([min[0] + d.at[0], min[1] + d.at[1]]);
+        return svg`<g class="device-point ${this._room === r.id ? "selected" : ""}" data-device=${JSON.stringify({ room: r.id, entity: d.entity })} transform="translate(${x} ${y})">
+          <circle class="hit" r="11"></circle>
+          <circle class="ring" r="7"></circle>
+          <circle r="2.5"></circle>
+          <title>${this.entityName(d.entity)}</title>
+        </g>`;
+      });
+    })}`;
   }
 
   /** While a robot with a position service is selected: ask it every 1.5 s, show the answer. */
@@ -7286,6 +7343,57 @@ export class HomeslicePanel extends LitElement {
       })}`;
   }
 
+  /**
+   * A room's devices: its hidden points, and those of its area with no place on the plan yet, to
+   * drag there as the piece they are or as a hidden point (a click puts it into the room).
+   */
+  private renderRoomDevices(r: RoomInput) {
+    const m = this._model!;
+    const points = r.devices ?? [];
+    const rest = this._hass ? unplacedDevices(this._hass, m, r) : [];
+    if (!points.length && !rest.length) return nothing;
+    // (several put in by a click: side by side)
+    const middle = labelPoint(this.inner(r));
+    const spot: Vec2 = [middle[0] + 0.4 * (points.length % 4), middle[1] + 0.5];
+    const drag = (e: DragEvent, start: () => void, entity: string) => {
+      start();
+      e.dataTransfer?.setData("text/plain", entity);
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = "copy";
+    };
+    return html`<h3>${this.t("editor.room_devices")}</h3>
+      ${points.length
+        ? html`<ul class="lights">
+            ${points.map(
+              (d) => html`<li>
+                <span class="name">${this.entityName(d.entity)}<small class="muted">${this.t("editor.device_point")}</small></span>
+                <button @click=${() => this.commit(placeDevice(m, this._level, r.id, d.entity))}>${this.t("editor.light_remove")}</button>
+              </li>`,
+            )}
+          </ul>`
+        : nothing}
+      ${rest.length
+        ? html`<details class="unplaced">
+            <summary>${this.t("editor.devices_unplaced", { count: rest.length })}</summary>
+            <p class="muted">${this.t("editor.devices_unplaced_hint")}</p>
+            <ul class="lights">
+              ${rest.map((d) => {
+                const piece = d.kind ? modernGroups().flatMap((g) => g.items).find((i) => i.key === `modern:${d.kind}`) : undefined;
+                const item = piece && { ...piece, entity: d.entity };
+                return html`<li data-unplaced=${d.entity}>
+                  <span class="name" title=${d.entity}>${d.name}</span>
+                  ${item
+                    ? html`<button class="place-piece" draggable="true" @dragstart=${(e: DragEvent) => drag(e, () => (this.libraryDrag = item), d.entity)} @dragend=${() => (this.libraryDrag = null)}
+                        @click=${() => this.addFurnitureAt(item, labelPoint(this.inner(r)), r.id, true)}><img src=${item.thumb} alt="" draggable="false" />${this.t(item.nameKey as StringKey)}</button>`
+                    : nothing}
+                  <button class="place-point" draggable="true" title=${this.t("editor.device_point_hint")} @dragstart=${(e: DragEvent) => drag(e, () => (this.deviceDrag = d.entity), d.entity)} @dragend=${() => (this.deviceDrag = null)}
+                    @click=${() => this.commit(this.withDevice(m, d.entity, spot, r.id))}>${this.t("editor.device_point")}</button>
+                </li>`;
+              })}
+            </ul>
+          </details>`
+        : nothing}`;
+  }
+
   /** How a light looks: lamp, spots (add or remove one), strip (its height), indirect. */
   private renderLightShape(r: RoomInput, l: PlacedLight) {
     const m = this._model!;
@@ -7491,6 +7599,7 @@ export class HomeslicePanel extends LitElement {
       ${this.entitySelect(this.t("editor.light_add"), "light", r.area_id, undefined, (entity) => entity && this.commit(placeLight(m, this._level, r.id, entity)), (id) => !shown.has(id))}
       <p class="muted">${this.t("editor.lights_hint")}</p>
       ${this.renderRoomCameras(r)}
+      ${this.renderRoomDevices(r)}
       <h3>${this.t("editor.furniture")}</h3>
       ${(r.furniture ?? []).length
         ? html`<ul class="lights">
@@ -8040,7 +8149,7 @@ export class HomeslicePanel extends LitElement {
     const onWall = spot ?? (mount === "wall" && this._snapPieces ? wallSnap(this.inner(room), world, depth) : null);
     const p = onWall?.at ?? world;
     const at: [number, number] = [Math.round((p[0] - min[0]) * 100) / 100, Math.round((p[1] - min[1]) * 100) / 100];
-    const piece: FurnitureInput = { type, at, model: item.model, ...(onWall?.rotation ? { rotation: onWall.rotation } : {}) };
+    const piece: FurnitureInput = { type, at, model: item.model, ...(item.entity ? { entity: item.entity } : {}), ...(onWall?.rotation ? { rotation: onWall.rotation } : {}) };
     if (item.mount && item.mount !== (def.mount ?? "floor")) piece.mount = item.mount;
     if (item.elevation !== undefined && item.elevation !== def.elevation) piece.elevation = item.elevation;
     if (size && (size[0] !== def.size[0] || size[1] !== def.size[1])) piece.size = size;
@@ -10374,6 +10483,37 @@ export class HomeslicePanel extends LitElement {
     .camera-marker.selected rect {
       stroke: var(--primary-color, #03a9f4);
       stroke-width: 2.5;
+    }
+    .device-point {
+      cursor: grab;
+    }
+    .device-point circle {
+      fill: #2b2f36;
+    }
+    .device-point .hit {
+      fill: transparent;
+    }
+    .device-point .ring {
+      fill: #e9ebee;
+      stroke: #2b2f36;
+      stroke-width: 1.5;
+      stroke-dasharray: 3 2;
+    }
+    .device-point.selected .ring {
+      stroke: var(--primary-color, #03a9f4);
+    }
+    .unplaced summary {
+      cursor: pointer;
+    }
+    .unplaced button {
+      cursor: grab;
+    }
+    .unplaced img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+      vertical-align: middle;
+      margin-right: 4px;
     }
     .lamp-part {
       fill: #2b2f36;

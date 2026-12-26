@@ -66,6 +66,11 @@ Link a lamp to its light in the inspector; on the card it lights up with it.
 
 ![The floor lamp linked to the reading lamp in the editor; on the card a tap turns it on](../assets/clips/lamp.webp)
 
+**Devices** (in a room's panel) lists what Home Assistant has in the room's area that isn't on the plan
+yet. Drag one to its place: as the piece it is where that is clear (a smart plug, a motion sensor…), or as
+a *hidden point* for what nobody sees, such as a relay behind a switch. Hidden points aren't drawn in the
+house; the card's [signal map](card.md#signal-map) shows the device there.
+
 ## 1. Rooms & walls
 
 Drag rooms into shape, or upload the floor plan (level inspector), set its scale with two

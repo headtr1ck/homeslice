@@ -50,6 +50,8 @@ export interface LibraryItem {
   /** Author and licence (models from Sketchfab). */
   credit?: string;
   height?: number;
+  /** What it is in Home Assistant (a device placed from a room's list). */
+  entity?: string;
   /** Words to search for besides the name. */
   tags?: string[];
 }

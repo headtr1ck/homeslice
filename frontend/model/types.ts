@@ -145,6 +145,8 @@ export interface RoomInput extends ShapeInput {
   lights?: LightInput[];
   /** Cameras in this room: where they hang and what they see. */
   cameras?: CameraInput[];
+  /** Devices nobody sees, where they are: a relay behind a switch, a plug behind the sofa. */
+  devices?: DeviceInput[];
   furniture?: FurnitureInput[];
   /** What there is to know about the room: paint colours, where the key is (see InfoInput). */
   info?: InfoInput;
@@ -324,6 +326,14 @@ export interface CameraInput {
   height?: number;
   /** A motion sensor: the view turns red while it is on (default: the camera's own motion, if any). */
   motion?: string;
+}
+
+/** A device that isn't drawn (one to see is a piece of furniture): the signal map shows it where it is. */
+export interface DeviceInput {
+  /** Any entity of the device. */
+  entity: string;
+  /** Metres east and south of the room's north-west corner, like lights. */
+  at: [number, number];
 }
 
 export interface LightInput {
@@ -826,6 +836,7 @@ export interface Room {
   lights: { entity: string; at?: Vec2; hidden: boolean; piece?: boolean; type: LightType; spots: Vec2[]; to?: Vec2; line?: Vec2[]; smooth?: boolean; height?: number; with?: string[] }[];
   /** `at` in plan coordinates; defaults filled in. */
   cameras: { entity: string; at: Vec2; direction: number; fov: number; range: number; height: number; motion?: string }[];
+  devices: { entity: string; at: Vec2 }[];
   /** `elevation`: bottom above the floor in metres (ceiling pieces: null, they hang from the ceiling). */
   furniture: { type: FurnitureType; at: Vec2; line?: Vec2[]; area?: Vec2[]; smooth?: boolean; rotation: number; size: [number, number]; height: number; mount: FurnitureMount; elevation: number | null; mirror: boolean; entity?: string; model?: string; finish?: string; accent?: string; options?: Record<string, string>; readings?: string[]; visibleWhen?: string; visibleDuring?: string; picture?: string; info?: InfoInput }[];
 }
