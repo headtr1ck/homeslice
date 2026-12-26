@@ -304,6 +304,7 @@
   "cardeditor.roof": "Dak tonen (alleen overzicht)",
   "cardeditor.furniture": "Gedetailleerde meubels (uit: eenvoudige vormen)",
   "cardeditor.interactive": "Draaien en zoomen op het dashboard toestaan",
+  "cardeditor.reverse_touch": "Eén vinger draait het huis andersom (zijwaarts; de muis zoals voorheen)",
   "cardeditor.more": "Het huis zelf bewerk je in het Homeslice-paneel in de zijbalk. Kamerpop-ups kun je in YAML aanpassen (popups).",
   "card.energy_solar": "Zon",
   "card.energy_battery": "Batterij",

@@ -5,6 +5,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **Turn the house the other way round by touch:** `reverse_touch: true` (*Controls and buttons* in the card's
+  editor) reverses dragging sideways with one finger. Tilting, two fingers and the mouse stay as they are
+  ([#102](https://github.com/headtr1ck/homeslice/issues/102)).
+
 ## [0.7.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.0) – 2026-12-26
 
 See how well your devices are received: a signal map for Wi-Fi, Zigbee, Z-Wave and Thread colours the

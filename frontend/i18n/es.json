@@ -304,6 +304,7 @@
   "cardeditor.roof": "Mostrar el tejado (solo vista general)",
   "cardeditor.furniture": "Muebles detallados (desactivado: formas simples)",
   "cardeditor.interactive": "Permitir girar y hacer zoom en el panel",
+  "cardeditor.reverse_touch": "Un dedo gira la casa al revés (en horizontal; el ratón como antes)",
   "cardeditor.more": "La casa en sí se edita en el panel Homeslice de la barra lateral. Las ventanas emergentes de las habitaciones se pueden cambiar en YAML (popups).",
   "card.energy_solar": "Solar",
   "card.energy_battery": "Batería",

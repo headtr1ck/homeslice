@@ -100,6 +100,8 @@ export interface HomesliceCardConfig {
   room_panel?: boolean;
   /** Drag to turn, scroll/pinch to zoom, two fingers (or a trackpad scroll) to move, double-click to reset (default false: the view is locked). */
   interactive?: boolean;
+  /** Touch screens: dragging sideways with one finger turns the house the other way round; the mouse stays as it is (default false). */
+  reverse_touch?: boolean;
   /**
    * The roof: `show` always, `hide` never, or a roof button for the viewer starting shown
    * (`toggle`) or hidden (`toggle_hidden`); the choice stays on that device. Default: as `view.roof` says.
@@ -3739,7 +3741,8 @@ export class HomesliceCard extends LitElement {
         if (this.dragDistance < 6) return;
         this.dragged = true;
         this.hoverLevel(null);
-        this.renderer.orbit(-dx * 0.35, dy * 0.25);
+        const way = this.config.reverse_touch && e.pointerType === "touch" ? 1 : -1;
+        this.renderer.orbit(way * dx * 0.35, dy * 0.25);
       }
       this.afterCameraMove();
       return;
