@@ -4,6 +4,7 @@
 
 import { pointInPolygon } from "./geometry";
 import type { House, RoofPart, Side, Vec2 } from "./types";
+import { wallFoot } from "./walls";
 
 /** One row of rooms of a floor: where it is along the view, and where it is moved to. */
 export interface SideBand {
@@ -96,7 +97,7 @@ export interface SideDrawing {
 }
 
 /** Where a wall's opening is, as a span of the wall (start, end along it). */
-type WallLike = { a: Vec2; b: Vec2; line: [Vec2, Vec2]; thickness: number; type: string; rooms: string[]; openings: { type: string; start: number; end: number; sill: number; height: number }[] };
+type WallLike = { floors?: [number, number]; a: Vec2; b: Vec2; line: [Vec2, Vec2]; thickness: number; type: string; rooms: string[]; openings: { type: string; start: number; end: number; sill: number; height: number }[] };
 
 export function sideDrawing(house: House, walls: Map<string, WallLike[]>, layout: SideLayout, treads: (v: House["vertical"][number], rise: number) => { poly: Vec2[]; top: number }[], roof = true): SideDrawing {
   const { d, r } = layout;
@@ -113,6 +114,7 @@ export function sideDrawing(house: House, walls: Map<string, WallLike[]>, layout
     const y1 = level.elevation + level.height;
     let lo = Infinity;
     let hi = -Infinity;
+    const sunken: [number, number][] = [];
     const [u0, u1] = layout.across;
     for (const room of level.rooms) {
       if (room.kind !== "room" || !band.rooms.includes(room.id)) continue;
@@ -121,7 +123,10 @@ export function sideDrawing(house: House, walls: Map<string, WallLike[]>, layout
       const b = Math.max(...us);
       lo = Math.min(lo, a);
       hi = Math.max(hi, b);
-      out.rooms.push({ key: `${level.id}/${room.id}`, levelId: level.id, roomId: room.id, x0: X + a, x1: X + b, y0, y1 });
+      out.rooms.push({ key: `${level.id}/${room.id}`, levelId: level.id, roomId: room.id, x0: X + a, x1: X + b, y0: y0 + (room.floorLevel ?? 0), y1 });
+      // a floor of its own height: its slab down there, or filled up to it
+      if (room.floorLevel) out.bars.push({ x0: X + a, x1: X + b, y0: y0 + Math.min(0, room.floorLevel - level.slab), y1: y0 + room.floorLevel });
+      if (room.floorLevel && room.floorLevel < 0) sunken.push([a, b]);
     }
     if (lo > hi) continue;
     for (const w of walls.get(level.id) ?? []) {
@@ -143,7 +148,7 @@ export function sideDrawing(house: House, walls: Map<string, WallLike[]>, layout
         const lineLen = Math.hypot(w.line[1][0] - s0[0], w.line[1][1] - s0[1]) || 1;
         const tAt = (m: number) => dot([s0[0] + ((w.line[1][0] - s0[0]) * m) / lineLen, s0[1] + ((w.line[1][1] - s0[1]) * m) / lineLen], d);
         const doors = w.openings.filter((o) => o.type === "door" && tAt((o.start + o.end) / 2) >= band.from - 0.05 && tAt((o.start + o.end) / 2) <= band.to + 0.05);
-        out.bars.push({ x0: X + u - half, x1: X + u + half, y0, y1 });
+        out.bars.push({ x0: X + u - half, x1: X + u + half, y0: y0 + wallFoot(w), y1 });
         // a door through it in this row: drawn on the wall (the wall stays: the door is only part of it)
         for (const o of doors) out.openings.push({ kind: "door", x0: X + u - half, x1: X + u + half, y0: y0 + o.sill, y1: y0 + Math.min(level.height, o.sill + o.height) });
       } else if (Math.abs(dot(dir, d)) < 0.2) {
@@ -162,7 +167,12 @@ export function sideDrawing(house: House, walls: Map<string, WallLike[]>, layout
     }
     // the slab under the row, to the outside walls' outer faces
     const half = house.walls.exterior / 2;
-    out.bars.push({ x0: X + lo - half, x1: X + hi + half, y0: y0 - level.slab, y1: y0 });
+    // (not through a sunken room)
+    let from = lo - half;
+    for (const [a, b] of [...sunken.sort((p, q) => p[0] - q[0]), [hi + half, hi + half]]) {
+      if (a > from) out.bars.push({ x0: X + from, x1: X + a, y0: y0 - level.slab, y1: y0 });
+      from = Math.max(from, b);
+    }
     // stairs starting on this floor, in this row
     for (const v of house.vertical) {
       if (v.kind !== "stairs" || v.part === "hole" || v.from !== band.levelIndex) continue;
@@ -219,7 +229,7 @@ export function sideDrawing(house: House, walls: Map<string, WallLike[]>, layout
     const b = out.bounds;
     b.x0 = Math.min(b.x0, X + lo - 0.5);
     b.x1 = Math.max(b.x1, X + hi + 0.5);
-    b.y0 = Math.min(b.y0, y0 - level.slab - 0.3);
+    b.y0 = Math.min(b.y0, y0 + Math.min(0, ...level.rooms.map((x) => x.floorLevel ?? 0)) - level.slab - 0.3);
     b.y1 = Math.max(b.y1, y1 + 0.5);
   }
   return out;

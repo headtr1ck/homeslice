@@ -3,7 +3,7 @@
  * edges, the house outline) close off, as polygons. Used to turn walls drawn freehand into
  * rooms by giving a closed shape an area.
  */
-import { pointInPolygon, signedArea } from "./geometry";
+import { labelPoint, pointInPolygon, signedArea } from "./geometry";
 import type { Vec2 } from "./types";
 
 const KEY = 1000; // millimetres: points closer than this are one point
@@ -217,6 +217,16 @@ export function roomsOutline(rooms: Vec2[][]): Vec2[] {
 export function roomsOutlines(rooms: Vec2[][]): Vec2[][] {
   const segments: [Vec2, Vec2][] = rooms.flatMap((poly) => poly.map((p, i) => [p, poly[(i + 1) % poly.length]] as [Vec2, Vec2]));
   return outerBoundaries(segments, 0.25, 0).map(northWestFirst);
+}
+
+/**
+ * Outlines without the rooms cut out of them (where a floor is sunken): what is left, as one
+ * outline per part. A room in the middle, touching no edge, leaves its outline whole: a hole to cut.
+ */
+export function without(outlines: Vec2[][], rooms: Vec2[][]): Vec2[][] {
+  const lines = (polys: Vec2[][]) => polys.flatMap((poly) => poly.map((p, i) => [p, poly[(i + 1) % poly.length]] as [Vec2, Vec2]));
+  const cut = (face: Vec2[]) => rooms.some((r) => Math.abs(signedArea(face)) <= Math.abs(signedArea(r)) + 0.01 && pointInPolygon(labelPoint(face), r));
+  return roomsOutlines(closedFaces(lines([...outlines, ...rooms]), 0.05, 0).filter((f) => !cut(f) && outlines.some((o) => pointInPolygon(labelPoint(f), o) || Math.abs(signedArea(f)) >= Math.abs(signedArea(o)) - 0.01)));
 }
 
 function northWestFirst(outer: Vec2[]): Vec2[] {

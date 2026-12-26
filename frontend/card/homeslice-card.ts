@@ -1352,7 +1352,7 @@ export class HomesliceCard extends LitElement {
     if (!this.renderer || !this.hass) return [];
     return this.placedPeople(this.hass).flatMap((p) => {
       if ((this._level && p.levelId !== this._level) || !this.renderer!.isLevelVisible(p.levelId)) return [];
-      const xy = this.renderer!.project(p.levelId, p.at, p.pet ? 0.75 : 1.75);
+      const xy = this.overFloor(p.levelId, p.at, p.pet ? 0.75 : 1.75);
       return xy ? [{ ...p, ...xy }] : [];
     });
   }
@@ -1806,7 +1806,7 @@ export class HomesliceCard extends LitElement {
             })
             .filter(Boolean);
           if (!badge && !readings.length) return [];
-          const p = this.renderer!.project(level.id, f.at, (f.elevation ?? 0) + f.height + 0.1);
+          const p = this.overFloor(level.id, f.at, (f.elevation ?? 0) + f.height + 0.1);
           if (!p) return [];
           const text = [badge?.key ? this.t(`card.badge_${badge.key}`, badge.vars) : "", ...readings].filter(Boolean).join(" · ");
           return [{ entity: f.entity ?? f.readings![0], ...p, icon: badge?.icon ?? (tags.includes("vehicle") ? "mdi:car-info" : "mdi:information-outline"), text, urgent: !!badge?.urgent }];
@@ -1870,7 +1870,7 @@ export class HomesliceCard extends LitElement {
     for (const level of this.house.levels)
       for (const room of level.rooms) {
         const f = room.furniture.find((x) => x.entity === entity);
-        if (f) return { levelId: level.id, at: f.at, height: (f.elevation ?? 0) + f.height + 0.05 };
+        if (f) return { levelId: level.id, at: f.at, height: this.floorAt(level.id, f.at) + (f.elevation ?? 0) + f.height + 0.05 };
       }
     const o = this.openings.find((x) => x.cover === entity || x.contact === entity || x.lock === entity);
     if (o) return { levelId: o.levelId, at: o.at, height: o.top };
@@ -1878,7 +1878,7 @@ export class HomesliceCard extends LitElement {
     if (lamp) return { levelId: lamp.levelId, at: lamp.at, height: this.lampHeight(lamp) };
     const where = whereIs(this.house, this.hass, entity, this.openings);
     const room = where?.roomId ? this.rooms.find((r) => r.key === `${where.levelId}/${where.roomId}`) : undefined;
-    return room ? { levelId: room.levelId, at: room.point, height: 0.4 } : null;
+    return room ? { levelId: room.levelId, at: room.point, height: this.floorAt(room.levelId, room.point) + 0.4 } : null;
   }
 
   /** The card's rules that match now, placed where their entities are. */
@@ -2031,7 +2031,7 @@ export class HomesliceCard extends LitElement {
       const items = this.robotNeeds[i] ?? [];
       const level = this.house!.levels[r.levelIndex];
       if (!items.length || !level || (this._level && level.id !== this._level) || !this.renderer!.isLevelVisible(level.id)) return [];
-      const p = this.renderer!.project(level.id, r.dock, 0.25);
+      const p = this.overFloor(level.id, r.dock, 0.25);
       return p ? [{ key: `dock-${r.index}`, entity: r.entity, x: p.x + 16, y: p.y - 16, items }] : [];
     });
   }
@@ -2423,14 +2423,25 @@ export class HomesliceCard extends LitElement {
     return areaValues(this.hass, r.room.areaId, this.config.values ?? ["temperature"], this.steps);
   }
 
-  /** How high a lamp is above its floor: its piece's top, a strip's height, else near the ceiling. */
+  /** How high a room's own floor is over its level's, there. */
+  private floorAt(levelId: string, at: Vec2) {
+    return this.renderer?.floorAt(levelId, at) ?? 0;
+  }
+
+  /** Where something `h` metres above the floor there is on screen. */
+  private overFloor(levelId: string, at: Vec2, h: number) {
+    return this.renderer!.project(levelId, at, this.floorAt(levelId, at) + h);
+  }
+
+  /** How high a lamp is above its level's floor: its piece's top, a strip's height, else near the ceiling. */
   private lampHeight(l: PlacedLight): number {
     const level = this.house?.levels.find((x) => x.id === l.levelId);
     // under a sloped roof: the ceiling where the lamp is
     const ceiling = this.renderer?.ceilingAt(l.levelId, l.at) ?? level?.height ?? 2.6;
-    if (l.height !== undefined) return l.height;
+    const floor = this.floorAt(l.levelId, l.at);
+    if (l.height !== undefined) return floor + l.height;
     const piece = level?.rooms.find((r) => r.id === l.roomId)?.furniture.find((f) => f.entity === l.entity);
-    if (piece) return piece.mount === "ceiling" ? Math.max(0.3, ceiling - piece.height) : (piece.elevation ?? 0) + piece.height * 0.9;
+    if (piece) return piece.mount === "ceiling" ? Math.max(0.3, ceiling - piece.height) : floor + (piece.elevation ?? 0) + piece.height * 0.9;
     return ceiling * 0.9;
   }
 
@@ -2891,7 +2902,7 @@ export class HomesliceCard extends LitElement {
       let p: { x: number; y: number } | null = null;
       if (place.kind === "piece") {
         const f = room?.furniture[Number(/\/p(\d+)$/.exec(key)?.[1])];
-        p = f ? this.renderer!.project(place.levelId, f.at, (f.elevation ?? 0) + f.height + 0.1) : null;
+        p = f ? this.overFloor(place.levelId, f.at, (f.elevation ?? 0) + f.height + 0.1) : null;
         // above the piece's own note, if it has one
         if (p && (f?.entity || f?.readings?.length)) p = { ...p, y: p.y - 30 };
       } else if (place.kind === "opening") {
@@ -2899,7 +2910,7 @@ export class HomesliceCard extends LitElement {
         p = o ? this.renderer!.project(o.levelId, o.at, o.top + 0.15) : null;
       } else {
         const r = this.rooms.find((x) => x.key === key);
-        p = r ? this.renderer!.project(r.levelId, r.point, 0.05) : null;
+        p = r ? this.overFloor(r.levelId, r.point, 0.05) : null;
         // above the room's name
         if (p) p = { ...p, y: p.y - 44 };
       }
@@ -3553,7 +3564,7 @@ export class HomesliceCard extends LitElement {
       // on theirs)
       if (shows && !shows.has(r.key)) continue;
       const at = this.renderer.sectionShown ? this.renderer.sectionLabelPoint(r.levelId, r.room.id, r.room.polygon) : r.point;
-      const p = at && this.renderer.project(r.levelId, at, 0.05);
+      const p = at && this.overFloor(r.levelId, at, 0.05);
       if (!p) continue;
       const areaId = r.room.areaId;
       labels.push({

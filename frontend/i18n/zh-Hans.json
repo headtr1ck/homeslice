@@ -2743,5 +2743,7 @@
   "cardeditor.rooms_all": "整栋房子",
   "cardeditor.rooms_hint": "勾选一个或几个房间：卡片只绘制、列出和控制这些房间。都不勾选：整栋房子。",
   "card.no_rooms": "房子里没有此卡片的任何房间：{rooms}",
-  "cardeditor.rooms_lost": "不在房子里"
+  "cardeditor.rooms_lost": "不在房子里",
+  "editor.floor_level": "地面高度（米）",
+  "editor.floor_level_hint": "高于（+）或低于（−）本楼层地面：下沉式客厅、低几级台阶的车库。家具、门窗随之移动；天花板不变。"
 }

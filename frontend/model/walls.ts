@@ -12,6 +12,7 @@ import {
   len,
   edgeNormal,
   edges,
+  innermost,
   labelPoint,
   offsetEdges,
   outwardNormal,
@@ -105,7 +106,15 @@ export interface Wall {
   extendEnd: number;
   /** An inside wall seen from outside, its other room left out (a card of some rooms, see rooms.ts): its normal points there. */
   outward?: boolean;
+  /** Rooms on their own floor height beside it: the floor on the side its normal points to, and on the other (metres from the level's). */
+  floors?: [number, number];
 }
+
+/** Where a wall starts: at the lower floor beside it. */
+export const wallFoot = (w: Pick<Wall, "floors">) => (w.floors ? Math.min(...w.floors) : 0);
+
+/** The floor a door in a wall stands on: the room's in an outside wall, the higher one between two rooms (the step is in front of it). */
+export const doorstep = (w: Pick<Wall, "floors" | "type">) => (!w.floors ? 0 : w.type === "exterior" || w.type === "party" ? w.floors[1] : Math.max(...w.floors));
 
 interface Piece {
   a: Vec2;
@@ -282,6 +291,16 @@ export function deriveWalls(level: Level, thickness: WallThickness, issues: Issu
       if (rb.min[0] < ob.min[0] - SNAP || rb.min[1] < ob.min[1] - SNAP || rb.max[0] > ob.max[0] + SNAP || rb.max[1] > ob.max[1] + SNAP) {
         issues.push({ severity: "warning", path: `${path}.rooms.${r.id}`, message: "Room reaches outside the level outline." });
       }
+    }
+  }
+
+  // rooms on their own floor height: the floor on both sides of each wall
+  if (level.rooms.some((r) => r.floorLevel)) {
+    const inside = level.rooms.filter((r) => r.kind === "room");
+    for (const w of walls) {
+      const beside = (side: number) => innermost(inside, [(w.a[0] + w.b[0]) / 2 + w.normal[0] * side, (w.a[1] + w.b[1]) / 2 + w.normal[1] * side])?.floorLevel ?? 0;
+      const floors: [number, number] = [beside(SNAP * 2), beside(-SNAP * 2)];
+      if (floors[0] || floors[1]) w.floors = floors;
     }
   }
 
@@ -465,12 +484,14 @@ function placeOnWall(o: Opening, id: string, p: Vec2, q: Vec2, m: Vec2, walls: W
   start = Math.max(0, start);
   end = Math.min(length, end);
   let height = o.height;
-  if (o.sill + height > wall.height - 0.05) {
-    height = Math.max(0.1, wall.height - 0.05 - o.sill);
-    warn(`Opening is taller than the level; height reduced to ${height.toFixed(2)} m.`);
+  const sill = o.sill + doorstep(wall);
+  if (sill + height > wall.height - 0.05) {
+    height = Math.max(0.1, wall.height - 0.05 - sill);
+    // (a little shorter under a raised floor's lower ceiling is as built)
+    if (o.sill + o.height > wall.height - 0.05 || height < o.height - 0.3) warn(`Opening is taller than the level; height reduced to ${height.toFixed(2)} m.`);
   }
   const overlap = wall.openings.find((x) => start < x.end && end > x.start);
   if (overlap) warn(`Overlaps opening "${overlap.id}".`);
-  wall.openings.push({ id, source: o.source, room: o.room, type: o.type, style: o.style, hinge: o.hinge, swing: o.swing, split: o.split, tip: o.tip, start, end, sill: o.sill, height, cover: o.cover, ...(o.coverStyle ? { coverStyle: o.coverStyle } : {}), contact: o.contact, ...(o.tilt ? { tilt: o.tilt } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.blind ? { blind: o.blind, blindStyle: o.blindStyle } : {}), ...(o.info ? { info: o.info } : {}) });
+  wall.openings.push({ id, source: o.source, room: o.room, type: o.type, style: o.style, hinge: o.hinge, swing: o.swing, split: o.split, tip: o.tip, start, end, sill, height, cover: o.cover, ...(o.coverStyle ? { coverStyle: o.coverStyle } : {}), contact: o.contact, ...(o.tilt ? { tilt: o.tilt } : {}), ...(o.lock ? { lock: o.lock } : {}), ...(o.blind ? { blind: o.blind, blindStyle: o.blindStyle } : {}), ...(o.info ? { info: o.info } : {}) });
   wall.openings.sort((x, y) => x.start - y.start);
 }

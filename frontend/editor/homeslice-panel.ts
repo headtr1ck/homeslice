@@ -4161,7 +4161,7 @@ export class HomeslicePanel extends LitElement {
         if (unassigned) unassignedAt.push([r.id, [at[0], top + lines.length * 14 + 11]]);
         return svg`<g class="room-label">
           <text class="room-name" x=${at[0]} y=${top + 11} text-anchor="middle">${lines.map((line, i) => svg`<tspan x=${at[0]} dy=${i ? 14 : 0}>${line}</tspan>`)}</text>
-          <text class="room-area" x=${at[0]} y=${top + lines.length * 14 + badge + 10} text-anchor="middle">${this.n(area(poly) - (l?.rooms ?? []).filter((x) => x !== r && within(roomPolygon(m, x), roomPolygon(m, r))).reduce((n, x) => n + Math.abs(signedArea(roomPolygon(m, x))), 0), 1)} m²</text></g>
+          <text class="room-area" x=${at[0]} y=${top + lines.length * 14 + badge + 10} text-anchor="middle">${this.n(area(poly) - (l?.rooms ?? []).filter((x) => x !== r && within(roomPolygon(m, x), roomPolygon(m, r))).reduce((n, x) => n + Math.abs(signedArea(roomPolygon(m, x))), 0), 1)} m²${r.floor_level ? ` ${r.floor_level < 0 ? "↓" : "↑"} ${this.n(Math.abs(r.floor_level))} m` : ""}</text></g>
 `;
       })}
       ${this.freeShapes().map((f) => svg`<g class="free-shape"><polygon points=${pts(f.poly)}></polygon></g>`)}
@@ -5738,6 +5738,15 @@ export class HomeslicePanel extends LitElement {
             <p class="muted">${this.t("editor.room_size_hint")}</p>`;
           })()
         : nothing}
+      ${(r.kind ?? "room") === "room"
+        ? html`<label>${this.t("editor.floor_level")}
+              <input type="number" min="-3" max="2" step="0.05" data-floor-level placeholder="0" .value=${r.floor_level ? String(r.floor_level) : ""} @change=${(e: Event) => {
+                const v = Math.max(-3, Math.min(2, Number((e.target as HTMLInputElement).value) || 0));
+                set({ floor_level: v || undefined });
+              }} />
+            </label>
+            <p class="muted">${this.t("editor.floor_level_hint")}</p>`
+        : nothing}
       ${r.area_id && this._hass?.areas?.[r.area_id]
         ? (() => {
             const areaId = r.area_id!;
@@ -5753,7 +5762,11 @@ export class HomeslicePanel extends LitElement {
           })()
         : nothing}
       <label>${this.t("editor.kind")}
-        <select @change=${(e: Event) => set({ kind: (e.target as HTMLSelectElement).value as RoomInput["kind"] })}>
+        <select @change=${(e: Event) => {
+          const kind = (e.target as HTMLSelectElement).value as RoomInput["kind"];
+          // (only a room inside has a floor height of its own)
+          set({ kind, ...(kind === "room" ? {} : { floor_level: undefined }) });
+        }}>
           ${(["room", "outdoor", "void"] as const).map((k) => html`<option value=${k} ?selected=${(r.kind ?? "room") === k}>${this.t(`editor.kind_${k}` as StringKey)}</option>`)}
         </select>
       </label>
@@ -7325,6 +7338,8 @@ export class HomeslicePanel extends LitElement {
     const wallAt = { north: min[1], south: max[1], west: min[0], east: max[0] }[wv.side];
     type Item = { key: string; kind: "opening" | "piece"; label: string; u: number; w: number; z: number; h: number; style: string; vertical: boolean };
     const items: Item[] = [];
+    // from the room's own floor to the ceiling
+    const clear = level.height - (room.floorLevel ?? 0);
     level.openings.forEach((o) => {
       if (o.room !== wv.room || o.side !== wv.side) return;
       items.push({ key: `o:${JSON.stringify(o.source)}`, kind: "opening", label: this.t(`editor.type_${o.type}` as StringKey), u: o.at + o.width / 2, w: o.width, z: o.sill, h: o.height, style: o.type, vertical: o.type === "window" });
@@ -7335,10 +7350,10 @@ export class HomeslicePanel extends LitElement {
       const off = Math.abs((ns ? f.at[1] : f.at[0]) - wallAt);
       // standing or hanging against this wall
       if (off > across / 2 + 0.25) return;
-      const z = f.elevation ?? level.height - f.height;
+      const z = f.elevation ?? clear - f.height;
       items.push({ key: `f:${i}`, kind: "piece", label: this.t(`furniture.${f.type}` as StringKey), u: (ns ? f.at[0] - min[0] : f.at[1] - min[1]), w: along, z, h: f.height, style: f.mount, vertical: f.mount === "wall" });
     });
-    return { span, height: level.height, items, flip: wv.side === "south" || wv.side === "west", room: room.id };
+    return { span, height: clear, items, flip: wv.side === "south" || wv.side === "west", room: room.id };
   }
 
   private renderWallView() {

@@ -2743,5 +2743,7 @@
   "cardeditor.rooms_all": "toda la casa",
   "cardeditor.rooms_hint": "Marca una o varias habitaciones: la tarjeta solo dibuja, muestra y controla esas. Ninguna marcada: toda la casa.",
   "card.no_rooms": "Ninguna de las habitaciones de esta tarjeta está en la casa: {rooms}",
-  "cardeditor.rooms_lost": "No está en la casa"
+  "cardeditor.rooms_lost": "No está en la casa",
+  "editor.floor_level": "Altura del suelo (m)",
+  "editor.floor_level_hint": "Por encima (+) o por debajo (−) del nivel de esta planta: un salón hundido, un garaje unos escalones más abajo. Muebles, puertas y ventanas van con él; el techo se queda."
 }

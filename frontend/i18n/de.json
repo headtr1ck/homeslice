@@ -2743,5 +2743,7 @@
   "cardeditor.rooms_all": "das ganze Haus",
   "cardeditor.rooms_hint": "Einen oder mehrere Räume ankreuzen: Die Karte zeigt, listet und schaltet dann nur diese. Nichts angekreuzt: das ganze Haus.",
   "card.no_rooms": "Keiner der Räume dieser Karte ist im Haus: {rooms}",
-  "cardeditor.rooms_lost": "Nicht im Haus"
+  "cardeditor.rooms_lost": "Nicht im Haus",
+  "editor.floor_level": "Bodenhöhe (m)",
+  "editor.floor_level_hint": "Über (+) oder unter (−) der Höhe dieses Stockwerks: ein abgesenktes Wohnzimmer, eine Garage ein paar Stufen tiefer. Möbel, Türen und Fenster gehen mit; die Decke bleibt."
 }

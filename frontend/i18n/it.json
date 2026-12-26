@@ -2743,5 +2743,7 @@
   "cardeditor.rooms_all": "tutta la casa",
   "cardeditor.rooms_hint": "Spunta una o più stanze: la scheda disegna, elenca e comanda solo quelle. Nessuna spuntata: tutta la casa.",
   "card.no_rooms": "Nessuna delle stanze di questa scheda è nella casa: {rooms}",
-  "cardeditor.rooms_lost": "Non nella casa"
+  "cardeditor.rooms_lost": "Non nella casa",
+  "editor.floor_level": "Altezza del pavimento (m)",
+  "editor.floor_level_hint": "Sopra (+) o sotto (−) il livello di questo piano: un soggiorno ribassato, un garage qualche gradino più in basso. Mobili, porte e finestre lo seguono; il soffitto resta."
 }

@@ -9,6 +9,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   these rooms, with their walls, doors, windows and furniture. Labels, lamp buttons, warnings and
   *Everything off* are about them alone, and an old tablet draws only a fraction of the house
   ([how](https://github.com/headtr1ck/homeslice/blob/main/docs/card.md#a-card-for-one-room)).
+- **Rooms on their own floor height:** a sunken living room, a garage a few steps down, a raised study.
+  Set *Floor height* on a room in the editor (`floor_level` in YAML). Furniture, doors and windows go
+  with it, the step shows between open rooms, in sections, in the side view and when walking.
 - HACS offers only releases to download, no longer the `main` branch, which comes without the built card.
 
 ## [0.6.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.6.1) – 2026-12-25
