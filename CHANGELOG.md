@@ -5,21 +5,29 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
-- **Turn the house the other way round by touch:** `reverse_touch: true` (*Controls and buttons* in the card's
-  editor) reverses dragging sideways with one finger. Tilting, two fingers and the mouse stay as they are
-  ([#102](https://github.com/headtr1ck/homeslice/issues/102)).
+## [0.7.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.1) – 2026-12-26
+
+Give rooms a shorter name on the card, pick the sensors that measure them, and choose what each room's label
+shows. The settings are tidier: titles beside their fields, everything about labels in one place. On a touch
+screen, one finger can turn the house the other way round.
+
+**What needs your attention:** picking a room's temperature sensor in the editor now changes the house only, no
+longer the area's settings in Home Assistant. Sensors chosen there still count.
+
 - **A room's own name on cards:** `display_name` on a room (*Name on cards* in the editor) shows "Bathroom" instead of
   "First Floor Bathroom" on its label. Its panel and the lists keep the full name
   ([#103](https://github.com/headtr1ck/homeslice/issues/103)).
 - **Which sensors measure a room:** pick them per room in the editor, for temperature, humidity, CO₂, fine dust, VOC and
   brightness (`temperature: sensor.…` in YAML), or *None in this room* where only the washing machine measures any
-  ([#104](https://github.com/headtr1ck/homeslice/issues/104)). By themselves they are the area's, as before. The
-  editor no longer changes the temperature sensor in the area's settings in Home Assistant; one chosen there still counts.
+  ([#104](https://github.com/headtr1ck/homeslice/issues/104)). By themselves they are the area's, as before.
 - **What each room's label shows:** in the card's editor, every room has its switches under *Rooms and labels*: on this
   card or not, its name, and the readings its sensors give. In YAML, `rooms:` takes them too: `garden: { name: false }`,
   `kitchen: { values: [humidity] }`. What every label shows is set above the rooms.
 - **Settings in line:** in the editor and the card's settings, titles stand beside their fields, and all fields start on
   the same line. On a phone the title is above its field. Turning and mirroring are icons that show which way.
+- **Turn the house the other way round by touch:** `reverse_touch: true` (*Controls and buttons* in the card's
+  editor) reverses dragging sideways with one finger. Tilting, two fingers and the mouse stay as they are
+  ([#102](https://github.com/headtr1ck/homeslice/issues/102)).
 
 ## [0.7.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.0) – 2026-12-26
 
