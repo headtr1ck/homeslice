@@ -1727,10 +1727,10 @@ test.describe.serial("editor", () => {
     const sofaIndex = (await room("living")).furniture.findIndex((f) => f.type === "sofa");
     await page.evaluate((i) => (window.panel._furn = { room: "living", index: i }), sofaIndex);
     // mirrored left–right, then top–bottom (that one also turns it half way)
-    await page.locator("homeslice-panel .inspector button", { hasText: "left–right" }).click();
+    await page.locator('homeslice-panel .inspector button[aria-label="Mirror left–right"]').click();
     assert((await room("living")).furniture[sofaIndex].mirror === true, "not mirrored");
     assert((await page.locator("homeslice-panel svg.plan g.furniture.selected image").getAttribute("transform")) === "scale(-1 1)", "plan picture not flipped");
-    await page.locator("homeslice-panel .inspector button", { hasText: "top–bottom" }).click();
+    await page.locator('homeslice-panel .inspector button[aria-label="Mirror top–bottom"]').click();
     const flipped = (await room("living")).furniture[sofaIndex];
     assert(flipped.mirror === undefined && flipped.rotation === 180, `top–bottom: ${JSON.stringify(flipped)}`);
     // shown only in a season: kept in the house, outlined dashed on the plan; days of the year too

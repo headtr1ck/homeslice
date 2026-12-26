@@ -19,7 +19,7 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   card or not, its name, and the readings its sensors give. In YAML, `rooms:` takes them too: `garden: { name: false }`,
   `kitchen: { values: [humidity] }`. What every label shows is set above the rooms.
 - **Settings in line:** in the editor and the card's settings, titles stand beside their fields, and all fields start on
-  the same line. On a phone the title is above its field.
+  the same line. On a phone the title is above its field. Turning and mirroring are icons that show which way.
 
 ## [0.7.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.0) – 2026-12-26
 

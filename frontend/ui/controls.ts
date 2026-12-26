@@ -22,6 +22,13 @@ export const chips = (items: { id: string; name: string; on: boolean }[], change
 export const addChips = (items: { id: string; name: string }[], add: (id: string) => void) =>
   items.length ? html`<div class="chips add">${items.map((x) => html`<button type="button" data-add=${x.id} @click=${() => add(x.id)}><ha-icon icon="mdi:plus"></ha-icon>${x.name}</button>`)}</div>` : nothing;
 
+/** A button that is only an icon; its name shows on hover and is read out. */
+export const iconButton = (icon: string, name: string, press: () => void) =>
+  html`<button type="button" class="icon" title=${name} aria-label=${name} @click=${press}><ha-icon icon=${icon}></ha-icon></button>`;
+
+/** Turning by a quarter: which way it goes shows at a glance. */
+export const TURN = { left: "mdi:rotate-left-variant", right: "mdi:rotate-right-variant" };
+
 export const controls = css`
   /* a setting: its title on the left, its field on the right, all fields one below the other */
   label.set-row,

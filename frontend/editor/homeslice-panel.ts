@@ -27,7 +27,7 @@ const AREA_TYPES: string[] = ["water", "flower_bed", "garden_path"];
 import { closedFaces, faceAt } from "../model/faces";
 import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, House, HouseInput, InfoInput, Issue, LightType, NoteInput, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
 import { ROOM_READINGS, type RoomReading } from "../model/types";
-import { addChips, controls, row } from "../ui/controls";
+import { addChips, controls, iconButton, row, TURN } from "../ui/controls";
 import { deriveWalls, innerPolygon, leftIsStart, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
 import { pieceReach } from "./reach";
 import { compareHouses, type Change } from "./compare";
@@ -3825,8 +3825,8 @@ export class HomeslicePanel extends LitElement {
                   if (Number.isFinite(v)) this.rotateUnderlay(v - u.place.rotation);
                 }} />
             </label>
-            <button title=${this.t("editor.underlay_rotate_left")} aria-label=${this.t("editor.underlay_rotate_left")} @click=${() => this.rotateUnderlay(-90)}>⟲</button>
-            <button title=${this.t("editor.underlay_rotate_right")} aria-label=${this.t("editor.underlay_rotate_right")} @click=${() => this.rotateUnderlay(90)}>⟳</button>
+            ${iconButton(TURN.left, this.t("editor.underlay_rotate_left"), () => this.rotateUnderlay(-90))}
+            ${iconButton(TURN.right, this.t("editor.underlay_rotate_right"), () => this.rotateUnderlay(90))}
           </div>`}
       <label>${this.t("editor.underlay_opacity")}
         <input type="range" min="0.1" max="1" step="0.05" .value=${String(u.opacity)} @input=${(e: Event) => this.saveUnderlay({ opacity: Number((e.target as HTMLInputElement).value) }, 400)} />
@@ -4920,12 +4920,10 @@ export class HomeslicePanel extends LitElement {
       )}
       ${this.entitySelect(this.t("editor.furniture_reading_add"), "sensor", r.area_id, undefined, (id) => id && set({ readings: [...(f.readings ?? []), id] }))}
       <div class="row">
-        <button title=${this.t("editor.turn_left")} @click=${() => this.rotateFurniture(-90)}>⟲ 90°</button>
-        <button title=${this.t("editor.turn_right")} @click=${() => this.rotateFurniture(90)}>⟳ 90°</button>
-      </div>
-      <div class="row">
-        <button title=${this.t("editor.furniture_mirror_h")} @click=${() => set(flipFurniture(f, "x"))}>⇋ ${this.t("editor.furniture_mirror_h")}</button>
-        <button title=${this.t("editor.furniture_mirror_v")} @click=${() => set(flipFurniture(f, "y"))}>⇅ ${this.t("editor.furniture_mirror_v")}</button>
+        ${iconButton(TURN.left, this.t("editor.turn_left"), () => this.rotateFurniture(-90))}
+        ${iconButton(TURN.right, this.t("editor.turn_right"), () => this.rotateFurniture(90))}
+        ${iconButton("mdi:reflect-horizontal", this.t("editor.furniture_mirror_h"), () => set(flipFurniture(f, "x")))}
+        ${iconButton("mdi:reflect-vertical", this.t("editor.furniture_mirror_v"), () => set(flipFurniture(f, "y")))}
       </div>
       ${this.entitySelect(this.t("editor.visible_when"), "input_boolean,binary_sensor,schedule,calendar,switch", undefined, f.visible_when, (visible_when) => set({ visible_when }))}
       ${this.seasonSelect(f.visible_during, (visible_during) => set({ visible_during }))}
@@ -6891,8 +6889,8 @@ export class HomeslicePanel extends LitElement {
       <h3>${this.t("editor.floor_turn")}</h3>
       <p class="muted">${this.t("editor.floor_turn_hint")}</p>
       <div class="row wrap">
-        <button data-floor-turn="270" title=${this.t("editor.floor_turn_left")} @click=${() => this.turnFloor(270)}>⟲ 90°</button>
-        <button data-floor-turn="90" title=${this.t("editor.floor_turn_right")} @click=${() => this.turnFloor(90)}>⟳ 90°</button>
+        <button class="icon" data-floor-turn="270" title=${this.t("editor.floor_turn_left")} aria-label=${this.t("editor.floor_turn_left")} @click=${() => this.turnFloor(270)}><ha-icon icon=${TURN.left}></ha-icon></button>
+        <button class="icon" data-floor-turn="90" title=${this.t("editor.floor_turn_right")} aria-label=${this.t("editor.floor_turn_right")} @click=${() => this.turnFloor(90)}><ha-icon icon=${TURN.right}></ha-icon></button>
         <button data-floor-turn="180" @click=${() => this.turnFloor(180)}>180°</button>
         <button data-floor-move class=${this._floorMove ? "active" : ""} aria-pressed=${this._floorMove} @click=${() => {
           this._floorMove = !this._floorMove;
