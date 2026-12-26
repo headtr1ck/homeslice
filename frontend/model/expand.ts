@@ -10,6 +10,7 @@ const areaSize = (area: [number, number][]): [number, number] | undefined => {
   return max[0] - min[0] > 0 && max[1] - min[1] > 0 ? [max[0] - min[0], max[1] - min[1]] : undefined;
 };
 import { roomsOutlines } from "./faces";
+import { climbOf, climbsTowards } from "./steps";
 import { bbox, bendEdges, edges, labelPoint, normalizeOrientation, offsetEdges, outwardNormal, pointInPolygon, rectPolygon, sideOf, signedArea } from "./geometry";
 import { facadeHalves } from "./walls";
 import { FURNITURE } from "./furniture";
@@ -783,7 +784,7 @@ export function expandHouse(input: unknown): ExpandResult {
     if (to === undefined) err(vp, `Unknown level "${vi.to}" in to.`);
     if (!vi?.rect && !vi?.polygon) err(vp, "Stairs need rect: [x, y, width, depth] or polygon: [[x, y], …].");
     if (!polygon || from === undefined || to === undefined) return;
-    if (to <= from) return err(vp, "to must be a level above from.");
+    if (to < from) return err(vp, "to must be a level above from, or the same one (steps between two floor heights of it).");
     const stairShape = vi.shape ?? "straight";
     if (!["straight", "u_turn", "l_turn", "spiral", "curved"].includes(stairShape)) return err(vp, `shape must be straight, u_turn, l_turn, spiral or curved, got "${stairShape}".`);
     if (vi.railing !== undefined && !["glass", "metal", "wood"].includes(vi.railing)) return err(vp, `railing must be glass, metal or wood, got "${vi.railing}".`);
@@ -793,20 +794,34 @@ export function expandHouse(input: unknown): ExpandResult {
     if (vi.stringers !== undefined && !["sides", "centre", "none"].includes(vi.stringers)) return err(`${vp}.stringers`, `stringers must be sides, centre or none, got ${JSON.stringify(vi.stringers)}.`);
     if (vi.treads !== undefined && !["open", "solid"].includes(vi.treads)) return err(`${vp}.treads`, `treads must be open or solid, got ${JSON.stringify(vi.treads)}.`);
     if (vi.finish !== undefined && !finishOk(vi.finish, FLOOR_FINISHES)) return err(`${vp}.finish`, `finish must be ${FLOOR_HINT}, got ${JSON.stringify(vi.finish)}.`);
+    if (vi.steps !== undefined && !(Number.isInteger(vi.steps) && vi.steps >= 2 && vi.steps <= 40)) return err(`${vp}.steps`, `steps must be a whole number (2–40), got ${JSON.stringify(vi.steps)}.`);
+    const within = to === from;
+    if (within && ((vi.shape !== undefined && !["straight", "l_turn"].includes(vi.shape)) || (vi.turns ?? 0) > 1)) return err(vp, "Steps within a level go straight or turn once (turns: 0 or 1).");
     const { min, max } = bbox(polygon);
-    const up = vi.up ?? (max[0] - min[0] >= max[1] - min[1] ? "east" : "south");
+    // steps between two floor heights climb to the higher one
+    const auto = within && vi.up === undefined && vi.start === undefined && !vi.entry ? climbsTowards(levels[from], { id: vi.id, kind: "stairs", polygon, from, to, shape: "straight", turns: vi.turns ?? (vi.shape === "l_turn" ? 1 : 0), entry: 0 }) : null;
+    const up = auto?.up ?? vi.up ?? (max[0] - min[0] >= max[1] - min[1] ? "east" : "south");
     if (!SIDES.includes(up)) return err(vp, `up must be one of ${SIDES.join(", ")}, got "${up}".`);
     const across: Side[] = up === "east" || up === "west" ? ["north", "south"] : ["east", "west"];
     const start = vi.start ?? across[1];
     if (!across.includes(start)) return err(vp, `start must be ${across.join(" or ")} for a stair climbing ${up}, got "${start}".`);
     const length = up === "east" || up === "west" ? max[0] - min[0] : max[1] - min[1];
     const entry = vi.entry ?? 0;
-    if (typeof entry !== "number" || entry < 0 || entry > length - 0.5) return err(vp, `entry must be between 0 and ${(length - 0.5).toFixed(2)} m (the stairwell is ${length.toFixed(2)} m long), got ${entry}.`);
+    if (typeof entry !== "number" || entry < 0 || entry > Math.max(0, length - 0.5)) return err(vp, `entry must be between 0 and ${Math.max(0, length - 0.5).toFixed(2)} m (the stairwell is ${length.toFixed(2)} m long), got ${entry}.`);
     // the older names: an L is one quarter turn, a U two (its turns winders unless said)
     const turns = vi.turns ?? (stairShape === "l_turn" ? 1 : stairShape === "u_turn" ? 2 : 0);
     const turn = vi.turn ?? (stairShape === "u_turn" ? "winders" : undefined);
     const form = stairShape === "spiral" || stairShape === "curved" ? stairShape : "straight";
-    vertical.push({ id: vi.id, kind: vi.kind ?? "stairs", polygon, from, to, shape: form, turns, up, start, entry, ...(vi.treads ? { treads: vi.treads } : {}), ...(vi.stringers ? { stringers: vi.stringers } : {}), ...(turn ? { turn } : {}), ...(vi.railing ? { railing: vi.railing } : {}), ...(vi.finish ? { finish: vi.finish } : {}) });
+    const stair: Vertical = { id: vi.id, kind: vi.kind ?? "stairs", polygon, from, to, shape: form, turns, up, start, entry, ...(vi.steps ? { steps: vi.steps } : {}), ...(vi.treads ? { treads: vi.treads } : {}), ...(vi.stringers ? { stringers: vi.stringers } : {}), ...(turn ? { turn } : {}), ...(vi.railing ? { railing: vi.railing } : {}), ...(vi.finish ? { finish: vi.finish } : {}) };
+    if (within && stair.kind === "stairs") {
+      const climb = climbOf(levels[from], stair);
+      if (!climb.rise) warn(vp, "These steps lead nowhere: no higher floor adjoins their upper end. Put them against the edge of a room with another floor_level (or the house, from the garden).");
+      stair.within = { base: climb.base, rise: climb.rise };
+      // closed steps in the upper room's floor; from the garden up to the house, concrete ones
+      stair.treads ??= "solid";
+      stair.finish ??= climb.foot?.kind === "outdoor" ? "concrete" : climb.top?.floor;
+    }
+    vertical.push(stair);
   });
 
   // every house has a roof (defaults unless set); cards decide whether it is drawn

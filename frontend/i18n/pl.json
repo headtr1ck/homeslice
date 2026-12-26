@@ -215,7 +215,7 @@
   "editor.terrain_point_add": "Dodaj punkt",
   "editor.terrain_reach_hint": "Bez zasięgu grunt przechodzi przez punkt i pozostaje gładki aż do krawędzi; z zasięgiem tworzy kopiec lub zagłębienie tylko wokół niego.",
   "editor.tool_stairs": "Narysuj schody (S)",
-  "editor.help_stairs": "Przeciągnij prostokąt w miejscu klatki schodowej: od jednego narożnika do przeciwległego. Schody prowadzą na następne piętro. Esc: anuluj.",
+  "editor.help_stairs": "Przeciągnij prostokąt w miejscu klatki schodowej: od jednego narożnika do przeciwległego. Schody prowadzą na następne piętro. Esc: anuluj. Krótki prostokąt przy krawędzi wyższego pokoju tworzy stopnie do niego.",
   "editor.stairs": "Schody",
   "editor.shaft": "Szyb",
   "editor.stairs_hint": "przeciągnij, aby przesunąć, narożniki zmieniają rozmiar",
@@ -2756,5 +2756,13 @@
   "card.menu_none_closed": "Wszystkie otwarte",
   "cardeditor.menu": "Przycisk z listą wszystkich świateł i rolet (wyłącz, otwórz lub zamknij wszystkie, z cofaniem)",
   "card.menu_others_open": "inne otwarte: {count}",
-  "card.menu_empty": "Nie ma tu świateł ani rolet."
+  "card.menu_empty": "Nie ma tu świateł ani rolet.",
+  "editor.steps": "Stopnie",
+  "editor.steps_climb": "{height} m w górę, liczba stopni: {count}",
+  "editor.steps_nowhere": "Te stopnie prowadzą donikąd: umieść je przy krawędzi pokoju z wyższą podłogą lub pod drzwiami do niego.",
+  "editor.steps_here": "To piętro: do wyższego pokoju",
+  "editor.steps_auto": "Automatycznie",
+  "editor.steps_count": "Liczba stopni",
+  "editor.steps_finish": "Jak górna podłoga",
+  "editor.steps_single": "{height} m to jeden stopień: jest nim krawędź wyższej podłogi, więc nic nie jest rysowane. Podaj liczbę stopni, aby mimo to je narysować."
 }

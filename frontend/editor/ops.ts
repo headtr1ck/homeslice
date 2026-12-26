@@ -1533,15 +1533,16 @@ export function updateLevel(model: HouseInput, levelId: string, patch: Partial<O
 
 /**
  * A new stair from `from` to `to` in `rect`: it climbs along the longer side; a nearly
- * square stairwell gets a U (two quarter turns).
+ * square stairwell gets a U (two quarter turns). `to` the same level: steps between two of its floor heights.
  */
 export function addStairs(model: HouseInput, rect: [number, number, number, number], from: string, to: string): { model: HouseInput; id: string } {
   const m = clone(model);
   const [x, y, w, d] = rect.map(round) as [number, number, number, number];
   const id = uniqueId((m.vertical ?? []).map((v) => v.id), "stairs");
   const long = Math.max(w, d) / Math.max(0.01, Math.min(w, d));
-  const v: VerticalInput = { id, kind: "stairs", rect: [x, y, w, d], from, to, up: w >= d ? "east" : "south" };
-  if (long < 1.8) {
+  // (steps within a level climb to the higher floor beside them, by themselves)
+  const v: VerticalInput = { id, kind: "stairs", rect: [x, y, w, d], from, to, ...(from === to ? {} : { up: w >= d ? "east" : "south" }) };
+  if (long < 1.8 && from !== to) {
     // nearly square: a U, turning back on itself over winders
     v.turns = 2;
     v.turn = "winders";
@@ -1560,7 +1561,8 @@ export function updateStairs(model: HouseInput, id: string, patch: Partial<Verti
     // a turn needs a start side across the climb
     const across: Side[] = next.up === "north" || next.up === "south" ? ["east", "west"] : ["north", "south"];
     const turns = !!next.turns || next.shape === "u_turn" || next.shape === "l_turn" || next.shape === "spiral" || next.shape === "curved";
-    if (turns && (!next.start || !across.includes(next.start))) next.start = across[1];
+    // (steps within a level that find their own way need none)
+    if (turns && !(next.from === next.to && !next.up) && (!next.start || !across.includes(next.start))) next.start = across[1];
     if (!turns && next.start && !across.includes(next.start)) delete next.start;
     return next;
   });

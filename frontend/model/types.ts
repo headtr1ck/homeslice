@@ -517,7 +517,14 @@ export interface VerticalInput extends ShapeInput {
   id: string;
   kind?: "stairs" | "shaft";
   from: string;
+  /**
+   * The level it leads to; `from`'s own: steps between two floor heights of it (`floor_level`,
+   * or down to the garden), standing on the lower one against the edge of the higher one, or
+   * under a door to it. How high they climb follows the floors.
+   */
   to: string;
+  /** How many steps (default: by the height, about 17–19 cm each; the last one is the upper floor). */
+  steps?: number;
   /**
    * `straight` (default); `u_turn`: two flights side by side, joined by winders; `l_turn`:
    * two flights at a right angle with a landing; `spiral`: round a post.
@@ -538,7 +545,7 @@ export interface VerticalInput extends ShapeInput {
   stringers?: "sides" | "centre" | "none";
   /** The steps' finish, like a floor's: wood (default), concrete, tile_white, carpet… */
   finish?: string;
-  /** Compass direction the first flight climbs towards (default: along the longer side). */
+  /** Compass direction the first flight climbs towards (default: along the longer side; steps within a level: to the higher floor). */
   up?: Side;
   /** u_turn, l_turn: the side of the stairwell the first flight runs along (spiral: turns away from it). */
   start?: Side;
@@ -911,6 +918,9 @@ export interface Vertical {
   kind: "stairs" | "shaft";
   /** A card of some rooms: only its flight (the floor it leads to isn't shown), or only its hole up there with the railing round it. */
   part?: "flight" | "hole";
+  /** Steps within one level: the floor they stand on (metres from the level's) and how high they climb (0: nowhere). */
+  within?: { base: number; rise: number };
+  steps?: number;
   polygon: Vec2[];
   from: number;
   to: number;

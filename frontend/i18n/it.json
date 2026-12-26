@@ -215,7 +215,7 @@
   "editor.terrain_point_add": "Aggiungi un punto",
   "editor.terrain_reach_hint": "Senza raggio il suolo passa per il punto e resta liscio fino ai bordi; con un raggio forma un rilievo o un avvallamento solo intorno a esso.",
   "editor.tool_stairs": "Disegna una scala (S)",
-  "editor.help_stairs": "Trascina un rettangolo dove si trova il vano scale: da un angolo a quello opposto. La scala sale al piano successivo. Esc: annulla.",
+  "editor.help_stairs": "Trascina un rettangolo dove si trova il vano scale: da un angolo a quello opposto. La scala sale al piano successivo. Esc: annulla. Uno corto contro il bordo di una stanza più alta diventa una serie di gradini verso di essa.",
   "editor.stairs": "Scala",
   "editor.shaft": "Vano",
   "editor.stairs_hint": "trascina per spostare, gli angoli per ridimensionare",
@@ -2756,5 +2756,13 @@
   "card.menu_none_closed": "Tutto aperto",
   "cardeditor.menu": "Un pulsante con l'elenco di tutte le luci e tapparelle (spegni, apri o chiudi tutto, con annulla)",
   "card.menu_others_open": "{count} altro aperto",
-  "card.menu_empty": "Qui non ci sono luci né tapparelle."
+  "card.menu_empty": "Qui non ci sono luci né tapparelle.",
+  "editor.steps": "Gradini",
+  "editor.steps_climb": "{height} m di salita in {count} gradini",
+  "editor.steps_nowhere": "Questi gradini non portano da nessuna parte: mettili contro il bordo di una stanza con il pavimento più alto, o sotto una porta che vi conduce.",
+  "editor.steps_here": "Questo piano: verso una stanza più alta",
+  "editor.steps_auto": "Automatico",
+  "editor.steps_count": "Numero di gradini",
+  "editor.steps_finish": "Come il pavimento superiore",
+  "editor.steps_single": "{height} m è un solo gradino: il bordo del pavimento più alto è quel gradino, quindi non si disegna nulla. Indica un numero di gradini per disegnarli comunque."
 }

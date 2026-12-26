@@ -215,7 +215,7 @@
   "editor.terrain_point_add": "Add a point",
   "editor.terrain_reach_hint": "Without a reach the ground passes through the point and stays smooth to the edges; with one, it makes a mound or a hollow only that far around it.",
   "editor.tool_stairs": "Draw stairs (S)",
-  "editor.help_stairs": "Drag a rectangle where the stairwell is: from one corner to the opposite one. The stairs lead up to the next floor. Esc: cancel.",
+  "editor.help_stairs": "Drag a rectangle where the stairwell is: from one corner to the opposite one. The stairs lead up to the next floor. Esc: cancel. A short one against the edge of a higher room makes steps up to it.",
   "editor.stairs": "Stairs",
   "editor.shaft": "Shaft",
   "editor.stairs_hint": "drag to move, corners to resize",
@@ -2756,5 +2756,13 @@
   "card.menu_none_closed": "All open",
   "cardeditor.menu": "A button listing every light and cover (all off, open or close all, with undo)",
   "card.menu_others_open": "{count} other open",
-  "card.menu_empty": "No lights or covers here."
+  "card.menu_empty": "No lights or covers here.",
+  "editor.steps": "Steps",
+  "editor.steps_climb": "{height} m up in {count} steps",
+  "editor.steps_nowhere": "These steps lead nowhere: put them against the edge of a room with a higher floor, or under a door to it.",
+  "editor.steps_here": "This floor: to a higher room",
+  "editor.steps_auto": "Automatic",
+  "editor.steps_count": "Number of steps",
+  "editor.steps_finish": "As the upper floor",
+  "editor.steps_single": "{height} m is a single step: the edge of the higher floor is that step, so nothing is drawn. Set a number of steps to draw them anyway."
 }

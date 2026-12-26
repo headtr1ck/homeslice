@@ -190,6 +190,13 @@ defaults: `walls: {exterior: 0.36, interior: 0.12, party: 0.24}`.
 
 ### Stairs
 
+Steps between rooms on different floor heights of one level (`floor_level`), or from the garden
+(it lies a slab, 0.25 m, below the house's floor) up to a door: the same entry with `to` = `from`,
+standing in the lower room against the edge of the higher one or under the door to it, about 0.3 m
+deep per step: `{id: steps, rect: [6, 2, 0.6, 1.6], from: ground, to: ground}`. Leave out `up`:
+direction, height, number of steps and finish follow the floors; `turns: 1` makes an L. Rooms open
+to each other at different heights usually want such steps.
+
 `vertical: [{id, rect, from: <level id>, to: <level id>}]` on the house. The stairwell's
 rectangle is where the stairs stand; the floor above gets a hole there. Stairs in flights turn
 `turns` quarter turns: 0 straight (default), 1 an L, 2 a U, 3 round a well (four flights, for

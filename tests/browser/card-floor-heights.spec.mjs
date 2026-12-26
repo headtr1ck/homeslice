@@ -56,4 +56,54 @@ test.describe.serial("rooms on their own floor height", () => {
     await page.waitForFunction(() => !("floor_level" in window.panel._model.levels[0].rooms[0]) || window.panel._model.levels[0].rooms[0].floor_level === undefined);
     await page.close();
   });
+
+  test("steps to the higher room: walking goes up them", async () => {
+    const steps = { ...model, vertical: [{ id: "steps", rect: [5, 1, 0.6, 2], from: "ground", to: "ground" }] };
+    const { page, errors } = await open("dev/fixtures/demo-hass.json", {}, undefined, (f) => ({ ...f, model: steps }));
+    const eyes = await page.evaluate(() =>
+      [6.5, 5.45, 5.15, 4.5].map((x) => {
+        window.card.renderer.setWalk({ levelId: "ground", at: [x, 2], yaw: 270, pitch: 0 });
+        return Math.round((window.card.renderer.camera.position.y - window.card.renderer.levels[0].group.position.y) * 100) / 100;
+      }),
+    );
+    assert(eyes.join() === "1.15,1.3,1.45,1.6", `eyes at ${eyes}`);
+    assert(!errors.length, errors.join("\n"));
+    await page.close();
+  });
+
+  test("the editor: a short stair at the edge becomes steps, with their height and number", async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 1500, height: 900 } });
+    await page.goto(`${base}/dev/harness.html`);
+    await page.waitForFunction(() => window.ready);
+    await page.evaluate((f) => window.setupPanel(f), { ...loadFixture("dev/fixtures/demo-hass.json"), model });
+    await page.locator('homeslice-panel aside.tools button[data-tool="opening"], homeslice-panel aside.tools button[data-tool="stairs"]').first().waitFor();
+    await page.keyboard.press("s");
+    const at = (x, y) =>
+      page.evaluate(([x, y]) => {
+        const svg = window.panel.shadowRoot.querySelector("svg.plan").getBoundingClientRect();
+        const [a, b] = window.panel.toScreen([x, y]);
+        return [svg.left + a, svg.top + b];
+      }, [x, y]);
+    await page.mouse.move(...(await at(5, 1)));
+    await page.mouse.down();
+    await page.mouse.move(...(await at(5.3, 2)), { steps: 4 });
+    await page.mouse.move(...(await at(5.6, 3)), { steps: 4 });
+    await page.mouse.up();
+    await page.locator("homeslice-panel [data-steps-climb]", { hasText: "0.45 m up in 3 steps" }).waitFor();
+    assert((await page.evaluate(() => window.panel._model.vertical[0].to)) === "ground", "stairs to another floor");
+    const count = page.locator("homeslice-panel input[data-stair-steps]");
+    await count.fill("4");
+    await count.press("Tab");
+    await page.locator("homeslice-panel [data-steps-climb]", { hasText: "4 steps" }).waitFor();
+    await shot(page, "editor-steps");
+    // wider by its corner, no deeper than it was
+    await page.mouse.move(...(await at(5.6, 3)));
+    await page.mouse.down();
+    await page.mouse.move(...(await at(5.6, 3.3)), { steps: 3 });
+    await page.mouse.move(...(await at(5.4, 3.8)), { steps: 4 });
+    await page.mouse.up();
+    const [, , depth, width] = await page.evaluate(() => window.panel._model.vertical[0].rect);
+    assert(depth < 0.55 && width > 2.5, `steps ${depth} deep, ${width} wide`);
+    await page.close();
+  });
 });

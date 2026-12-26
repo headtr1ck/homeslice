@@ -100,7 +100,7 @@ export function stairStringers(v: Vertical, rise: number): { a: Vec2; za: number
   const flights =
     v.turns > 0
       ? flightLayout(v, L, W).flights
-      : [{ axis: "u" as const, from: Math.min(v.entry, L - 0.5), to: L, band: [W * 0.05, W * 0.95] as [number, number] }];
+      : [{ axis: "u" as const, from: Math.max(0, Math.min(v.entry, L - 0.5)), to: L, band: (v.within ? [0, W] : [W * 0.05, W * 0.95]) as [number, number] }];
   const out: { a: Vec2; za: number; b: Vec2; zb: number }[] = [];
   flights.forEach((f, j) => {
     const own = treads.filter((t) => t.flight === j);
@@ -193,11 +193,22 @@ export function stairTreads(v: Vertical, rise: number): Tread[] {
   return stairTreadsLocal(v, rise).map((t) => ({ ...t, poly: t.poly.map(plan) }));
 }
 
+/** How many steps a stair takes, the last one onto the upper floor counted. */
+export const stepCount = (v: Vertical, rise: number) => stairTreadsLocal(v, rise).length + (v.within && rise > 0 ? 1 : 0);
+
+/** The highest single step, in metres: no more than this between two floors needs no steps in front. */
+const ONE_STEP = 0.2;
+
 /** The steps in the stair's own (u, w) frame. */
 function stairTreadsLocal(v: Vertical, rise: number): Tread[] {
+  // (a single step between two floors of one level: the upper floor's edge is that step)
+  if (rise <= 0 || (v.within && !v.steps && rise <= ONE_STEP)) return [];
   const { L, W } = stairFrame(v);
-  const n = Math.max(3, Math.round(rise / 0.19));
-  const step = rise / n;
+  // steps between two floors of one level: the last one is the upper floor itself
+  const risers = v.steps ?? (v.within ? Math.round(rise / 0.17) : Math.max(3, Math.round(rise / 0.19)));
+  const count = Math.max(v.turns ? 2 * v.turns + 2 : 2, risers);
+  const step = rise / count;
+  const n = v.within ? count - 1 : count;
   const out: Tread[] = [];
   const rect = (u0: number, u1: number, w0: number, w1: number): Vec2[] => [[u0, w0], [u1, w0], [u1, w1], [u0, w1]];
   if (v.shape === "straight" && v.turns > 0) {
@@ -253,8 +264,9 @@ function stairTreadsLocal(v: Vertical, rise: number): Tread[] {
       out.push({ poly: [at(r0, t0), ...arc, at(r0, t1)], top: (i + 1) * step });
     }
   } else {
-    const width = W * 0.9;
-    const E = Math.min(v.entry, L - 0.5);
+    // (in a stairwell a little off its walls; steps between two floors as wide as drawn)
+    const width = v.within ? W : W * 0.9;
+    const E = Math.max(0, Math.min(v.entry, L - 0.5));
     for (let i = 0; i < n; i++) out.push({ poly: rect(E + (i * (L - E)) / n, E + ((i + 1) * (L - E)) / n, (W - width) / 2, (W + width) / 2), top: (i + 1) * step, flight: 0 });
   }
   return out;
@@ -337,8 +349,8 @@ export function stairRail(v: Vertical, rise: number): { at: Vec2; z: number; foo
     const mid = (poly: Vec2[]): Vec2 => [poly.reduce((x, p) => x + p[0], 0) / poly.length, poly.reduce((x, p) => x + p[1], 0) / poly.length];
     return [{ at: plan(onWell([well[0][0] + 0.01, well[0][1] - 0.5])), z: H, foot: 0 }, ...local.map((t) => ({ at: plan(onWell(mid(t.poly))), z: t.top + H, foot: t.top }))];
   }
-  const E = Math.min(v.entry, L - 0.5);
-  const w = W * 0.95 - 0.02;
+  const E = Math.max(0, Math.min(v.entry, L - 0.5));
+  const w = (v.within ? W : W * 0.95) - 0.02;
   return [{ at: plan([E, w]), z: H, foot: 0 }, ...treads.map((t, i) => ({ at: plan([E + ((L - E) * (i + 1)) / treads.length, w]), z: t.top + H, foot: t.top }))];
 }
 
@@ -347,7 +359,7 @@ export function stairRail(v: Vertical, rise: number): { at: Vec2; z: number; foo
  * the edge one steps off at and where a wall stands. Plan segments.
  */
 export function galleryRails(v: Vertical, walls: { a: Vec2; b: Vec2; thickness: number }[]): [Vec2, Vec2][] {
-  if (v.kind !== "stairs") return [];
+  if (v.kind !== "stairs" || v.within) return [];
   const { L, W, plan } = stairFrame(v);
   const E = Math.min(v.entry, L - 0.3);
   const local = holeLocal(v, L, W, E);
@@ -402,7 +414,7 @@ export function galleryRails(v: Vertical, walls: { a: Vec2; b: Vec2; thickness: 
  */
 export function stairHoleOn(v: Vertical, vertical: Vertical[], index: number): Vec2[] {
   let hole = stairHole(v);
-  for (const s of vertical) if (s !== v && s.kind === "stairs" && s.from === index && s.entry > 0) hole = trimStrip(hole, entryStrip(s));
+  for (const s of vertical) if (s !== v && s.kind === "stairs" && !s.within && s.from === index && s.entry > 0) hole = trimStrip(hole, entryStrip(s));
   return hole;
 }
 
