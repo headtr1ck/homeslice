@@ -159,9 +159,17 @@ test.describe.serial("a room's name and temperature", () => {
     await shot(page, "card-editor-room-label");
     await row("hall").locator("summary").click();
     assert((await chips("hall")) === "name+", `the hall has no sensor: ${await chips("hall")}`);
-    await row("living").locator('[data-chip="carbon_dioxide"]').click();
-    await row("living").locator('[data-chip="name"]').click();
+    await row("living").locator("[data-same]").click();
     assert((await last()) === undefined, `the usual written down: ${await last()}`);
+    // every label at once: of what some room measures (nothing measures the humidity now); a room of its own way stays
+    const every = rooms.locator(".options > .chips [data-chip]");
+    assert((await every.evaluateAll((l) => l.map((x) => x.dataset.chip).join())) === "temperature,carbon_dioxide", "readings for every label");
+    await row("living").locator('[data-chip="temperature"]').click();
+    await every.last().click();
+    assert((await page.evaluate(() => window.editorConfigs.at(-1).values.join())) === "temperature,carbon_dioxide", "every label's readings");
+    assert((await last()) === '{"living":{"values":[]}}' && (await chips("living")) === "name+ temperature- carbon_dioxide-", `${await last()} ${await chips("living")}`);
+    await every.last().click();
+    assert((await page.evaluate(() => "values" in window.editorConfigs.at(-1))) === false, "the usual readings written down");
     await page.close();
   });
 });

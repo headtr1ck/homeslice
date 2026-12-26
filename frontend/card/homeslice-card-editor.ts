@@ -181,7 +181,6 @@ export class HomesliceCardEditor extends LitElement {
   private renderRooms() {
     const { only, own } = cardRooms(this._config.rooms);
     const all = this._floors.flatMap((f) => f.rooms);
-    if (!all.length) return nothing;
     const chosen = only ? all.filter((r) => only.some(r.named)) : all;
     // entries of rooms the house doesn't have (any more): shown, so they can go
     const lost = (only ?? Object.keys(own)).filter((id) => !all.some((r) => r.named(id)));
@@ -201,6 +200,7 @@ export class HomesliceCardEditor extends LitElement {
         // (what every label shows anyway isn't written down, unless both rooms of this id are told otherwise)
         const both = r.id !== r.room.id && !!own[r.room.id];
         if (next.name !== false && !both) delete next.name;
+        if (next.values === undefined) delete next.values;
         if (next.values && !both && [...next.values].sort().join() === [...usual].sort().join()) delete next.values;
         write(chosen, { ...others, [r.id]: next }, lost);
       };
@@ -221,7 +221,8 @@ export class HomesliceCardEditor extends LitElement {
                   parts,
                   (id, x) => set(id === "name" ? { name: x } : { values: kinds.filter((k) => (k === id ? x : values.includes(k))) }),
                   this.t("cardeditor.room_label"),
-                )}`
+                )}
+                ${o.name === false || o.values ? html`<button type="button" class="link" data-same=${r.id} @click=${() => set({ name: undefined, values: undefined })}>${this.t("cardeditor.room_same")}</button>` : nothing}`
             : nothing}
           ${chosen.length > 1 || !on ? html`<button type="button" class="link" data-only=${r.id} @click=${() => write([r])}>${this.t("cardeditor.room_only")}</button>` : nothing}
         </div>
@@ -231,6 +232,24 @@ export class HomesliceCardEditor extends LitElement {
       <summary><ha-icon icon="mdi:floor-plan"></ha-icon>${this.t("cardeditor.rooms")}<span class="chosen">${only ? [...chosen.map((r) => r.name), ...lost].join(", ") : this.t("cardeditor.rooms_all")}</span></summary>
       <div class="options">
         <p class="hint">${this.t("cardeditor.rooms_hint")}</p>
+        <label
+          >${this.t("cardeditor.room_labels")}
+          <select data-room-labels @change=${(e: Event) => this.change({ room_labels: (e.target as HTMLSelectElement).value === "show" ? undefined : ((e.target as HTMLSelectElement).value as HomesliceCardConfig["room_labels"]) })}>
+            ${(["show", "hide", "toggle"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.room_labels ?? "show") === v}>${this.t(`cardeditor.room_labels_${v}`)}</option>`)}
+          </select>
+        </label>
+        <p class="hint">${this.t("cardeditor.values")}</p>
+        ${chips(
+          // what some room measures (or the card asks for already)
+          kinds
+            .filter((k) => usual.includes(k) || all.some((r) => this._hass && measures(this._hass, r.room, k)))
+            .map((k) => ({ id: k, name: this.t(`cardeditor.heatmap_${k}` as StringKey), on: usual.includes(k) })),
+          (id, x) => {
+            const next = kinds.filter((k) => (k === id ? x : usual.includes(k)));
+            this.change({ values: next.join() === "temperature" ? undefined : next });
+          },
+          this.t("cardeditor.values"),
+        )}
         ${only ? html`<button type="button" class="link" data-whole @click=${() => write(all, own, [])}>${this.t("cardeditor.rooms_whole")}</button>` : nothing}
         ${this._floors.map((f) => html`<div><p class="hint">${f.name}</p>${f.rooms.map(oneRoom)}</div>`)}
         ${lost.length
@@ -606,29 +625,6 @@ export class HomesliceCardEditor extends LitElement {
         >
       `)}
       ${this.section("labels", "mdi:label-outline", html`
-        <label
-          >${this.t("cardeditor.room_labels")}
-          <select data-room-labels @change=${(e: Event) => this.change({ room_labels: (e.target as HTMLSelectElement).value === "show" ? undefined : ((e.target as HTMLSelectElement).value as HomesliceCardConfig["room_labels"]) })}>
-            ${(["show", "hide", "toggle"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.room_labels ?? "show") === v}>${this.t(`cardeditor.room_labels_${v}`)}</option>`)}
-          </select>
-        </label>
-        <fieldset class="values">
-          <legend>${this.t("cardeditor.values")}</legend>
-          ${(["temperature", "humidity", "carbon_dioxide", "pm25", "volatile_organic_compounds"] as const).map((kind) => {
-            const values = this._config.values ?? ["temperature"];
-            return html`<label class="check"
-              ><input
-                type="checkbox"
-                .checked=${values.includes(kind)}
-                @change=${(e: Event) => {
-                  const next = (e.target as HTMLInputElement).checked ? [...values, kind] : values.filter((v) => v !== kind);
-                  this.change({ values: next.length === 1 && next[0] === "temperature" ? undefined : next });
-                }}
-              />
-              ${this.t(`cardeditor.heatmap_${kind}`)}</label
-            >`;
-          })}
-        </fieldset>
         <label
           >${this.t("cardeditor.lamp_style")}
           <select @change=${(e: Event) => this.change({ lamp_style: (e.target as HTMLSelectElement).value === "circle" ? "circle" : undefined })}>

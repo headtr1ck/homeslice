@@ -15,9 +15,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   brightness (`temperature: sensor.…` in YAML), or *None in this room* where only the washing machine measures any
   ([#104](https://github.com/headtr1ck/homeslice/issues/104)). By themselves they are the area's, as before. The
   editor no longer changes the temperature sensor in the area's settings in Home Assistant; one chosen there still counts.
-- **What each room's label shows:** in the card's editor, every room has its switches under *Rooms on the card*: on this
+- **What each room's label shows:** in the card's editor, every room has its switches under *Rooms and labels*: on this
   card or not, its name, and the readings its sensors give. In YAML, `rooms:` takes them too: `garden: { name: false }`,
-  `kitchen: { values: [humidity] }`.
+  `kitchen: { values: [humidity] }`. What every label shows is set above the rooms.
+- **Settings in line:** in the editor and the card's settings, titles stand beside their fields, and all fields start on
+  the same line. On a phone the title is above its field.
 
 ## [0.7.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.0) – 2026-12-26
 

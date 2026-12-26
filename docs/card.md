@@ -229,7 +229,7 @@ popups:                        # optional, by room id or area id
 
 `rooms:` makes a card of just some rooms: the kids' room on the tablet in the kids' room, the
 kitchen and dining room on the kitchen dashboard. In the card's editor, switch the others off under
-*Rooms on the card*, or tap *Only this room*.
+*Rooms and labels*, or tap *Only this room*.
 
 ```yaml
 type: custom:homeslice-card
