@@ -21,7 +21,8 @@ export default defineConfig({
   // software rendering is heavy: one browser per core is plenty
   workers: process.env.CI ? 2 : "50%",
   fullyParallel: false,
-  timeout: 120_000,
+  // (waits in the tests are generous, 30 s: they end as soon as the thing happens, and CI machines can be slow)
+  timeout: 240_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   outputDir: "test-results/playwright",

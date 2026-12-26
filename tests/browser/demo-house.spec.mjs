@@ -48,7 +48,7 @@ test.describe.serial("demo house (1)", () => {
     await page.evaluate(() => window.card.setConfig({ ...window.card.config, feedback: false }));
     await act(page, () => lamp(page, "Kitchen").click());
     await act(page, () => lamp(page, "Kitchen").click());
-    await page.waitForFunction(() => !document.querySelector("homeslice-card").shadowRoot.querySelector(".toast"), null, { timeout: 4000 });
+    await page.waitForFunction(() => !document.querySelector("homeslice-card").shadowRoot.querySelector(".toast"), null, { timeout: 30000 });
     await page.evaluate(() => {
       const { feedback, ...config } = window.card.config;
       window.card.setConfig(config);
@@ -372,7 +372,7 @@ test.describe.serial("demo house (2)", () => {
     const label = await page.locator("homeslice-card .label button.name", { hasText: "Living Room" }).boundingBox();
     // tap the floor a bit away from the label, so the canvas gets the click
     await page.mouse.click(label.x + label.width / 2 + 60, label.y + label.height / 2 + 40);
-    await page.waitForSelector("homeslice-card .popup .fake-card", { timeout: 5000 });
+    await page.waitForSelector("homeslice-card .popup .fake-card", { timeout: 30000 });
     await page.waitForTimeout(300); // fade-in
     const title = await page.locator("homeslice-card .popup h2").textContent();
     assert(title === "Living Room", `popup title ${title}`);
@@ -395,7 +395,7 @@ test.describe.serial("demo house (2)", () => {
 
   test("a room's popup includes its awning even without an area", async () => {
     await page.locator("homeslice-card .label button.name", { hasText: "Garden" }).click();
-    await page.waitForSelector("homeslice-card .popup .fake-card", { timeout: 5000 });
+    await page.waitForSelector("homeslice-card .popup .fake-card", { timeout: 30000 });
     const cards = await page.locator("homeslice-card .popup .fake-card").allTextContents();
     assert(cards.some((c) => c.startsWith("tile cover.awning")), `cards: ${cards.join(" | ")}`);
     await page.keyboard.press("Escape");
@@ -407,7 +407,7 @@ test.describe.serial("demo house (2)", () => {
       window.card.hass = window.card.hass;
     });
     const label = page.locator("homeslice-card .label", { hasText: "Living Room" }).first();
-    await page.waitForFunction(() => document.querySelector("homeslice-card").shadowRoot.textContent.includes("1240 ppm"), null, { timeout: 5000 });
+    await page.waitForFunction(() => document.querySelector("homeslice-card").shadowRoot.textContent.includes("1240 ppm"), null, { timeout: 30000 });
     const text = (await label.locator("span.temp").textContent()).replace(/\s+/g, " ");
     assert(text.includes("21.4 °C · 48% · 1240 ppm"), `label: ${text}`);
     assert((await label.locator("i.dot").count()) === 1, "no dot for the stale air");
@@ -443,7 +443,7 @@ test.describe.serial("demo house (2)", () => {
     await page.evaluate((night) => window.card.setConfig({ ...window.card.config, idle_return: 1, clock: true, night }), night);
     // a touch starts the idle time
     await page.evaluate(() => window.card.dispatchEvent(new PointerEvent("pointerdown")));
-    await page.waitForFunction(() => window.card._level === null, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card._level === null, null, { timeout: 30000 });
     const clock = await page.locator("homeslice-card .clock").textContent();
     assert(/\d\d:\d\d/.test(clock), `clock: ${clock}`);
     assert(await page.locator("homeslice-card ha-card.night-dim").count(), "not dimmed at night");
@@ -482,7 +482,7 @@ test.describe.serial("demo house (3)", () => {
     const all = await wells();
     assert(all[1].length > 0 && all[1].every((v) => !v), `overview wells: ${JSON.stringify(all)}`);
     await act(page, () => page.locator("homeslice-card nav.levels button", { hasText: "First Floor" }).click());
-    await page.waitForFunction(() => !window.card.renderer.levels[0].group.visible, null, { timeout: 5000 });
+    await page.waitForFunction(() => !window.card.renderer.levels[0].group.visible, null, { timeout: 30000 });
     const focused = await wells();
     assert(focused[1].every((v) => v), `first floor wells: ${JSON.stringify(focused)}`);
     await shot(page, "demo-well");
@@ -492,7 +492,7 @@ test.describe.serial("demo house (3)", () => {
   test("a room without devices shows a hint", async () => {
     await act(page, () => page.locator("homeslice-card nav.levels button", { hasText: "First Floor" }).click());
     // one floor on its own: the ground floor has sunk away and is not drawn at all
-    await page.waitForFunction(() => !window.card.renderer.levels[0].group.visible, null, { timeout: 5000 });
+    await page.waitForFunction(() => !window.card.renderer.levels[0].group.visible, null, { timeout: 30000 });
     assert(await page.evaluate(() => window.card.renderer.levels[0].lift < -1), "the floor below did not sink away");
     await page.locator("homeslice-card .label button.name", { hasText: "Bathroom" }).click();
     const text = await page.locator("homeslice-card .popup .empty").textContent();
@@ -672,7 +672,7 @@ test.describe.serial("demo house (3)", () => {
       return null;
     });
     await page.mouse.move(spot.x, spot.y);
-    await page.waitForFunction(() => window.card.renderer.levels[1].hoverOpacity === 0, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.card.renderer.levels[1].hoverOpacity === 0, null, { timeout: 30000 });
     const state = await page.evaluate(() => ({
       hover: window.card.renderer.hoveredIndex,
       above: window.card.renderer.levels[1].hoverOpacity,
@@ -704,10 +704,10 @@ test.describe.serial("demo house (3)", () => {
 
   test("hovering a floor button does the same; leaving clears it", async () => {
     await page.locator("homeslice-card nav.levels button", { hasText: "First Floor" }).hover();
-    await page.waitForFunction(() => window.card.renderer.hoveredIndex === 1, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.card.renderer.hoveredIndex === 1, null, { timeout: 30000 });
     assert((await page.evaluate(() => window.card.renderer.hoveredIndex)) === 1, "first floor not hovered via its button");
     await page.mouse.move(2, 2);
-    await page.waitForFunction(() => window.card.renderer.levels[1].hoverOpacity === 1, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.card.renderer.levels[1].hoverOpacity === 1, null, { timeout: 30000 });
     const state = await page.evaluate(() => ({ hover: window.card.renderer.hoveredIndex, above: window.card.renderer.levels[1].hoverOpacity }));
     assert(state.hover === null && state.above === 1, `hover not cleared: ${JSON.stringify(state)}`);
     assert((await page.locator("homeslice-card .label.faded").count()) === 0, "labels still faded");

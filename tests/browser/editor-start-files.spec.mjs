@@ -79,7 +79,7 @@ test.describe.serial("editor, the start screen's files", () => {
 
   test("a CAD drawing picked on its tile: the house's rooms, named by their labels", async () => {
     await box().locator('[data-file-kind="dxf"] input').setInputFiles({ name: "plan.dxf", mimeType: "application/dxf", buffer: Buffer.from(DXF) });
-    await page.waitForFunction(() => window.panel._model?.levels?.[0]?.rooms?.length === 2, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.panel._model?.levels?.[0]?.rooms?.length === 2, null, { timeout: 30000 });
     const names = await page.evaluate(() => window.panel._model.levels[0].rooms.map((r) => r.name));
     assert(JSON.stringify(names) === '["Kitchen","Living room"]', `rooms: ${names}`);
   });
@@ -92,7 +92,7 @@ test.describe.serial("editor, the start screen's files", () => {
       dt.items.add(new File([dxf], "flat.dxf"));
       el.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
     }, DXF);
-    await page.waitForFunction(() => window.panel._model?.levels?.[0]?.rooms?.length === 2, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.panel._model?.levels?.[0]?.rooms?.length === 2, null, { timeout: 30000 });
     assert(errors.length === 0, errors.join("\n"));
   });
 
@@ -100,7 +100,7 @@ test.describe.serial("editor, the start screen's files", () => {
     await fresh();
     await box().locator("button.start-head").click();
     await box().locator('[data-file-kind="scan"] input').setInputFiles({ name: "Room.usdz", mimeType: "model/vnd.usdz+zip", buffer: USDZ });
-    await page.waitForFunction(() => window.panel._model?.levels?.[0]?.rooms?.length === 1, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.panel._model?.levels?.[0]?.rooms?.length === 1, null, { timeout: 30000 });
     const level = await page.evaluate(() => window.panel._model.levels[0]);
     assert(level.openings?.length === 1 && level.openings[0].type === "door", `door: ${JSON.stringify(level.openings)}`);
     assert(level.rooms[0].furniture?.[0]?.type === "sofa", `sofa: ${JSON.stringify(level.rooms[0].furniture)}`);

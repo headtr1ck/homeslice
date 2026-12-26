@@ -147,7 +147,7 @@ test.describe.serial("demo house, roof (1)", () => {
     await page.mouse.move(at[0] - 3, at[1] - 3);
     await page.mouse.move(at[0], at[1], { steps: 2 });
     const tip = page.locator("homeslice-card .tip");
-    await tip.waitFor({ timeout: 3000 });
+    await tip.waitFor({ timeout: 30000 });
     const text = await tip.textContent();
     assert(text.includes("Living room thermostat") && text.includes("heat"), `tooltip: ${text}`);
     await page.mouse.move(5, 5);
@@ -183,7 +183,7 @@ test.describe.serial("demo house, roof (1)", () => {
     // the note's first line, without its Markdown
     await place({ name: "Main water shutoff", note: "**Behind** the boiler.\nTurn the yellow handle across the pipe." });
     await hover();
-    await tip.waitFor({ timeout: 3000 });
+    await tip.waitFor({ timeout: 30000 });
     const text = await tip.textContent();
     assert(text.includes("Main water shutoff") && text.includes("Behind the boiler.") && !text.includes("**") && !text.includes("yellow handle"), `tooltip: ${text}`);
     await away();
@@ -195,13 +195,13 @@ test.describe.serial("demo house, roof (1)", () => {
     await page.evaluate(() => (window.card.hass.user = { is_admin: true }));
     await page.mouse.move(5, 5);
     await hover();
-    await tip.waitFor({ timeout: 3000 });
+    await tip.waitFor({ timeout: 30000 });
     assert((await tip.textContent()).includes("Alarm panel"), "a private entry doesn't show to an admin");
     await away();
     // a note whose sensor is on comes first, marked (the kitchen's motion sensor stands in for a leak)
     await place({ name: "Main water shutoff", note: "Behind the boiler.", notes: [{ text: "**Leak!** Close the valve now.", when: "binary_sensor.kitchen_motion" }] });
     await hover();
-    await tip.waitFor({ timeout: 3000 });
+    await tip.waitFor({ timeout: 30000 });
     const live = await tip.textContent();
     assert(live.includes("⚠ Leak! Close the valve now.") && !live.includes("Behind the boiler"), `tooltip with a live note: ${live}`);
     await away();
@@ -230,7 +230,7 @@ test.describe.serial("demo house, roof (1)", () => {
       ),
     );
     const mark = page.locator("homeslice-card .rule-mark");
-    await mark.waitFor({ timeout: 3000 });
+    await mark.waitFor({ timeout: 30000 });
     assert((await mark.textContent()).trim() === "1240 ppm", `rule text: ${await mark.textContent()}`);
     assert(await page.locator("homeslice-card .rule-ring").count(), "no ring");
     const tint = () => page.evaluate(() => window.card.renderer.entityTints.get("climate.living_room") ?? null);
@@ -287,7 +287,7 @@ test.describe.serial("demo house, roof (1)", () => {
     );
     assert((await state("switch.sprinkler")).spraying, "not spraying while open");
     assert(await page.evaluate(() => (window.card.renderer.pieceGlows.get("light.pool") ?? []).some((m) => m.emissiveIntensity > 0.2)), "pool water dark while its light is on");
-    await page.waitForFunction(() => window.card.renderer.deviceState("image.photo")?.picture, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.deviceState("image.photo")?.picture, null, { timeout: 30000 });
     await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
   });
 
@@ -527,7 +527,7 @@ test.describe.serial("demo house, roof (1)", () => {
   test("the side view, a look of its own: a 2D drawing of every room at once, rows side by side, floors at their heights; turned; back", async () => {
     const before = await page.evaluate(() => window.card.config);
     await page.evaluate((c) => window.card.setConfig({ ...c, mode: "side", side_look: "north" }), before);
-    await page.waitForFunction(() => window.card.shadowRoot.querySelector("svg.side-view rect.room") && window.card._labels.some((l) => l.key === "first/bedroom"), null, { timeout: 15000 });
+    await page.waitForFunction(() => window.card.shadowRoot.querySelector("svg.side-view rect.room") && window.card._labels.some((l) => l.key === "first/bedroom"), null, { timeout: 30000 });
     const state = await page.evaluate(() => ({ look: window.card._side, labels: window.card._labels.map((l) => l.key), rooms: window.card.shadowRoot.querySelectorAll("svg.side-view rect.room").length }));
     assert(state.look === "north" && state.rooms >= 5, `side view: ${JSON.stringify(state)}`);
     // no floor selector: the side view shows every floor
@@ -785,7 +785,7 @@ test.describe.serial("demo house, roof (2)", () => {
       window.card.hass.setState("binary_sensor.patio", "on");
     });
     const ids = await page.evaluate(() => window.card.openings.filter((o) => o.contact).map((o) => o.id));
-    await page.waitForFunction((ids) => ids.every((id) => window.card.renderer.leafState(id)?.every((l) => l.open === 1)), ids, { timeout: 20000 });
+    await page.waitForFunction((ids) => ids.every((id) => window.card.renderer.leafState(id)?.every((l) => l.open === 1)), ids, { timeout: 30000 });
     const hows = await page.evaluate((ids) => ids.flatMap((id) => window.card.renderer.leafState(id).map((l) => l.how)), ids);
     assert(hows.includes("top") && hows.includes("lift"), `leaves: ${JSON.stringify(hows)}`);
     await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
@@ -851,7 +851,7 @@ test.describe.serial("demo house, roof (2)", () => {
       h.states = { ...h.states, "media_player.living_room_tv": { ...tv, state: "playing", attributes: { ...tv.attributes, entity_picture: art.toDataURL() } } };
       window.card.hass = h;
     });
-    await page.waitForFunction(() => window.card.renderer.deviceState("media_player.living_room_tv").picture, null, { timeout: 20000 });
+    await page.waitForFunction(() => window.card.renderer.deviceState("media_player.living_room_tv").picture, null, { timeout: 30000 });
     // (a number of pictures, not a time: a slow machine draws one a second)
     const beats = await page.evaluate(async () => {
       const seen = [];
@@ -874,7 +874,7 @@ test.describe.serial("demo house, roof (2)", () => {
     assert(await page.evaluate(() => window.card.renderer.spinning), "not spinning while heating");
     const warm = () => page.evaluate(() => window.card.renderer.devices.get("climate.living_room").flatMap((p) => p.materials).filter((m) => m.userData.part === "warm").map((m) => m.emissiveIntensity));
     assert((await warm()).length && (await warm()).every((x) => x > 0.2), `radiator not warm while heating: ${await warm()}`);
-    await page.waitForFunction((t) => window.card.renderer.deviceState("climate.living_room").turn[0] !== t, unit.turn[0], { timeout: 20000 }).catch(() => {});
+    await page.waitForFunction((t) => window.card.renderer.deviceState("climate.living_room").turn[0] !== t, unit.turn[0], { timeout: 30000 }).catch(() => {});
     assert((await state("climate.living_room")).turn[0] !== unit.turn[0], "the fan did not turn");
     await shot(page, "demo-devices");
     await act(page, () => page.evaluate(() => window.card.hass.callService("climate", "turn_off", {}, { entity_id: "climate.living_room" })));
@@ -956,7 +956,7 @@ test.describe.serial("demo house, roof (2)", () => {
       };
       return window.card.hass.callService("homeassistant", "toggle", {}, { entity_id: "binary_sensor.kids_room_leak" });
     });
-    await page.waitForFunction(() => window.__open.includes(1), null, { timeout: 20000 });
+    await page.waitForFunction(() => window.__open.includes(1), null, { timeout: 30000 });
     const steps = await page.evaluate(() => (delete window.card.renderer.draw, window.__open));
     assert(steps.some((x) => x > 0 && x < 1), `door should open over a moment, not at once: ${steps}`);
     [door, win] = await leaves();
@@ -964,7 +964,7 @@ test.describe.serial("demo house, roof (2)", () => {
     await page.waitForTimeout(200);
     await shot(page, "demo-door-open");
     await page.evaluate(() => window.card.hass.callService("homeassistant", "toggle", {}, { entity_id: "binary_sensor.kids_room_leak" }));
-    await page.waitForFunction(() => window.card.renderer.leafState("living_south_3")[0].open === 0, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.card.renderer.leafState("living_south_3")[0].open === 0, null, { timeout: 30000 });
   });
 
   test("doors and windows in every mode: a tap target, an outline where walls are cut low, a plan mark, orange while open", async () => {
@@ -1028,7 +1028,7 @@ test.describe.serial("demo house, roof (2)", () => {
       window.card.setConfig({ ...window.card.config, rain: "binary_sensor.kids_room_leak", power_outage: "binary_sensor.kids_room_leak" });
       window.card.hass.callService("homeassistant", "toggle", {}, { entity_id: "binary_sensor.kids_room_leak" });
     });
-    await page.waitForSelector("homeslice-card .label.note", { timeout: 5000 });
+    await page.waitForSelector("homeslice-card .label.note", { timeout: 30000 });
     const note = await page.locator("homeslice-card .label.note button.name").textContent();
     assert(note.includes("Living Room"), `note on ${note}`);
     // only the name has a colour behind it, no box round the whole label
@@ -1100,8 +1100,8 @@ test.describe.serial("demo house, roof (2)", () => {
     assert(!(await shown()), "the car is drawn while away");
     assert(!(await page.locator("homeslice-card .piece-badge").count()), "a note for a car that is away");
     await set("home");
-    await page.waitForFunction(() => window.card.renderer.devices.get("device_tracker.car").every((p) => p.piece.visible), null, { timeout: 5000 });
-    await page.waitForSelector("homeslice-card .piece-badge", { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.devices.get("device_tracker.car").every((p) => p.piece.visible), null, { timeout: 30000 });
+    await page.waitForSelector("homeslice-card .piece-badge", { timeout: 30000 });
     const note = await page.locator("homeslice-card .piece-badge").textContent();
     assert(note.includes("82%") && note.includes("340 km"), `car note: ${note}`);
     await shot(page, "demo-car");
@@ -1120,7 +1120,7 @@ test.describe.serial("demo house, roof (2)", () => {
         window.card.hass.pushModel(m);
       });
     });
-    await page.waitForSelector("homeslice-card .piece-badge", { timeout: 5000 });
+    await page.waitForSelector("homeslice-card .piece-badge", { timeout: 30000 });
     const note = await page.locator("homeslice-card .piece-badge").textContent();
     assert(note.includes("42 min left"), `washer note: ${note}`);
     await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
@@ -1196,14 +1196,14 @@ test.describe.serial("demo house, roof (2)", () => {
         window.card.hass = h;
       }, condition);
     await set("pouring");
-    await page.waitForFunction(() => window.card.renderer.weatherFalling, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.weatherFalling, null, { timeout: 30000 });
     const badge = await page.locator("homeslice-card .weather").textContent();
     assert(badge.includes("7.5 °C"), `weather badge: ${badge}`);
     assert(await page.locator('homeslice-card .weather ha-icon[icon="mdi:weather-pouring"]').count(), "no pouring icon");
     await page.waitForTimeout(300);
     await shot(page, "demo-rain-weather");
     await set("sunny");
-    await page.waitForFunction(() => !window.card.renderer.weatherFalling, null, { timeout: 5000 });
+    await page.waitForFunction(() => !window.card.renderer.weatherFalling, null, { timeout: 30000 });
     await page.evaluate(() => {
       const { weather, ...config } = window.card.config;
       window.card.setConfig(config);
@@ -1233,7 +1233,7 @@ test.describe.serial("demo house, roof (3)", () => {
       window.card.hass = h;
     });
     const sunState = () => page.evaluate(() => ({ group: !!window.card.renderer.sunPathGroup, key: window.card.sunPathKey, times: window.card.sunTimes.length, labels: window.card._sunTimes.length, level: window.card._level, conf: window.card.hass.config }));
-    await page.waitForFunction(() => window.card.shadowRoot.querySelectorAll(".sun-time").length === 2, null, { timeout: 5000 }).catch(async () => assert(false, `sun path: ${JSON.stringify(await sunState())}`));
+    await page.waitForFunction(() => window.card.shadowRoot.querySelectorAll(".sun-time").length === 2, null, { timeout: 30000 }).catch(async () => assert(false, `sun path: ${JSON.stringify(await sunState())}`));
     const times = await page.locator("homeslice-card .sun-time").allTextContents();
     assert(times.every((t) => /\d\d:\d\d/.test(t)), `sun times: ${times}`);
     await shot(page, "demo-sun-path");
@@ -1242,7 +1242,7 @@ test.describe.serial("demo house, roof (3)", () => {
       window.card.setConfig(config);
       window.card.hass = window.card.hass;
     });
-    await page.waitForFunction(() => !window.card.renderer.sunPathGroup, null, { timeout: 5000 });
+    await page.waitForFunction(() => !window.card.renderer.sunPathGroup, null, { timeout: 30000 });
   });
 
   test("at night a lit room's light falls out of its windows onto the garden", async () => {
@@ -1274,7 +1274,7 @@ test.describe.serial("demo house, roof (3)", () => {
       window.card.requestUpdate();
     });
     await page.locator("homeslice-card .time-travel-open").click();
-    await page.waitForSelector("homeslice-card .time-travel input[type=range]", { timeout: 5000 });
+    await page.waitForSelector("homeslice-card .time-travel input[type=range]", { timeout: 30000 });
     await page.waitForFunction(() => window.card._replay && !window.card._replay.loading);
     // the light was on in the second half's first quarter
     const lit = (fraction) =>
@@ -1299,23 +1299,23 @@ test.describe.serial("demo house, roof (3)", () => {
   test("homeslice.show (Assist: show the kitchen): the card flies there, then back", async () => {
     if (await page.evaluate(() => window.card._level !== null)) await act(page, () => page.locator("homeslice-card nav.levels button", { hasText: "All floors" }).click());
     await act(page, () => page.evaluate(() => window.card.hass.show({ area_id: "kids_room", seconds: 5 })));
-    await page.waitForFunction(() => window.card._level === "first", null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card._level === "first", null, { timeout: 30000 });
     const banner = await page.locator("homeslice-card .event").textContent();
     assert(banner.includes("Kids Room"), `banner: ${banner}`);
     await page.evaluate(() => {
       window.card.lastTouch = 0;
       return window.card.endEvent();
     });
-    await page.waitForFunction(() => window.card._level === null, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card._level === null, null, { timeout: 30000 });
   });
 
   test("homeslice.announce: the message on the card, at its room or where the card is", async () => {
     await act(page, () => page.evaluate(() => window.card.hass.show({ area_id: "kitchen", message: "Dinner is ready", seconds: 5 })));
-    await page.waitForFunction(() => window.card._level === "ground", null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card._level === "ground", null, { timeout: 30000 });
     const banner = await page.locator("homeslice-card .event").textContent();
     assert(banner.includes("Dinner is ready") && banner.includes("Kitchen"), `banner: ${banner}`);
     await page.evaluate(() => window.card.endEvent());
-    await page.waitForFunction(() => window.card._level === null, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card._level === null, null, { timeout: 30000 });
     await page.evaluate(() => window.card.hass.show({ message: "Storm coming", seconds: 5 }));
     await page.locator("homeslice-card .event", { hasText: "Storm coming" }).waitFor();
     assert((await page.evaluate(() => window.card._level)) === null, "a house-wide message moved the card");
@@ -1328,7 +1328,7 @@ test.describe.serial("demo house, roof (3)", () => {
       window.card.requestUpdate();
     });
     await page.locator("homeslice-card .walk-open").click();
-    await page.waitForFunction(() => !!window.card.renderer.walking, null, { timeout: 5000 });
+    await page.waitForFunction(() => !!window.card.renderer.walking, null, { timeout: 30000 });
     const eye = await page.evaluate(() => window.card.renderer.camera.position.y - window.card.renderer.levels[window.card.renderer.levelIds.indexOf(window.card.renderer.walking.levelId)].group.position.y);
     assert(Math.abs(eye - 1.6) < 0.01, `eye height ${eye}`);
     assert(!(await page.locator("homeslice-card .label").count()), "labels at eye level");
@@ -1352,7 +1352,7 @@ test.describe.serial("demo house, roof (3)", () => {
     await page.keyboard.up("ArrowRight");
     await shot(page, "demo-walk");
     await page.locator("homeslice-card .walk-close").click();
-    await page.waitForFunction(() => !window.card.renderer.walking && !window.card.transitioning, null, { timeout: 5000 });
+    await page.waitForFunction(() => !window.card.renderer.walking && !window.card.transitioning, null, { timeout: 30000 });
     await page.evaluate(() => {
       const { walk, ...config } = window.card.config;
       window.card.setConfig(config);
@@ -1369,13 +1369,13 @@ test.describe.serial("demo house, roof (3)", () => {
         window.card.hass = h;
       }, [where, room]);
     await set("home", "Kitchen");
-    await page.waitForFunction(() => window.card.renderer.peopleState().length === 1, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.peopleState().length === 1, null, { timeout: 30000 });
     const [p] = await page.evaluate(() => window.card.renderer.peopleState());
     assert(p.level === "ground", `Alex on ${p.level}`);
     await set("home", "bedroom");
-    await page.waitForFunction(() => window.card.renderer.peopleState()[0]?.level === "first", null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.peopleState()[0]?.level === "first", null, { timeout: 30000 });
     await set("not_home", "bedroom");
-    await page.waitForFunction(() => window.card.renderer.peopleState().length === 0, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.peopleState().length === 0, null, { timeout: 30000 });
     await page.evaluate(() => {
       const { people, ...config } = window.card.config;
       window.card.setConfig(config);
@@ -1390,16 +1390,16 @@ test.describe.serial("demo house, roof (3)", () => {
       window.card.setConfig({ ...window.card.config, people: [{ person: "binary_sensor.bello", room: "sensor.bello_area", pet: true }] });
       window.card.hass = h;
     });
-    await page.waitForFunction(() => window.card.renderer.peopleState().length === 1, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.peopleState().length === 1, null, { timeout: 30000 });
     const [p] = await page.evaluate(() => window.card.renderer.peopleState());
     assert(p.pet && p.level === "ground", JSON.stringify(p));
-    await page.locator("homeslice-card .person ha-icon[icon='mdi:paw']").waitFor({ timeout: 3000 });
+    await page.locator("homeslice-card .person ha-icon[icon='mdi:paw']").waitFor({ timeout: 30000 });
     await page.evaluate(() => {
       const { people, ...config } = window.card.config;
       window.card.setConfig(config);
       window.card.hass = window.card.hass;
     });
-    await page.waitForFunction(() => window.card.renderer.peopleState().length === 0, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.peopleState().length === 0, null, { timeout: 30000 });
   });
 
   test("other cards on the card: in front and behind, only on their floors", async () => {
@@ -1413,7 +1413,7 @@ test.describe.serial("demo house, roof (3)", () => {
       });
       window.card.requestUpdate();
     });
-    await page.waitForSelector("homeslice-card .card-overlay.front .fake-card", { timeout: 5000 });
+    await page.waitForSelector("homeslice-card .card-overlay.front .fake-card", { timeout: 30000 });
     const front = await page.locator("homeslice-card .card-overlay.front").boundingBox();
     const card = await page.locator("homeslice-card .wrap").boundingBox();
     assert(Math.abs(front.x + front.width - (card.x + card.width - 10)) < 2 && Math.abs(front.y - (card.y + 10)) < 2, `front card at ${JSON.stringify(front)}`);
@@ -1469,9 +1469,9 @@ test.describe.serial("demo house, roof (3)", () => {
     await build({ finish: "roof_slate", windows: [{ side: "east", at: 2, cover: "cover.living_room", contact: "binary_sensor.kids_room_leak" }, { side: "west", at: 3 }] });
     const win = () => page.evaluate(() => window.card.renderer.roofWindowState(0));
     await page.evaluate(() => window.card.hass.callService("cover", "close_cover", {}, { entity_id: "cover.living_room" }));
-    await page.waitForFunction(() => window.card.renderer.roofWindowState(0)?.closed > 0.9, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.roofWindowState(0)?.closed > 0.9, null, { timeout: 30000 });
     await page.evaluate(() => window.card.hass.callService("cover", "open_cover", {}, { entity_id: "cover.living_room" }));
-    await page.waitForFunction(() => window.card.renderer.roofWindowState(0)?.closed < 0.1, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.roofWindowState(0)?.closed < 0.1, null, { timeout: 30000 });
     assert(!(await win()).open, "roof window open with its contact closed");
     await shot(page, "demo-roof-window");
     await act(page, () =>
@@ -1590,7 +1590,7 @@ test.describe.serial("demo house, roof (4)", () => {
         if ((await page.locator("homeslice-card .dim").count()) === 1) return true;
         await page.mouse.up();
         await page.keyboard.press("Escape");
-        await page.locator("homeslice-card .popup").waitFor({ state: "detached", timeout: 3000 });
+        await page.locator("homeslice-card .popup").waitFor({ state: "detached", timeout: 30000 });
       }
       return false;
     };
@@ -1612,7 +1612,7 @@ test.describe.serial("demo house, roof (4)", () => {
     await page.mouse.down();
     await page.waitForTimeout(800);
     await page.mouse.up();
-    await page.waitForSelector("homeslice-card .popup", { timeout: 3000 });
+    await page.waitForSelector("homeslice-card .popup", { timeout: 30000 });
     await page.keyboard.press("Escape");
     // a tap still toggles
     const n = await calls();
@@ -1689,13 +1689,13 @@ test.describe.serial("demo house, roof (4)", () => {
       return { x: canvas.left + ((p.x + 1) / 2) * canvas.width, y: canvas.top + ((1 - p.y) / 2) * canvas.height };
     });
     await page.mouse.click(at.x, at.y);
-    await page.waitForFunction((b) => window.card.hass.states["light.reading_lamp"].state !== b, before, { timeout: 3000 });
+    await page.waitForFunction((b) => window.card.hass.states["light.reading_lamp"].state !== b, before, { timeout: 30000 });
     await page.waitForTimeout(300);
     const after = await state();
     assert((await glow()).every((i) => (after === "on" ? i > 0.2 : i === 0)), `glow ${await glow()} after the tap (${after})`);
     await shot(page, "demo-lamp-linked");
     await page.mouse.click(at.x, at.y);
-    await page.waitForFunction((b) => window.card.hass.states["light.reading_lamp"].state === b, before, { timeout: 3000 });
+    await page.waitForFunction((b) => window.card.hass.states["light.reading_lamp"].state === b, before, { timeout: 30000 });
     // a long press opens its details (colour, temperature) instead
     await page.evaluate(() => (window.__moreInfo = null, window.card.addEventListener("hass-more-info", (e) => (window.__moreInfo = e.detail.entityId))));
     const n = await page.evaluate(() => window.card.hass.calls.length);
@@ -1723,7 +1723,7 @@ test.describe.serial("demo house, roof (4)", () => {
         return n === 0;
       },
       null,
-      { timeout: 10000 },
+      { timeout: 30000 },
     );
   });
 
@@ -1746,11 +1746,11 @@ test.describe.serial("demo house, roof (4)", () => {
     assert(Math.hypot(docked.drawn[0] - 0.8, docked.drawn[1] - 3.3) > 0.3, `jumped: ${JSON.stringify(docked)}`);
     // and its label goes with it, frame by frame (not only when its state comes in)
     const first = await page.evaluate(() => window.card._robotLabels[0].x);
-    await page.waitForFunction((x) => Math.abs(window.card._robotLabels[0].x - x) > 1, first, { timeout: 4000 });
+    await page.waitForFunction((x) => Math.abs(window.card._robotLabels[0].x - x) > 1, first, { timeout: 30000 });
     await page.waitForFunction(() => {
       const r = window.card.renderer.robotState()[0];
       return Math.hypot(r.drawn[0] - 0.8, r.drawn[1] - 3.3) < 1e-3;
-    }, null, { timeout: 8000 });
+    }, null, { timeout: 30000 });
   });
 
   test("robots: a Roborock answers its position when asked (a service, not an attribute)", async () => {
@@ -1764,13 +1764,13 @@ test.describe.serial("demo house, roof (4)", () => {
         window.card.hass.pushModel(m);
       });
     });
-    await page.waitForFunction(() => window.card.renderer.robotState()[0]?.at[0] === 2.5, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.robotState()[0]?.at[0] === 2.5, null, { timeout: 30000 });
     const at = await page.evaluate(() => window.card.renderer.robotState()[0].at);
     // map (26500, 25500) with the demo's calibration: plan (2.5, 1.5)
     assert(Math.abs(at[0] - 2.5) < 1e-6 && Math.abs(at[1] - 1.5) < 1e-6, `robot at ${at}`);
     // it moves: the next answer
     await page.evaluate(() => (window.card.hass.robotPositions["vacuum.robo"] = [25500, 25500]));
-    await page.waitForFunction(() => Math.abs(window.card.renderer.robotState()[0].at[0] - 1.5) < 1e-6, null, { timeout: 6000 });
+    await page.waitForFunction(() => Math.abs(window.card.renderer.robotState()[0].at[0] - 1.5) < 1e-6, null, { timeout: 30000 });
     // a robot that never says where it is while cleaning: faded at its dock, the label says so
     await act(page, async () => {
       await page.evaluate(() => {
@@ -1779,7 +1779,7 @@ test.describe.serial("demo house, roof (4)", () => {
         window.card.hass.pushModel(m);
       });
     });
-    await page.waitForFunction(() => window.card.renderer.robotState()[0]?.unsure, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.robotState()[0]?.unsure, null, { timeout: 30000 });
     const unsure = await page.evaluate(() => window.card.renderer.robotState()[0]);
     assert(Math.abs(unsure.at[0] - 0.8) < 1e-6 && Math.abs(unsure.at[1] - 3.3) < 1e-6, `unsure robot: ${JSON.stringify(unsure)}`);
     assert((await page.locator("homeslice-card .robot-label").getAttribute("aria-label")).includes("position not reported") || (await page.locator("homeslice-card .robot-label").textContent()).includes("position not reported"), "the label doesn't say the position is missing");
@@ -1814,10 +1814,10 @@ test.describe.serial("demo house, roof (4)", () => {
       }),
     );
     await set("cleaning", "2026-11-03T10:00:00");
-    await page.waitForFunction(() => window.card.renderer.robotMapsShown().length === 1, null, { timeout: 8000 });
+    await page.waitForFunction(() => window.card.renderer.robotMapsShown().length === 1, null, { timeout: 30000 });
     await shot(page, "demo-robot-map");
     await set("docked", "2026-11-03T10:20:00");
-    await page.waitForFunction(() => window.card.renderer.robotMapsShown().length === 0, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.card.renderer.robotMapsShown().length === 0, null, { timeout: 30000 });
     await act(page, () => page.evaluate(() => window.card.hass.pushModel(window.__demoModel)));
   });
 

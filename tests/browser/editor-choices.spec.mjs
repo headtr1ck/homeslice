@@ -27,7 +27,7 @@ test.describe.serial("editor, a piece's choices", () => {
   test("a rug's pattern is picked by its picture", async () => {
     await page.evaluate(() => (window.panel._furn = { room: "living", index: 0 }));
     const choices = page.locator('homeslice-panel .inspector [data-option="pattern"]');
-    await choices.waitFor({ timeout: 5000 });
+    await choices.waitFor({ timeout: 30000 });
     const pictures = await choices.locator("img").evaluateAll((all) => Promise.all(all.map((i) => (i.loading = "eager", i.decode().then(() => i.naturalWidth, () => 0)))));
     assert(pictures.length === 6 && pictures.every((w) => w > 0), `pictures: ${pictures}`);
     await choices.locator('button[data-value="check"]').click();

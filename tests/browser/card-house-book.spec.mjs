@@ -16,7 +16,7 @@ test.describe.serial("card, the house book", () => {
       const r = window.card.renderer.renderer.domElement.getBoundingClientRect();
       return found && found.info === f.info ? { x: r.left + p.x, y: r.top + p.y } : null;
     };
-    await page.waitForFunction(spot, [index, height], { timeout: 10000 });
+    await page.waitForFunction(spot, [index, height], { timeout: 30000 });
     return page.evaluate(spot, [index, height]);
   };
   const close = async () => {

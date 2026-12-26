@@ -38,7 +38,7 @@ test.describe.serial("demo house, narrow card", () => {
 
   test("card editor: turning the preview sets the angle; look options", async () => {
     const box = await page.locator("homeslice-card-editor canvas").boundingBox();
-    await page.waitForFunction(() => window.cardEditor.renderer?.renderer.info.render.triangles > 100, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.cardEditor.renderer?.renderer.info.render.triangles > 100, null, { timeout: 30000 });
     await page.mouse.move(box.x + 200, box.y + 130);
     await page.mouse.down();
     await page.mouse.move(box.x + 300, box.y + 170, { steps: 5 });

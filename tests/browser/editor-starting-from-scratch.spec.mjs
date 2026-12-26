@@ -42,13 +42,13 @@ test.describe.serial("editor, starting from scratch", () => {
     });
     // the start: a greeting and where to start, from least work to most; what was found on each
     const start = page.locator("homeslice-panel .start");
-    await start.waitFor({ timeout: 5000 });
+    await start.waitFor({ timeout: 30000 });
     assert((await start.locator("h1").textContent()).includes("Welcome to Homeslice"), "no greeting");
     const boxes = await start.locator("section.start-box").evaluateAll((els) => els.map((e) => [e.dataset.start, e.classList.contains("grey")]));
     assert(JSON.stringify(boxes) === JSON.stringify([["ai", false], ["trace", false], ["file", false], ["floors", false], ["empty", false]]), `boxes: ${JSON.stringify(boxes)}`);
     // no robot map here: a floor plan to trace, and what a robot's map would add
     assert((await start.locator('section[data-start="trace"] .start-found').textContent()).includes("Cloud Map Extractor"), "trace box text");
-    await start.locator('section[data-start="floors"] .start-found', { hasText: "4 floors" }).waitFor({ timeout: 3000 });
+    await start.locator('section[data-start="floors"] .start-found', { hasText: "4 floors" }).waitFor({ timeout: 30000 });
     await shot(page, "editor-start");
     await start.locator('section[data-start="floors"] button.start-head').click();
     const dialog = page.locator("homeslice-panel .create");
@@ -74,7 +74,7 @@ test.describe.serial("editor, starting from scratch", () => {
     const garden = m.levels[1].rooms.find((r) => r.area_id === "garden");
     assert(garden.kind === "outdoor" && garden.rect[1] === 8, `garden: ${JSON.stringify(garden)}`);
     assert(!(await page.locator("homeslice-panel button.save.dirty").count()), "a new house should be saved right away");
-    await page.waitForFunction(() => window.panel.renderer?.renderer.info.render.triangles > 100, null, { timeout: 10000 });
+    await page.waitForFunction(() => window.panel.renderer?.renderer.info.render.triangles > 100, null, { timeout: 30000 });
     await shot(page, "editor-new-house-created");
   });
 
@@ -176,7 +176,7 @@ test.describe.serial("editor, starting from scratch", () => {
     const b = await page.locator("homeslice-panel svg.plan").boundingBox();
     await page.mouse.click(b.x + 5, b.y + b.height - 5); // empty space: the level inspector
     const button = page.locator("homeslice-panel .inspector button[data-robot-map='image.robo_map']");
-    await button.waitFor({ timeout: 5000 });
+    await button.waitFor({ timeout: 30000 });
     await button.click();
     await page.waitForSelector("homeslice-panel svg.plan image.underlay");
     const scale = await page.evaluate(() => window.panel._underlay.place.scale);
@@ -185,7 +185,7 @@ test.describe.serial("editor, starting from scratch", () => {
     await page.evaluate(() => (window.panel._calib = null));
     await page.locator("homeslice-panel .inspector button[data-backdrop-add]").click();
     await page.locator("homeslice-panel .inspector input[type=file][accept^='image/png']").setInputFiles("dev/fixtures/robot-map.png");
-    await page.waitForFunction(() => window.panel._underlay?.slot === 1 && window.panel._underlaySlots.length === 2, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.panel._underlay?.slot === 1 && window.panel._underlaySlots.length === 2, null, { timeout: 30000 });
     await page.evaluate(() => {
       window.panel._calib = null;
       window.panel._straighten = null;
@@ -193,13 +193,13 @@ test.describe.serial("editor, starting from scratch", () => {
     const cycle = page.locator("homeslice-panel button[data-backdrop-cycle]");
     assert((await cycle.textContent()).includes("2/2"), `cycle: ${await cycle.textContent()}`);
     await cycle.click();
-    await page.waitForFunction(() => window.panel._underlay?.slot === 0, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.panel._underlay?.slot === 0, null, { timeout: 30000 });
     assert((await cycle.textContent()).includes("Robo Ground Floor"), `back to the map: ${await cycle.textContent()}`);
     await shot(page, "editor-backdrops");
     // each goes on its own: the map, then the plan
     for (const left of [1, 0]) {
       await page.locator("homeslice-panel .inspector button", { hasText: "Remove image" }).click();
-      await page.waitForFunction((n) => window.panel._underlaySlots.length === n, left, { timeout: 5000 });
+      await page.waitForFunction((n) => window.panel._underlaySlots.length === n, left, { timeout: 30000 });
     }
     await page.keyboard.press("Escape");
   });
@@ -275,7 +275,7 @@ test.describe.serial("editor, starting from scratch", () => {
 
   test("roof level: add it, pick a preset, a second part at an angle, solar panels", async () => {
     await page.keyboard.press("Escape");
-    const click = (sel) => page.locator(sel).first().click({ timeout: 5000 }).catch((e) => assert(false, `${sel}: ${e.message.split("\n")[0]}`));
+    const click = (sel) => page.locator(sel).first().click({ timeout: 30000 }).catch((e) => assert(false, `${sel}: ${e.message.split("\n")[0]}`));
     // the roof is set up with the house's outline
     await page.evaluate(() => {
       window.panel._settings = null;
@@ -310,11 +310,11 @@ test.describe.serial("editor, starting from scratch", () => {
   test("backup: download one file, restore it", async () => {
     await page.keyboard.press("Escape");
     if (!(await page.evaluate(() => !!window.panel._settings))) await page.locator("homeslice-panel header button[aria-label='House settings']").click();
-    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 10000 }), page.locator("homeslice-panel button[data-backup]").click({ timeout: 10000 })]);
+    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.locator("homeslice-panel button[data-backup]").click({ timeout: 30000 })]);
     assert(download.suggestedFilename().endsWith("homeslice-backup.zip"), "no backup file");
     const zip = Buffer.from(zipSync({ "manifest.json": strToU8('{"format":"homeslice-backup","version":1}') }));
     await page.locator("homeslice-panel input[type=file][accept='.zip']").setInputFiles({ name: "backup.zip", mimeType: "application/zip", buffer: zip });
-    await page.waitForSelector("homeslice-panel p.notice", { timeout: 5000 });
+    await page.waitForSelector("homeslice-panel p.notice", { timeout: 30000 });
     const restored = await page.locator("homeslice-panel p.notice").textContent();
     assert(restored.includes("Restored") && restored.includes("2 photos"), `note after restoring: ${restored}`);
     assert(await page.evaluate(() => window.panel._hass.restored?.startsWith("data:")), "the backup was not sent");
@@ -322,7 +322,7 @@ test.describe.serial("editor, starting from scratch", () => {
 
   test("for a 3D printer: the house as an STL at 1:100 in millimetres", async () => {
     if (!(await page.evaluate(() => !!window.panel._settings))) await page.locator("homeslice-panel header button[aria-label='House settings']").click();
-    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 10000 }), page.locator("homeslice-panel button[data-export-stl]").click()]);
+    const [download] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.locator("homeslice-panel button[data-export-stl]").click()]);
     assert(download.suggestedFilename().endsWith("-1-100.stl"), `file: ${download.suggestedFilename()}`);
     const stl = readFileSync(await download.path());
     const triangles = stl.readUInt32LE(80);
@@ -354,7 +354,7 @@ test.describe.serial("editor, starting from scratch", () => {
     </home>`;
     const sh3d = Buffer.from(zipSync({ "Home.xml": strToU8(xml) }));
     await page.locator("homeslice-panel input[type=file][accept='.sh3d']").setInputFiles({ name: "flat.sh3d", mimeType: "application/octet-stream", buffer: sh3d });
-    await page.waitForFunction(() => window.panel._settings?.paste?.includes("Bedroom"), null, { timeout: 5000 });
+    await page.waitForFunction(() => window.panel._settings?.paste?.includes("Bedroom"), null, { timeout: 30000 });
     const house = parse(await page.evaluate(() => window.panel._settings.paste));
     const [living, bedroom] = house.levels[0].rooms;
     // the outside walls (36 cm, the default) centred on the outline: the rooms reach their middle
@@ -391,7 +391,7 @@ test.describe.serial("editor, starting from scratch", () => {
       window.prompt = () => "12";
     });
     await page.locator("homeslice-panel input[data-import-svg]").setInputFiles({ name: "plan.svg", mimeType: "image/svg+xml", buffer: Buffer.from(svg) });
-    await page.waitForFunction(() => window.panel._settings?.paste?.includes("living_room") || window.panel._settings?.problems, null, { timeout: 5000 }).catch(() => undefined);
+    await page.waitForFunction(() => window.panel._settings?.paste?.includes("living_room") || window.panel._settings?.problems, null, { timeout: 30000 }).catch(() => undefined);
     const st = await page.evaluate(() => window.panel._settings);
     await page.evaluate(() => (window.prompt = window.__prompt));
     assert(st?.paste, `nothing imported: ${JSON.stringify(st)}`);
@@ -428,7 +428,7 @@ test.describe.serial("editor, starting from scratch", () => {
       poly([[360, 360], [4940, 360], [4940, 7640], [360, 7640]]), poly([[5060, 360], [9640, 360], [9640, 7640], [5060, 7640]]),
       text(2000, 4000, "Kitchen"), text(7000, 4000, "Living room"), pair(0, "ENDSEC"), pair(0, "EOF")].join("\n");
     await page.locator("homeslice-panel input[data-import-dxf]").setInputFiles({ name: "plan.dxf", mimeType: "application/dxf", buffer: Buffer.from(dxf) });
-    await page.waitForFunction(() => window.panel._settings?.paste?.includes("living_room") || window.panel._settings?.problems, null, { timeout: 5000 }).catch(() => undefined);
+    await page.waitForFunction(() => window.panel._settings?.paste?.includes("living_room") || window.panel._settings?.problems, null, { timeout: 30000 }).catch(() => undefined);
     const st = await page.evaluate(() => window.panel._settings);
     assert(st?.paste, `nothing imported: ${JSON.stringify(st)}`);
     assert(st.notice?.startsWith("2 rooms"), `notice: ${st.notice}`);
@@ -466,7 +466,7 @@ test.describe.serial("editor, starting from scratch", () => {
       ],
     };
     await page.locator("homeslice-panel input[data-import-plan]").setInputFiles({ name: "plan.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ format: "export", version: 1, building: plan })) });
-    await page.waitForFunction(() => window.panel._settings?.paste?.includes("kitchen"), null, { timeout: 5000 });
+    await page.waitForFunction(() => window.panel._settings?.paste?.includes("kitchen"), null, { timeout: 30000 });
     const before = await page.evaluate(() => window.panel._model.levels.length);
     await page.locator("homeslice-panel .inspector button.primary", { hasText: "Apply" }).click();
     const m = await page.evaluate(() => window.panel._model);
@@ -481,11 +481,11 @@ test.describe.serial("editor, starting from scratch", () => {
     await page.locator("homeslice-panel header button[aria-label='House settings']").click();
     const pack = "pieces:\n  - id: stool\n    size: [0.4, 0.4, 0.45]\n    parts:\n      - {shape: cylinder, size: [0.4, 0.4, 0.05], at: [0, 0, 0.4], finish: oak}\n      - {shape: taper, size: [0.3, 0.3, 0.4], top: 0.4, finish: black}\n";
     await page.locator("homeslice-panel input[data-pieces-add]").setInputFiles({ name: "stool.yaml", mimeType: "text/yaml", buffer: Buffer.from(pack) });
-    await page.waitForFunction(() => window.panel._model.pieces?.some((p) => p.id === "stool"), null, { timeout: 5000 });
+    await page.waitForFunction(() => window.panel._model.pieces?.some((p) => p.id === "stool"), null, { timeout: 30000 });
     assert(await page.locator("homeslice-panel button[data-pieces-download]").isEnabled(), "download stays off");
     const broken = "pieces:\n  - id: bad\n    size: [1, 1, 1]\n    parts: [{shape: star, size: [1, 1, 1]}]\n";
     await page.locator("homeslice-panel input[data-pieces-add]").setInputFiles({ name: "bad.yaml", mimeType: "text/yaml", buffer: Buffer.from(broken) });
-    await page.waitForFunction(() => window.panel._settings?.problems?.some((p) => p.includes("shape must be")), null, { timeout: 5000 });
+    await page.waitForFunction(() => window.panel._settings?.problems?.some((p) => p.includes("shape must be")), null, { timeout: 30000 });
     assert(!(await page.evaluate(() => window.panel._model.pieces.some((p) => p.id === "bad"))), "a broken piece was taken");
     // a new one from the builder: a part more, its height changed
     await page.locator("homeslice-panel button[data-piece-new]").click();

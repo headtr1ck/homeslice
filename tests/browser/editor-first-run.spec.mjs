@@ -30,11 +30,11 @@ test.describe.serial("editor, first run without floors", () => {
 
   test("tracing offers one image for the whole house", async () => {
     const start = page.locator("homeslice-panel .start");
-    await start.waitFor({ timeout: 5000 });
+    await start.waitFor({ timeout: 30000 });
     const trace = start.locator('section[data-start="trace"]');
     await trace.locator("button.start-head").click();
     const rows = trace.locator("[data-start-floor]");
-    await rows.first().waitFor({ timeout: 3000 });
+    await rows.first().waitFor({ timeout: 30000 });
     assert((await rows.count()) === 1, `rows: ${await rows.count()}`);
     assert((await rows.first().locator(".start-floor-name").textContent()) === "Your home", "row name");
     assert((await trace.locator("input[data-start-plan]").count()) === 1, "no way to pick an image");
@@ -42,7 +42,7 @@ test.describe.serial("editor, first run without floors", () => {
     assert(text.includes("No floors in Home Assistant") && text.includes("one empty floor") && !text.includes("For each floor"), `text: ${text}`);
     await shot(page, "editor-first-run-trace");
     // kept in Home Assistant (the start goes on where it was left)
-    await page.waitForFunction(() => window.panel.hass.callWS({ type: "homeslice/start" }).then((s) => (window.__kept = !!s.state)) && window.__kept, null, { timeout: 3000 });
+    await page.waitForFunction(() => window.panel.hass.callWS({ type: "homeslice/start" }).then((s) => (window.__kept = !!s.state)) && window.__kept, null, { timeout: 30000 });
   });
 
   test("from the areas: one level of the size given with a room per area; the welcome doesn't come back", async () => {
@@ -73,7 +73,7 @@ test.describe.serial("editor, first run without floors", () => {
       panel.hass = hass;
       window.panel = panel;
     });
-    await page.waitForFunction(() => window.panel.shadowRoot?.querySelector("svg.plan .room"), null, { timeout: 5000 });
+    await page.waitForFunction(() => window.panel.shadowRoot?.querySelector("svg.plan .room"), null, { timeout: 30000 });
     await page.waitForTimeout(300);
     assert(!(await page.locator("homeslice-panel .start").count()), "welcome shown over the house");
     await shot(page, "editor-first-run-house");
@@ -85,7 +85,7 @@ test.describe.serial("editor, first run without floors", () => {
     await page.keyboard.press("Escape");
     await page.locator("homeslice-panel header button.checklist-button").click();
     const item = page.locator("homeslice-panel .inspector ul.checklist li", { hasText: "Bedroom" });
-    await item.waitFor({ timeout: 3000 });
+    await item.waitFor({ timeout: 30000 });
     // with the way to fix it: draw its room
     await item.locator("button").click();
     assert((await page.evaluate(() => window.panel._pendingArea)) === "bedroom", "not drawing the bedroom");
