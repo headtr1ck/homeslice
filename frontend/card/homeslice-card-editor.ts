@@ -502,8 +502,8 @@ export class HomesliceCardEditor extends LitElement {
         </label>
       </div>
       </div>
-      ${this.renderRooms()}
       ${this.renderOnCard()}
+      ${this.renderRooms()}
       ${this.section("house", "mdi:home-outline", html`
         <label
           >${this.t("cardeditor.roof_mode")}
