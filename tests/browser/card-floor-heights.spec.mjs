@@ -96,6 +96,14 @@ test.describe.serial("rooms on their own floor height", () => {
     await count.press("Tab");
     await page.locator("homeslice-panel [data-steps-climb]", { hasText: "4 steps" }).waitFor();
     await shot(page, "editor-steps");
+    // wider by its corner, no deeper than it was
+    await page.mouse.move(...(await at(5.6, 3)));
+    await page.mouse.down();
+    await page.mouse.move(...(await at(5.6, 3.3)), { steps: 3 });
+    await page.mouse.move(...(await at(5.4, 3.8)), { steps: 4 });
+    await page.mouse.up();
+    const [, , depth, width] = await page.evaluate(() => window.panel._model.vertical[0].rect);
+    assert(depth < 0.55 && width > 2.5, `steps ${depth} deep, ${width} wide`);
     await page.close();
   });
 });

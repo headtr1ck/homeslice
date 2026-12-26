@@ -30,6 +30,9 @@ describe("steps within a level", () => {
     expect(treads.map((t) => Math.round(t.top * 100) / 100)).toEqual([0.15, 0.3]);
     // the highest one stands against the kitchen's edge
     expect(Math.min(...treads[1].poly.map((p) => p[0]))).toBeCloseTo(5);
+    // and they are as wide as drawn
+    const along = treads[0].poly.map((p) => p[1]);
+    expect([Math.min(...along), Math.max(...along)]).toEqual([1, 3]);
   });
 
   it("follow the floor's height, as many as set", () => {

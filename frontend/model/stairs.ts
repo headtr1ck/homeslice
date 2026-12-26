@@ -100,7 +100,7 @@ export function stairStringers(v: Vertical, rise: number): { a: Vec2; za: number
   const flights =
     v.turns > 0
       ? flightLayout(v, L, W).flights
-      : [{ axis: "u" as const, from: Math.max(0, Math.min(v.entry, L - 0.5)), to: L, band: [W * 0.05, W * 0.95] as [number, number] }];
+      : [{ axis: "u" as const, from: Math.max(0, Math.min(v.entry, L - 0.5)), to: L, band: (v.within ? [0, W] : [W * 0.05, W * 0.95]) as [number, number] }];
   const out: { a: Vec2; za: number; b: Vec2; zb: number }[] = [];
   flights.forEach((f, j) => {
     const own = treads.filter((t) => t.flight === j);
@@ -260,7 +260,8 @@ function stairTreadsLocal(v: Vertical, rise: number): Tread[] {
       out.push({ poly: [at(r0, t0), ...arc, at(r0, t1)], top: (i + 1) * step });
     }
   } else {
-    const width = W * 0.9;
+    // (in a stairwell a little off its walls; steps between two floors as wide as drawn)
+    const width = v.within ? W : W * 0.9;
     const E = Math.max(0, Math.min(v.entry, L - 0.5));
     for (let i = 0; i < n; i++) out.push({ poly: rect(E + (i * (L - E)) / n, E + ((i + 1) * (L - E)) / n, (W - width) / 2, (W + width) / 2), top: (i + 1) * step, flight: 0 });
   }
@@ -345,7 +346,7 @@ export function stairRail(v: Vertical, rise: number): { at: Vec2; z: number; foo
     return [{ at: plan(onWell([well[0][0] + 0.01, well[0][1] - 0.5])), z: H, foot: 0 }, ...local.map((t) => ({ at: plan(onWell(mid(t.poly))), z: t.top + H, foot: t.top }))];
   }
   const E = Math.max(0, Math.min(v.entry, L - 0.5));
-  const w = W * 0.95 - 0.02;
+  const w = (v.within ? W : W * 0.95) - 0.02;
   return [{ at: plan([E, w]), z: H, foot: 0 }, ...treads.map((t, i) => ({ at: plan([E + ((L - E) * (i + 1)) / treads.length, w]), z: t.top + H, foot: t.top }))];
 }
 

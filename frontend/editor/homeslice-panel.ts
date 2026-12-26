@@ -2881,8 +2881,11 @@ export class HomeslicePanel extends LitElement {
     if (drag.kind === "stair-resize") {
       const s = snapped(world, drag.ctx);
       const [fx, fy] = drag.fixed;
-      const w = Math.max(0.6, Math.abs(s.p[0] - fx));
-      const d = Math.max(0.6, Math.abs(s.p[1] - fy));
+      // (steps within a floor may be one step deep)
+      const stair = this._model.vertical?.find((v) => v.id === drag.id);
+      const least = stair && stair.from === stair.to ? 0.25 : 0.6;
+      const w = Math.max(least, Math.abs(s.p[0] - fx));
+      const d = Math.max(least, Math.abs(s.p[1] - fy));
       const x = s.p[0] < fx ? fx - w : fx;
       const y = s.p[1] < fy ? fy - d : fy;
       this._guides = { x: s.alignX, y: s.alignY, ring: s.target };
