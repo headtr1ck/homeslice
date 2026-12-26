@@ -22,7 +22,8 @@ import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { InfoInput, RoofPart, Room, House, Level, LightType, PieceInput, Section, Side, Vec2, Vertical } from "../model/types";
-import { hingeAtStart, innerPolygon, leftIsStart, type Wall, type WallOpening } from "../model/walls";
+import { without } from "../model/faces";
+import { doorstep, hingeAtStart, innerPolygon, leftIsStart, outerFace, wallFoot, type Wall, type WallOpening } from "../model/walls";
 import { alongLine, lineStretches, pieceShape } from "../model/lines";
 import { bbox, clipHalfPlane, innermost, labelPoint, nestedIn, normalizeOrientation, overlap, pointInPolygon, signedArea } from "../model/geometry";
 import { followsGround, gardenGround, isFlat } from "../model/terrain";
@@ -662,7 +663,7 @@ export class HouseRenderer {
   private roofInfo: { level: Level; shape: RoofShape } | null = null;
   private energyObjects: THREE.Object3D[] = [];
   /** Robots: their body (moved to the live position) and status ring, on their level. */
-  private robots = new Map<string, { levelIndex: number; body: THREE.Group; ring: THREE.MeshBasicMaterial; glide?: { from: Vec2; to: Vec2; start: number; ms: number }; seen?: boolean }>();
+  private robots = new Map<string, { levelIndex: number; dock: Vec2; body: THREE.Group; ring: THREE.MeshBasicMaterial; glide?: { from: Vec2; to: Vec2; start: number; ms: number }; seen?: boolean }>();
   private robotObjects: THREE.Object3D[] = [];
   /** Roofs of buildings standing on their own, by level. */
   private annexRoofs: { levelIndex: number; group: THREE.Group }[] = [];
@@ -1079,32 +1080,35 @@ if (snowCover > 0.05) {
       return g;
     }
 
-    // slab under the level
-    if (level.outer.length) {
-      // (under the outside walls too)
-      // (a stairwell in a building of its own cuts that one's floor)
-      const slab = new THREE.ExtrudeGeometry(shapeOf(level.outer, holes.filter((h) => pointInPolygon(labelPoint(h), level.outer))), { depth: level.slab, bevelEnabled: false });
-      this.cutBuilding?.slabs.push({ outer: level.outer, holes: holes.filter((h) => pointInPolygon(labelPoint(h), level.outer)) });
-      slab.rotateX(-Math.PI / 2);
-      slab.translate(0, -level.slab, 0);
-      g.add(this.mesh(slab, this.lambert(COLORS.slab)));
+    // rooms on their own floor height: a sunken one has its own slab down there, a raised one is filled up to its floor
+    const inside = level.rooms.filter((r) => r.kind !== "outdoor" || pointInPolygon(labelPoint(r.polygon), level.outline));
+    const sunken = inside.filter((r) => (r.floorLevel ?? 0) < 0);
+    for (const r of inside.filter((r) => r.floorLevel)) {
+      const top = r.floorLevel!;
+      const depth = top < 0 ? level.slab : top;
+      const outer = top < 0 ? outerFace(r.polygon, walls) : innerPolygon(r.polygon, walls);
+      const own = (plate: Vec2[]) => holes.map((h) => overlap(h, plate)).filter((h): h is Vec2[] => !!h);
+      this.slab(g, outer, own(outer), top, depth);
+      // a room inside a sunken one that isn't sunken itself stands on a slab of its own
+      if (top < 0) for (const n of nestedIn(r, inside)) if (!sunken.includes(n)) this.slab(g, outerFace(n.polygon, walls), own(n.polygon), 0, level.slab);
+    }
+    // the slab under the level (under the outside walls too; without the sunken rooms)
+    const plates = sunken.length
+      ? without([level.outline, ...level.annexes].filter((p) => p.length), sunken.map((r) => r.polygon)).map((p) => outerFace(p, walls))
+      : [...(level.outer.length ? [level.outer] : []), ...level.annexesOuter];
+    for (const plate of plates) {
+      // (a stairwell in a building of its own cuts that one's floor; a sunken room in the middle of another is a hole)
+      this.slab(g, plate, [...holes.filter((h) => !sunken.some((r) => pointInPolygon(labelPoint(h), r.polygon))), ...sunken.map((r) => r.polygon)].filter((h) => pointInPolygon(labelPoint(h), plate)), 0, level.slab);
+      if (level.annexesOuter.includes(plate)) continue;
       // where a garden's ground falls away beside the house: its plinth down to the ground
-      const drop = this.groundBeside(level, level.outer);
+      const drop = this.groundBeside(level, plate);
       if (drop < -0.02) {
-        const plinth = new THREE.ExtrudeGeometry(shapeOf(level.outer), { depth: -drop, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -level.slab + drop, 0);
+        const plinth = new THREE.ExtrudeGeometry(shapeOf(plate), { depth: -drop, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -level.slab + drop, 0);
         g.add(this.mesh(plinth, this.lambert(COLORS.plinth)));
       }
     }
-    // buildings of their own (a shed, a detached garage): their slab, and a roof where
-    // nothing stands on them
+    // buildings of their own (a shed, a detached garage): a roof where nothing stands on them
     level.annexesOuter.forEach((outer, i) => {
-      // a loft over a garage: its stairs come up through it
-      const own = holes.filter((h) => pointInPolygon(labelPoint(h), level.annexes[i]));
-      const slab = new THREE.ExtrudeGeometry(shapeOf(outer, own), { depth: level.slab, bevelEnabled: false });
-      this.cutBuilding?.slabs.push({ outer, holes: own });
-      slab.rotateX(-Math.PI / 2);
-      slab.translate(0, -level.slab, 0);
-      g.add(this.mesh(slab, this.lambert(COLORS.slab)));
       const building = level.annexBuildings?.[i] ?? { roof: "shed", pitch: 8, open: false };
       // a carport: a post in each corner holds the roof
       if (building.open) {
@@ -1168,7 +1172,7 @@ if (snowCover > 0.05) {
       const heightAt = gardenGround(room.ground, room.furniture);
       const cell = Math.max(0.3, Math.sqrt(Math.abs(signedArea(floorPoly)) / 20000));
       const geo = hilly ? liftedGround(floorPoly, inside, heightAt, cell) : new THREE.ShapeGeometry(shapeOf(floorPoly, inside)).rotateX(-Math.PI / 2);
-      geo.translate(0, room.kind === "outdoor" && !terrace ? -level.slab + 0.01 : 0.004, 0);
+      geo.translate(0, room.kind === "outdoor" && !terrace ? -level.slab + 0.01 : 0.004 + (room.floorLevel ?? 0), 0);
       if (hilly) {
         // its earth: the sides down to a little below its lowest edge
         let low = 0;
@@ -1196,7 +1200,7 @@ if (snowCover > 0.05) {
       g.add(floor);
     }
 
-    for (const room of level.rooms) if (room.underfloor && room.kind === "room") g.add(this.underfloorLoops(room.underfloor, innerPolygon(room.polygon, walls)));
+    for (const room of level.rooms) if (room.underfloor && room.kind === "room") g.add(this.underfloorLoops(room.underfloor, innerPolygon(room.polygon, walls)).translateY(room.floorLevel ?? 0));
 
     for (const room of level.rooms)
       // (a piece along a line, a hedge or a path, is drawn stretch by stretch)
@@ -1204,13 +1208,15 @@ if (snowCover > 0.05) {
         // (under a sloped roof a pendant hangs from the slope)
         const piece = this.furniture(f, f.mount === "ceiling" ? this.ceilingUnderRoof(level, f.at) : level.height, room.kind === "outdoor");
         // in a garden: on the ground, a slab lower than the house's floor (what hangs on a wall stays)
-        if (f.mount !== "wall" && f.mount !== "ceiling") piece.position.y += this.groundY(level, f.at);
+        // (in a room on its own floor height: on its floor, what hangs on its walls too)
+        if (room.kind === "room") piece.position.y += f.mount === "ceiling" ? 0 : (room.floorLevel ?? 0);
+        else if (f.mount !== "wall" && f.mount !== "ceiling") piece.position.y += this.groundY(level, f.at);
         // a path, a bed, a stream on a garden's slope: bent along it (its detailed model too, once it comes)
         if (room.kind === "outdoor" && room.ground && !isFlat(room.ground) && followsGround(f)) this.drapePiece(piece, gardenGround(room.ground, room.furniture), f.at);
         // (a section draws it as it is, as an outline or not at all, by where it stands)
         piece.userData.sectionRoom = room.id;
         g.add(piece);
-        const behind = f.mount === "wall" && f.elevation! + f.height > this.view.cutHeight && !room.furniture.some((o) => standsOn(f, o)) && walls.find((w) => (w.type !== "interior" || w.outward) && w.type !== "open" && hangsOn(f, w));
+        const behind = f.mount === "wall" && f.elevation! + f.height + (room.floorLevel ?? 0) > this.view.cutHeight && !room.furniture.some((o) => standsOn(f, o)) && walls.find((w) => (w.type !== "interior" || w.outward) && w.type !== "open" && hangsOn(f, w));
         if (behind) this.hanging.push({ piece, normal: behind.normal });
         // tall things in the garden (trees, a shed) fade when they stand in front of the house
         if (room.kind === "outdoor" && f.height >= 1.8) this.occluders.push(piece);
@@ -1221,10 +1227,10 @@ if (snowCover > 0.05) {
     for (const room of level.rooms) if (room.awning && (room.kind !== "outdoor" || this.view.showOutdoor)) this.awning(g, level, room);
     for (const room of level.rooms) if (room.railing && room.kind === "outdoor" && this.view.showOutdoor) this.railing(g, level, room);
     // free-standing railings: galleries, the edges of a stairwell
-    for (const r of level.railings ?? []) this.railingSegment(g, r.a, r.b, 0, r.style);
+    for (const r of level.railings ?? []) this.railingSegment(g, r.a, r.b, this.floorBeside(level, r.a, r.b), r.style);
     // a stair with a railing has one round its well upstairs too
-    for (const v of vertical) if (v.railing && v.to === level.index && v.part !== "flight") for (const [a, b] of galleryRails(v, walls)) this.railingSegment(g, a, b, 0, v.railing);
-    for (const room of level.rooms) for (const c of room.cameras ?? []) this.camera3d(g, c);
+    for (const v of vertical) if (v.railing && v.to === level.index && v.part !== "flight") for (const [a, b] of galleryRails(v, walls)) this.railingSegment(g, a, b, this.floorBeside(level, a, b), v.railing);
+    for (const room of level.rooms) for (const c of room.cameras ?? []) this.camera3d(g, c, room.floorLevel);
 
     // walls, split around openings; each face in its room's finish (or the facade's)
     // a drawn plan shows walls dark from above
@@ -1265,17 +1271,30 @@ if (snowCover > 0.05) {
     for (const m of [garage, doorLeaf, whiteLeaf]) m.userData.piece = true;
     const frosted = this.lambert(COLORS.frosted, { transparent: true, opacity: 0.85 });
     for (const w of walls) {
-      if (w.type === "open") continue; // rooms open to each other: no wall
+      const foot = wallFoot(w);
+      if (w.type === "open") {
+        // rooms open to each other: no wall, but the step between two floor heights
+        const step = w.floors && Math.max(...w.floors) - foot;
+        if (step) g.add(this.wallBox(w, 0, Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), foot, foot + step, 0.03, wallMat));
+        continue;
+      }
       const finishes: [THREE.Material, THREE.Material] = [finishMat(faceFinish(w, w.normal)), finishMat(faceFinish(w, [-w.normal[0], -w.normal[1]]))];
       const painted = finishes[0] !== wallMat || finishes[1] !== wallMat;
       // outer walls are split at the cut height; the upper part hides while it faces a low camera
       const cuttable = w.type !== "interior" || !!w.outward;
-      const cutAt = Math.min(this.view.cutHeight, w.height);
+      // (so much over the floor of the room it stands round, but never below the slab's edge)
+      const cutAt = Math.min(w.floors ? Math.max(0.02, this.view.cutHeight + doorstep(w)) : this.view.cutHeight, w.height);
       // walls meeting at a corner or a T overlap there: their tops a millimetre apart, so the
       // graphics card never has to pick between two faces in the same place (they shimmered)
       const H = (this.view.lowWalls ? Math.min(w.height, this.view.lowWalls) : w.height) + (walls.indexOf(w) % 3) * 0.0012;
       const box = (s: number, e: number, z0: number, z1: number, plain: THREE.Material, thickness = w.thickness) => {
         if (e - s < 1e-3 || z1 - z0 < 1e-3) return;
+        if (z0 < 0 && plain === wallMat && thickness === w.thickness) {
+          // beside a sunken room: down past the slab's edge, a hair thicker there (two faces in one place shimmer)
+          box(s, e, z0, Math.min(0, z1), plain, thickness + 0.006);
+          if (z1 > 0) box(s, e, 0, z1, plain);
+          return;
+        }
         // wall pieces carry their faces' finishes (frames and leaves stay as they are)
         const mat: THREE.Material | THREE.Material[] = plain === wallMat && painted ? this.wallFaces(w, wallMat, finishes) : plain;
         if (!cuttable || z1 <= cutAt + 1e-3) {
@@ -1291,8 +1310,8 @@ if (snowCover > 0.05) {
       let cursor = -w.extendStart + (w.extendStart > 0 ? 0.002 : 0);
       const length = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) + w.extendEnd - (w.extendEnd > 0 ? 0.002 : 0);
       for (const o of w.openings) {
-        box(cursor, o.start, 0, H, wallMat);
-        box(o.start, o.end, 0, Math.min(o.sill, H), wallMat);
+        box(cursor, o.start, foot, H, wallMat);
+        box(o.start, o.end, foot, Math.min(o.sill, H), wallMat);
         box(o.start, o.end, o.sill + o.height, H, wallMat);
         // seen and tapped in every mode: a tap target, its outline where the wall is cut low, its plan mark
         this.openingMarks(g, w, o, H);
@@ -1401,7 +1420,7 @@ if (snowCover > 0.05) {
         if (o.blind && o.type !== "garage_door" && !this.view.lowWalls) this.addBlind(g, w, o, cuttable);
         cursor = o.end;
       }
-      box(cursor, length, 0, H, wallMat);
+      box(cursor, length, foot, H, wallMat);
     }
 
     // one flight of stairs per storey the stairwell passes through
@@ -1429,9 +1448,10 @@ if (snowCover > 0.05) {
       const t = w.thickness / 2;
       const p = (along: number, side: number): Vec2 => [w.a[0] + u[0] * along + w.normal[0] * t * side, w.a[1] + u[1] * along + w.normal[1] * t * side];
       const [s0, s1] = [-w.extendStart, len + w.extendEnd];
-      const y = 0.015;
-      seg(p(s0, 1), p(s1, 1), y);
-      seg(p(s0, -1), p(s1, -1), y);
+      const floors = w.floors ?? [0, 0];
+      const y = 0.015 + Math.max(...floors);
+      seg(p(s0, 1), p(s1, 1), 0.015 + floors[0]);
+      seg(p(s0, -1), p(s1, -1), 0.015 + floors[1]);
       seg(p(s0, 1), p(s0, -1), y);
       seg(p(s1, 1), p(s1, -1), y);
       // the rising light on both faces, a hair in front of them
@@ -1439,7 +1459,7 @@ if (snowCover > 0.05) {
         const h = Math.min(0.45, w.height);
         const face = new THREE.Mesh(new THREE.PlaneGeometry(s1 - s0, h), glow);
         const c = p((s0 + s1) / 2, side);
-        face.position.set(c[0] + w.normal[0] * 0.004 * side, h / 2, c[1] + w.normal[1] * 0.004 * side);
+        face.position.set(c[0] + w.normal[0] * 0.004 * side, h / 2 + floors[side > 0 ? 0 : 1], c[1] + w.normal[1] * 0.004 * side);
         face.rotation.y = Math.atan2(-u[1], u[0]);
         faces.push(face);
       }
@@ -1517,7 +1537,7 @@ if (snowCover > 0.05) {
     if (entity || o.info) {
       const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
       this.building?.add(hitMat);
-      const z0 = low ? 0 : o.sill;
+      const z0 = low ? wallFoot(w) : o.sill;
       const z1 = low ? H + 0.03 : o.sill + o.height;
       const hit = this.wallBox(w, o.start, o.end, z0, z1, w.thickness + 0.14, hitMat);
       if (entity) hit.userData.entity = entity;
@@ -1652,11 +1672,11 @@ if (snowCover > 0.05) {
    * A camera: a small body where it hangs, looking its way, and what it sees as a fan of
    * light on the floor (blue; red while its motion sensor is on). A tap shows its picture.
    */
-  private camera3d(g: THREE.Group, c: Level["rooms"][number]["cameras"][number]) {
+  private camera3d(g: THREE.Group, c: Level["rooms"][number]["cameras"][number], floor = 0) {
     const a = THREE.MathUtils.degToRad(c.direction);
     const look: Vec2 = [Math.sin(a), -Math.cos(a)];
     const body = new THREE.Group();
-    body.position.set(c.at[0], c.height, c.at[1]);
+    body.position.set(c.at[0], floor + c.height, c.at[1]);
     body.rotation.y = Math.atan2(-look[1], look[0]);
     body.add(this.mesh(new THREE.BoxGeometry(0.14, 0.08, 0.08), this.lambert("#e9ebee")));
     const lens = this.mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 16).rotateZ(Math.PI / 2), this.lambert("#1d2126"));
@@ -1673,7 +1693,7 @@ if (snowCover > 0.05) {
     const material = new THREE.MeshBasicMaterial({ color: COLORS.cameraView, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
     this.building?.add(material);
     const fan = new THREE.Mesh(new THREE.CircleGeometry(c.range, 32, centre - fov / 2, fov).rotateX(-Math.PI / 2), material);
-    fan.position.set(c.at[0], 0.025, c.at[1]);
+    fan.position.set(c.at[0], floor + 0.025, c.at[1]);
     fan.renderOrder = 2;
     fan.userData.outdoor = true;
     g.add(fan);
@@ -1714,6 +1734,8 @@ if (snowCover > 0.05) {
     const atStart = hingeAtStart(w, o, room?.polygon);
     const leaves: [number, number][] = o.style === "double" || o.style === "glass_double" ? [[o.start, (o.start + o.end) / 2], [o.end, (o.start + o.end) / 2]] : [atStart ? [o.start, o.end] : [o.end, o.start]];
     const pts: number[] = [];
+    // (over the higher floor beside it)
+    const y = 0.03 + Math.max(0, ...(w.floors ?? []));
     const face = (w.thickness / 2) * swing;
     for (const [h, e] of leaves) {
       const r = Math.abs(e - h);
@@ -1725,10 +1747,10 @@ if (snowCover > 0.05) {
       const hp: Vec2 = [at(h)[0] + n[0] * face, at(h)[1] + n[1] * face];
       // the open leaf, then the arc back to the frame
       const tip = p(Math.PI / 2);
-      pts.push(hp[0], 0.03, hp[1], tip[0], 0.03, tip[1]);
+      pts.push(hp[0], y, hp[1], tip[0], y, tip[1]);
       for (let k = 0; k < 12; k++) {
         const [a, b] = [p((k / 12) * (Math.PI / 2)), p(((k + 1) / 12) * (Math.PI / 2))];
-        pts.push(a[0], 0.03, a[1], b[0], 0.03, b[1]);
+        pts.push(a[0], y, a[1], b[0], y, b[1]);
       }
     }
     const material = new LineMaterial({ color: COLORS.planWall, linewidth: 1.2, transparent: true, opacity: 0.8 });
@@ -1800,15 +1822,36 @@ if (snowCover > 0.05) {
     };
   }
 
+  /** A slab of a level (its top and depth in metres from the level's floor), with its holes; a section shows it cut. */
+  private slab(g: THREE.Group, outer: Vec2[], holes: Vec2[][], top: number, depth: number) {
+    this.cutBuilding?.slabs.push({ outer, holes, top, depth });
+    g.add(this.mesh(new THREE.ExtrudeGeometry(shapeOf(outer, holes), { depth, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, top - depth, 0), this.lambert(COLORS.slab)));
+  }
+
   /**
    * The ground's height at a point of a level (from its floor): a slab lower outside the house
-   * (a garden lies on the ground, its floor is drawn there), the floor itself inside.
+   * (a garden lies on the ground, its floor is drawn there), inside the floor itself (a room
+   * may have its own height).
    */
   private groundY(level: Level, p: Vec2): number {
-    if (pointInPolygon(p, level.outline) || level.annexes.some((a) => pointInPolygon(p, a))) return 0;
+    if (pointInPolygon(p, level.outline) || level.annexes.some((a) => pointInPolygon(p, a))) return innermost(level.rooms, p)?.floorLevel ?? 0;
     const garden = level.rooms.find((r) => r.kind === "outdoor" && pointInPolygon(p, r.polygon));
     // (on a garden's terrain: as high as its ground is there)
     return garden ? -level.slab + gardenGround(garden.ground, garden.furniture)(p) : 0;
+  }
+
+  /** The higher floor beside a line on a level (a railing at the edge of a step stands up there). */
+  private floorBeside(level: Level, a: Vec2, b: Vec2): number {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const n: Vec2 = [(-(b[1] - a[1]) / len) * 0.1, ((b[0] - a[0]) / len) * 0.1];
+    const mid: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    return Math.max(...[1, -1].map((side) => innermost(level.rooms, [mid[0] + n[0] * side, mid[1] + n[1] * side])?.floorLevel ?? 0));
+  }
+
+  /** How high a room's own floor is over its level's at a plan point (0: on it, as most are; outside too). */
+  floorAt(level: number | string, p: Vec2): number {
+    const l = this.model?.levels[typeof level === "string" ? this.levelIds.indexOf(level) : level];
+    return l?.rooms.some((r) => r.floorLevel) ? (innermost(l.rooms, p)?.floorLevel ?? 0) : 0;
   }
 
   /**
@@ -2093,7 +2136,10 @@ if (snowCover > 0.05) {
   private stairs(v: Vertical, level: Level): THREE.Group {
     const g = new THREE.Group();
     const { L, W, plan } = stairFrame(v);
-    const rise = level.height; // up to the ceiling: the real rise would poke out above the walls
+    // (from the floor of the room they start in)
+    const base = this.groundY(level, labelPoint(v.polygon));
+    g.position.y = base;
+    const rise = level.height - base; // up to the ceiling: the real rise would poke out above the walls
     const look = v.finish ? this.finish(v.finish) : null;
     const wood = look ? this.lambert(look.color, { map: look.map }) : this.lambert(COLORS.tread);
     const steel = this.lambert(COLORS.steel);
@@ -2505,11 +2551,12 @@ if (snowCover > 0.05) {
       if (type === "spot") {
         // a downlight: a soft cone from the ceiling and a bright spot under it
         for (const at of [lamp.at, ...(lamp.spots ?? [])]) {
-          glow(new THREE.CircleGeometry(0.6, 32).rotateX(-Math.PI / 2), 1.25).position.set(at[0], 0.02, at[1]);
+          const floor = this.floorAt(i, at);
+          glow(new THREE.CircleGeometry(0.6, 32).rotateX(-Math.PI / 2), 1.25).position.set(at[0], floor + 0.02, at[1]);
           // (from the sloped ceiling under a roof)
-          const top = this.ceilingAt(i, at);
+          const top = this.ceilingAt(i, at) - floor;
           const cone = glow(new THREE.CylinderGeometry(0.03, 0.45, top - 0.05, 24, 1, true), 0.35, this.fadeTexture!, THREE.DoubleSide);
-          cone.position.set(at[0], (top - 0.05) / 2, at[1]);
+          cone.position.set(at[0], floor + (top - 0.05) / 2, at[1]);
           places.push(at);
         }
       } else if (type === "strip" && (lamp.to || lamp.line)) {
@@ -2517,7 +2564,8 @@ if (snowCover > 0.05) {
         // itself, and a long pool of light under it
         const stretches = lamp.line ? lineStretches(lamp.line, lamp.smooth, 0.01) : lineStretches([lamp.at, lamp.to!]);
         const ends = lamp.line ?? [lamp.at, lamp.to!];
-        const y = lamp.height ?? Math.min(...ends.map((p) => this.ceilingAt(i, p))) - 0.06;
+        const floor = this.floorAt(i, lamp.at);
+        const y = lamp.height !== undefined ? floor + lamp.height : Math.min(...ends.map((p) => this.ceilingAt(i, p))) - 0.06;
         for (const st of stretches) {
           const turn = -(st.rotation * Math.PI) / 180;
           const bar = glow(new THREE.BoxGeometry(st.length, 0.02, 0.03), 2.2, this.whiteTexture());
@@ -2525,7 +2573,7 @@ if (snowCover > 0.05) {
           bar.rotation.y = turn;
           // (along a line the pools overlap less: each a little longer than its stretch)
           const pool = glow(new THREE.PlaneGeometry(st.length + (lamp.line ? 0.4 : 1.2), lamp.line ? 1 : 1.4).rotateX(-Math.PI / 2), 0.9);
-          pool.position.set(st.at[0], 0.02, st.at[1]);
+          pool.position.set(st.at[0], floor + 0.02, st.at[1]);
           pool.rotation.y = turn;
           places.push(st.at);
         }
@@ -2547,10 +2595,10 @@ if (snowCover > 0.05) {
           wash.position.set(centre[0] + nx * inward * side, height - band / 2 - 0.02, centre[1] + ny * inward * side);
           wash.rotation.y = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
         });
-        glow(new THREE.CircleGeometry(1.6, 32).rotateX(-Math.PI / 2), 0.45).position.set(lamp.at[0], 0.02, lamp.at[1]);
+        glow(new THREE.CircleGeometry(1.6, 32).rotateX(-Math.PI / 2), 0.45).position.set(lamp.at[0], this.floorAt(i, lamp.at) + 0.02, lamp.at[1]);
         places.push(lamp.at);
       } else {
-        glow(new THREE.CircleGeometry(1.2, 32).rotateX(-Math.PI / 2), 1).position.set(lamp.at[0], 0.02, lamp.at[1]);
+        glow(new THREE.CircleGeometry(1.2, 32).rotateX(-Math.PI / 2), 1).position.set(lamp.at[0], this.floorAt(i, lamp.at) + 0.02, lamp.at[1]);
         places.push(lamp.at);
       }
       this.applyLevel(level);
@@ -3598,7 +3646,7 @@ if (snowCover > 0.05) {
         level.group.add(o);
         this.robotObjects.push(o);
       }
-      this.robots.set(item.key, { levelIndex: item.levelIndex, body, ring: ringMaterial });
+      this.robots.set(item.key, { levelIndex: item.levelIndex, dock: item.dock, body, ring: ringMaterial });
       this.applyLevel(level);
     }
   }
@@ -3627,7 +3675,7 @@ if (snowCover > 0.05) {
       // turned like the floor plan image: the picture's top-left corner at `origin`
       const t = (map.rotation * Math.PI) / 180;
       mesh.rotation.y = -t;
-      mesh.position.set(map.origin[0] + (w / 2) * Math.cos(t) - (h / 2) * Math.sin(t), 0.008, map.origin[1] + (w / 2) * Math.sin(t) + (h / 2) * Math.cos(t));
+      mesh.position.set(map.origin[0] + (w / 2) * Math.cos(t) - (h / 2) * Math.sin(t), 0.008 + this.floorAt(r.levelIndex, r.dock), map.origin[1] + (w / 2) * Math.sin(t) + (h / 2) * Math.cos(t));
       mesh.renderOrder = 1;
       mesh.visible = false;
       mesh.userData.outdoor = true; // taps go to the room underneath
@@ -3733,7 +3781,7 @@ if (snowCover > 0.05) {
       }
       (g.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>).material.color.set(p.color);
       if (g.parent !== level.group) level.group.add(g);
-      g.position.set(p.at[0], 0, p.at[1]);
+      g.position.set(p.at[0], this.floorAt(p.levelId, p.at), p.at[1]);
     }
     this.draw();
   }
@@ -5070,7 +5118,7 @@ if (snowCover > 0.05) {
   private walkCamera(v: { levelId: string; at: Vec2; yaw: number; pitch: number }) {
     const l = this.levels[this.levelIds.indexOf(v.levelId)];
     const g = l?.group.position ?? new THREE.Vector3();
-    const eye = new THREE.Vector3(v.at[0] + g.x, g.y + 1.6, v.at[1] + g.z);
+    const eye = new THREE.Vector3(v.at[0] + g.x, g.y + this.floorAt(v.levelId, v.at) + 1.6, v.at[1] + g.z);
     const yaw = THREE.MathUtils.degToRad(v.yaw);
     const pitch = THREE.MathUtils.degToRad(v.pitch);
     const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
@@ -5349,7 +5397,7 @@ if (snowCover > 0.05) {
     const at: Vec2 = [local.x, local.z];
     const inside = (this.levelRooms[index] ?? []).some((poly) => pointInPolygon(at, poly));
     // down to a garden's ground; up to the ceiling, a lamp outside as high as it reaches
-    const [low, high] = [-1, inside ? this.ceilingAt(index, at) + 0.05 : local.y + LAMP_RANGE];
+    const [low, high] = [Math.min(-1, this.floorAt(index, at) - 0.1), inside ? this.ceilingAt(index, at) + 0.05 : local.y + LAMP_RANGE];
     const near = blockers.filter((w) => inRange(at, w));
     this.lampReach.set(i, level.group.localToWorld(local.clone()), JSON.stringify([local.toArray(), high, near]), () => reachMap(at, local.y, near, low, high));
   }

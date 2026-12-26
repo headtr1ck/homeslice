@@ -3,7 +3,7 @@
 
 import { pointInPolygon } from "./geometry";
 import type { Level, Vec2 } from "./types";
-import type { Wall } from "./walls";
+import { doorstep, type Wall } from "./walls";
 
 /** How close one may come to a wall's centre line, on top of half its thickness. */
 const KEEP = 0.18;
@@ -24,7 +24,7 @@ function along(w: Wall, p: Vec2): { t: number; d: number; len: number } {
 /** Whether one can pass the wall at `t` metres along it: a door, an opening, an open wall. */
 function passable(w: Wall, t: number): boolean {
   if (w.type === "open") return true;
-  return w.openings.some((o) => (o.type !== "window" || o.sill < 0.1) && t > o.start + 0.12 && t < o.end - 0.12);
+  return w.openings.some((o) => (o.type !== "window" || o.sill - doorstep(w) < 0.1) && t > o.start + 0.12 && t < o.end - 0.12);
 }
 
 /** Where a step from `from` towards `to` ends: `to`, or `from` when a wall or the outside is in the way. */

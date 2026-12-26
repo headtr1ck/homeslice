@@ -1,7 +1,7 @@
 // Editor checks that aren't errors: things that are probably drawing slips.
 
 import type { House, Issue, Vec2 } from "./types";
-import type { Wall } from "./walls";
+import { doorstep, type Wall } from "./walls";
 
 /** Walls closer than this to a parallel wall on the level below, but not on it, are flagged. */
 const NEAR = 0.15;
@@ -74,7 +74,7 @@ export function unreachableRooms(house: House, walls: Map<string, Wall[]>, roomN
     const kind = new Map(level.rooms.map((r) => [r.id, r.kind]));
     for (const r of level.rooms) if (r.kind === "room") rooms.push({ level: level.id, id: r.id, polygon: r.polygon });
     for (const w of walls.get(level.id) ?? []) {
-      const passable = w.type === "open" || w.openings.some((o) => o.type !== "window" || o.sill < 0.1);
+      const passable = w.type === "open" || w.openings.some((o) => o.type !== "window" || o.sill - doorstep(w) < 0.1);
       if (!passable) continue;
       const inside = w.rooms.filter((r) => kind.get(r) === "room");
       // outside: a wall with a room on one side only, or onto a garden or terrace

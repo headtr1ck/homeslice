@@ -102,6 +102,7 @@ levels:
     floor_id: ground_floor              # Home Assistant floor
     # include_floors: [outside]        # optional: areas of more HA floors on this level
     height: 2.6                         # optional storey height
+    # elevation: -1.3                   # optional, a split level: the whole floor exactly this high
     rooms:
       - id: living
         area_id: living_room            # Home Assistant area
@@ -109,6 +110,8 @@ levels:
         floor: oak_herringbone          # optional finishes: floor, inside walls, one side
         wall: paint_sage
         wall_sides: { north: acoustic_oak }
+        floor_level: -0.4               # optional: its own floor height, metres above (+) or below (−) this floor's
+                                        # (a sunken room, a garage a few steps down; the ceiling stays)
         lights:                         # optional: the area's lights are placed automatically
           - { entity: light.reading_lamp, at: [1, 2] }   # metres from the room's north-west corner
           - { entity: light.downlights, type: spot, at: [1, 1], spots: [[2, 1], [3, 1]] }  # a row on one light

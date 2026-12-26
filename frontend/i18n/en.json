@@ -2743,5 +2743,7 @@
   "cardeditor.rooms_all": "the whole house",
   "cardeditor.rooms_hint": "Tick a room, or a few, for a card of just these: only they are drawn, listed and switched. None ticked: the whole house.",
   "card.no_rooms": "None of this card's rooms are in the house: {rooms}",
-  "cardeditor.rooms_lost": "Not in the house"
+  "cardeditor.rooms_lost": "Not in the house",
+  "editor.floor_level": "Floor height (m)",
+  "editor.floor_level_hint": "Above (+) or below (−) this floor's level: a sunken living room, a garage a few steps down. Furniture, doors and windows go with it; the ceiling stays."
 }
