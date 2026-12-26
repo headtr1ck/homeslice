@@ -54,6 +54,10 @@ node scripts/clips.mjs   # after a build: the editor guide's clips (assets/clips
   test for UI behaviour (Playwright, `tests/browser/*.spec.mjs`: tests in a file build on each
   other and share one page; a new area gets its own file). Look at the screenshots in
   `test-results/` when you change what is drawn; a failed run keeps a trace there too.
+- **Pictures in every pull request that changes what people see** (card, editor, furniture):
+  the feature at work, before and after where that tells more, and its control in an editor.
+  Of a demo or made-up house, never a real home, with real icons (`open(…, { icons: true })` in
+  `tests/browser/helpers.mjs`); attached with `gh pr create --attach` (or `gh pr edit`), not committed.
 - **Comments say why**, in plain sentences; code reads like its neighbours (lit
   templates, pure functions in `ops.ts`, `this.t()` for texts, `this.n()` for numbers).
 - **Never commit a real home**: `houses/`, `test-results/`, `dev/fixtures/private/` are
