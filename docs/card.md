@@ -13,6 +13,7 @@ The card needs no extra dashboard resource: the integration serves it.
 - [Using it](#using-it)
 - [All options](#all-options)
 - [A card for one room](#a-card-for-one-room)
+- [Signal map](#signal-map)
 - [What needs doing, on the plan](#what-needs-doing-on-the-plan)
 - [Energy](#energy)
 - [Show a room on request](#show-a-room-on-request)
@@ -30,7 +31,7 @@ The card needs no extra dashboard resource: the integration serves it.
   state, people stand in their rooms, robot vacuums drive around with their dock's warnings
   (see [robots](robots.md)).
 - **On the plan:** readings on the room labels, a heatmap (temperature, humidity, CO₂,
-  PM2.5), presence, leak/smoke/gas alarms, a window open in the rain, notes for bin day,
+  PM2.5, the signal of Wi-Fi, Zigbee and Z-Wave), presence, leak/smoke/gas alarms, a window open in the rain, notes for bin day,
   thirsty plants, post and an appliance's time left, cameras with what they see.
 - **Energy:** solar, battery, grid and devices with animated power flows and their readings.
 - **Around the house:** the real sun and its path today, weather (rain, snow, fog), a
@@ -110,9 +111,11 @@ accent: "#4fc3f7"              # the night look's outline colour
 presence: true                 # mark rooms with motion/occupancy/presence; leak, smoke and gas alarms always show
 lux: false                     # true: rooms as bright as their lux sensor reads (dark rooms look dark), with the reading
 quality: auto                  # low: for weak wall tablets (no shadows, plain colours, simple furniture); high; auto picks
-heatmap: temperature           # optional: tint rooms by temperature (blue cold … red hot), humidity, carbon_dioxide or pm25
-heatmap_style: smooth          # rooms (default): one colour per room; smooth: blended across the floor between the
-                               #   readings (room middles and placed sensor pieces)
+heatmap: temperature           # optional: tint rooms by temperature (blue cold … red hot), humidity, carbon_dioxide, pm25
+                               #   or signal: how well devices are received (Wi-Fi, Zigbee, Z-Wave), see below
+heatmap_style: smooth          # rooms (default): one colour per room; smooth (signal's default): blended across the floor
+                               #   between the readings (room middles and placed sensor pieces)
+signal: zigbee                 # heatmap: signal of one radio only: wifi, zigbee, zwave or thread (default: all)
 values: [temperature, humidity, carbon_dioxide]   # readings on the room labels (default: temperature), a dot when out of range
 thresholds:                    # optional: own colour steps (labels and heatmap)
   carbon_dioxide: [{ value: 800, color: orange }, { value: 1200, color: red }]
@@ -237,6 +240,44 @@ card is also much lighter for an old tablet. Everything on the card is about the
 buttons, summaries, warnings, *Everything off* and the lights and covers list. Walls to rooms left
 out are lowered towards you like outside walls. The roof, sections and the energy flows belong to the
 whole house and don't show. It works in every mode; the start view kept on a device is the card's own.
+
+## Signal map
+
+`heatmap: signal` colours the floors by how well devices are received: green, yellow, orange (weak), red
+(hardly), round each device where it stands (`heatmap_style: rooms` for one colour per room). Weak
+devices and those that don't answer are marked by name, and a button below the house opens the list of
+all devices, the weakest first. Offer it to viewers with `layers: [heatmap]`.
+
+`signal: zigbee` (or `wifi`, `zwave`, `thread`) makes it a map of one radio; viewers pick one in the list or the
+layers.
+
+The readings are the devices' own signal sensors in Home Assistant: signal strength (RSSI, in dBm),
+Zigbee link quality, or a signal in percent. **Many integrations add these switched off**: open
+*Settings → Devices & services → Entities*, filter for disabled ones, search for the names below and switch
+on those you want. The list tells admins how many are waiting.
+
+| | What to switch on |
+|---|---|
+| **Wi-Fi** | each device's *Signal strength* / *RSSI* (Shelly, ESPHome, Matter over Wi-Fi…) |
+| **Zigbee** | *Linkquality* (Zigbee2MQTT) or *LQI* (ZHA) |
+| **Z-Wave** | *Signal strength* of each device |
+| **Thread** | *Thread routing role* (Matter): Home Assistant gets no signal from Thread devices, so this map shows the routers of the mesh, the devices that use them and those that lost it |
+
+Bluetooth, mobile networks and the noise on Z-Wave channels are left out: their dBm mean something else.
+
+What routers add, by their integrations in Home Assistant:
+
+| | Signal of each device | Which access point |
+|---|---|---|
+| **UniFi Network** | no: it comes from the devices themselves | yes, with the band (2.4, 5, 6 GHz) |
+| **FRITZ!Box Tools** | in recent versions of Home Assistant, switched off at first | yes |
+| **Netgear** | in percent, switched off at first | – |
+| **MikroTik** | yes | – |
+
+UniFi tells the access point in its device trackers, which are switched off at first too: switch on those of the
+devices you care about. Place a *Wi-Fi router* or *Access point* from the library and link it to any entity of yours: it
+shows how many devices are on it (all of them with UniFi's *Clients* sensor switched on, else those whose trackers
+are) and says when it is gone.
 
 ## What needs doing, on the plan
 

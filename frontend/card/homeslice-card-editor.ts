@@ -3,7 +3,7 @@
 
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
-import { entityName, type Hass } from "../ha/hass";
+import { HEATMAPS, entityName, type Hass } from "../ha/hass";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { names, onlyRooms } from "../model/rooms";
@@ -647,13 +647,26 @@ export class HomesliceCardEditor extends LitElement {
             const h = (e.target as HTMLSelectElement).value;
             this.change({ heatmap: h ? (h as HomesliceCardConfig["heatmap"]) : undefined });
           }}>
-            ${(["", "temperature", "humidity", "carbon_dioxide", "pm25"] as const).map((h) => html`<option value=${h} ?selected=${(this._config.heatmap ?? "") === h}>${this.t(`cardeditor.heatmap_${h || "none"}`)}</option>`)}
+            ${HEATMAPS.map((h) => html`<option value=${h} ?selected=${(this._config.heatmap ?? "") === h}>${this.t(`cardeditor.heatmap_${h || "none"}`)}</option>`)}
           </select>
         </label>
+        ${this._config.heatmap === "signal"
+          ? html`<label
+                >${this.t("card.signal_radio")}
+                <select data-signal-radio @change=${(e: Event) => this.change({ signal: ((e.target as HTMLSelectElement).value || undefined) as HomesliceCardConfig["signal"] })}>
+                  ${([["", this.t("card.signal_all")], ["wifi", "Wi-Fi"], ["zigbee", "Zigbee"], ["zwave", "Z-Wave"], ["thread", "Thread"]] as const).map(([v, name]) => html`<option value=${v} ?selected=${(this._config.signal ?? "") === v}>${name}</option>`)}
+                </select>
+              </label>
+              <p class="hint">${this.t("cardeditor.signal_hint")}</p>`
+          : nothing}
         <label ?hidden=${!this._config.heatmap}
           >${this.t("cardeditor.heatmap_style")}
-          <select @change=${(e: Event) => this.change({ heatmap_style: (e.target as HTMLSelectElement).value === "smooth" ? "smooth" : undefined })}>
-            ${(["rooms", "smooth"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.heatmap_style ?? "rooms") === v}>${this.t(`cardeditor.heatmap_style_${v}`)}</option>`)}
+          <select @change=${(e: Event) => {
+            // (the default: rooms, for the signal map smooth)
+            const style = (e.target as HTMLSelectElement).value as "rooms" | "smooth";
+            this.change({ heatmap_style: style === (this._config.heatmap === "signal" ? "smooth" : "rooms") ? undefined : style });
+          }}>
+            ${(["rooms", "smooth"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.heatmap_style ?? (this._config.heatmap === "signal" ? "smooth" : "rooms")) === v}>${this.t(`cardeditor.heatmap_style_${v}`)}</option>`)}
           </select>
         </label>
         <label class="check"

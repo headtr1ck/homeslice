@@ -16,8 +16,8 @@ export interface Hass {
   states: Record<string, HassEntityState>;
   areas?: Record<string, { area_id: string; name: string; icon?: string | null; floor_id?: string | null; temperature_entity_id?: string | null; humidity_entity_id?: string | null }>;
   floors?: Record<string, { floor_id: string; name: string; level?: number | null }>;
-  devices?: Record<string, { id: string; area_id?: string | null; name?: string | null; name_by_user?: string | null }>;
-  entities?: Record<string, { entity_id: string; area_id?: string | null; device_id?: string | null; hidden?: boolean; entity_category?: string | null; platform?: string }>;
+  devices?: Record<string, { id: string; area_id?: string | null; name?: string | null; name_by_user?: string | null; connections?: [string, string][] }>;
+  entities?: Record<string, { entity_id: string; area_id?: string | null; device_id?: string | null; hidden?: boolean; entity_category?: string | null; platform?: string; translation_key?: string | null }>;
   /** Where the home is (for the sun's path). */
   config?: { latitude?: number; longitude?: number; unit_system?: { temperature?: string }; location_name?: string };
   /** HA's own fetch with the user's token (uploads). */
@@ -248,6 +248,7 @@ export interface AreaValue {
   text: string;
   /** Its step colour (null: comfortable). */
   color: string | null;
+  icon?: string;
 }
 
 /** The area's readings of these kinds, written with their units and coloured by the steps. */
@@ -263,6 +264,9 @@ export function areaValues(hass: Hass, areaId: string, kinds: string[], steps: R
     return [{ kind, text, color: steps[kind] ? stepColor(v, steps[kind]) : null }];
   });
 }
+
+/** What rooms can be coloured by ("": nothing). */
+export const HEATMAPS = ["", "temperature", "humidity", "carbon_dioxide", "pm25", "signal"] as const;
 
 /** Colour steps per reading: below the first value its colour, from each value on the next. */
 export const HEATMAP_STEPS: Record<string, Steps> = {
@@ -283,6 +287,13 @@ export const HEATMAP_STEPS: Record<string, Steps> = {
     { value: -Infinity, color: null },
     { value: 1000, color: "#f0a33c" },
     { value: 1500, color: "#e8483c" },
+  ],
+  // how well devices are received, 0–100 (see ha/signal.ts); good is green, no tint: nothing known
+  signal: [
+    { value: -Infinity, color: "#e8483c" },
+    { value: 25, color: "#f0a33c" },
+    { value: 40, color: "#e3cf4a" },
+    { value: 60, color: "#58b368" },
   ],
   // µg/m³, around the WHO's daily guideline
   pm25: [
