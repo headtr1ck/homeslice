@@ -2745,5 +2745,16 @@
   "card.no_rooms": "Aucune des pièces de cette carte n'est dans la maison : {rooms}",
   "cardeditor.rooms_lost": "Pas dans la maison",
   "editor.floor_level": "Hauteur du sol (m)",
-  "editor.floor_level_hint": "Au-dessus (+) ou au-dessous (−) du niveau de cet étage : un salon en contrebas, un garage quelques marches plus bas. Meubles, portes et fenêtres suivent ; le plafond reste."
+  "editor.floor_level_hint": "Au-dessus (+) ou au-dessous (−) du niveau de cet étage : un salon en contrebas, un garage quelques marches plus bas. Meubles, portes et fenêtres suivent ; le plafond reste.",
+  "card.menu": "Lumières et volets",
+  "card.menu_floor": "Étage",
+  "card.menu_all_off": "Tout éteindre",
+  "card.menu_open_all": "Tout ouvrir",
+  "card.menu_close_all": "Tout fermer",
+  "card.menu_opened": "{count} ouverts",
+  "card.menu_closed": "{count} fermés",
+  "card.menu_none_closed": "Tout est ouvert",
+  "cardeditor.menu": "Un bouton avec la liste de toutes les lumières et de tous les volets (tout éteindre, ouvrir ou fermer, avec annulation)",
+  "card.menu_others_open": "{count} autre(s) ouvert(s)",
+  "card.menu_empty": "Aucune lumière ni aucun volet ici."
 }

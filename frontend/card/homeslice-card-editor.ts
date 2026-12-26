@@ -727,6 +727,10 @@ export class HomesliceCardEditor extends LitElement {
           ><input type="checkbox" .checked=${this._config.all_off === true} @change=${(e: Event) => this.change({ all_off: (e.target as HTMLInputElement).checked || undefined })} />
           ${this.t("cardeditor.all_off")}</label
         >
+        <label class="check"
+          ><input type="checkbox" data-menu .checked=${this._config.menu === true} @change=${(e: Event) => this.change({ menu: (e.target as HTMLInputElement).checked || undefined })} />
+          ${this.t("cardeditor.menu")}</label
+        >
         <fieldset class="values">
           <legend>${this.t("cardeditor.layers")}</legend>
           ${(["energy", "heating", "heatmap", "values", "presence", "climate"] as const).map((layer) => {

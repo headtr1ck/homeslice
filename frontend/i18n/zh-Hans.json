@@ -2745,5 +2745,16 @@
   "card.no_rooms": "房子里没有此卡片的任何房间：{rooms}",
   "cardeditor.rooms_lost": "不在房子里",
   "editor.floor_level": "地面高度（米）",
-  "editor.floor_level_hint": "高于（+）或低于（−）本楼层地面：下沉式客厅、低几级台阶的车库。家具、门窗随之移动；天花板不变。"
+  "editor.floor_level_hint": "高于（+）或低于（−）本楼层地面：下沉式客厅、低几级台阶的车库。家具、门窗随之移动；天花板不变。",
+  "card.menu": "灯光和窗帘",
+  "card.menu_floor": "楼层",
+  "card.menu_all_off": "全部关闭",
+  "card.menu_open_all": "全部打开",
+  "card.menu_close_all": "全部合上",
+  "card.menu_opened": "已打开 {count} 个",
+  "card.menu_closed": "已合上 {count} 个",
+  "card.menu_none_closed": "全部已打开",
+  "cardeditor.menu": "一个按钮，列出所有灯光和窗帘（全部关灯、打开或合上，可撤销）",
+  "card.menu_others_open": "另有 {count} 个打开",
+  "card.menu_empty": "这里没有灯光或窗帘。"
 }
