@@ -17,8 +17,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   ([#127](https://github.com/headtr1ck/homeslice/issues/127)).
 - `show_outdoor: false` leaves out what stands in the garden too (trees, cars, benches), not only its ground. What hangs
   on a wall outside, and cameras, stay.
-- **Icons on the room buttons:** `show: [light, icon, heating]` (*Icon* in the card's editor) puts the area's icon beside the
-  lamp too, not only on rooms without lights. A room's button with an `icon:` of its own always shows it
+- **Icons on the room buttons:** each starts with its area's icon and name, and the lamp stands at the end. `show` says what
+  they have and in which order; `show: [light, heating]` is how they were, the lamp in front and no icon
   ([#136](https://github.com/headtr1ck/homeslice/issues/136)).
 - **Settings in one style:** what is on or off is a switch at the end of its line, what you pick several of are chips, in
   the card's editor and in the house editor. *Hide the icons of* there is now *Show the icons of*: marked is what shows
@@ -27,6 +27,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Simpler settings for a placed piece:** a tree's height is one field (typing it makes the crown grow along, as the
   buttons did), and a piece's type can't be changed any more: delete it and place another. The pictures of trees, bushes
   and hedges stand on the theme's background, brighter on a dark one.
+- **Icons and names in the middle of their buttons:** on the floor buttons they are centred, across too, and no font moves
+  them up any more; the same for the texts of the controls
+  ([#138](https://github.com/headtr1ck/homeslice/pull/138)).
 - **Weather and snow sensor belong to the house:** choose them once in the Homeslice panel (*House settings*), and each
   card only switches them on or off (`weather: true`, `snow_depth: true`). Without one the card's switch is greyed out
   and says where to choose it. Cards that name an entity themselves stay as they are.
