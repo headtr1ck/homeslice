@@ -105,6 +105,8 @@ mode: 3d                       # or plan: a drawn floor plan from above (dark wa
                                #   or side: a plain 2D side view of every room at once (each floor's
                                #   rows of rooms side by side, at their real heights); turn it on the card
 side_look: north               # side view: the way it looks at first (default: from the overview's side)
+plan_turn: 0                   # plan: turned clockwise by 90, 180 or 270 degrees, e.g. so a long house fills a wide
+                               #   screen; the 3D house, the other modes and what is north stay as they are
 floors: one                    # plan only: all starts with every floor at once, side by side (the floor buttons
                                #   switch between one floor and All floors either way)
 sun: true                      # light from the real sun (sun.sun), darker at night

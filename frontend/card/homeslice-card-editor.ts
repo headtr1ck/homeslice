@@ -552,6 +552,8 @@ export class HomesliceCardEditor extends LitElement {
   protected override render() {
     const v = this.view;
     const houses = this._houses;
+    // (the card is a plan, or a button on it shows one)
+    const plan = this._config.mode === "plan" || (this._config.controls ?? []).some((g) => (g?.items ?? []).some((c) => modesOf(c)?.includes("plan") || (isPreset(c) && c.mode === "plan")));
     return html`
       ${this._error ? html`<div class="error">${this._error}</div>` : nothing}
       ${houses.length > 1 || !houses.some((h) => h.id === (this._config.house ?? "home"))
@@ -574,7 +576,13 @@ export class HomesliceCardEditor extends LitElement {
           <option value="side" ?selected=${this._config.mode === "side"}>${this.t("cardeditor.mode_side")}</option>
         </select>
       </label>
-      <label class="check" ?hidden=${this._config.mode !== "plan"}
+      <label ?hidden=${!plan}
+        >${this.t("cardeditor.plan_turn")}
+        <select data-plan-turn @change=${(e: Event) => this.change({ plan_turn: (Number((e.target as HTMLSelectElement).value) || undefined) as HomesliceCardConfig["plan_turn"] })}>
+          ${([0, 90, 180, 270] as const).map((d) => html`<option value=${d} ?selected=${(this._config.plan_turn ?? 0) === d}>${this.t(`cardeditor.plan_turn_${d}`)}</option>`)}
+        </select>
+      </label>
+      <label class="check" ?hidden=${!plan}
         ><input type="checkbox" .checked=${this._config.floors === "all"} @change=${(e: Event) => this.change({ floors: (e.target as HTMLInputElement).checked ? "all" : undefined })} />
         ${this.t("cardeditor.floors_all")}</label
       >

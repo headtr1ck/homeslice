@@ -21,6 +21,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **A button per room:** `rooms` in `controls:`, for example below the house with a line per floor. The name opens the
   room's panel, the lamp in front of it switches and dims the room's lights, a small sign says whether it is heating
   ([#112](https://github.com/headtr1ck/homeslice/issues/112)). Next to them, buttons with a name, an icon and any action.
+- **Turn the floor plan:** `plan_turn: 90` (*Turn the plan* in the card's editor) turns the plan by quarter turns, one
+  floor or all side by side, so a long house fills a wide screen. Texts stay upright, and the 3D house keeps its
+  angle ([#113](https://github.com/headtr1ck/homeslice/issues/113)).
 - **A summary of the whole house on a focused floor:** `scope: house` on a summary (*Which rooms* in the card's
   editor) keeps its badges for every room while you look at one floor, so the same spot always controls the same
   room. By default a summary still follows the floor shown ([#111](https://github.com/headtr1ck/homeslice/issues/111)).

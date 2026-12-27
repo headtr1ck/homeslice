@@ -197,6 +197,8 @@ export interface HomesliceCardConfig {
   mode?: "3d" | "plan" | "tilted" | "side";
   /** The side view (mode: side): the way it looks at first (default: from the overview's angle). */
   side_look?: Side;
+  /** Plan: turned clockwise by these degrees (quarter turns), so a long house fills a wide screen; the 3D house stays. */
+  plan_turn?: 0 | 90 | 180 | 270;
   /** Plans: `all` starts with every floor at once, side by side (default: one floor); the floor buttons switch. */
   floors?: "one" | "all";
   /**
@@ -730,15 +732,16 @@ export class HomesliceCard extends LitElement {
     // weak devices: simple furniture unless the card asks for detailed
     if (this.quality === "low" && config.view?.furniture === undefined) this.view.furniture = "simple";
     if (config.mode === "plan") {
-      // a floor plan: straight from above, north up, no perspective; no roof over it
-      this.view.focus = { azimuth: 180, elevation: 90, projection: "isometric" };
+      // a floor plan: straight from above, north up unless turned, no perspective; no roof over it
+      const azimuth = (((180 - Math.round((Number(config.plan_turn) || 0) / 90) * 90) % 360) + 360) % 360;
+      this.view.focus = { azimuth, elevation: 90, projection: "isometric" };
       this.view.levels = {};
       this.view.roof = false;
       this.view.plan = true;
       if (this.config.floors === "all") {
         // every floor at once, next to each other, from straight above
         this.view.sideBySide = true;
-        Object.assign(this.view, { azimuth: 180, elevation: 90, projection: "isometric" });
+        Object.assign(this.view, this.view.focus);
       }
     } else if (config.mode === "side") {
       // the side view: a 2D drawing of every room at once, looking from the overview's side (or as set)
