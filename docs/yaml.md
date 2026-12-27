@@ -58,6 +58,8 @@ roof:                                   # optional; drawn by cards with view.roo
   windows:                      # roof windows, with an outside shutter and a contact
     - { side: south, at: 2, up: 1.5, cover: cover.roof_window, contact: binary_sensor.roof_window }
 north: 0                                # optional: degrees the plan's north side is turned east of true north
+weather: weather.home                   # optional: the weather cards can show (their weather: true)
+snow_depth: sensor.snow_depth           # optional: how deep the snow lies (cards: snow_depth: true)
 inverted_covers: [cover.awning]         # optional: covers that report open/closed the other way round
 sections:                               # optional: cuts through the house, a card button each
   - { id: stairs, name: Through the stairs, line: [[-1, 5], [9, 5]], look: north }

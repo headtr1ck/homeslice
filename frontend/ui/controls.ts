@@ -77,6 +77,10 @@ export const controls = css`
   .set-row > input.switch {
     justify-self: end;
   }
+  /* (a switch is small: its title has the line) */
+  label.set-row:has(> input.switch) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
   .slide {
     display: flex;
     align-items: center;

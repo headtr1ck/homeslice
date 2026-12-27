@@ -187,6 +187,8 @@ const MUTATIONS: [string, (h: House) => unknown][] = [
   ["valid: display_name on the house", (h) => ((h.display_name = "All"), h)],
   ["display_name empty on the house", (h) => ((h.display_name = " "), h)],
   ["display_name as a number on the house", (h) => ((h.display_name = 0), h)],
+  ["valid: weather and snow depth on the house", (h) => (Object.assign(h, { weather: "weather.home", snow_depth: "sensor.snow" }), h)],
+  ["weather that is a sensor, snow depth on or off", (h) => (Object.assign(h, { weather: "sensor.weather", snow_depth: true }), h)],
   ["valid: display_name on a floor", (h) => ((L(h).display_name = "G"), h)],
   ["display_name empty on a floor", (h) => ((L(h).display_name = ""), h)],
   ["display_name as a number on a floor", (h) => ((L(h).display_name = 1), h)],

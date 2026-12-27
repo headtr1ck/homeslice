@@ -739,6 +739,10 @@ export interface HouseInput {
    * house turned a little clockwise). Used for the real sun's light; default 0.
    */
   north?: number;
+  /** The weather at the house (`weather.home`): cards can show it (their `weather: true`). */
+  weather?: string;
+  /** A sensor of how deep the snow lies there: cards can lay it on the house (their `snow_depth: true`). */
+  snow_depth?: string;
   /** House-wide defaults per opening type, e.g. floor-to-ceiling windows. */
   opening_defaults?: Partial<Record<OpeningType, { sill?: number; height?: number }>>;
   facade_openings?: FacadeOpeningInput[];
@@ -985,6 +989,8 @@ export interface House {
   robots: Robot[];
   sections: Section[];
   north: number;
+  weather?: string;
+  snowDepth?: string;
 }
 
 export interface Robot {
