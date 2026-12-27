@@ -64,7 +64,7 @@ export class HomesliceCardEditor extends LitElement {
   private _houses: { id: string; name: string }[] = [];
   private _error = "";
   /** The house's rooms by floor, top floor first, to pick a card's rooms from (`id`: how `rooms:` names one). */
-  private _floors: { name: string; rooms: EditorRoom[] }[] = [];
+  private _floors: { id: string; name: string; rooms: EditorRoom[] }[] = [];
   private renderer?: HouseRenderer;
   private loaded = "";
   private drag: [number, number] | null = null;
@@ -98,6 +98,14 @@ export class HomesliceCardEditor extends LitElement {
 
   private get view(): View {
     return this._config.view ?? {};
+  }
+
+  /** One floor button's short caption; an empty one goes, and with the last one the option. */
+  private setLevelLabel(id: string, text: string) {
+    const labels = { ...this._config.level_labels };
+    if (text.trim()) labels[id] = text.trim();
+    else delete labels[id];
+    this.change({ level_labels: Object.keys(labels).length ? labels : undefined });
   }
 
   /** Tells the dashboard about the new config (that's how card editors save). */
@@ -173,7 +181,7 @@ export class HomesliceCardEditor extends LitElement {
       const rooms = l.rooms
         .filter((r) => r.kind !== "void")
         .map((r) => ({ id: ids.indexOf(r.id) === ids.lastIndexOf(r.id) ? r.id : `${l.id}/${r.id}`, name: (r.areaId && this._hass?.areas?.[r.areaId]?.name) || r.name || r.id, level: l.id, room: r, named: (entry: string) => names(l, r, entry) }));
-      return rooms.length ? [{ name: (l.floorId && this._hass?.floors?.[l.floorId]?.name) || l.name, rooms }] : [];
+      return rooms.length ? [{ id: l.id, name: (l.floorId && this._hass?.floors?.[l.floorId]?.name) || l.name, rooms }] : [];
     });
   }
 
@@ -238,6 +246,15 @@ export class HomesliceCardEditor extends LitElement {
             ${(["show", "hide", "toggle"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.room_labels ?? "show") === v}>${this.t(`cardeditor.room_labels_${v}`)}</option>`)}
           </select>
         </label>
+        ${this._floors.length > 1
+          ? html`<p class="hint">${this.t("cardeditor.level_labels")}</p>
+              ${[...this._floors, { id: "overview", name: this.t("card.all_floors") }].map(
+                (f) => html`<label
+                  >${f.name}
+                  <input type="text" data-level-label=${f.id} maxlength="6" .value=${this._config.level_labels?.[f.id] ?? ""} @change=${(e: Event) => this.setLevelLabel(f.id, (e.target as HTMLInputElement).value)} />
+                </label>`,
+              )}`
+          : nothing}
         <p class="hint">${this.t("cardeditor.values")}</p>
         ${chips(
           // what some room measures (or the card asks for already)

@@ -2753,6 +2753,7 @@
   "cardeditor.rooms": "Räume und Schilder",
   "cardeditor.rooms_all": "das ganze Haus",
   "cardeditor.rooms_hint": "Welche Räume diese Karte zeigt und was auf ihren Schildern steht.",
+  "cardeditor.level_labels": "Kurze Beschriftungen für die Etagen-Knöpfe (leer: der Name der Etage; der Name bleibt im Tooltip).",
   "cardeditor.room_on": "Auf dieser Karte",
   "cardeditor.room_off": "nicht auf dieser Karte",
   "cardeditor.room_same": "Wie die anderen",

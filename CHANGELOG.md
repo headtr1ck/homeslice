@@ -5,6 +5,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **Short captions on the floor buttons:** `level_labels` on the card (`{ ground: G, overview: All }`; *Rooms and
+  labels* in the card's editor) shows "G" or "2" instead of a long floor name, and keeps the name in the tooltip and
+  for screen readers. Without it, nothing changes ([#110](https://github.com/headtr1ck/homeslice/issues/110)).
+
 ## [0.7.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.1) – 2026-12-26
 
 Give rooms a shorter name on the card, pick the sensors that measure them, and choose what each room's label

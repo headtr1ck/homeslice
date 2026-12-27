@@ -98,6 +98,9 @@ export interface HomesliceCardConfig {
   sensor_timeout?: number;
   /** A tap on a room opens its panel with everything in its area (default true; false: rooms do nothing). */
   room_panel?: boolean;
+  /** Short captions for the floor buttons, by level id (`overview` for the whole house): `{ ground: "G", overview: "All" }`.
+   *  The full name stays in the tooltip and the accessible label; floors without one keep their name. */
+  level_labels?: Record<string, string>;
   /** Drag to turn, scroll/pinch to zoom, two fingers (or a trackpad scroll) to move, double-click to reset (default false: the view is locked). */
   interactive?: boolean;
   /** Touch screens: dragging sideways with one finger turns the house the other way round; the mouse stays as it is (default false). */
@@ -2993,6 +2996,12 @@ export class HomesliceCard extends LitElement {
     return (level.floorId && this.hass?.floors?.[level.floorId]?.name) || level.name;
   }
 
+  /** The floor button's caption: the card's short label for it, else the full name. */
+  private levelCaption(levelId: string | null) {
+    const short = this.config.level_labels?.[levelId ?? "overview"];
+    return typeof short === "string" && short.trim() ? short.trim() : levelId === null ? this.t("card.all_floors") : this.levelName(levelId);
+  }
+
   /** The room's lights: its placed lamps (its area's and any added in the editor). */
   private roomLights(key: string): string[] {
     return this.lamps.filter((l) => `${l.levelId}/${l.roomId}` === key).map((l) => l.entity);
@@ -4105,17 +4114,19 @@ export class HomesliceCard extends LitElement {
               ${(levels.length > 1 ? levels : []).map(
                 (l) => html`<button
                   class="${this._level === l.id ? "active" : ""} ${this._hover === l.index ? "hover" : ""}"
+                  title=${this.levelCaption(l.id) === this.levelName(l.id) ? nothing : this.levelName(l.id)}
+                  aria-label=${this.levelCaption(l.id) === this.levelName(l.id) ? nothing : this.levelName(l.id)}
                   @click=${() => (this.config.mode === "plan" ? this.planFloors(l.id) : this.selectLevel(l.id))}
                   @pointerenter=${(e: PointerEvent) => e.pointerType === "mouse" && this.hoverLevel(l.index)}
                   @pointerleave=${() => this.hoverLevel(null)}
                 >
-                  ${this.levelName(l.id)}
+                  ${this.levelCaption(l.id)}
                 </button>`,
               )}
               ${this.config.mode === "tilted" || levels.length < 2
                 ? nothing
-                : html`<button class=${this._level === null && !this._section ? "active" : ""} @click=${() => (this.config.mode === "plan" ? this.planFloors(null) : this.selectLevel(null))}>
-                    ${this.t("card.all_floors")}
+                : html`<button class=${this._level === null && !this._section ? "active" : ""} title=${this.levelCaption(null) === this.t("card.all_floors") ? nothing : this.t("card.all_floors")} aria-label=${this.levelCaption(null) === this.t("card.all_floors") ? nothing : this.t("card.all_floors")} @click=${() => (this.config.mode === "plan" ? this.planFloors(null) : this.selectLevel(null))}>
+                    ${this.levelCaption(null)}
                   </button>`}
               ${!this.showsSections
                 ? nothing

@@ -2753,6 +2753,7 @@
   "cardeditor.rooms": "Habitaciones y etiquetas",
   "cardeditor.rooms_all": "toda la casa",
   "cardeditor.rooms_hint": "Qué habitaciones muestra esta tarjeta y qué dicen sus etiquetas.",
+  "cardeditor.level_labels": "Títulos cortos para los botones de planta (vacío: el nombre de la planta; el nombre queda en la sugerencia).",
   "cardeditor.room_on": "En esta tarjeta",
   "cardeditor.room_off": "no está en esta tarjeta",
   "cardeditor.room_same": "Como las demás",

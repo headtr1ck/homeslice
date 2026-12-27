@@ -2753,6 +2753,7 @@
   "cardeditor.rooms": "房间与标签",
   "cardeditor.rooms_all": "整栋房子",
   "cardeditor.rooms_hint": "此卡片显示哪些房间，以及房间标签上的内容。",
+  "cardeditor.level_labels": "楼层按钮的简短标题（留空：楼层名称；名称保留在提示中）。",
   "cardeditor.room_on": "在此卡片上",
   "cardeditor.room_off": "不在此卡片上",
   "cardeditor.room_same": "与其他房间相同",

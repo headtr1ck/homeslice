@@ -2753,6 +2753,7 @@
   "cardeditor.rooms": "Pièces et étiquettes",
   "cardeditor.rooms_all": "toute la maison",
   "cardeditor.rooms_hint": "Les pièces que montre cette carte, et ce que disent leurs étiquettes.",
+  "cardeditor.level_labels": "Légendes courtes pour les boutons d'étage (vide : le nom de l'étage ; le nom reste dans l'infobulle).",
   "cardeditor.room_on": "Sur cette carte",
   "cardeditor.room_off": "pas sur cette carte",
   "cardeditor.room_same": "Comme les autres",
