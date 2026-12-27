@@ -55,6 +55,8 @@ export interface ViewOptions {
   cutHeight: number;
   /** …but only while the camera is lower than this many degrees; steeper views show full walls. */
   cutBelow: number;
+  /** Which walls are cut down to that height: the outer ones in `front`, `none`, or `all`, inner walls too, whatever the angle. */
+  cutWalls: "front" | "none" | "all";
   /** Camera when a level is focused; by default from the south, steep, with perspective. */
   focus: Orientation;
   /** Per-level camera when that level is focused, keyed by level id. */
@@ -85,6 +87,7 @@ export const DEFAULT_VIEW: ViewOptions = {
   explode: 2.6,
   cutHeight: 0.4,
   cutBelow: 60,
+  cutWalls: "front",
   focus: { azimuth: 180, elevation: 65, projection: "perspective" },
   levels: {},
   showOutdoor: true,
@@ -98,15 +101,16 @@ export const DEFAULT_VIEW: ViewOptions = {
 
 /** View options from a card config or a saved view (which use snake_case keys). */
 export function viewOptions(
-  view: (Partial<ViewOptions> & { cut_height?: number; cut_below?: number; show_outdoor?: boolean; locked?: boolean; id?: string; name?: string }) | undefined,
+  view: (Partial<ViewOptions> & { cut_height?: number; cut_below?: number; cut_walls?: ViewOptions["cutWalls"]; show_outdoor?: boolean; locked?: boolean; id?: string; name?: string }) | undefined,
 ): Partial<ViewOptions> {
   if (!view) return {};
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { cut_height, cut_below, show_outdoor, locked, id, name, ...rest } = view;
+  const { cut_height, cut_below, cut_walls, show_outdoor, locked, id, name, ...rest } = view;
   return {
     ...rest,
     ...(cut_height !== undefined ? { cutHeight: cut_height } : {}),
     ...(cut_below !== undefined ? { cutBelow: cut_below } : {}),
+    ...(cut_walls !== undefined ? { cutWalls: cut_walls } : {}),
     ...(show_outdoor !== undefined ? { showOutdoor: show_outdoor } : {}),
   };
 }
@@ -1243,7 +1247,7 @@ if (snowCover > 0.05) {
         // (a section draws it as it is, as an outline or not at all, by where it stands)
         piece.userData.sectionRoom = room.id;
         g.add(piece);
-        const behind = f.mount === "wall" && f.elevation! + f.height + (room.floorLevel ?? 0) > this.view.cutHeight && !room.furniture.some((o) => standsOn(f, o)) && walls.find((w) => (w.type !== "interior" || w.outward) && w.type !== "open" && hangsOn(f, w));
+        const behind = f.mount === "wall" && f.elevation! + f.height + (room.floorLevel ?? 0) > this.view.cutHeight && !room.furniture.some((o) => standsOn(f, o)) && walls.find((w) => (w.type !== "interior" || w.outward || this.view.cutWalls === "all") && w.type !== "open" && hangsOn(f, w));
         if (behind) this.hanging.push({ piece, normal: behind.normal });
         // tall things in the garden (trees, a shed) fade when they stand in front of the house
         if (room.kind === "outdoor" && f.height >= 1.8) this.occluders.push(piece);
@@ -1308,7 +1312,8 @@ if (snowCover > 0.05) {
       const finishes: [THREE.Material, THREE.Material] = [finishMat(faceFinish(w, w.normal)), finishMat(faceFinish(w, [-w.normal[0], -w.normal[1]]))];
       const painted = finishes[0] !== wallMat || finishes[1] !== wallMat;
       // outer walls are split at the cut height; the upper part hides while it faces a low camera
-      const cuttable = w.type !== "interior" || !!w.outward;
+      // (inner walls too where the card cuts all)
+      const cuttable = w.type !== "interior" || !!w.outward || this.view.cutWalls === "all";
       // (so much over the floor of the room it stands round, but never below the slab's edge)
       const cutAt = Math.min(w.floors ? Math.max(0.02, this.view.cutHeight + doorstep(w)) : this.view.cutHeight, w.height);
       // walls meeting at a corner or a T overlap there: their tops a millimetre apart, so the
@@ -4556,13 +4561,14 @@ if (snowCover > 0.05) {
     }
   }
 
-  /** Hides the upper parts of outer walls facing a low camera; shows strips instead of shutters there. */
+  /** Hides the upper parts of outer walls facing a low camera (or as `cutWalls` says); shows strips instead of shutters there. */
   private applyCuts() {
     const az = THREE.MathUtils.degToRad(this.orientation.azimuth);
     const toCamera: Vec2 = [Math.sin(az), -Math.cos(az)];
-    // (walking: every wall stands)
-    const cutting = !this.walkView && this.orientation.elevation < this.view.cutBelow;
-    const facing = (n: Vec2) => cutting && n[0] * toCamera[0] + n[1] * toCamera[1] > 0.2;
+    // (a plan and a section have their own way with walls; walking, every wall stands)
+    const which = this.view.plan || this.section ? "front" : this.view.cutWalls;
+    const cutting = !this.walkView && which !== "none" && (which === "all" || this.orientation.elevation < this.view.cutBelow);
+    const facing = (n: Vec2) => cutting && (which === "all" || n[0] * toCamera[0] + n[1] * toCamera[1] > 0.2);
     for (const c of this.cuttables) c.mesh.visible = !facing(c.normal);
     for (const h of this.hanging) this.setFaded(h.piece, facing(h.normal), true);
     for (const b of this.blinds.values()) {

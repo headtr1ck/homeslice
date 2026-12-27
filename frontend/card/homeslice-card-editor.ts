@@ -655,6 +655,15 @@ export class HomesliceCardEditor extends LitElement {
             ${(["", "show", "hide", "toggle", "toggle_hidden"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.roof ?? "") === v}>${this.t(`cardeditor.roof_mode_${v || "default"}`)}</option>`)}
           </select>
         </label>
+        <label ?hidden=${this._config.mode === "plan" || this._config.mode === "side"}
+          >${this.t("cardeditor.cut_walls")}
+          <select data-cut-walls @change=${(e: Event) => {
+            const walls = (e.target as HTMLSelectElement).value as View["cut_walls"];
+            this.change({}, { cut_walls: walls === "front" ? undefined : walls });
+          }}>
+            ${(["front", "none", "all"] as const).map((x) => html`<option value=${x} ?selected=${(v.cut_walls ?? "front") === x}>${this.t(`cardeditor.cut_walls_${x}`)}</option>`)}
+          </select>
+        </label>
         <label
           >${this.t("cardeditor.offset")}
           <select data-offset @change=${(e: Event) => this.change({}, { offset: (e.target as HTMLSelectElement).value === "own" ? [0, 0] : undefined })}>

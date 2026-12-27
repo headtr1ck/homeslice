@@ -21,6 +21,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Simpler settings for a placed piece:** a tree's height is one field (typing it makes the crown grow along, as the
   buttons did), and a piece's type can't be changed any more: delete it and place another. The pictures of trees, bushes
   and hedges stand on the theme's background, brighter on a dark one.
+- **Which walls are cut away:** `cut_walls` in `view:` (*Walls* in the card's editor): `front` as before, `none` leaves
+  every wall standing, `all` cuts them all down, inner walls too, at any angle.
 
 ## [0.7.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.2) – 2026-12-27
 
