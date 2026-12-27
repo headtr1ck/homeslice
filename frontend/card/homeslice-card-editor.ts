@@ -629,6 +629,27 @@ export class HomesliceCardEditor extends LitElement {
             ${(["", "show", "hide", "toggle", "toggle_hidden"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.roof ?? "") === v}>${this.t(`cardeditor.roof_mode_${v || "default"}`)}</option>`)}
           </select>
         </label>
+        <label
+          >${this.t("cardeditor.offset")}
+          <select data-offset @change=${(e: Event) => this.change({}, { offset: (e.target as HTMLSelectElement).value === "own" ? [0, 0] : undefined })}>
+            <option value="auto" ?selected=${!Array.isArray(v.offset)}>${this.t("cardeditor.offset_auto")}</option>
+            <option value="own" ?selected=${Array.isArray(v.offset)}>${this.t("cardeditor.offset_own")}</option>
+          </select>
+        </label>
+        ${Array.isArray(v.offset)
+          ? html`<div class="row">
+              ${([0, 1] as const).map(
+                (i) => html`<label
+                  >${this.t(i ? "cardeditor.offset_down" : "cardeditor.offset_right")}
+                  <input type="number" min="-50" max="50" step="1" data-offset-by=${i} .value=${String((v.offset as number[])[i] ?? 0)} @change=${(e: Event) => {
+                    const at = [...(v.offset as [number, number])] as [number, number];
+                    at[i] = Number((e.target as HTMLInputElement).value) || 0;
+                    this.change({}, { offset: at });
+                  }} />
+                </label>`,
+              )}
+            </div>`
+          : nothing}
         <label class="check" ?hidden=${this._config.mode === "plan" || !!this._config.roof}
           ><input type="checkbox" .checked=${!!v.roof} @change=${(e: Event) => this.change({}, { roof: (e.target as HTMLInputElement).checked || undefined })} />
           ${this.t("cardeditor.roof")}</label

@@ -15,6 +15,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Turn the floor plan:** `plan_turn: 90` (*Turn the plan* in the card's editor) turns the plan by quarter turns, one
   floor or all side by side, so a long house fills a wide screen. Texts stay upright, and the 3D house keeps its
   angle ([#113](https://github.com/headtr1ck/homeslice/issues/113)).
+- **Nothing hides under the buttons:** where the floor buttons, the controls, the clock, the weather or a card on the house
+  would cover it, the house moves aside, and gets a little smaller where that isn't enough. By itself, on every
+  card, for the floor shown and the size of the screen. Where you'd rather place it yourself: `offset: [10, -5]` in `view:`,
+  in per cent of the card (*Place on the card* in the card's editor), or `[0, 0]` for the middle, as before ([#109](https://github.com/headtr1ck/homeslice/issues/109)).
 - **The card's buttons where and how you like them:** `controls:` puts them in groups, each in a corner or below the
   house, as a row, a column or a dropdown: the floors, *Everything off*, the layers, the roof… and your own entities, mixed as you like
   (*Controls and buttons → Arrange the controls yourself* in the card's editor). Without it, nothing changes.
