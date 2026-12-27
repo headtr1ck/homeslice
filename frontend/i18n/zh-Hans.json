@@ -1983,6 +1983,8 @@
   "cardeditor.controls_usual": "恢复默认控件",
   "cardeditor.controls_hint": "卡片上的按钮分组显示，每组位于一个角落或房屋下方。只显示此处选择的内容。",
   "cardeditor.controls_place": "位置",
+  "cardeditor.controls_joined": "合并为一栏",
+  "cardeditor.controls_own_line": "独占一行",
   "cardeditor.controls_layout": "显示为",
   "cardeditor.controls_layout_auto": "自动",
   "cardeditor.controls_layout_column": "纵向",

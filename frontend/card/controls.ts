@@ -68,13 +68,17 @@ export interface Rooms {
 export type Control = "floors" | "rooms" | "modes" | "looks" | Tool | { floors: string[] } | Rooms | { modes: Mode[] } | { looks: Look[] } | ShortcutButton | Preset;
 
 export interface ControlGroup {
-  /** A corner (default `top_left`; groups there are beside or above each other, the first nearest to it) or `below` the house. */
+  /** A corner (default `top_left`; groups there share a line where they fit, the first nearest to it) or `below` the house. */
   position?: Position;
   /**
    * `row`, `column` or `dropdown` (one button that opens the list). Default (`auto`): floors in a corner as a column, the
    * rest in a row.
    */
   layout?: (typeof LAYOUTS)[number];
+  /** In a corner: alone on its line, the other groups above or below it (default: beside each other). */
+  own_line?: boolean;
+  /** Modes and looks as one bar each, of which one is chosen (default); `true`: floors too, `false`: a button each. */
+  joined?: boolean;
   /** What a dropdown's button says when it has no floors to name: a text, an icon. */
   name?: string;
   icon?: string;
@@ -111,8 +115,22 @@ export const positionOf = (g: ControlGroup): Position => (g.position && POSITION
 export const layoutOf = (g: ControlGroup): "column" | "row" | "dropdown" =>
   g.layout && g.layout !== "auto" ? g.layout : positionOf(g) !== "below" && (g.items ?? []).every(isFloors) ? "column" : "row";
 
+/** Whether the group draws these as one bar. */
+export const isJoined = (g: ControlGroup, of: "modes" | "looks" | "floors") => g.joined ?? of !== "floors";
+
+/** The groups of a corner by line: beside each other, one that has its line to itself alone. */
+export function linesOf<T extends { group: ControlGroup }>(groups: T[]): T[][] {
+  const lines: T[][] = [];
+  for (const g of groups) {
+    const last = lines.at(-1);
+    if (last && !g.group.own_line && !last[0].group.own_line) last.push(g);
+    else lines.push([g]);
+  }
+  return lines;
+}
+
 /** Only the floors, where they are without `controls:`: on phones they are a row above the house. */
-export const usualFloors = (g: ControlGroup) => positionOf(g) === "top_left" && (g.layout ?? "auto") === "auto" && g.items?.length === 1 && isFloors(g.items[0]);
+export const usualFloors = (g: ControlGroup) => positionOf(g) === "top_left" && (g.layout ?? "auto") === "auto" && !g.joined && !g.own_line && g.items?.length === 1 && isFloors(g.items[0]);
 
 /** The card's options as its `controls:` say: what is listed is there, and nothing else. */
 export function withControls(config: HomesliceCardConfig): HomesliceCardConfig {

@@ -1983,6 +1983,8 @@
   "cardeditor.controls_usual": "Wróć do zwykłych przycisków",
   "cardeditor.controls_hint": "Przyciski na karcie w grupach, każda w rogu lub pod domem. Jest tylko to, co tu wybrano.",
   "cardeditor.controls_place": "Położenie",
+  "cardeditor.controls_joined": "Połączone w jeden pasek",
+  "cardeditor.controls_own_line": "W osobnym wierszu",
   "cardeditor.controls_layout": "Wygląd",
   "cardeditor.controls_layout_auto": "Automatycznie",
   "cardeditor.controls_layout_column": "Kolumna",

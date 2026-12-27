@@ -1983,6 +1983,8 @@
   "cardeditor.controls_usual": "Terug naar de gebruikelijke bediening",
   "cardeditor.controls_hint": "De knoppen op de kaart in groepen, elk in een hoek of onder het huis. Alleen wat hier gekozen is, is er.",
   "cardeditor.controls_place": "Positie",
+  "cardeditor.controls_joined": "Samen in één balk",
+  "cardeditor.controls_own_line": "Op een eigen regel",
   "cardeditor.controls_layout": "Weergave",
   "cardeditor.controls_layout_auto": "Automatisch",
   "cardeditor.controls_layout_column": "Kolom",

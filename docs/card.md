@@ -374,7 +374,7 @@ controls:
     items: [floors]
   - position: bottom_left
     items: [turn]
-  - position: bottom_left          # the same corner: above the first
+  - position: bottom_left          # the same corner: beside the first where there is room, else above it
     items: [all_off, menu, layers, roof]
   - position: bottom_right
     layout: column
@@ -387,6 +387,9 @@ controls:
   summaries and cards there; or `below` the house.
 - `layout`: `row`, `column` or `dropdown`. Without it, floors in a corner are a column and the rest a row; floors alone in the
   top left become a row above the house on phones. A dropdown shows the floor on its button, or your `name` and `icon`.
+- `own_line: true`: the group has its line in the corner to itself, the others above or below it.
+- `joined`: modes and looks are a bar each, with the one chosen filled in; `false` gives them a button each, `true`
+  joins floors too.
 - `items`: `floors` (all of them, the whole house and the sections; or `floors: [first, ground, overview]`),
   `modes` (3D, tilted, plan) and `looks` (day, night, auto, white, blueprint), or some of them (`looks: [day, night]`),
   `rooms` (see below), `all_off`, `menu`, `walk`, `time_travel`, `layers` (those of `layers:`, else all), `roof`, `labels`, `turn`

@@ -3,7 +3,7 @@
 
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { HEATMAPS, VALUE_KINDS, entityName, measures, type Hass } from "../ha/hass";
-import { asControls, isEntity, isFloors, isPreset, isRooms, LAYOUTS, looksOf, modesOf, planTurn, positionOf, POSITIONS, ROOM_SHOWS, ROOM_USUAL, TOOLS, type Control, type ControlGroup, type PlanTurn, type Tool } from "./controls";
+import { asControls, isEntity, isFloors, isJoined, isPreset, isRooms, LAYOUTS, looksOf, modesOf, planTurn, positionOf, POSITIONS, ROOM_SHOWS, ROOM_USUAL, TOOLS, type Control, type ControlGroup, type PlanTurn, type Tool } from "./controls";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { cardRoom, cardRooms, clearedOutdoors, names, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
@@ -502,6 +502,7 @@ export class HomesliceCardEditor extends LitElement {
           isEntity(c) ? [{ id: c.entity, name: c.name ?? entity(c.entity), on: true }] : isPreset(c) ? [{ id: JSON.stringify(c), name: c.name ?? [typeof c.popup === "object" ? c.popup.name : c.popup, c.room, c.level, c.mode, c.look].filter(Boolean).join(" · "), on: true }] : [],
         );
         const rooms = g.items.find(isRooms);
+        const of = (["modes", "looks"] as const).filter((x) => g.items.some(is(x)));
         const shows = typeof rooms === "object" && rooms.show ? rooms.show : ROOM_USUAL;
         const chosen = [...offered.filter((x) => g.items.some(is(x))).map((x) => names[x]), ...entities.map((x) => x.name)];
         return html`<details class="one-room" data-control-group=${i}>
@@ -525,6 +526,12 @@ export class HomesliceCardEditor extends LitElement {
                     },
                     this.t("cardeditor.rooms_show"),
                   )}`
+              : nothing}
+            ${g.layout !== "dropdown" && (of.length || g.items.some(isFloors))
+              ? row(this.t("cardeditor.controls_joined"), toggle(isJoined(g, of[0] ?? "floors"), (on) => patch(i, { joined: on === !!of.length ? undefined : on }), { id: "joined" }))
+              : nothing}
+            ${positionOf(g) !== "below" && groups.filter((x) => positionOf(x) === positionOf(g)).length > 1
+              ? row(this.t("cardeditor.controls_own_line"), toggle(!!g.own_line, (on) => patch(i, { own_line: on || undefined }), { id: "own_line" }))
               : nothing}
             <input
               data-group-entity

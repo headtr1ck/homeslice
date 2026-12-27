@@ -1983,6 +1983,8 @@
   "cardeditor.controls_usual": "Torna ai comandi abituali",
   "cardeditor.controls_hint": "I pulsanti della scheda in gruppi, ognuno in un angolo o sotto la casa. C'è solo ciò che è scelto qui.",
   "cardeditor.controls_place": "Posizione",
+  "cardeditor.controls_joined": "Uniti in una barra",
+  "cardeditor.controls_own_line": "Su una riga propria",
   "cardeditor.controls_layout": "Mostra come",
   "cardeditor.controls_layout_auto": "Automatico",
   "cardeditor.controls_layout_column": "Colonna",

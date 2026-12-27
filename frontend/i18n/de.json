@@ -1983,6 +1983,8 @@
   "cardeditor.controls_usual": "Zurück zu den üblichen Bedienknöpfen",
   "cardeditor.controls_hint": "Die Knöpfe auf der Karte in Gruppen, jede in einer Ecke oder unter dem Haus. Nur was hier gewählt ist, ist da.",
   "cardeditor.controls_place": "Position",
+  "cardeditor.controls_joined": "In einer Leiste verbunden",
+  "cardeditor.controls_own_line": "In einer eigenen Zeile",
   "cardeditor.controls_layout": "Darstellung",
   "cardeditor.controls_layout_auto": "Automatisch",
   "cardeditor.controls_layout_column": "Spalte",

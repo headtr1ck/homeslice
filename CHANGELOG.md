@@ -19,6 +19,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   ([#127](https://github.com/headtr1ck/homeslice/issues/127)).
 - `show_outdoor: false` leaves out what stands in the garden too (trees, cars, benches), not only its ground. What hangs
   on a wall outside, and cameras, stay.
+- **Compact controls:** view modes and looks are a bar each, with the one chosen filled in, and groups in the same corner
+  stand beside each other where they fit. As before with `joined: false` and `own_line: true` on a group (*Joined in one
+  bar* and *On a line of its own* in the card's editor); `joined: true` makes a bar of the floors too
+  ([#137](https://github.com/headtr1ck/homeslice/issues/137)).
 - **Icons on the room buttons:** each starts with its area's icon and name, and the lamp stands at the end. `show` says what
   they have and in which order; `show: [light, heating]` is how they were, the lamp in front and no icon
   ([#136](https://github.com/headtr1ck/homeslice/issues/136)).

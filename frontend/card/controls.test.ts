@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asControls, layoutOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, ROOM_USUAL, shownOf, unknownControls, usualFloors, withControls } from "./controls";
+import { asControls, isJoined, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, ROOM_USUAL, shownOf, unknownControls, usualFloors, withControls } from "./controls";
 import type { HomesliceCardConfig } from "./homeslice-card";
 
 const card = (c: Partial<HomesliceCardConfig>): HomesliceCardConfig => ({ type: "custom:homeslice-card", ...c });
@@ -96,5 +96,14 @@ describe("the card's controls", () => {
     expect(parts(["light", "heating"], false)).toBe("icon name heating");
     expect(parts(["heating", "icon"], false)).toBe("heating icon name");
     expect(parts(["icon", "icon", "colour", "light"])).toBe("icon name light");
+  });
+
+  it("puts a corner's groups on one line, one with a line of its own alone; bars for modes and looks", () => {
+    const lines = (...own: boolean[]) => linesOf(own.map((own_line, id) => ({ id, group: { items: [], own_line } }))).map((l) => l.map((x) => x.id).join("")).join("|");
+    expect([lines(false, false, false), lines(false, true, false, false), lines(true, true), lines()]).toEqual(["012", "0|1|23", "0|1", ""]);
+    const joined = (joined?: boolean) => (["modes", "looks", "floors"] as const).map((of) => isJoined({ items: [], joined }, of));
+    expect([joined(), joined(true), joined(false)]).toEqual([[true, true, false], [true, true, true], [false, false, false]]);
+    expect(usualFloors({ items: ["floors"] })).toBe(true);
+    expect(usualFloors({ items: ["floors"], joined: true })).toBe(false);
   });
 });
