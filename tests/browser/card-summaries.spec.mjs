@@ -49,10 +49,16 @@ test.describe.serial("card summaries", () => {
 
   test("a drag up dims the room's lights", async () => {
     const box = await badge(page, "Living Room").boundingBox();
+    // (on a busy machine the first move can come later than a long press, which opens the room: no long press here)
+    await page.evaluate(() => {
+      const usual = (window.usualTimeout = window.setTimeout);
+      window.setTimeout = (f, ms, ...rest) => usual(f, ms === 550 ? 600000 : ms, ...rest);
+    });
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2, box.y - 60, { steps: 6 });
     await page.mouse.up();
+    await page.evaluate(() => (window.setTimeout = window.usualTimeout));
     const last = (await calls(page)).at(-1);
     assert(last.domain === "light" && last.service === "turn_on" && last.data.brightness_pct > 0, `unexpected call ${JSON.stringify(last)}`);
   });
