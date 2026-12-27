@@ -32,7 +32,7 @@ import { placeOf, urgency, type Item, type Place } from "./attention";
 import { clockText, isNight } from "../ha/kiosk";
 import { sunPath, sunPosition } from "../ha/sunpath";
 import { HISTORY_DOMAINS, loadHistory, statesAt, type History } from "../ha/history";
-import { pieceBadge } from "../ha/household";
+import { pieceBadge, readsPower } from "../ha/household";
 import { weatherEffect } from "../render/weather";
 import { ENERGY_COLORS, HouseRenderer, viewOptions, type Look, type ViewOptions } from "../render/scene";
 
@@ -40,7 +40,7 @@ export interface HomesliceCardConfig {
   type: string;
   house?: string;
   /** Camera and look: azimuth, elevation, projection, explode, show_outdoor, roof, … */
-  view?: Partial<ViewOptions> & { cut_height?: number; cut_below?: number; show_outdoor?: boolean };
+  view?: Partial<ViewOptions> & { cut_height?: number; cut_below?: number; cut_walls?: ViewOptions["cutWalls"]; show_outdoor?: boolean };
   /** Fixed height in px; by default the card follows the house's shape. */
   height?: number;
   /** Popup overrides keyed by room id or area id. */
@@ -2105,9 +2105,20 @@ export class HomesliceCard extends LitElement {
     return kindTags(kind, f.type);
   }
 
+  /**
+   * Power and energy readings above pieces go with the energy overlay on a card that lets one switch
+   * it (a layer, a button of one's own, or on by itself and switched off); else they always show.
+   */
+  private get powerHidden(): boolean {
+    const c = this.config;
+    const switched = !!this.baseConfig.energy || !!c.layers?.includes("energy") || !!c.controls?.some((g) => (g?.items ?? []).some((x) => isPreset(x) && x.energy !== undefined));
+    return switched && !c.energy;
+  }
+
   /** Notes above the linked pieces that need attention, on the floors shown. */
   private pieceBadges() {
     if (!this.house || !this.renderer || !this.hass || this.config.badges === false) return [];
+    const powerHidden = this.powerHidden;
     return this.house.levels.flatMap((level) => {
       if ((this._level && level.id !== this._level) || !this.renderer!.isLevelVisible(level.id)) return [];
       return level.rooms.flatMap((room) =>
@@ -2117,7 +2128,8 @@ export class HomesliceCard extends LitElement {
           if (f.entity && deviceLook(this.hass!, f.entity)?.present === false) return [];
           const badge = f.entity ? pieceBadge(this.hass!, f.entity, tags) : null;
           // else its readings (a car's charge and range; a washer's time left, counted down)
-          const readings = (f.readings ?? [])
+          const shown = (f.readings ?? []).filter((r) => !powerHidden || !readsPower(this.hass!, r));
+          const readings = shown
             .map((r) => {
               const left = pieceBadge(this.hass!, r);
               return left?.key === "time_left" ? this.t("card.badge_time_left", left.vars) : this.detailText({ entity: r, name: "" }, "");
@@ -2127,7 +2139,7 @@ export class HomesliceCard extends LitElement {
           const p = this.overFloor(level.id, f.at, (f.elevation ?? 0) + f.height + 0.1);
           if (!p) return [];
           const text = [badge?.key ? this.t(`card.badge_${badge.key}`, badge.vars) : "", ...readings].filter(Boolean).join(" · ");
-          return [{ entity: f.entity ?? f.readings![0], ...p, icon: badge?.icon ?? (tags.includes("vehicle") ? "mdi:car-info" : "mdi:information-outline"), text, urgent: !!badge?.urgent }];
+          return [{ entity: f.entity ?? shown[0], ...p, icon: badge?.icon ?? (tags.includes("vehicle") ? "mdi:car-info" : "mdi:information-outline"), text, urgent: !!badge?.urgent }];
         }),
       );
     });

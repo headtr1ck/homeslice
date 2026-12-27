@@ -141,6 +141,8 @@ view:                          # all optional
   explode: 2.6                 # gap between floors in metres
   roof: false                  # draw the roof in the overview
   furniture: detailed          # or simple: boxes instead of models
+  cut_walls: front             # which walls are cut down so you can look in: front (the outer ones facing the camera),
+                               #   none (all stand) or all (inner walls too, at any angle)
   cut_height: 0.4              # outer walls facing a low camera are cut to this height…
   cut_below: 60                # …while the camera is lower than this (degrees)
   show_outdoor: true           # garden, terrace etc. (drawn see-through)
@@ -182,7 +184,9 @@ heating: true                  # underfloor heating loops glow while they heat (
 warnings: true                 # a strip of what needs attention (alarms, leaks, jammed locks, silent sensors, robots);
                                #   a tap shows where
 climate_hints: true            # humid rooms: "air the room" (when the air outside is drier, from weather:), mould risk from 70 %
-badges: true                   # notes above linked pieces: bin pickup today/tomorrow, thirsty plants, post, time left
+badges: true                   # notes above linked pieces: bin pickup today/tomorrow, thirsty plants, post, time left, and
+                               #   their readings; power and energy (W, kWh) only while the energy overlay is on, if the
+                               #   card lets one switch it (layers: [energy], or a button of your own with energy:)
 weather: true                  # its condition and temperature in a corner (tap: forecast), rain, snow and fog: the weather
                                #   chosen in the house's settings, or name one here (weather.home)
 weather_effects: true          #   around the house (false: only the badge)
