@@ -1868,6 +1868,8 @@
   "cardeditor.plan_turn_90": "O ćwierć obrotu w prawo",
   "cardeditor.plan_turn_180": "Do góry nogami",
   "cardeditor.plan_turn_270": "O ćwierć obrotu w lewo",
+  "cardeditor.plan_turn_all": "Obrót wszystkich pięter",
+  "cardeditor.plan_turn_same": "Jak jedno piętro",
   "modern.filing_cabinet": "Szafka na dokumenty",
   "alias.filing_cabinet": "szafka na dokumenty, szuflady, biuro, akta, kartoteka",
   "modern.whiteboard": "Tablica biała",

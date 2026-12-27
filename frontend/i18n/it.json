@@ -1868,6 +1868,8 @@
   "cardeditor.plan_turn_90": "Un quarto di giro a destra",
   "cardeditor.plan_turn_180": "Capovolta",
   "cardeditor.plan_turn_270": "Un quarto di giro a sinistra",
+  "cardeditor.plan_turn_all": "Ruotare tutti i piani",
+  "cardeditor.plan_turn_same": "Come un piano solo",
   "modern.filing_cabinet": "Schedario",
   "alias.filing_cabinet": "schedario, cassetti, ufficio, archivio, mobile",
   "modern.whiteboard": "Lavagna bianca",

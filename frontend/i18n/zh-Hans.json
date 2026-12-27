@@ -1868,6 +1868,8 @@
   "cardeditor.plan_turn_90": "向右转 90°",
   "cardeditor.plan_turn_180": "旋转 180°",
   "cardeditor.plan_turn_270": "向左转 90°",
+  "cardeditor.plan_turn_all": "旋转所有楼层",
+  "cardeditor.plan_turn_same": "与单层相同",
   "modern.filing_cabinet": "文件柜",
   "alias.filing_cabinet": "文件柜, 抽屉, 办公, 档案, 柜子",
   "modern.whiteboard": "白板",

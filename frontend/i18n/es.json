@@ -1868,6 +1868,8 @@
   "cardeditor.plan_turn_90": "Un cuarto de vuelta a la derecha",
   "cardeditor.plan_turn_180": "Del revés",
   "cardeditor.plan_turn_270": "Un cuarto de vuelta a la izquierda",
+  "cardeditor.plan_turn_all": "Girar todas las plantas",
+  "cardeditor.plan_turn_same": "Como una sola planta",
   "modern.filing_cabinet": "Archivador",
   "alias.filing_cabinet": "archivador, cajones, oficina, archivos, armario",
   "modern.whiteboard": "Pizarra blanca",

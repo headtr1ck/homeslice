@@ -1868,6 +1868,8 @@
   "cardeditor.plan_turn_90": "Een kwartslag naar rechts",
   "cardeditor.plan_turn_180": "Ondersteboven",
   "cardeditor.plan_turn_270": "Een kwartslag naar links",
+  "cardeditor.plan_turn_all": "Alle verdiepingen draaien",
+  "cardeditor.plan_turn_same": "Zoals één verdieping",
   "modern.filing_cabinet": "Archiefkast",
   "alias.filing_cabinet": "archiefkast, ladekast, kantoor, dossiers, kast",
   "modern.whiteboard": "Whiteboard",

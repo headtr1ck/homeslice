@@ -71,6 +71,34 @@ test.describe.serial("the plan turned", () => {
     }
   });
 
+  test("one floor and all floors each their own way; what lies beside a floor isn't under the next", async () => {
+    const drive = (f) => {
+      f.model.levels[0].rooms.push({ id: "drive", kind: "outdoor", rect: [0, -6, 8, 6] });
+      return f;
+    };
+    const { page, errors } = await open(fixture, { mode: "plan", plan_turn: { one: 90, all: 0 } }, size, drive);
+    await settled(page);
+    assert((await seen(page)).azimuth === 90, `one floor: ${JSON.stringify(await seen(page))}`);
+    await page.locator("homeslice-card nav.levels button", { hasText: "All floors" }).click();
+    await settled(page);
+    assert((await seen(page)).azimuth === 180, `all floors: ${JSON.stringify(await seen(page))}`);
+    await page.locator("homeslice-card nav.levels button", { hasText: "First Floor" }).click();
+    await settled(page);
+    assert(JSON.stringify(await seen(page)) === '{"azimuth":90,"elevation":90,"level":"first"}', `a floor again: ${JSON.stringify(await seen(page))}`);
+    // turned, the driveway in front lies to the right of the ground floor: the first floor starts after it
+    await page.evaluate(() => { window.card.setConfig({ ...window.card.baseConfig, floors: "all", plan_turn: 90 }); window.card.hass = window.card.hass; });
+    await settled(page);
+    const [drives, first] = await page.evaluate(() => {
+      const c = window.card;
+      const xs = (id, poly) => poly.map((p) => c.renderer.project(id, p).x);
+      return [Math.max(...xs("ground", c.house.levels[0].rooms.find((r) => r.id === "drive").polygon)), Math.min(...xs("first", c.house.levels[1].outer))];
+    });
+    await shot(page, "card-plan-turn-driveway");
+    assert(drives < first, `the driveway ends at ${drives}, the first floor starts at ${first}`);
+    assert(!errors.length, errors.join("\n"));
+    await page.close();
+  });
+
   test("the house in 3D and the tilted plan keep their angle; the plan is turned whenever it shows", async () => {
     const { page, errors } = await open(fixture, { plan_turn: 90, view: { azimuth: 220 }, controls: [{ position: "top_right", items: ["modes"] }, { items: ["floors"] }] }, size);
     const press = async (id) => {
@@ -108,6 +136,15 @@ test.describe.serial("the plan turned", () => {
     assert((await last()) === 270, `turned: ${await last()}`);
     await turn.selectOption("0");
     assert((await last()) === undefined, `as drawn: ${await last()}`);
+    // all floors their own way, and like one floor again
+    const all = page.locator("homeslice-card-editor [data-plan-turn-all]");
+    await turn.selectOption("90");
+    await all.selectOption("0");
+    assert(JSON.stringify(await last()) === '{"one":90,"all":0}', JSON.stringify(await last()));
+    await turn.selectOption("270");
+    assert(JSON.stringify(await last()) === '{"one":270,"all":0}', JSON.stringify(await last()));
+    await all.selectOption("");
+    assert((await last()) === 270, JSON.stringify(await last()));
     assert(!errors.length, errors.join("\n"));
     await page.close();
   });

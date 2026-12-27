@@ -1868,6 +1868,8 @@
   "cardeditor.plan_turn_90": "A quarter to the right",
   "cardeditor.plan_turn_180": "Upside down",
   "cardeditor.plan_turn_270": "A quarter to the left",
+  "cardeditor.plan_turn_all": "Turn all floors",
+  "cardeditor.plan_turn_same": "Like one floor",
   "modern.filing_cabinet": "Filing cabinet",
   "alias.filing_cabinet": "filing cabinet, drawers, office, files, cabinet",
   "modern.whiteboard": "Whiteboard",
