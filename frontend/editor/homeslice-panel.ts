@@ -5784,7 +5784,8 @@ export class HomeslicePanel extends LitElement {
         ? nothing
         : html`<label>${this.t("editor.display_name")}
               <input data-display-name placeholder=${this.roomName(r)} .value=${r.display_name ?? ""} @change=${(e: Event) => set({ display_name: (e.target as HTMLInputElement).value.trim() || undefined })} />
-            </label>`}
+            </label>
+            <p class="muted">${this.t("editor.display_name_hint")}</p>`}
       ${r.rect && typeof r.rect[0] === "number" && typeof r.rect[1] === "number"
         ? (() => {
             const [x, y, w, d] = r.rect as [number, number, number, number];
@@ -6835,6 +6836,7 @@ export class HomeslicePanel extends LitElement {
       <label>${this.t("editor.display_name")}
         <input data-display-name placeholder=${this.levelName(l)} .value=${l.display_name ?? ""} @change=${(e: Event) => set({ display_name: (e.target as HTMLInputElement).value.trim() || undefined })} />
       </label>
+      <p class="muted">${this.t("editor.display_name_hint")}</p>
       ${includable.length
         ? html`<h3>${this.t("editor.include_floors")}</h3>
             <div class="checks">
@@ -8642,6 +8644,10 @@ export class HomeslicePanel extends LitElement {
           this.commit({ ...m, name: name || undefined } as HouseInput);
         }} />
       </label>
+      <label>${this.t("editor.all_floors_name")}
+        <input data-all-floors-name placeholder=${this.t("card.all_floors")} .value=${m.display_name ?? ""} @change=${(e: Event) => this.commit(updateHouse(m, { display_name: (e.target as HTMLInputElement).value.trim() || undefined }))} />
+      </label>
+      <p class="muted">${this.t("editor.display_name_hint")}</p>
       <p class="muted">${this.t("editor.house_id", { id: this._house })}</p>
       <h3>${this.t("editor.yaml")}</h3>
       <p class="muted">${this.t("editor.yaml_hint")}</p>

@@ -108,7 +108,7 @@ export interface RoomInput extends ShapeInput, Partial<Record<RoomReading, strin
   id: string;
   area_id?: string;
   name?: string;
-  /** What its label on cards says instead of the area's name ("Bathroom"); panels and lists keep the full one. */
+  /** What its label on cards says instead of the area's name ("Bathroom"), or an icon (mdi:shower); panels and lists keep the full one. */
   display_name?: string;
   kind?: RoomKind;
   /** The floor's finish: wood, oak_herringbone, tile_white, concrete… or polyhaven:<texture> (see model/finishes.ts). */
@@ -464,7 +464,7 @@ export interface LevelInput {
    */
   include_floors?: string[];
   name?: string;
-  /** What its button on cards says instead of the floor's name ("G"); the tooltip and lists keep the full one. */
+  /** What its button on cards says instead of the floor's name ("G"), or an icon (mdi:home-floor-g); the tooltip and lists keep the full one. */
   display_name?: string;
   height?: number;
   slab?: number;
@@ -713,6 +713,8 @@ export interface HouseInput {
   schema: 1 | 2;
   id: string;
   name?: string;
+  /** What the button for the whole house says on cards instead of "All floors" ("All"), or an icon (mdi:home). */
+  display_name?: string;
   /** The house's own pieces (see PieceInput). */
   pieces?: PieceInput[];
   /**
@@ -970,6 +972,8 @@ export interface Vertical {
 export interface House {
   id: string;
   name: string;
+  /** The text on the button for the whole house (default: "All floors"). */
+  displayName?: string;
   pieces?: PieceInput[];
   walls: WallThickness;
   levels: Level[];

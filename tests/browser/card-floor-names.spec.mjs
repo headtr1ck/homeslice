@@ -3,8 +3,9 @@ import { test } from "@playwright/test";
 import { assert, base, loadFixture, open, setBrowser, shot } from "./helpers.mjs";
 
 const fixture = "dev/fixtures/demo-hass.json";
-/** The demo house with these floor names on cards. */
-const named = (names) => (f) => {
+/** The demo house with these floor names on cards, and one for the whole house. */
+const named = (names, all) => (f) => {
+  if (all) f.model.display_name = all;
   for (const l of f.model.levels) if (names[l.id]) l.display_name = names[l.id];
   return f;
 };
@@ -32,6 +33,29 @@ test.describe.serial("floor names on cards", () => {
     await page.close();
   });
 
+  test("the button for the whole house: a text of its own, and it still shows every floor", async () => {
+    const { page } = await open(fixture, {}, undefined, named({ ground: "G", first: "1" }, "All"));
+    const l = await buttons(page);
+    assert(l.map((b) => b.text).join() === "1,G,All" && l[2].title === "All floors" && l[2].label === "All floors", JSON.stringify(l));
+    assert(new Set(l.map((b) => b.width)).size === 1 && l[0].width < 60, `as wide as "All": ${JSON.stringify(l)}`);
+    await page.locator('homeslice-card nav.levels button[title="Ground Floor"]').click();
+    await page.waitForFunction(() => window.card._level === "ground");
+    await page.locator('homeslice-card nav.levels button[title="All floors"]').click();
+    await page.waitForFunction(() => window.card._level === null);
+    await page.close();
+  });
+
+  test("icons instead of names: on the buttons and a room's label, the full names kept for the tooltip and screen readers", async () => {
+    const { page } = await open(fixture, {}, undefined, (f) => {
+      f.model.levels[0].rooms.find((r) => r.id === "kitchen").display_name = "mdi:stove";
+      return named({ ground: "mdi:home-floor-g", first: "EG: 1" }, "mdi:home")(f);
+    });
+    const icons = await page.locator("homeslice-card nav.levels button").evaluateAll((l) => l.map((b) => `${b.querySelector("ha-icon")?.getAttribute("icon") ?? b.textContent.trim()}|${b.getAttribute("aria-label")}`));
+    assert(icons.join() === "EG: 1|First Floor,mdi:home-floor-g|Ground Floor,mdi:home|All floors", `buttons: ${icons}`);
+    await page.locator('homeslice-card .label button.name[aria-label="Kitchen"] ha-icon[icon="mdi:stove"]').waitFor();
+    await page.close();
+  });
+
   test("a card without the button for the whole house: as narrow as a finger needs", async () => {
     const { page } = await open(fixture, { mode: "tilted" }, undefined, named({ ground: "G", first: "1" }));
     const l = await buttons(page);
@@ -39,7 +63,7 @@ test.describe.serial("floor names on cards", () => {
     await page.close();
   });
 
-  test("the house editor: a floor's name on cards", async ({ browser }) => {
+  test("the house editor: a floor's name on cards, and the whole house's", async ({ browser }) => {
     const page = await browser.newPage({ viewport: { width: 1500, height: 1000 } });
     await page.goto(`${base}/dev/harness.html`);
     await page.waitForFunction(() => window.ready);
@@ -54,6 +78,17 @@ test.describe.serial("floor names on cards", () => {
     await name.fill("");
     await name.press("Tab");
     assert((await saved()) === "[null,null]", await saved());
+    // the one for the whole house: in the house's settings
+    await page.evaluate(() => (window.panel._settings = {}));
+    const all = page.locator("homeslice-panel input[data-all-floors-name]");
+    const house = () => page.evaluate(() => window.panel._model.display_name ?? null);
+    assert((await all.getAttribute("placeholder")) === "All floors", "the usual text isn't the hint");
+    await all.fill("All");
+    await all.press("Tab");
+    assert((await house()) === "All", await house());
+    await all.fill("");
+    await all.press("Tab");
+    assert((await house()) === null, await house());
     await page.close();
   });
 });

@@ -126,6 +126,8 @@
   "editor.ha_area": "Zone Home Assistant",
   "editor.room_id": "ID de la pièce",
   "editor.display_name": "Nom sur les cartes",
+  "editor.all_floors_name": "Bouton de toute la maison",
+  "editor.display_name_hint": "Un texte, ou une icône comme mdi:home-floor-g.",
   "editor.sensors": "Capteurs",
   "editor.sensors_hint": "Le capteur qui mesure cette pièce. Ce qu'une carte en montre se règle sur la carte.",
   "editor.sensor_auto": "Automatique",

@@ -1174,6 +1174,9 @@ def validate(house: Any) -> list[dict[str, str]]:
     north = get(h, "north")
     if north is not MISSING and not is_num(north):
         err("north", f"north must be degrees (a number), got {stringify(north)}.")
+    house_name = get(h, "display_name")
+    if house_name is not MISSING and not (isinstance(house_name, str) and house_name.strip()):
+        err("display_name", 'display_name must be the text on the button for the whole house, e.g. "All".')
     return issues
 
 

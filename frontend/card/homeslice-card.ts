@@ -368,6 +368,9 @@ interface Label {
   on: boolean;
 }
 
+/** A `display_name` as it shows: an icon by its name (mdi:sofa), else the text itself. */
+const nameOrIcon = (name: string) => (/^[a-z0-9-]+:[a-z0-9_-]+$/.test(name) ? html`<ha-icon icon=${name}></ha-icon>` : name);
+
 /** The label has more to say than the room's name. */
 const hasReadings = (l: Label) => l.values.length > 0 || !!l.lux || l.presence || l.alerts.length > 0;
 
@@ -4111,13 +4114,18 @@ export class HomesliceCard extends LitElement {
                   @pointerenter=${(e: PointerEvent) => e.pointerType === "mouse" && this.hoverLevel(l.index)}
                   @pointerleave=${() => this.hoverLevel(null)}
                 >
-                  ${l.displayName ?? this.levelName(l.id)}
+                  ${l.displayName ? nameOrIcon(l.displayName) : this.levelName(l.id)}
                 </button>`,
               )}
               ${this.config.mode === "tilted" || levels.length < 2
                 ? nothing
-                : html`<button class=${this._level === null && !this._section ? "active" : ""} @click=${() => (this.config.mode === "plan" ? this.planFloors(null) : this.selectLevel(null))}>
-                    ${this.t("card.all_floors")}
+                : html`<button
+                    class=${this._level === null && !this._section ? "active" : ""}
+                    title=${this.house.displayName ? this.t("card.all_floors") : nothing}
+                    aria-label=${this.house.displayName ? this.t("card.all_floors") : nothing}
+                    @click=${() => (this.config.mode === "plan" ? this.planFloors(null) : this.selectLevel(null))}
+                  >
+                    ${this.house.displayName ? nameOrIcon(this.house.displayName) : this.t("card.all_floors")}
                   </button>`}
               ${!this.showsSections
                 ? nothing
@@ -4180,8 +4188,8 @@ export class HomesliceCard extends LitElement {
                     <ha-icon icon=${l.on ? "mdi:lightbulb-on" : "mdi:lightbulb-outline"}></ha-icon>
                   </button>`
                 : nothing}
-              ${l.title === null && !hasReadings(l) ? nothing : html`<button class="name" aria-label=${l.title === null ? l.name : nothing} @click=${() => this.openPopup(l.key)}>
-                ${l.title === null ? nothing : html`<span class="name">${l.title}</span>`}
+              ${l.title === null && !hasReadings(l) ? nothing : html`<button class="name" aria-label=${l.title === l.name ? nothing : l.name} @click=${() => this.openPopup(l.key)}>
+                ${l.title === null ? nothing : html`<span class="name">${nameOrIcon(l.title)}</span>`}
                 ${hasReadings(l)
                   ? html`<span class="temp"
                       >${l.alerts.map((a) => html`<ha-icon class="alert-icon" icon=${alertIcon(a)} title=${this.t(`card.alert_${a}` as StringKey)}></ha-icon>`)}${l.presence
@@ -5278,6 +5286,10 @@ export class HomesliceCard extends LitElement {
       max-width: 9em;
       text-align: center;
       line-height: 1.15;
+    }
+    .label span.name ha-icon {
+      --mdc-icon-size: 20px;
+      filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 4px rgba(0, 0, 0, 0.6));
     }
     .label span.temp {
       font-size: 11px;
