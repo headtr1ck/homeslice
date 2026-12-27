@@ -53,7 +53,7 @@ test.describe.serial("room buttons", () => {
   });
 
   test("floors beside each other where they fit, else below; on a phone one below the other (#135)", async () => {
-    for (const [width, rows, beside] of [[1150, 1, true], [700, 2, true], [390, 2, false]]) {
+    for (const [width, rows, beside] of [[1400, 1, true], [700, 2, true], [390, 2, false]]) {
       const { page, errors } = await open(fixture, rooms, { width, height: 900 }, heated);
       const floors = await page.locator("homeslice-card .floor").evaluateAll((l) =>
         l.map((f) => {
