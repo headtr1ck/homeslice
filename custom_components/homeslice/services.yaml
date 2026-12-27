@@ -18,6 +18,10 @@ show:
     panel:
       selector:
         boolean:
+    popup:
+      example: cameras
+      selector:
+        text:
     mode:
       selector:
         select:

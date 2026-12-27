@@ -63,6 +63,10 @@
           "name": "Pannello della stanza",
           "description": "Apri lì anche il pannello della stanza, finché dura."
         },
+        "popup": {
+          "name": "Popup",
+          "description": "Apri questo popup della scheda (il suo nome in «popups» nella configurazione della scheda), finché dura."
+        },
         "mode": {
           "name": "Vista",
           "description": "Mostra la casa in questa vista nel frattempo."
@@ -124,7 +128,7 @@
       "message": "Non esiste un piano chiamato {floor}."
     },
     "show_nothing": {
-      "message": "Indica un'area, un piano, un'entità, una vista o un tema."
+      "message": "Indica un'area, un piano, un'entità, un popup, una vista o un tema."
     }
   },
   "selector": {

@@ -58,6 +58,11 @@ describe("the card's controls", () => {
     expect(unknownControls(card({ controls: [{ items: [{ modes: ["3d", "4d" as never] }, { looks: ["dusk" as never] }, { level: "first", look: "night" }, { name: "Nothing" } as never] }] }))).toEqual(["4d", "dusk", '{"name":"Nothing"}']);
   });
 
+  it("names a popup there isn't", () => {
+    const c = card({ popups: { media: { cards: [] } }, controls: [{ items: [{ popup: "media" }, { popup: "cameras" }, { name: "TV", popup: { cards: [] } }] }] });
+    expect(unknownControls(c)).toEqual(["popup: cameras"]);
+  });
+
   it("counts a device's choice only while the card offers it", () => {
     const saved = { mode: "plan", look: "blueprint", energy: true } as const;
     const choices = (...items: NonNullable<HomesliceCardConfig["controls"]>[number]["items"]) => offeredChoices(card({ controls: [{ items }] }), saved);

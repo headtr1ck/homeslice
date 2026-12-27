@@ -1,6 +1,9 @@
-// How a room's panel lays its cards out: the card's `popups:`, by room or area.
+// The card's `popups:`: what a room's panel shows (by room or area) and how it is laid out, and popups of
+// one's own, which a button or an action opens.
 
 export interface PopupOverride {
+  /** A popup of one's own: its title. */
+  name?: string;
   /** `extend` (default) adds the cards after the generated ones, `replace` shows only them. */
   mode?: "extend" | "replace";
   /** Home Assistant's cards; their `grid_options: { columns }` count as in its sections: 12 is a column, 24 two, `full` the whole row. */

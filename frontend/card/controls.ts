@@ -3,6 +3,7 @@
 // have always been.
 
 import type { HomesliceCardConfig, ShortcutButton } from "./homeslice-card";
+import type { PopupOverride } from "./popup";
 
 export const TOOLS = ["all_off", "menu", "walk", "time_travel", "layers", "roof", "labels", "turn"] as const;
 export type Tool = (typeof TOOLS)[number];
@@ -26,7 +27,7 @@ export const SETTABLE = ["mode", "look", "energy", "heating", "heatmap"] as cons
 export type Shown = Partial<Pick<HomesliceCardConfig, (typeof SETTABLE)[number]>>;
 
 /**
- * A button of one's own: opens a room's panel (`room`), or shows a floor (`level`, `overview`: the whole
+ * A button of one's own: opens a room's panel (`room`) or a popup (`popup`), or shows a floor (`level`, `overview`: the whole
  * house) and sets options of the card, together; or does any Lovelace action.
  */
 export interface Preset extends Shown {
@@ -34,6 +35,8 @@ export interface Preset extends Shown {
   icon?: string;
   level?: string;
   room?: string;
+  /** Any of Home Assistant's cards in a popup: one of `popups:` by its name there, or what it shows. */
+  popup?: string | PopupOverride;
   /** With `room`: what its button shows. */
   show?: RoomShow[];
   tap_action?: Record<string, unknown>;
@@ -71,7 +74,7 @@ const has = (c: Control, key: string) => typeof c === "object" && c !== null && 
 export const isEntity = (c: Control): c is ShortcutButton => has(c, "entity");
 export const isFloors = (c: Control): c is "floors" | { floors: string[] } => c === "floors" || has(c, "floors");
 export const isRooms = (c: Control): c is "rooms" | Rooms => c === "rooms" || has(c, "rooms");
-export const isPreset = (c: Control): c is Preset => !isEntity(c) && ["room", "level", "tap_action", ...SETTABLE].some((k) => has(c, k));
+export const isPreset = (c: Control): c is Preset => !isEntity(c) && ["room", "popup", "level", "tap_action", ...SETTABLE].some((k) => has(c, k));
 
 /** The modes this item offers (`modes` alone: the house, tilted, the plan, and what the card has itself); null: it's something else. */
 export const modesOf = (c: Control, own: Mode = "3d"): Mode[] | null =>
@@ -126,6 +129,7 @@ export const unknownControls = (config: HomesliceCardConfig): string[] =>
     (g?.items ?? []).flatMap((c): string[] => {
       if (typeof c === "object" && c !== null && "modes" in c) return [c.modes].flat().filter((m) => !MODES.includes(m));
       if (typeof c === "object" && c !== null && "looks" in c) return [c.looks].flat().filter((l) => !LOOKS.includes(l));
+      if (isPreset(c) && typeof c.popup === "string" && !config.popups?.[c.popup]) return [`popup: ${c.popup}`];
       return isFloors(c) || isRooms(c) || isTool(c) || isEntity(c) || isPreset(c) || c === "modes" || c === "looks" ? [] : [typeof c === "string" ? c : JSON.stringify(c)];
     }),
   );

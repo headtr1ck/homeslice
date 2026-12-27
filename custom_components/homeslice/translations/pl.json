@@ -63,6 +63,10 @@
           "name": "Panel pokoju",
           "description": "Otwórz tam też panel pokoju na ten czas."
         },
+        "popup": {
+          "name": "Okienko",
+          "description": "Otwórz to okienko karty (jego nazwa w „popups” w ustawieniach karty) na ten czas."
+        },
         "mode": {
           "name": "Widok",
           "description": "Pokaż w tym czasie dom w tym widoku."
@@ -124,7 +128,7 @@
       "message": "Nie ma piętra o nazwie {floor}."
     },
     "show_nothing": {
-      "message": "Podaj obszar, piętro, encję, widok lub motyw."
+      "message": "Podaj obszar, piętro, encję, okienko, widok lub motyw."
     }
   },
   "selector": {

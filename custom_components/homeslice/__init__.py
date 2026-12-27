@@ -107,6 +107,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                     vol.Optional("floor"): str,
                     vol.Optional("entity_id"): str,
                     vol.Optional("panel"): bool,
+                    vol.Optional("popup"): str,
                     vol.Optional("mode"): vol.In(["3d", "tilted", "plan", "side"]),
                     vol.Optional("look"): vol.In(["day", "night", "auto", "white", "blueprint"]),
                     vol.Optional("seconds"): vol.All(vol.Coerce(int), vol.Range(min=5, max=3600)),

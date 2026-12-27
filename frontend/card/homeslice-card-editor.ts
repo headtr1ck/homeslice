@@ -489,7 +489,7 @@ export class HomesliceCardEditor extends LitElement {
       ${groups.map((g, i) => {
         // entities, and buttons of one's own (written in YAML)
         const entities = g.items.flatMap((c) =>
-          isEntity(c) ? [{ id: c.entity, name: c.name ?? entity(c.entity), on: true }] : isPreset(c) ? [{ id: JSON.stringify(c), name: c.name ?? [c.room, c.level, c.mode, c.look].filter(Boolean).join(" · "), on: true }] : [],
+          isEntity(c) ? [{ id: c.entity, name: c.name ?? entity(c.entity), on: true }] : isPreset(c) ? [{ id: JSON.stringify(c), name: c.name ?? [typeof c.popup === "object" ? c.popup.name : c.popup, c.room, c.level, c.mode, c.look].filter(Boolean).join(" · "), on: true }] : [],
         );
         const rooms = g.items.find(isRooms);
         const shows = typeof rooms === "object" && rooms.show ? rooms.show : ROOM_USUAL;

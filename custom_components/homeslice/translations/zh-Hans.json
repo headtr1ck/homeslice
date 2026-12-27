@@ -63,6 +63,10 @@
           "name": "房间面板",
           "description": "同时打开该房间的面板，结束后关闭。"
         },
+        "popup": {
+          "name": "弹出窗口",
+          "description": "打开卡片的这个弹出窗口（卡片设置中“popups”下的名称），结束后关闭。"
+        },
         "mode": {
           "name": "视图",
           "description": "在此期间以该视图显示房屋。"
@@ -124,7 +128,7 @@
       "message": "不存在名为 {floor} 的楼层。"
     },
     "show_nothing": {
-      "message": "请指定要显示的区域、楼层、实体、视图或主题。"
+      "message": "请指定要显示的区域、楼层、实体、弹出窗口、视图或主题。"
     }
   },
   "selector": {
