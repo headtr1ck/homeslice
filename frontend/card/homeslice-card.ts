@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon, roomHeating } from "../ha/hass";
 import { CORNERS, positionOf, isEntity, isFloors, isPreset, isRooms, layoutOf, looksOf, modesOf, offeredChoices, roomsNamed, ROOM_USUAL, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type Position, type Preset, type Shown, type RoomShow, type Tool } from "./controls";
+import type { Rect } from "../render/fit";
 import { popupStyle, spanClasses, type PopupLayout, type PopupOverride } from "./popup";
 import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, type Signal, type SignalKind } from "../ha/signal";
 import { allOff, isBlind, moveBlinds, type AllOff } from "../ha/alloff";
@@ -4264,6 +4265,19 @@ export class HomesliceCard extends LitElement {
 
   // ----- drawing -----
 
+  /** What lies over the house for good, as it is with nothing opened (a list, the search): the house keeps clear of it. */
+  private coveredNow: Rect[] = [];
+  private covered(wrap: HTMLElement): Rect[] {
+    if (this._search || this._layersOpen || this._openGroup !== null || this._walking || this._replay) return this.coveredNow;
+    this.placeControls();
+    const w = wrap.getBoundingClientRect();
+    const boxes = this.renderRoot.querySelectorAll("nav.levels, .controls[data-corner], .shortcuts, .clock, .weather, .search-open, .card-overlay.front:not(.hidden)");
+    return (this.coveredNow = [...boxes].flatMap((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width && r.height ? [{ left: Math.floor(r.left - w.left), top: Math.floor(r.top - w.top), right: Math.ceil(r.right - w.left), bottom: Math.ceil(r.bottom - w.top) }] : [];
+    }));
+  }
+
   /** Renders at most once per animation frame, and only when asked to. */
   private scheduleDraw() {
     cancelAnimationFrame(this.frame);
@@ -4278,6 +4292,7 @@ export class HomesliceCard extends LitElement {
       const available = window.innerHeight - Math.max(0, wrap.getBoundingClientRect().top) - 16 - below;
       const height = this.config.height ?? Math.max(200, Math.min(Math.round(width / this.renderer.aspect), available));
       wrap.style.height = `${height}px`;
+      this.renderer.keepClear(this.covered(wrap));
       this.renderer.render(width, height);
       this.placeLabels();
       this.dispatchEvent(new CustomEvent("homeslice-rendered"));

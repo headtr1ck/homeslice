@@ -11,6 +11,7 @@ import { PHOTOS_URL } from "../model/info";
 import { LAMP_RANGE, LampReach, inRange, reachMap, readsLampReach, type Blocker } from "./lamp-reach";
 import { Weather, type WeatherKind } from "./weather";
 import * as THREE from "three";
+import { fitAround, hull, mixFit, UNMOVED, type Fit, type Rect } from "./fit";
 import { simplePiece } from "./simple";
 import { detailFor, fitModel, loadModel, modelColor } from "./models";
 import { nearestCorner, offsetPolygon, perimeterPath } from "../model/route";
@@ -68,6 +69,11 @@ export interface ViewOptions {
   plan: boolean;
   /** Floors next to each other, left to right from the lowest, instead of stacked (a plan of every floor). */
   sideBySide: boolean;
+  /**
+   * Where the house is on the card: `auto` moves it out from under the card's buttons, else per cent of the
+   * card's width to the right and of its height down (`[0, 0]`, or just 0: in the middle).
+   */
+  offset: "auto" | [number, number] | 0;
   /** Walls (and doors, windows) end at this height: a tilted plan that looks into the rooms (null: full height). */
   lowWalls: number | null;
 }
@@ -86,6 +92,7 @@ export const DEFAULT_VIEW: ViewOptions = {
   furniture: "detailed",
   plan: false,
   sideBySide: false,
+  offset: "auto",
   lowWalls: null,
 };
 
@@ -707,6 +714,12 @@ export class HouseRenderer {
   /** A two-finger move: metres along the screen's right and up, kept while turning (0 after a focus change). */
   pan = { x: 0, y: 0 };
   private viewDistance = 0;
+  /** The house moved out from under the card's buttons (animated with the focus), and where those are (CSS px). */
+  private fit = UNMOVED;
+  private taken: Rect[] = [];
+  private fitted = "";
+  /** The places found so far: the same floor, size and buttons are the same place (a tree's model that came since doesn't move the house). */
+  private fits = new Map<string, Fit>();
   /** Width / height of the whole house as seen by the overview camera. */
   aspect = 1.6;
 
@@ -942,6 +955,8 @@ if (snowCover > 0.05) {
     this.facade = house.facade;
     this.roofLevel = house.levels.find((l) => l.kind === "roof") ?? null;
     this.model = house;
+    this.fitted = "";
+    this.fits.clear();
     this.housePieces = house.pieces ?? [];
     this.clipSets = [];
     for (const level of house.levels) {
@@ -4165,7 +4180,7 @@ if (snowCover > 0.05) {
     this.sectionFurniture(s);
     // a section stacks the floors as they really are (no gaps between them), framed so
     const lifts = this.levels.map((_, i) => (s && !this.view.sideBySide ? -i * this.view.explode : 0));
-    const from = { lifts: this.levels.map((l) => l.lift), box: this.box.clone() };
+    const from = { lifts: this.levels.map((l) => l.lift), box: this.box.clone(), fit: this.fit };
     const box = this.boxFor(null, lifts);
     const settle = (e: number) => {
       this.levels.forEach((l, i) => {
@@ -4174,6 +4189,8 @@ if (snowCover > 0.05) {
       });
       this.box.min.lerpVectors(from.box.min, box.min, e);
       this.box.max.lerpVectors(from.box.max, box.max, e);
+      // (a section stands in the middle; leaving one, the focus or the next picture finds its place)
+      if (s) this.fit = mixFit(from.fit, UNMOVED, e);
     };
     // the camera on the near side, looking across the cut (none: where it is)
     const azimuth = s ? { south: 0, west: 90, north: 180, east: 270 }[s.look] : this.orientation.azimuth;
@@ -4674,10 +4691,12 @@ if (snowCover > 0.05) {
       camera: { ...this.orientation },
       zoom: this.zoom,
       pan: { ...this.pan },
+      fit: this.fit,
       box: this.box.clone(),
       levels: this.levels.map((l) => ({ opacity: l.opacity, lift: l.lift })),
     };
     const to = {
+      fit: this.fitFor(index),
       camera: this.cameraFor(index),
       box: this.boxFor(index),
       // one floor on its own: the floors above rise away, the floors below sink away
@@ -4702,6 +4721,7 @@ if (snowCover > 0.05) {
       };
       this.zoom = mix(from.zoom, 1);
       this.pan = { x: mix(from.pan.x, 0), y: mix(from.pan.y, 0) };
+      this.fit = mixFit(from.fit, to.fit, t >= 1 ? 1 : e);
       this.box.min.lerpVectors(from.box.min, to.box.min, e);
       this.box.max.lerpVectors(from.box.max, to.box.max, e);
       this.levels.forEach((l, i) => {
@@ -5034,7 +5054,7 @@ if (snowCover > 0.05) {
   /** Moves the view with the fingers by screen pixels (the house follows them); not further than the house is big. */
   panBy(dx: number, dy: number) {
     if (!this.viewDistance || this.walkView) return;
-    const perPixel = (2 * this.viewDistance * Math.tan(THREE.MathUtils.degToRad(this.orientation.fov) / 2)) / this.size.height;
+    const perPixel = (2 * this.viewDistance * Math.tan(THREE.MathUtils.degToRad(this.orientation.fov) / 2)) / this.size.height / this.fit.s;
     const limit = this.box.getSize(new THREE.Vector3()).length() / 2;
     const clamp = (v: number) => Math.max(-limit, Math.min(limit, v));
     this.pan = { x: clamp(this.pan.x - dx * perPixel), y: clamp(this.pan.y + dy * perPixel) };
@@ -5162,6 +5182,7 @@ if (snowCover > 0.05) {
     const pitch = THREE.MathUtils.degToRad(v.pitch);
     const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
     this.camera.fov = 70;
+    this.camera.clearViewOffset();
     this.camera.aspect = this.size.width / this.size.height;
     this.camera.near = 0.05;
     this.camera.far = 400;
@@ -5170,6 +5191,51 @@ if (snowCover > 0.05) {
     this.camera.lookAt(eye.add(dir));
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
+  }
+
+  /** Where what a focus shows goes, so that the card's buttons don't cover it, seen as it is at first. */
+  private fitFor(index: number | null): Fit {
+    const key = this.fitKey(index);
+    const fit = this.fits.get(key) ?? this.findFit(index);
+    this.fits.set(key, fit);
+    return fit;
+  }
+
+  /** What the place depends on. */
+  private fitKey(index: number | null) {
+    return JSON.stringify([this.size, this.taken, index, this.cameraFor(index), this.section?.id]);
+  }
+
+  private findFit(index: number | null): Fit {
+    const { width, height } = this.size;
+    const { offset } = this.view;
+    const [right, down] = [offset].flat().map((n) => Number(n) || 0);
+    if (offset !== "auto" && offset !== undefined && !this.section) return { s: 1, x: (width * right) / 100, y: (height * (down ?? 0)) / 100 };
+    if (!this.taken.length || !this.model || this.section || !width || !height) return UNMOVED;
+    const now = { orientation: this.orientation, box: this.box, zoom: this.zoom, pan: this.pan, fit: this.fit, walkView: this.walkView };
+    Object.assign(this, { orientation: this.cameraFor(index), box: this.boxFor(index), zoom: 1, pan: { x: 0, y: 0 }, fit: UNMOVED, walkView: null });
+    this.fitCamera();
+    const shapes = this.model.levels.flatMap((level, i) => {
+      const l = this.levels[i];
+      if (!l || (index !== null && i !== index)) return [];
+      const { x, z } = l.group.position;
+      const seen = (poly: Vec2[], heights: number[]) =>
+        hull(poly.flatMap(([px, pz]) => heights.map((h): Vec2 => {
+          const v = new THREE.Vector3(px + x, l.baseY + h, pz + z).project(this.camera);
+          return [((v.x + 1) / 2) * width, ((1 - v.y) / 2) * height];
+        })));
+      // (a focused floor may run off the card outdoors, except on a plan; a card of some rooms has no outline)
+      const walls = level.outer.length ? [level.outer, ...level.annexesOuter] : level.rooms.filter((r) => r.kind === "room").map((r) => r.polygon);
+      const outdoor = index === null || this.view.plan ? level.rooms.filter((r) => r.kind === "outdoor") : [];
+      return [...walls.map((p) => seen(p, [0, level.height])), ...outdoor.map((r) => seen(r.polygon, [0]))];
+    });
+    Object.assign(this, now);
+    return fitAround(shapes, this.taken, width, height);
+  }
+
+  /** What of the card lies over the house (CSS px): it is drawn beside it. */
+  keepClear(taken: Rect[]) {
+    this.taken = taken;
   }
 
   private fitCamera() {
@@ -5201,6 +5267,11 @@ if (snowCover > 0.05) {
     this.camera.position.copy(target).addScaledVector(toCamera, distance);
     this.camera.up.copy(up);
     this.camera.lookAt(target);
+    // (as a part of a larger picture: the house looks the same, only elsewhere)
+    const { width: w, height: h } = this.size;
+    const { s, x, y } = this.fit;
+    if ((s === 1 && !x && !y) || !w || !h) this.camera.clearViewOffset();
+    else this.camera.setViewOffset(w, h, w / 2 - (w / 2 + x) / s, h / 2 - (h / 2 + y) / s, w / s, h / s);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     // a plan's section: truly straight on (a narrow lens still draws what is nearer larger:
@@ -5355,6 +5426,10 @@ if (snowCover > 0.05) {
     this.renderer.setPixelRatio(this.quality === "low" ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(width, height, false);
     this.size = { width, height };
+    // another size, floor or place for the buttons: the house fits between them anew
+    const fitted = this.fitKey(this.focus);
+    if (fitted !== this.fitted) this.fit = this.fitFor(this.focus);
+    this.fitted = fitted;
     // wide lines are sized in pixels
     for (const f of this.flows) for (const m of [f.line.material, f.pulse, f.glow]) m.resolution.set(width, height);
     for (const l of this.outlines) for (const part of l.children) if (part instanceof LineSegments2) part.material.resolution.set(width, height);
