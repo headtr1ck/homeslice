@@ -20,7 +20,7 @@ const lines = (page) =>
   page.evaluate(() =>
     [...window.card.shadowRoot.querySelectorAll(".line")].map((l) => {
       const name = l.previousElementSibling;
-      return `${name.textContent || "-"}${name.classList.contains("shown") ? "*" : ""}: ${[...l.querySelectorAll("button:not(.lights)")].map((b) => [...b.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join("")).join(", ")}`;
+      return `${name.textContent || "-"}${name.classList.contains("shown") ? "*" : ""}: ${[...l.querySelectorAll("button:not(.lights)")].map((b) => b.querySelector(":scope > .text")?.textContent ?? "").join(", ")}`;
     }),
   );
 const room = (page, name) => page.locator("homeslice-card :is(.groups.below, .group.column) :is(.pair, .line > button, .group > button)", { hasText: name });

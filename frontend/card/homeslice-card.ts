@@ -4627,9 +4627,9 @@ export class HomesliceCard extends LitElement {
         c.hover?.(false);
       }}
     >
-      ${c.icon && (listed || !c.lights) ? html`<ha-icon icon=${c.icon}></ha-icon>` : nothing}${listed ? c.name : (c.text ?? nothing)}
+      ${c.icon && (listed || !c.lights) ? html`<ha-icon icon=${c.icon}></ha-icon>` : nothing}${listed || c.text ? html`<span class="text">${listed ? c.name : c.text}</span>` : nothing}
       ${c.state
-        ? html`<small class=${c.state.kind ?? ""} title=${c.state.title ?? nothing}>${c.state.icon ? html`<ha-icon icon=${c.state.icon} role="img" aria-label=${c.state.title ?? nothing}></ha-icon>` : nothing}${c.state.text ?? nothing}</small>`
+        ? html`<small class=${c.state.kind ?? ""} title=${c.state.title ?? nothing}>${c.state.icon ? html`<ha-icon icon=${c.state.icon} role="img" aria-label=${c.state.title ?? nothing}></ha-icon>` : nothing}${c.state.text ? html`<span class="text">${c.state.text}</span>` : nothing}</small>`
         : nothing}
     </button>`;
   }
@@ -4709,7 +4709,7 @@ export class HomesliceCard extends LitElement {
     const open = this._openGroup === index;
     return html`<div class="group dropdown" data-group=${index}>
       <button class="group-open" title=${face.name} aria-label=${face.name} aria-expanded=${open} @click=${() => (open ? this.closeGroup(false) : (this._openGroup = index))}>
-        ${face.icon ? html`<ha-icon icon=${face.icon}></ha-icon>` : nothing}${face.text ?? nothing}<ha-icon class="chevron" icon=${position.startsWith("top") ? "mdi:chevron-down" : "mdi:chevron-up"}></ha-icon>
+        ${face.icon ? html`<ha-icon icon=${face.icon}></ha-icon>` : nothing}${face.text ? html`<span class="text">${face.text}</span>` : nothing}<ha-icon class="chevron" icon=${position.startsWith("top") ? "mdi:chevron-down" : "mdi:chevron-up"}></ha-icon>
       </button>
       ${open ? html`<div class="list">${choices.map((c) => this.choiceButton(c, "line"))}</div>` : layers}
     </div>`;
@@ -6644,8 +6644,14 @@ export class HomesliceCard extends LitElement {
       color: var(--primary-text-color, #eee);
       font: inherit;
       font-size: 14px;
-      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
+    }
+    /* the letters in the middle, not their line (fonts leave more room below or above) */
+    :is(.levels, .group) button .text {
+      text-box: trim-both cap alphabetic;
     }
     .levels button.hover {
       border-color: var(--primary-color);
@@ -6700,8 +6706,7 @@ export class HomesliceCard extends LitElement {
       stroke-width: 0.05;
     }
     .levels button.section {
-      display: flex;
-      align-items: center;
+      justify-content: flex-start;
       gap: 6px;
     }
     .levels button.section ha-icon {
