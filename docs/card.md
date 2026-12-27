@@ -401,7 +401,7 @@ controls:
   ```
 
   Or it does any action, as elsewhere in Home Assistant: `name`, `icon`, `tap_action` and `hold_action`.
-- `rooms`: every room, below the house a line per floor (the floor shown stands out). The name opens the room's panel;
+- `rooms`: every room, below the house by floor, short floors beside each other where they fit (the floor shown stands out). The name opens the room's panel;
   the lamp in front of it switches the room's lights, a drag on it dims them. A small sign says whether the room is
   heating, idle or unavailable.
 

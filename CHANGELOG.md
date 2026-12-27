@@ -5,6 +5,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **Room buttons below the house take less height:** floors stand beside each other where they fit, instead of a line each,
+  and the house gets the room. On phones they stay as they are ([#135](https://github.com/headtr1ck/homeslice/issues/135)).
 - **Turn one floor and all floors differently:** `plan_turn: { one: 90, all: 0 }` lays a long house flat while one floor
   shows, and stands it upright where all floors are side by side; in the card's editor, *Turn all floors*
   ([#128](https://github.com/headtr1ck/homeslice/issues/128)).
