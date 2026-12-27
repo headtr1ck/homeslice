@@ -45,7 +45,7 @@
     },
     "show": {
       "name": "Pokaż w domu",
-      "description": "Otwarte karty Homeslice przechodzą na chwilę do obszaru, piętra lub encji (np. z Assist: „Pokaż kuchnię”).",
+      "description": "Otwarte karty Homeslice przechodzą na chwilę do obszaru, piętra lub encji (np. z Assist: „Pokaż kuchnię”) albo pokazują dom w innym widoku lub motywie.",
       "fields": {
         "area": {
           "name": "Obszar",
@@ -59,11 +59,27 @@
           "name": "Encja",
           "description": "Pokaż, gdzie jest ta encja."
         },
+        "panel": {
+          "name": "Panel pokoju",
+          "description": "Otwórz tam też panel pokoju na ten czas."
+        },
+        "mode": {
+          "name": "Widok",
+          "description": "Pokaż w tym czasie dom w tym widoku."
+        },
+        "look": {
+          "name": "Motyw",
+          "description": "Pokaż w tym czasie dom w tym motywie."
+        },
         "seconds": {
           "name": "Sekundy",
           "description": "Jak długo (domyślnie: czas śledzenia karty)."
         }
       }
+    },
+    "home": {
+      "name": "Powrót do widoku początkowego",
+      "description": "Otwarte karty Homeslice wracają do widoku początkowego: panele zamknięte, zmiany z „Pokaż w domu” lub przycisku cofnięte."
     },
     "announce": {
       "name": "Komunikat",
@@ -108,7 +124,26 @@
       "message": "Nie ma piętra o nazwie {floor}."
     },
     "show_nothing": {
-      "message": "Podaj obszar, piętro lub encję."
+      "message": "Podaj obszar, piętro, encję, widok lub motyw."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "3d": "3D",
+        "tilted": "Pochylony",
+        "plan": "Plan",
+        "side": "Widok z boku"
+      }
+    },
+    "look": {
+      "options": {
+        "day": "Dzień",
+        "night": "Noc",
+        "auto": "Auto",
+        "white": "Biały model",
+        "blueprint": "Blueprint"
+      }
     }
   }
 }

@@ -45,7 +45,7 @@
     },
     "show": {
       "name": "Montrer dans la maison",
-      "description": "Les cartes Homeslice ouvertes se déplacent un moment vers une zone, un étage ou une entité (p. ex. depuis Assist : « Montre la cuisine »).",
+      "description": "Les cartes Homeslice ouvertes se déplacent un moment vers une zone, un étage ou une entité (p. ex. depuis Assist : « Montre la cuisine »), ou montrent la maison dans une autre vue ou un autre thème.",
       "fields": {
         "area": {
           "name": "Zone",
@@ -59,11 +59,27 @@
           "name": "Entité",
           "description": "Montrer où se trouve cette entité."
         },
+        "panel": {
+          "name": "Panneau de la pièce",
+          "description": "Ouvrir aussi le panneau de la pièce, le temps de l'affichage."
+        },
+        "mode": {
+          "name": "Vue",
+          "description": "Montrer la maison dans cette vue pendant ce temps."
+        },
+        "look": {
+          "name": "Thème",
+          "description": "Montrer la maison avec ce thème pendant ce temps."
+        },
         "seconds": {
           "name": "Secondes",
           "description": "Combien de temps (par défaut : la durée de suivi de la carte)."
         }
       }
+    },
+    "home": {
+      "name": "Retour à la vue de départ",
+      "description": "Les cartes Homeslice ouvertes reviennent à leur vue de départ : panneaux fermés, changements de « Montrer dans la maison » ou d'un bouton annulés."
     },
     "announce": {
       "name": "Annonce",
@@ -108,7 +124,26 @@
       "message": "Il n'y a pas d'étage appelé {floor}."
     },
     "show_nothing": {
-      "message": "Indiquez une zone, un étage ou une entité."
+      "message": "Indiquez une zone, un étage, une entité, une vue ou un thème."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "3d": "3D",
+        "tilted": "Incliné",
+        "plan": "Plan",
+        "side": "Vue de côté"
+      }
+    },
+    "look": {
+      "options": {
+        "day": "Jour",
+        "night": "Nuit",
+        "auto": "Auto",
+        "white": "Maquette blanche",
+        "blueprint": "Plan bleu"
+      }
     }
   }
 }

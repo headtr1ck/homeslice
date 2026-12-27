@@ -24,6 +24,13 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **A button per room:** `rooms` in `controls:`, for example below the house with a line per floor. The name opens the
   room's panel, the lamp in front of it switches and dims the room's lights, a small sign says whether it is heating
   ([#112](https://github.com/headtr1ck/homeslice/issues/112)). Next to them, buttons with a name, an icon and any action.
+- **Other cards can steer the house:** a button on the card (`overlays:`) opens a room's panel or changes the floor,
+  the view and the look of that card, with `fire-dom-event` and `homeslice: { room: kitchen }`,
+  or opens the search or the start view
+  ([#114](https://github.com/headtr1ck/homeslice/issues/114)).
+- **`homeslice.show` in a view and a look:** automations can show the house as a plan or at night for a while (`mode`,
+  `look`), at a place or where each card is. With `panel: true` the room's panel opens too: the doorbell rings, and the
+  wall tablet shows the hall with its camera. `homeslice.home` brings every card back to its start view.
 - **A summary of the whole house on a focused floor:** `scope: house` on a summary (*Which rooms* in the card's
   editor) keeps its badges for every room while you look at one floor, so the same spot always controls the same
   room. By default a summary still follows the floor shown ([#111](https://github.com/headtr1ck/homeslice/issues/111)).

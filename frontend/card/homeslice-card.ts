@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon, roomHeating } from "../ha/hass";
-import { CORNERS, positionOf, isEntity, isFloors, isPreset, isRooms, layoutOf, looksOf, modesOf, offeredChoices, roomsNamed, ROOM_USUAL, SETTABLE, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type Position, type Preset, type Shown, type RoomShow, type Tool } from "./controls";
+import { CORNERS, positionOf, isEntity, isFloors, isPreset, isRooms, layoutOf, looksOf, modesOf, offeredChoices, roomsNamed, ROOM_USUAL, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type Position, type Preset, type Shown, type RoomShow, type Tool } from "./controls";
 import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, type Signal, type SignalKind } from "../ha/signal";
 import { allOff, isBlind, moveBlinds, type AllOff } from "../ha/alloff";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
@@ -326,7 +326,7 @@ export interface CardOverlay {
   levels?: string[];
 }
 
-/** What the homeslice.show action names (one of them). */
+/** What the homeslice.show action names: a place (one of them), a mode, a look. */
 interface ShowMessage {
   area_id?: string;
   floor_id?: string;
@@ -334,7 +334,16 @@ interface ShowMessage {
   seconds?: number;
   /** homeslice.announce: what to show instead of the place's name. */
   message?: string;
+  mode?: Mode;
+  look?: LookName;
+  /** Opens the room's panel there, too. */
+  panel?: boolean;
+  /** The homeslice.home action: back to the start view. */
+  home?: boolean;
 }
+
+/** What a tap in another card asks of this one: what a button of one's own does, or one of these. */
+type Asked = Preset & { do?: "search" | "home" };
 
 export interface ShortcutButton {
   entity: string;
@@ -710,7 +719,7 @@ export class HomesliceCard extends LitElement {
     const labels = config.room_labels;
     config = withControls(config);
     // (the mode and the look this device chose, over the card's)
-    config = { ...config, ...this.shownChoices(config) };
+    config = { ...config, ...this.shownChoices(config), ...this.asked, ...this.askedAwhile };
     const { only, own } = cardRooms(config.rooms);
     this.ownRooms = own;
     // the viewer's own layer choices (this device) over the card's, and the floors chosen on a plan
@@ -829,12 +838,58 @@ export class HomesliceCard extends LitElement {
   /** The viewer asked for the whole house, over the card's `level`. */
   private wholeHouse = false;
 
+  /** What actions asked for: another card's tap until something else is chosen, homeslice.show for a while. Never remembered. */
+  private asked: Shown = {};
+  private askedAwhile: Shown = {};
+
+  /** Something else was chosen for these options: what was asked for them no longer counts. */
+  private forget(keys: string[]) {
+    const rest = (shown: Shown) => Object.fromEntries(Object.entries(shown).filter(([k]) => !keys.includes(k))) as Shown;
+    this.asked = rest(this.asked);
+    this.askedAwhile = rest(this.askedAwhile);
+  }
+
   /** Shows the card with these options (undefined: as the card says), and a floor (null: the whole house). */
   private choose(patch: Shown, level?: string | null) {
-    const before = this.config;
     this.keep(this.shownKey(this.baseConfig), patch, !!this.baseConfig.remember);
+    this.forget(Object.keys(patch));
     // (the last choice counts, here or in the layers)
     this.keep(this.layersKey(), Object.fromEntries(Object.keys(patch).map((k) => [k, undefined])));
+    this.reshape(level);
+  }
+
+  /** A tap in a card on this one, `fire-dom-event` with `homeslice:`, which comes up from it as `ll-custom`: for this card only. */
+  private onAction = async (e: Event) => {
+    const wanted = (e as CustomEvent<{ homeslice?: Asked } | null>).detail?.homeslice;
+    if (!wanted || !this.house) return;
+    e.stopPropagation();
+    if (wanted.room !== undefined) return this.roomChoices([wanted.room])[0]?.pick();
+    if (wanted.do === "home") return this.goHome();
+    if (wanted.do === "search") {
+      this.closePopup();
+      return this.openSearch();
+    }
+    const level = this.levelNamed(wanted.level);
+    if (level === false) return;
+    const patch = shownOf(wanted);
+    this.closePopup();
+    if (this._walking) await this.stopWalk();
+    this.forget(Object.keys(patch));
+    this.asked = { ...this.asked, ...patch };
+    this.keep(this.layersKey(), Object.fromEntries(Object.keys(patch).map((k) => [k, undefined])));
+    this.reshape(level);
+  };
+
+  /** A button's floor: null for the whole house, false for one this card doesn't show. */
+  private levelNamed(id: string | undefined): string | null | undefined | false {
+    if (id === undefined) return undefined;
+    if (id === "overview") return null;
+    return !!this.house && this.floorsOf(this.house).some((l) => l.id === id) && id;
+  }
+
+  /** Draws the card as its options are now, at a floor (null: the whole house; undefined: the one shown). */
+  private reshape(level?: string | null) {
+    const before = this.config;
     this.setConfig(this.baseConfig);
     const mode = this.config.mode !== before.mode;
     if (!mode && this.config.energy === before.energy) {
@@ -886,6 +941,7 @@ export class HomesliceCard extends LitElement {
 
   private setLayer(patch: Partial<HomesliceCardConfig>) {
     this.keep(this.layersKey(), patch);
+    this.forget(Object.keys(patch));
     this.keep(this.shownKey(this.baseConfig), Object.fromEntries(Object.keys(patch).map((k) => [k, undefined])), !!this.baseConfig.remember);
     const view = JSON.stringify(this.config.view);
     this.setConfig(this.baseConfig);
@@ -1137,6 +1193,7 @@ export class HomesliceCard extends LitElement {
     window.addEventListener("keydown", this.onKey);
     // someone using the card: events don't move it for a while
     this.addEventListener("pointerdown", this.onTouch, { capture: true });
+    this.addEventListener("ll-custom", this.onAction);
     if (this.config && this.kiosk) {
       this.kioskTick();
       this.kioskTimer = window.setInterval(this.kioskTick, 1000);
@@ -1176,6 +1233,7 @@ export class HomesliceCard extends LitElement {
     this.todoItems.clear();
     window.removeEventListener("keydown", this.onKey);
     this.removeEventListener("pointerdown", this.onTouch, { capture: true });
+    this.removeEventListener("ll-custom", this.onAction);
     clearInterval(this.kioskTimer);
     this.kioskTimer = 0;
     clearInterval(this.minuteTimer);
@@ -1198,6 +1256,13 @@ export class HomesliceCard extends LitElement {
     this.stateSignature = "";
     void this.unsubscribe?.();
     this.unsubscribe = undefined;
+    // (its timer is gone: what homeslice.show showed for a while is over)
+    this._event = null;
+    this.eventReturn = undefined;
+    if (Object.keys(this.askedAwhile).length) {
+      this.askedAwhile = {};
+      this.setConfig(this.baseConfig);
+    }
   }
 
   // ----- loading -----
@@ -1458,8 +1523,15 @@ export class HomesliceCard extends LitElement {
   private ownAction(entity: string, kind: "tap" | "hold"): boolean {
     const own = this.config.actions?.[entity];
     if (!own?.[`${kind}_action`]) return false;
-    this.dispatchEvent(new CustomEvent("hass-action", { detail: { config: { entity, ...own }, action: kind }, bubbles: true, composed: true }));
+    this.act({ entity, ...own }, kind);
     return true;
+  }
+
+  /** Has HA do an action; one for this card (`fire-dom-event` with `homeslice:`) starts here, as HA sends it from the top of the page. */
+  private act(config: object, kind: "tap" | "hold") {
+    const own = (config as Record<string, { action?: string; homeslice?: unknown } | undefined>)[`${kind}_action`];
+    const here = own?.action === "fire-dom-event" && own.homeslice;
+    this.dispatchEvent(new CustomEvent(here ? "ll-custom" : "hass-action", { detail: here ? own : { config, action: kind }, bubbles: true, composed: true }));
   }
 
   /** A long press: the card's own hold action, else the window's controls (see openingPopup), else HA's details. */
@@ -1948,7 +2020,7 @@ export class HomesliceCard extends LitElement {
           toggle: true,
           pick: () => this.useShortcut(b),
           hold: () => {
-            if (b.hold_action) this.dispatchEvent(new CustomEvent("hass-action", { detail: { config: b, action: "hold" }, bubbles: true, composed: true }));
+            if (b.hold_action) this.act(b, "hold");
             else this.moreInfo(b.entity);
           },
         };
@@ -1987,7 +2059,7 @@ export class HomesliceCard extends LitElement {
 
   private useShortcut(b: ShortcutButton) {
     if (b.tap_action) {
-      this.dispatchEvent(new CustomEvent("hass-action", { detail: { config: b, action: "tap" }, bubbles: true, composed: true }));
+      this.act(b, "tap");
       return;
     }
     const domain = b.entity.split(".")[0];
@@ -2836,19 +2908,34 @@ export class HomesliceCard extends LitElement {
     if (c.clock) this._clock = clockText(this.hass, new Date());
   };
 
+  /** Back to the start view at once, whatever is shown (asked for by an action). */
+  private async goHome() {
+    if (this._walking) await this.stopWalk();
+    clearTimeout(this.eventTimer);
+    this._event = null;
+    this.eventReturn = undefined;
+    this._search = null;
+    // (what was for a while goes with the rest)
+    this.asked = { ...this.asked, ...this.askedAwhile };
+    this.askedAwhile = {};
+    await this.returnHome();
+  }
+
   /** Back to the start view: popup closed, the start floor, the card's camera. */
   private async returnHome() {
     this.atHome = true;
     if (!this.house || !this.renderer) return;
     this.closePopup();
     // (a mode or a look that isn't remembered goes back too)
-    if (!this.config.remember && Object.keys(this.shownChoices(this.baseConfig)).length) {
-      const { mode, level, floors } = this.baseConfig;
+    const chosen = this.shownChoices(this.baseConfig);
+    const remembered = this.config.remember ? chosen : {};
+    if (Object.keys({ ...this.asked, ...(this.config.remember ? {} : chosen) }).length) {
+      const { mode, level, floors } = { ...this.baseConfig, ...remembered };
       const plan = mode === "tilted" || (mode === "plan" && floors !== "all");
-      return this.choose(Object.fromEntries(SETTABLE.map((k) => [k, undefined])), plan || level ? this.startLevel(this.house) : null);
+      return this.choose({ ...Object.fromEntries(SETTABLE.map((k) => [k, undefined])), ...remembered }, plan || level ? this.startLevel(this.house) : null);
     }
     const start = this.plan || this.config.level ? this.startLevel(this.house) : null;
-    if (this._level !== start) await this.selectLevel(start);
+    if (this._level !== start || this._section) await this.selectLevel(start);
     else await this.renderer.resetView();
     this.placeLabels();
   }
@@ -2897,9 +2984,10 @@ export class HomesliceCard extends LitElement {
 
   private unsubscribeShow?: () => Promise<void> | void;
 
-  /** Flies to the area, floor or entity the homeslice.show action names, for a while. */
+  /** Flies to the area, floor or entity the homeslice.show action names, in the mode and look it names, for a while. */
   private async showAsked(m: ShowMessage) {
     if (!this.house || !this.hass) return;
+    if (m.home) return this.goHome();
     let where: { levelId: string; roomId?: string } | null = null;
     let text = "";
     if (m.area_id) {
@@ -2915,24 +3003,39 @@ export class HomesliceCard extends LitElement {
       text = entityName(this.hass, this.hass.states[m.entity_id]) ?? m.entity_id;
     }
     if (m.message) text = m.message;
+    const shown = shownOf({ mode: m.mode, look: m.look });
+    if (this._walking && (where || Object.keys(shown).length)) await this.stopWalk();
     if (!where) {
-      // a message for the whole house: shown where the card is
-      if (!m.message) return;
-      this._event = m.message;
+      // a message, a mode or a look for the whole house: shown where the card is (a place it doesn't have: nothing)
+      if (!m.message && (m.area_id || m.floor_id || m.entity_id || !Object.keys(shown).length)) return;
+      this._event = m.message ?? null;
+      if (Object.keys(shown).length) {
+        this.askedAwhile = shown;
+        this.reshape();
+      }
       clearTimeout(this.eventTimer);
       this.eventTimer = window.setTimeout(() => void this.endEvent(), (m.seconds ?? this.config.follow_seconds ?? 30) * 1000);
       return;
     }
     this.closePopup();
-    await this.showEvent(where, text, m.seconds);
+    await this.showEvent(where, text, m.seconds, shown);
+    if (!m.panel || !where.roomId) return;
+    this.eventPanel = `${where.levelId}/${where.roomId}`;
+    this.openPopup(this.eventPanel);
   }
 
-  private async showEvent(where: { levelId: string; roomId?: string }, text: string, seconds?: number) {
+  /** The panel homeslice.show opened: closed again when it is over. */
+  private eventPanel: string | null = null;
+
+  private async showEvent(where: { levelId: string; roomId?: string }, text: string, seconds?: number, shown: Shown = {}) {
     const room = where.roomId ? this.rooms.find((r) => r.key === `${where.levelId}/${where.roomId}`) : undefined;
     this._event = room ? `${text} · ${this.roomName(room)}` : text;
     // where to go back to (an event already shown keeps the first)
     if (this.eventReturn === undefined) this.eventReturn = this._level;
-    if (this._level !== where.levelId) await this.selectLevel(where.levelId);
+    if (Object.keys({ ...shown, ...this.askedAwhile }).length) {
+      this.askedAwhile = shown;
+      this.reshape(where.levelId);
+    } else if (this._level !== where.levelId) await this.selectLevel(where.levelId);
     clearTimeout(this.eventTimer);
     this.eventTimer = window.setTimeout(() => void this.endEvent(), (seconds ?? this.config.follow_seconds ?? 30) * 1000);
   }
@@ -2942,7 +3045,15 @@ export class HomesliceCard extends LitElement {
     this.eventReturn = undefined;
     this._event = null;
     // not if someone took over in the meantime
-    if (back === undefined || Date.now() - this.lastTouch < 20000 || this._level === back) return;
+    if (this.eventPanel && this._popup?.key === this.eventPanel && Date.now() - this.lastTouch >= 20000) this.closePopup();
+    this.eventPanel = null;
+    const stay = back === undefined || Date.now() - this.lastTouch < 20000 || this._level === back;
+    if (Object.keys(this.askedAwhile).length) {
+      // (the mode and the look were for a while in any case)
+      this.askedAwhile = {};
+      return this.reshape(stay ? undefined : back);
+    }
+    if (stay) return;
     if (back === null) {
       if (this._level) await this.selectLevel(this._level);
     } else await this.selectLevel(back);
@@ -3623,10 +3734,12 @@ export class HomesliceCard extends LitElement {
   // ----- search: rooms and what the house book knows -----
 
   private renderSearch() {
-    if (!this.house || this._walking || this.config.search === false || !hasEntries(this.house)) return nothing;
+    if (!this.house || this._walking || !hasEntries(this.house)) return nothing;
     // below the clock and the weather, where they are
     const top = 8 + (this.config.clock ? 40 : 0) + (this.config.weather ? 44 : 0);
     const s = this._search;
+    // (without its button, an action can still open it)
+    if (!s && this.config.search === false) return nothing;
     if (!s) return html`<button class="search-open" style="top:${top}px" title=${this.t("card.search")} aria-label=${this.t("card.search")} @click=${() => this.openSearch()}><ha-icon icon="mdi:magnify"></ha-icon></button>`;
     return html`<div class="search" style="top:${top}px" role="search">
       <div class="search-field">
@@ -4326,10 +4439,9 @@ export class HomesliceCard extends LitElement {
 
   /** A button of one's own; tapped again, what it set is as the card says. */
   private presetChoices(p: Preset): Choice[] {
-    const level = p.level === undefined ? undefined : p.level === "overview" ? null : p.level;
-    // (a floor this card doesn't show)
-    if (!this.house || (level && !this.floorsOf(this.house).some((l) => l.id === level))) return [];
-    const own = (action: "tap" | "hold") => () => void this.dispatchEvent(new CustomEvent("hass-action", { detail: { config: p, action }, bubbles: true, composed: true }));
+    const level = this.levelNamed(p.level);
+    if (!this.house || level === false) return [];
+    const own = (action: "tap" | "hold") => () => this.act(p, action);
     const actions = { ...(p.tap_action ? { pick: own("tap") } : {}), ...(p.hold_action ? { hold: own("hold") } : {}) };
     if (p.room !== undefined) return this.roomChoices([p.room], p.show).slice(0, 1).map((c) => ({ ...c, ...(p.name ? { name: p.name, text: p.name } : {}), ...(p.icon ? { icon: p.icon } : {}), ...actions }));
     if (p.tap_action) return [{ id: `own:${p.name ?? p.icon}`, name: p.name ?? "", icon: p.icon, ...(p.name ? { text: p.name } : {}), pick: own("tap"), ...actions }];

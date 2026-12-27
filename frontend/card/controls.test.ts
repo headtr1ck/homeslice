@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asControls, layoutOf, looksOf, modesOf, offeredChoices, roomsNamed, unknownControls, usualFloors, withControls } from "./controls";
+import { asControls, layoutOf, looksOf, modesOf, offeredChoices, roomsNamed, shownOf, unknownControls, usualFloors, withControls } from "./controls";
 import type { HomesliceCardConfig } from "./homeslice-card";
 
 const card = (c: Partial<HomesliceCardConfig>): HomesliceCardConfig => ({ type: "custom:homeslice-card", ...c });
@@ -65,5 +65,10 @@ describe("the card's controls", () => {
     expect(choices("modes", { looks: ["day", "night"] })).toEqual({ mode: "plan" });
     expect(choices({ level: "first", look: "blueprint" })).toEqual({ look: "blueprint" });
     expect(choices("looks", { name: "Energy", energy: true })).toEqual({ look: "blueprint", energy: true });
+  });
+
+  it("takes the options an action names, not a mode or a look there isn't", () => {
+    expect(shownOf({ room: "kitchen", level: "first", mode: "plan", look: "night", energy: false } as never)).toEqual({ mode: "plan", look: "night", energy: false });
+    expect(shownOf({ mode: "4d", look: "dusk" } as never)).toEqual({});
   });
 });

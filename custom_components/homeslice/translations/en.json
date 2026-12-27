@@ -45,7 +45,7 @@
     },
     "show": {
       "name": "Show on the house",
-      "description": "Open Homeslice cards fly to an area, a floor or an entity for a while (e.g. from Assist: \"Show the living room\").",
+      "description": "Open Homeslice cards fly to an area, a floor or an entity for a while (e.g. from Assist: \"Show the living room\"), or show the house in another view or theme.",
       "fields": {
         "area": {
           "name": "Area",
@@ -59,11 +59,27 @@
           "name": "Entity",
           "description": "Show where this entity is."
         },
+        "panel": {
+          "name": "Room's panel",
+          "description": "Also open the room's panel there, until it is over."
+        },
+        "mode": {
+          "name": "View",
+          "description": "Show the house in this view meanwhile."
+        },
+        "look": {
+          "name": "Theme",
+          "description": "Show the house in this theme meanwhile."
+        },
         "seconds": {
           "name": "Seconds",
           "description": "How long to stay there (default: the card's follow time)."
         }
       }
+    },
+    "home": {
+      "name": "Back to the start view",
+      "description": "Open Homeslice cards go back to their start view: panels closed, what \"Show on the house\" or a button changed undone."
     },
     "announce": {
       "name": "Announce",
@@ -108,7 +124,26 @@
       "message": "There is no floor called {floor}."
     },
     "show_nothing": {
-      "message": "Name an area, a floor or an entity to show."
+      "message": "Name an area, a floor, an entity, a view or a theme to show."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "3d": "3D",
+        "tilted": "Tilted",
+        "plan": "Plan",
+        "side": "Side view"
+      }
+    },
+    "look": {
+      "options": {
+        "day": "Day",
+        "night": "Night",
+        "auto": "Auto",
+        "white": "White model",
+        "blueprint": "Blueprint"
+      }
     }
   }
 }

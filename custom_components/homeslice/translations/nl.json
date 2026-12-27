@@ -45,7 +45,7 @@
     },
     "show": {
       "name": "Tonen in het huis",
-      "description": "Open Homeslice-kaarten gaan even naar een ruimte, verdieping of entiteit (bijv. vanuit Assist: \"Toon de keuken\").",
+      "description": "Open Homeslice-kaarten gaan even naar een ruimte, verdieping of entiteit (bijv. vanuit Assist: \"Toon de keuken\"), of tonen het huis in een andere weergave of een ander thema.",
       "fields": {
         "area": {
           "name": "Ruimte",
@@ -59,11 +59,27 @@
           "name": "Entiteit",
           "description": "Tonen waar deze entiteit is."
         },
+        "panel": {
+          "name": "Paneel van de ruimte",
+          "description": "Daar ook het paneel van de ruimte openen, tot het voorbij is."
+        },
+        "mode": {
+          "name": "Weergave",
+          "description": "Het huis zolang in deze weergave tonen."
+        },
+        "look": {
+          "name": "Thema",
+          "description": "Het huis zolang in dit thema tonen."
+        },
         "seconds": {
           "name": "Seconden",
           "description": "Hoe lang (standaard: de volgtijd van de kaart)."
         }
       }
+    },
+    "home": {
+      "name": "Terug naar de startweergave",
+      "description": "Open Homeslice-kaarten gaan terug naar hun startweergave: panelen dicht, wat \"Tonen in het huis\" of een knop veranderde ongedaan gemaakt."
     },
     "announce": {
       "name": "Omroep",
@@ -108,7 +124,26 @@
       "message": "Er is geen verdieping met de naam {floor}."
     },
     "show_nothing": {
-      "message": "Noem een ruimte, verdieping of entiteit."
+      "message": "Noem een ruimte, verdieping, entiteit, weergave of thema."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "3d": "3D",
+        "tilted": "Schuin",
+        "plan": "Plattegrond",
+        "side": "Zijaanzicht"
+      }
+    },
+    "look": {
+      "options": {
+        "day": "Dag",
+        "night": "Nacht",
+        "auto": "Auto",
+        "white": "Wit model",
+        "blueprint": "Blauwdruk"
+      }
     }
   }
 }

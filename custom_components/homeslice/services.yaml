@@ -15,12 +15,26 @@ show:
     entity_id:
       selector:
         entity:
+    panel:
+      selector:
+        boolean:
+    mode:
+      selector:
+        select:
+          options: ["3d", tilted, plan, side]
+          translation_key: mode
+    look:
+      selector:
+        select:
+          options: [day, night, auto, white, blueprint]
+          translation_key: look
     seconds:
       selector:
         number:
           min: 5
           max: 3600
           unit_of_measurement: s
+home:
 announce:
   fields:
     message:
