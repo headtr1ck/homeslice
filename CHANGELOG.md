@@ -31,6 +31,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **`homeslice.show` in a view and a look:** automations can show the house as a plan or at night for a while (`mode`,
   `look`), at a place or where each card is. With `panel: true` the room's panel opens too: the doorbell rings, and the
   wall tablet shows the hall with its camera. `homeslice.home` brings every card back to its start view.
+- **Popups of your own:** a button in `controls:` with `popup:` opens any of Home Assistant's cards, such as the TV and the
+  speakers, or all cameras. Other cards on the house, a linked piece and automations (`homeslice.show` with `popup: cameras`)
+  open those with a name in `popups:`.
 - **Rooms' panels in columns of your choice:** in `popups:`, `width` and `columns` set how wide a panel and how many columns
   there are at most, and `temperature: false` leaves the temperature out of the header. A card's `grid_options`, as in Home
   Assistant's sections, let it go over several columns or the whole row. On a phone the cards stay below each other

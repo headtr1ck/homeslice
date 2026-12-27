@@ -63,6 +63,10 @@
           "name": "Panel de la habitación",
           "description": "Abrir también allí el panel de la habitación, mientras dure."
         },
+        "popup": {
+          "name": "Ventana emergente",
+          "description": "Abrir esta ventana emergente de la tarjeta (su nombre en «popups» en la configuración de la tarjeta), mientras dure."
+        },
         "mode": {
           "name": "Vista",
           "description": "Mostrar la casa en esta vista mientras tanto."
@@ -124,7 +128,7 @@
       "message": "No hay ninguna planta llamada {floor}."
     },
     "show_nothing": {
-      "message": "Indica un área, una planta, una entidad, una vista o un tema."
+      "message": "Indica un área, una planta, una entidad, una ventana emergente, una vista o un tema."
     }
   },
   "selector": {

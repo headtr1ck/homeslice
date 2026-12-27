@@ -331,8 +331,9 @@ interface ShowMessage {
   message?: string;
   mode?: Mode;
   look?: LookName;
-  /** Opens the room's panel there, too. */
+  /** Opens the room's panel there, too; or one of the card's `popups:`, by its name. */
   panel?: boolean;
+  popup?: string;
   /** The homeslice.home action: back to the start view. */
   home?: boolean;
 }
@@ -861,6 +862,7 @@ export class HomesliceCard extends LitElement {
     if (!wanted || !this.house) return;
     e.stopPropagation();
     if (wanted.room !== undefined) return this.roomChoices([wanted.room])[0]?.pick();
+    if (wanted.popup !== undefined) return this.openCards(wanted.popup);
     if (wanted.do === "home") return this.goHome();
     if (wanted.do === "search") {
       this.closePopup();
@@ -3002,9 +3004,10 @@ export class HomesliceCard extends LitElement {
     if (m.message) text = m.message;
     const shown = shownOf({ mode: m.mode, look: m.look });
     if (this._walking && (where || Object.keys(shown).length)) await this.stopWalk();
+    const popup = m.popup !== undefined && !!this.config.popups?.[m.popup];
     if (!where) {
-      // a message, a mode or a look for the whole house: shown where the card is (a place it doesn't have: nothing)
-      if (!m.message && (m.area_id || m.floor_id || m.entity_id || !Object.keys(shown).length)) return;
+      // a message, a popup, a mode or a look for the whole house: shown where the card is (a place it doesn't have: nothing)
+      if (!m.message && (m.area_id || m.floor_id || m.entity_id || (!popup && !Object.keys(shown).length))) return;
       this._event = m.message ?? null;
       if (Object.keys(shown).length) {
         this.askedAwhile = shown;
@@ -3012,16 +3015,17 @@ export class HomesliceCard extends LitElement {
       }
       clearTimeout(this.eventTimer);
       this.eventTimer = window.setTimeout(() => void this.endEvent(), (m.seconds ?? this.config.follow_seconds ?? 30) * 1000);
-      return;
+    } else {
+      this.closePopup();
+      await this.showEvent(where, text, m.seconds, shown);
     }
-    this.closePopup();
-    await this.showEvent(where, text, m.seconds, shown);
-    if (!m.panel || !where.roomId) return;
-    this.eventPanel = `${where.levelId}/${where.roomId}`;
-    this.openPopup(this.eventPanel);
+    if (popup) this.openCards(m.popup!);
+    else if (m.panel && where?.roomId) this.openPopup(`${where.levelId}/${where.roomId}`);
+    else return;
+    this.eventPanel = this._popup?.key ?? null;
   }
 
-  /** The panel homeslice.show opened: closed again when it is over. */
+  /** The panel or popup homeslice.show opened: closed again when it is over. */
   private eventPanel: string | null = null;
 
   private async showEvent(where: { levelId: string; roomId?: string }, text: string, seconds?: number, shown: Shown = {}) {
@@ -3392,6 +3396,18 @@ export class HomesliceCard extends LitElement {
   private roomName(r: PlacedRoom) {
     const areaId = r.room.areaId;
     return (areaId && this.hass?.areas?.[areaId]?.name) || r.room.name || r.room.id;
+  }
+
+  /** A popup of one's own with Home Assistant's cards: one of `popups:` by its name, or what it shows. */
+  private openCards(popup: string | PopupOverride, name = "") {
+    const named = typeof popup === "string";
+    const p = named ? this.config.popups?.[popup] : popup;
+    // (a room's entry there: its panel)
+    const room = named && p ? this.rooms.find((r) => r.room.id === popup || r.room.areaId === popup) : undefined;
+    if (room) return this.openPopup(room.key);
+    if (!p?.cards?.length) return;
+    const title = p.name ?? (name || (named ? popup : ""));
+    this._popup = { key: `own:${named ? popup : title}`, name: title, layout: p, sections: [{ title: "", cards: p.cards }] };
   }
 
   private openPopup(key: string) {
@@ -4442,6 +4458,12 @@ export class HomesliceCard extends LitElement {
     const own = (action: "tap" | "hold") => () => this.act(p, action);
     const actions = { ...(p.tap_action ? { pick: own("tap") } : {}), ...(p.hold_action ? { hold: own("hold") } : {}) };
     if (p.room !== undefined) return this.roomChoices([p.room], p.show).slice(0, 1).map((c) => ({ ...c, ...(p.name ? { name: p.name, text: p.name } : {}), ...(p.icon ? { icon: p.icon } : {}), ...actions }));
+    if (p.popup !== undefined) {
+      const content = typeof p.popup === "string" ? this.config.popups?.[p.popup] : p.popup;
+      if (!content) return [];
+      const name = p.name ?? content.name ?? (typeof p.popup === "string" ? p.popup : "");
+      return [{ id: `popup:${name || p.icon}`, name, icon: p.icon, ...(name && (p.name || !p.icon) ? { text: name } : {}), pick: () => this.openCards(p.popup!, name), ...actions }];
+    }
     if (p.tap_action) return [{ id: `own:${p.name ?? p.icon}`, name: p.name ?? "", icon: p.icon, ...(p.name ? { text: p.name } : {}), pick: own("tap"), ...actions }];
     const sets = SETTABLE.filter((k) => p[k] !== undefined);
     const usual = { mode: "3d", look: "day" } as Record<string, unknown>;

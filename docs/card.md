@@ -13,6 +13,7 @@ The card needs no extra dashboard resource: the integration serves it.
 - [Using it](#using-it)
 - [All options](#all-options)
 - [A room's panel in columns](#a-rooms-panel-in-columns)
+- [Popups of your own](#popups-of-your-own)
 - [A card for one room](#a-card-for-one-room)
 - [Controls](#controls)
 - [Signal map](#signal-map)
@@ -227,7 +228,7 @@ actions:                       # optional: own tap/hold actions for linked piece
   light.hall:
     tap_action: { action: more-info }
     hold_action: { action: perform-action, perform_action: script.night_light }
-popups:                        # optional, by room id or area id
+popups:                        # optional, by room id or area id (or popups of your own, see "Popups of your own")
   living_room:
     mode: extend               # or replace
     cards:
@@ -267,6 +268,51 @@ popups:
 Cards keep their order everywhere; where there are fewer columns than a card takes, it has the whole row (less than 12 is
 one column, and `rows` doesn't count here). For several small cards in one column, put them in a `vertical-stack`. `cards`
 can be left out: `kitchen: { columns: 2 }` lays out the panel's own cards.
+
+## Popups of your own
+
+A popup with any of Home Assistant's cards, for the TV and the speakers, the cameras or a graph, opens from a button of
+your own in `controls:`. `popup:` says what it shows, laid out as above (`name`, `cards`, `width`, `columns`):
+
+```yaml
+controls:
+  - position: bottom_right
+    items:
+      - name: Media
+        icon: mdi:speaker
+        popup:
+          columns: 2
+          cards:
+            - { type: media-control, entity: media_player.tv }
+            - { type: media-control, entity: media_player.kitchen }
+```
+
+One that opens from several places has its content under `popups:`, with a name that isn't a room's or an area's, and
+`popup:` says that name:
+
+```yaml
+popups:
+  cameras:
+    name: Cameras
+    cards:
+      - type: grid                          # Home Assistant's own grids and stacks work too
+        columns: 2                          #   (this one has two columns on a phone as well)
+        square: false
+        grid_options: { columns: full }     # the grid gets the whole popup, not one column of it
+        cards:
+          - { type: picture-entity, entity: camera.door }
+          - { type: picture-entity, entity: camera.garden }
+
+controls:
+  - items: [floors, { popup: cameras, icon: mdi:cctv }]
+
+actions:
+  camera.door:                              # a tap on a linked piece
+    tap_action: { action: fire-dom-event, homeslice: { popup: cameras } }
+```
+
+Other cards on the house open it the same way (see [Actions in other cards](#actions-in-other-cards)), and automations with
+`homeslice.show` and `popup: cameras`.
 
 ## A card for one room
 
@@ -524,6 +570,9 @@ actions:
     data: { area: hall, panel: true, seconds: 60 }
 ```
 
+`popup: cameras` opens that one of the card's [popups](#popups-of-your-own) instead, with or without a place; a card that
+has none of that name leaves it out.
+
 `homeslice.home` brings every open card back to its start view at once: panels closed, the card's own mode and look
 (or the ones it remembers), e.g. when the alarm is over.
 
@@ -553,7 +602,7 @@ overlays:
 ```
 
 `homeslice:` takes what a button of your own in `controls:` does: `room` (its id, `ground/kitchen` where two floors use
-one id, or its area), or any of `level` (`overview`: the whole house), `mode`, `look`, `energy`, `heating` and `heatmap`, together:
+one id, or its area), `popup` (a name from `popups:`, or what it shows), or any of `level` (`overview`: the whole house), `mode`, `look`, `energy`, `heating` and `heatmap`, together:
 `{ level: first, look: blueprint }`. These stay until something else is chosen, the page reloads or `idle_return` goes back
 to the start view; `remember` doesn't keep them. With `room_panel: false` no panel opens.
 

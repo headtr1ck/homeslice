@@ -63,6 +63,10 @@
           "name": "Room's panel",
           "description": "Also open the room's panel there, until it is over."
         },
+        "popup": {
+          "name": "Popup",
+          "description": "Open this popup of the card (its name under \"popups\" in the card's settings), until it is over."
+        },
         "mode": {
           "name": "View",
           "description": "Show the house in this view meanwhile."
@@ -124,7 +128,7 @@
       "message": "There is no floor called {floor}."
     },
     "show_nothing": {
-      "message": "Name an area, a floor, an entity, a view or a theme to show."
+      "message": "Name an area, a floor, an entity, a popup, a view or a theme to show."
     }
   },
   "selector": {

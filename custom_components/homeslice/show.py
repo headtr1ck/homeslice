@@ -24,7 +24,7 @@ def _norm(text: str) -> str:
 
 
 def resolve_show(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
-    """The event's data: area_id, floor_id or entity_id, from ids or names, mode and look (and panel, seconds)."""
+    """The event's data: area_id, floor_id or entity_id, from ids or names, popup, mode and look (and panel, seconds)."""
     out: dict[str, Any] = {}
     if area := data.get("area"):
         areas = ar.async_get(hass)
@@ -46,7 +46,7 @@ def resolve_show(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
         out["entity_id"] = entity
     if out and data.get("panel"):
         out["panel"] = True
-    out.update({k: data[k] for k in ("mode", "look") if k in data})
+    out.update({k: data[k] for k in ("popup", "mode", "look") if k in data})
     if not out:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="show_nothing")
     if "seconds" in data:

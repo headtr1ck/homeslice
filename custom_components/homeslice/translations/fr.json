@@ -63,6 +63,10 @@
           "name": "Panneau de la pièce",
           "description": "Ouvrir aussi le panneau de la pièce, le temps de l'affichage."
         },
+        "popup": {
+          "name": "Popup",
+          "description": "Ouvrir ce popup de la carte (son nom sous « popups » dans la configuration de la carte), le temps de l'affichage."
+        },
         "mode": {
           "name": "Vue",
           "description": "Montrer la maison dans cette vue pendant ce temps."
@@ -124,7 +128,7 @@
       "message": "Il n'y a pas d'étage appelé {floor}."
     },
     "show_nothing": {
-      "message": "Indiquez une zone, un étage, une entité, une vue ou un thème."
+      "message": "Indiquez une zone, un étage, une entité, un popup, une vue ou un thème."
     }
   },
   "selector": {

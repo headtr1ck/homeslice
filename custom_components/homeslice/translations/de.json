@@ -63,6 +63,10 @@
           "name": "Raumfenster",
           "description": "Dort auch das Fenster des Raums öffnen, bis es vorbei ist."
         },
+        "popup": {
+          "name": "Popup",
+          "description": "Dieses Popup der Karte öffnen (sein Name unter „popups“ in den Einstellungen der Karte), bis es vorbei ist."
+        },
         "mode": {
           "name": "Ansicht",
           "description": "Das Haus so lange in dieser Ansicht zeigen."
@@ -124,7 +128,7 @@
       "message": "Es gibt kein Stockwerk namens {floor}."
     },
     "show_nothing": {
-      "message": "Nenne einen Bereich, ein Stockwerk, eine Entität, eine Ansicht oder ein Thema."
+      "message": "Nenne einen Bereich, ein Stockwerk, eine Entität, ein Popup, eine Ansicht oder ein Thema."
     }
   },
   "selector": {
