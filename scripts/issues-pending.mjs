@@ -16,11 +16,14 @@ const gh = (...args) => JSON.parse(execFileSync("gh", args, { encoding: "utf8" }
 const list = (search, fields = "number,title") => gh("issue", "list", "--state", "open", "--limit", "100", "--search", search, "--json", fields);
 
 const lines = [];
-for (const i of list(`-label:triaged -author:${MAINTAINER}`)) lines.push(`triage #${i.number} ${i.title}`);
+// the open pull requests that close an issue: triage only labels it then
+const closing = gh("pr", "list", "--state", "open", "--limit", "100", "--json", "number,closingIssuesReferences");
+const underWay = (issue) => closing.filter((p) => p.closingIssuesReferences.some((r) => r.number === issue)).map((p) => ` (pull request #${p.number} open: labels only)`).join("");
+for (const i of list(`-label:triaged -author:${MAINTAINER}`)) lines.push(`triage #${i.number} ${i.title}${underWay(i.number)}`);
 // the reporter answered: the last comment is not the maintainer's (triage writes as that account)
 for (const i of list("label:needs-info", "number,title,comments")) {
   const last = i.comments.at(-1);
-  if (last && last.author?.login !== MAINTAINER) lines.push(`triage #${i.number} ${i.title} (answered)`);
+  if (last && last.author?.login !== MAINTAINER) lines.push(`triage #${i.number} ${i.title} (answered)${underWay(i.number)}`);
 }
 for (const i of list("label:reproduced,fix", "number,title,labels")) lines.push(`fix #${i.number} ${i.title}${i.labels.some((l) => l.name === "hard") ? " [opus]" : ""}`);
 // pull requests: the review comment ends with the commit it saw
