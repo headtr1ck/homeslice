@@ -9,6 +9,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   shows, and stands it upright where all floors are side by side; in the card's editor, *Turn all floors*
   ([#128](https://github.com/headtr1ck/homeslice/issues/128)).
 - All floors side by side: a garden or driveway beside a floor no longer lies under the next floor.
+- **Gardens and driveways stay on the card:** moving out from under the buttons (new in 0.7.2) could push a floor's
+  outdoor areas over the edge. They now count too: the house moves or shrinks a little so that they fit as well
+  ([#127](https://github.com/headtr1ck/homeslice/issues/127)).
 
 ## [0.7.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.2) – 2026-12-27
 

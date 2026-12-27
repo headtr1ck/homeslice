@@ -41,6 +41,17 @@ describe("the house between the buttons", () => {
     expect(fitAround([box(20, 20, 780, 580)], [rect(300, 200, 500, 400)], 800, 600)).toBe(UNMOVED);
   });
 
+  it("keeps what may be covered on the card (a garden)", () => {
+    const [rooms, garden, bar] = [box(200, 20, 600, 400), box(200, 400, 600, 580), [rect(0, 0, 800, 60)]];
+    const bottom = (fit: { s: number; y: number }) => (580 - 300) * fit.s + 300 + fit.y;
+    expect(bottom(fitAround([rooms], bar, 800, 600))).toBeGreaterThan(600);
+    const fit = fitAround([rooms], bar, 800, 600, [garden]);
+    expect(fit.s).toBeLessThan(1);
+    expect(bottom(fit)).toBeLessThanOrEqual(600);
+    // (under a button itself: it stays)
+    expect(fitAround([rooms], [rect(300, 450, 500, 550)], 800, 600, [garden])).toBe(UNMOVED);
+  });
+
   it("moves only a little when the house or a button changes a little", () => {
     const taken = [rect(8, 8, 121, 152)];
     const fits = Array.from({ length: 12 }, (_, i) => fitAround([box(20 + i, 60 - i, 780 - i / 2, 540 + i)], taken, 800, 600));
