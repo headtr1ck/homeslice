@@ -31,6 +31,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **`homeslice.show` in a view and a look:** automations can show the house as a plan or at night for a while (`mode`,
   `look`), at a place or where each card is. With `panel: true` the room's panel opens too: the doorbell rings, and the
   wall tablet shows the hall with its camera. `homeslice.home` brings every card back to its start view.
+- **Rooms' panels in columns of your choice:** in `popups:`, `width` and `columns` set how wide a panel and how many columns
+  there are at most, and `temperature: false` leaves the temperature out of the header. A card's `grid_options`, as in Home
+  Assistant's sections, let it go over several columns or the whole row. On a phone the cards stay below each other
+  ([#115](https://github.com/headtr1ck/homeslice/issues/115)).
 - **A summary of the whole house on a focused floor:** `scope: house` on a summary (*Which rooms* in the card's
   editor) keeps its badges for every room while you look at one floor, so the same spot always controls the same
   room. By default a summary still follows the floor shown ([#111](https://github.com/headtr1ck/homeslice/issues/111)).

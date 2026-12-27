@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon, roomHeating } from "../ha/hass";
 import { CORNERS, positionOf, isEntity, isFloors, isPreset, isRooms, layoutOf, looksOf, modesOf, offeredChoices, roomsNamed, ROOM_USUAL, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type Position, type Preset, type Shown, type RoomShow, type Tool } from "./controls";
+import { popupStyle, spanClasses, type PopupLayout, type PopupOverride } from "./popup";
 import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, type Signal, type SignalKind } from "../ha/signal";
 import { allOff, isBlind, moveBlinds, type AllOff } from "../ha/alloff";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
@@ -33,12 +34,6 @@ import { HISTORY_DOMAINS, loadHistory, statesAt, type History } from "../ha/hist
 import { pieceBadge } from "../ha/household";
 import { weatherEffect } from "../render/weather";
 import { ENERGY_COLORS, HouseRenderer, viewOptions, type Look, type ViewOptions } from "../render/scene";
-
-export interface PopupOverride {
-  /** `extend` (default) adds the cards after the generated ones, `replace` shows only them. */
-  mode?: "extend" | "replace";
-  cards: Record<string, unknown>[];
-}
 
 export interface HomesliceCardConfig {
   type: string;
@@ -538,6 +533,8 @@ interface Popup {
   menu?: { kind: MenuKind; level: string | null };
   /** The list of devices by how well they are received. */
   signal?: boolean;
+  /** How the card's `popups:` lay it out. */
+  layout?: PopupLayout;
   sections: { title: string; cards: Record<string, unknown>[] }[];
 }
 
@@ -3418,7 +3415,7 @@ export class HomesliceCard extends LitElement {
       override?.mode === "replace"
         ? []
         : areaPopup(this.hass, areaId, placed).map((s: PopupSection) => ({ title: this.t(`popup.${s.title}` as StringKey), cards: s.cards }));
-    const sections = override?.cards.length ? [...generated, { title: generated.length ? this.t("popup.more") : "", cards: override.cards }] : generated;
+    const sections = override?.cards?.length ? [...generated, { title: generated.length ? this.t("popup.more") : "", cards: override.cards }] : generated;
     // the house book: the room's own entry, and its pieces and doors/windows that have one
     const items: Described[] = [
       ...r.room.furniture.flatMap((f) => {
@@ -3435,7 +3432,7 @@ export class HomesliceCard extends LitElement {
         }),
     ];
     const own = this.seenInfo(r.room.info);
-    this._popup = { key, name: this.roomName(r), areaId, sections, ...(own || items.length ? { about: { ...(own ? { info: own } : {}), items } } : {}) };
+    this._popup = { key, name: this.roomName(r), areaId, sections, layout: override, ...(own || items.length ? { about: { ...(own ? { info: own } : {}), items } } : {}) };
   }
 
   // ----- the menu: every light and every blind in one list -----
@@ -3959,6 +3956,7 @@ export class HomesliceCard extends LitElement {
       container.replaceChildren(
         ...section.cards.map((config) => {
           const el = helpers.createCardElement(config);
+          el.classList.add(...spanClasses(config, popup.layout));
           el.hass = this.hass;
           this.popupCards.push(el);
           return el;
@@ -4945,10 +4943,10 @@ export class HomesliceCard extends LitElement {
 
   private renderPopup(p: Popup) {
     const room = this.rooms.find((r) => r.key === p.key)?.room;
-    const temperature = room && this.hass ? roomValues(this.hass, room, ["temperature"])[0]?.text : undefined;
+    const temperature = room && this.hass && p.layout?.temperature !== false ? roomValues(this.hass, room, ["temperature"])[0]?.text : undefined;
     return html`<div class="backdrop" @click=${() => this.closePopup()}>
       <span class="turn-back" tabindex="0" @focus=${this.focusPopup}></span>
-      <div class="popup ${p.menu || p.signal ? "with-menu" : ""}" role="dialog" aria-modal="true" aria-label=${p.name} tabindex="-1" @click=${(e: Event) => e.stopPropagation()}>
+      <div class="popup ${p.menu || p.signal ? "with-menu" : ""}" style=${popupStyle(p.layout) || nothing} role="dialog" aria-modal="true" aria-label=${p.name} tabindex="-1" @click=${(e: Event) => e.stopPropagation()}>
         <div
           class="grabber"
           @pointerdown=${this.onSheetDown}
@@ -6663,7 +6661,7 @@ export class HomesliceCard extends LitElement {
       animation: fade 0.18s ease-out;
     }
     .popup {
-      width: min(1100px, calc(100vw - 48px));
+      width: min(var(--popup-width, 1100px), calc(100vw - 48px));
       max-height: calc(100vh - 48px);
       overflow: auto;
       box-sizing: border-box;
@@ -6695,10 +6693,26 @@ export class HomesliceCard extends LitElement {
       font-weight: 500;
       color: var(--secondary-text-color);
     }
+    /* columns of 260px or more, as many as fit, or as the card's popups: say at most */
     .popup .cards {
+      --most: var(--popup-columns, 100);
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(max(260px, calc((100% - (var(--most) - 1) * 8px) / var(--most) - 0.1px)), 1fr));
       gap: 8px;
+    }
+    /* a card over several columns: the whole row where the screen hasn't as many (see spanClasses) */
+    .popup .cards > .wide {
+      grid-column: 1 / -1;
+    }
+    @media (min-width: 645px) {
+      .popup .cards > .span-2 {
+        grid-column: span 2;
+      }
+    }
+    @media (min-width: 910px) {
+      .popup .cards > .span-3 {
+        grid-column: span 3;
+      }
     }
     .menu {
       display: grid;

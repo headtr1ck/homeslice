@@ -12,6 +12,7 @@ The card needs no extra dashboard resource: the integration serves it.
 - [What the card shows](#what-the-card-shows)
 - [Using it](#using-it)
 - [All options](#all-options)
+- [A room's panel in columns](#a-rooms-panel-in-columns)
 - [A card for one room](#a-card-for-one-room)
 - [Controls](#controls)
 - [Signal map](#signal-map)
@@ -232,7 +233,40 @@ popups:                        # optional, by room id or area id
     cards:
       - type: weather-forecast
         entity: weather.home
+    # how the panel is laid out, see "A room's panel in columns"
+    width: 1100                # at most this wide, in pixels
+    columns: 3                 # at most this many columns (default: as many as fit)
+    temperature: true          # false: no temperature under the room's name
 ```
+
+## A room's panel in columns
+
+The cards in a room's panel sit in columns of at least 260 pixels, as many as fit, and below each other on a phone. In
+`popups:`, `width` and `columns` set how wide the panel and how many columns there are at most. How wide a card is says
+Home Assistant's own `grid_options`, as in its sections view (*Layout* in a card's settings): 12 is one column, 24 two,
+`full` the whole row:
+
+```yaml
+popups:
+  living_room:
+    mode: replace              # only these cards
+    width: 900
+    columns: 3
+    temperature: false         # the first card shows it
+    cards:
+      - type: custom:mushroom-chips-card
+        chips: [...]
+        grid_options: { columns: full }
+      - type: thermostat
+        entity: climate.living_room
+      - type: media-control
+        entity: media_player.tv
+        grid_options: { columns: 24 }
+```
+
+Cards keep their order everywhere; where there are fewer columns than a card takes, it has the whole row (less than 12 is
+one column, and `rows` doesn't count here). For several small cards in one column, put them in a `vertical-stack`. `cards`
+can be left out: `kitchen: { columns: 2 }` lays out the panel's own cards.
 
 ## A card for one room
 
