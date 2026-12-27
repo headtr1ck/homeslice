@@ -718,6 +718,8 @@ export class HouseRenderer {
   private fit = UNMOVED;
   private taken: Rect[] = [];
   private fitted = "";
+  /** The places found so far: the same floor, size and buttons are the same place (a tree's model that came since doesn't move the house). */
+  private fits = new Map<string, Fit>();
   /** Width / height of the whole house as seen by the overview camera. */
   aspect = 1.6;
 
@@ -954,6 +956,7 @@ if (snowCover > 0.05) {
     this.roofLevel = house.levels.find((l) => l.kind === "roof") ?? null;
     this.model = house;
     this.fitted = "";
+    this.fits.clear();
     this.housePieces = house.pieces ?? [];
     this.clipSets = [];
     for (const level of house.levels) {
@@ -5192,6 +5195,18 @@ if (snowCover > 0.05) {
 
   /** Where what a focus shows goes, so that the card's buttons don't cover it, seen as it is at first. */
   private fitFor(index: number | null): Fit {
+    const key = this.fitKey(index);
+    const fit = this.fits.get(key) ?? this.findFit(index);
+    this.fits.set(key, fit);
+    return fit;
+  }
+
+  /** What the place depends on. */
+  private fitKey(index: number | null) {
+    return JSON.stringify([this.size, this.taken, index, this.cameraFor(index), this.section?.id]);
+  }
+
+  private findFit(index: number | null): Fit {
     const { width, height } = this.size;
     const { offset } = this.view;
     const [right, down] = [offset].flat().map((n) => Number(n) || 0);
@@ -5412,7 +5427,7 @@ if (snowCover > 0.05) {
     this.renderer.setSize(width, height, false);
     this.size = { width, height };
     // another size, floor or place for the buttons: the house fits between them anew
-    const fitted = JSON.stringify([width, height, this.taken, this.focus, this.cameraFor(this.focus), this.section?.id]);
+    const fitted = this.fitKey(this.focus);
     if (fitted !== this.fitted) this.fit = this.fitFor(this.focus);
     this.fitted = fitted;
     // wide lines are sized in pixels

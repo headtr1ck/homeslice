@@ -107,10 +107,10 @@ test.describe.serial("the house between the buttons", () => {
     const still = await look(page);
     assert(still.zoom === mine.zoom && same(still.pan, mine.pan) && same(still.fit, mine.fit), `redrawn: ${JSON.stringify([mine, still])}`);
     // the tablet turned upright, then the other floor
-    // back to the start view: the house is where it was (its trees' models have loaded since: a hair's breadth)
+    // back to the start view: the house is where it was, also when a model that loaded since made it larger
     await page.evaluate(() => window.card.renderer.resetView());
     const reset = (await look(page)).fit;
-    assert(Math.abs(reset.s - before.fit.s) < 0.025 && Math.hypot(reset.x - before.fit.x, reset.y - before.fit.y) < 12, `reset: ${JSON.stringify([before.fit, reset])}`);
+    assert(same(reset, before.fit), `reset: ${JSON.stringify([before.fit, reset])}`);
     await page.setViewportSize({ width: 760, height: 1000 });
     await settled(page);
     let l = await look(page);
