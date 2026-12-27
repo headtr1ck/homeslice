@@ -24,14 +24,14 @@ const look = (page) =>
     const under = [];
     const off = [];
     for (const l of levels)
-      for (const room of l.rooms.filter((x) => x.kind === "room"))
+      for (const room of l.rooms.filter((x) => x.kind !== "void"))
         room.polygon.forEach((p, i) => {
           // along the wall, too
           const q = room.polygon[(i + 1) % room.polygon.length];
           for (const t of [0, 0.25, 0.5, 0.75]) {
             const s = r.project(l.id, [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
             const [x, y] = [at.x + s.x, at.y + s.y];
-            if (buttons.some((b) => x > b.left && x < b.right && y > b.top && y < b.bottom)) under.push(room.id);
+            if (room.kind === "room" && buttons.some((b) => x > b.left && x < b.right && y > b.top && y < b.bottom)) under.push(room.id);
             if (s.x < 0 || s.y < 0 || s.x > at.width || s.y > at.height) off.push(room.id);
           }
         });
@@ -73,6 +73,28 @@ test.describe.serial("the house between the buttons", () => {
       const l = await look(page);
       const moved = !same(l.fit, { s: 1, x: 0, y: 0 });
       assert(moved === moves && !l.under.length && !l.off.length && l.fit.s >= 0.75, `${name}: ${JSON.stringify(l)}`);
+      await shot(page, `card-fit-${name}`);
+      assert(!errors.length, errors.join("\n"));
+      await page.close();
+    }
+  });
+
+  test("a floor's garden stays on the card with it (#127)", async () => {
+    const bar = { clock: true, controls: [{ items: ["floors"] }, { position: "top_right", items: ["modes", "looks"] }] };
+    // (its outline may start with corners in one line)
+    const corners = (f) => {
+      const garden = f.model.levels[0].rooms.find((r) => r.id === "garden");
+      delete garden.rect;
+      delete garden.awning;
+      garden.furniture = [];
+      garden.polygon = [[0, 10], [4, 10], [8, 10], [8, 18], [0, 18]];
+      return f;
+    };
+    for (const [name, edit, config] of [["garden", undefined, bar], ["garden-corners", corners, {}]]) {
+      const { page, errors } = await open(fixture, { level: "ground", ...config }, { width: 700, height: 560 }, edit, { icons: true });
+      await settled(page);
+      const l = await look(page);
+      assert(!l.under.length && !l.off.length, `${name}: ${JSON.stringify(l)}`);
       await shot(page, `card-fit-${name}`);
       assert(!errors.length, errors.join("\n"));
       await page.close();

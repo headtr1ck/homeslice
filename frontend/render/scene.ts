@@ -5215,22 +5215,26 @@ if (snowCover > 0.05) {
     const now = { orientation: this.orientation, box: this.box, zoom: this.zoom, pan: this.pan, fit: this.fit, walkView: this.walkView };
     Object.assign(this, { orientation: this.cameraFor(index), box: this.boxFor(index), zoom: 1, pan: { x: 0, y: 0 }, fit: UNMOVED, walkView: null });
     this.fitCamera();
-    const shapes = this.model.levels.flatMap((level, i) => {
+    const rooms: Vec2[][] = [];
+    const gardens: Vec2[][] = [];
+    this.model.levels.forEach((level, i) => {
       const l = this.levels[i];
-      if (!l || (index !== null && i !== index)) return [];
+      if (!l || (index !== null && i !== index)) return;
       const { x, z } = l.group.position;
       const seen = (poly: Vec2[], heights: number[]) =>
         hull(poly.flatMap(([px, pz]) => heights.map((h): Vec2 => {
           const v = new THREE.Vector3(px + x, l.baseY + h, pz + z).project(this.camera);
           return [((v.x + 1) / 2) * width, ((1 - v.y) / 2) * height];
         })));
-      // (a focused floor may run off the card outdoors, except on a plan; a card of some rooms has no outline)
+      // (a card of some rooms has no outline)
       const walls = level.outer.length ? [level.outer, ...level.annexesOuter] : level.rooms.filter((r) => r.kind === "room").map((r) => r.polygon);
-      const outdoor = index === null || this.view.plan ? level.rooms.filter((r) => r.kind === "outdoor") : [];
-      return [...walls.map((p) => seen(p, [0, level.height])), ...outdoor.map((r) => seen(r.polygon, [0]))];
+      rooms.push(...walls.map((p) => seen(p, [0, level.height])));
+      if (this.view.showOutdoor) gardens.push(...level.rooms.filter((r) => r.kind === "outdoor").map((r) => seen(r.polygon, [0])));
     });
     Object.assign(this, now);
-    return fitAround(shapes, this.taken, width, height);
+    // everything clear of the buttons; where that doesn't go, the rooms, and the gardens at least on the card
+    const fit = fitAround([...rooms, ...gardens], this.taken, width, height);
+    return fit === UNMOVED ? fitAround(rooms, this.taken, width, height, gardens) : fit;
   }
 
   /** What of the card lies over the house (CSS px): it is drawn beside it. */
@@ -5351,7 +5355,8 @@ if (snowCover > 0.05) {
 
   /**
    * World box of the whole house (index null) or of one level, levels at rest (or lifted
-   * by `lifts`). A focused level is framed on its rooms; outdoor areas may run off the edge.
+   * by `lifts`). A focused level is framed on its rooms and the ground of its outdoor areas; what
+   * stands there (a tree) may reach over the edge.
    */
   private boxFor(index: number | null, lifts?: number[]): THREE.Box3 {
     const box = new THREE.Box3();
@@ -5362,7 +5367,7 @@ if (snowCover > 0.05) {
       l.group.updateMatrixWorld(true);
       if (index === null) box.expandByObject(l.group);
       else {
-        for (const child of l.group.children) if (this.view.plan || !child.userData.outdoor) box.expandByObject(child);
+        for (const child of l.group.children) if (this.view.plan || child.userData.room || !child.userData.outdoor) box.expandByObject(child);
         // a roof level is all roof (no rooms): frame the roof itself
         if (box.isEmpty()) box.expandByObject(l.group);
       }

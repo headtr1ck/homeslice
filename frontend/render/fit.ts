@@ -65,10 +65,11 @@ function touches(shape: Vec2[], box: Rect, r: Rect): boolean {
 /**
  * Where to draw the house so that nothing covers it: `shapes` are its parts as they are on screen
  * (convex, pixels), `taken` what lies over it. As large and as near its place as it goes; where nothing
- * larger than three quarters fits, it stays as it is.
+ * larger than three quarters fits, it stays as it is. What is `beside` it (gardens) stays on the card,
+ * but may be covered.
  */
-export function fitAround(shapes: Vec2[][], taken: Rect[], width: number, height: number): Fit {
-  const all = shapes.flat();
+export function fitAround(shapes: Vec2[][], taken: Rect[], width: number, height: number, beside: Vec2[][] = []): Fit {
+  const all = [...shapes, ...beside].flat();
   const over = taken.map((r) => ({ left: r.left - GAP, top: r.top - GAP, right: r.right + GAP, bottom: r.bottom + GAP })).filter((r) => r.right > 0 && r.bottom > 0 && r.left < width && r.top < height);
   if (!all.length || !over.length) return UNMOVED;
   const parts = shapes.map((shape) => ({ shape, box: bounds(shape) }));
