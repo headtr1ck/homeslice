@@ -45,7 +45,10 @@ unless it is `headtr1ck` (triage runs as that account).
   and one option for requests that belong together, named like the options there are (`docs/card.md`).
 - **Real homes stay private.** Build a small made-up house that shows the bug; never commit
   a reporter's YAML, names or entity ids (`houses/`, `test-results/`, `dev/fixtures/private/`
-  are ignored for this).
+  are ignored for this). The same goes for pictures and the text of the pull request: take
+  them only of the demo or a made-up house in the test harness, never of a reporter's house
+  or their screenshots, and look at each one for personal data (names, addresses, real entity
+  ids, paths on this computer) before uploading. In doubt, leave the picture out.
 - **Simple commands.** One command per call. Compound ones (`(…; echo …)`, long chains) are
   refused in the unattended run: when a command is refused, run its parts one by one before
   giving up on a step.

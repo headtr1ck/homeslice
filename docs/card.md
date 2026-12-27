@@ -263,7 +263,9 @@ rooms:                                  # only these two
 ```
 
 What a room is called there (`display_name`) and which sensors measure it belong to the
-[house](yaml.md), the same for every card.
+[house](yaml.md), the same for every card. So does the text on a floor's
+button (`display_name: G`), and on the one for the whole house (`display_name: All` on the house itself).
+Each can be an icon instead: `display_name: mdi:home-floor-g`.
 
 ## Signal map
 

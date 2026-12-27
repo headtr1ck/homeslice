@@ -126,6 +126,8 @@
   "editor.ha_area": "Home Assistant-Bereich",
   "editor.room_id": "Raum-ID",
   "editor.display_name": "Name auf Karten",
+  "editor.all_floors_name": "Knopf für das ganze Haus",
+  "editor.display_name_hint": "Ein Text oder ein Symbol wie mdi:home-floor-g.",
   "editor.sensors": "Sensoren",
   "editor.sensors_hint": "Welcher Sensor diesen Raum misst. Was eine Karte davon zeigt, wird auf der Karte eingestellt.",
   "editor.sensor_auto": "Automatisch",

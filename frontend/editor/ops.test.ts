@@ -416,7 +416,7 @@ describe("houses and levels", () => {
 
   it("duplicates a floor above it, without its links to Home Assistant", () => {
     let m = house();
-    Object.assign(m.levels[0], { floor_id: "ground" });
+    Object.assign(m.levels[0], { floor_id: "ground", display_name: "G" });
     Object.assign(m.levels[0].rooms[0], { area_id: "kitchen", lights: [{ entity: "light.k" }], furniture: [{ type: "sofa", at: [1, 1], entity: "media_player.tv" }] });
     m.levels[0].openings![0].cover = "cover.x";
     const r = duplicateLevel(m, "g");
@@ -424,6 +424,7 @@ describe("houses and levels", () => {
     expect(m.levels.map((l) => l.id)).toEqual(["g", "g_copy"]);
     const copy = m.levels[1];
     expect(copy.floor_id).toBeUndefined();
+    expect(copy.display_name).toBeUndefined();
     expect(copy.rooms[0]).toEqual({ id: "left", rect: [0, 0, 5, 8], furniture: [{ type: "sofa", at: [1, 1] }] });
     expect(copy.openings![0].cover).toBeUndefined();
     // the original keeps its links

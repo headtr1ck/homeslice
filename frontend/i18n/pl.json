@@ -126,6 +126,8 @@
   "editor.ha_area": "Obszar w Home Assistancie",
   "editor.room_id": "Identyfikator pokoju",
   "editor.display_name": "Nazwa na kartach",
+  "editor.all_floors_name": "Przycisk całego domu",
+  "editor.display_name_hint": "Tekst albo ikona, np. mdi:home-floor-g.",
   "editor.sensors": "Czujniki",
   "editor.sensors_hint": "Który czujnik mierzy ten pokój. Co z tego pokazuje karta, ustawia się na karcie.",
   "editor.sensor_auto": "Automatycznie",

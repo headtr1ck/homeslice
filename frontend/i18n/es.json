@@ -126,6 +126,8 @@
   "editor.ha_area": "Área de Home Assistant",
   "editor.room_id": "ID de la habitación",
   "editor.display_name": "Nombre en las tarjetas",
+  "editor.all_floors_name": "Botón de toda la casa",
+  "editor.display_name_hint": "Un texto o un icono como mdi:home-floor-g.",
   "editor.sensors": "Sensores",
   "editor.sensors_hint": "Qué sensor mide esta habitación. Lo que una tarjeta muestra de ello se ajusta en la tarjeta.",
   "editor.sensor_auto": "Automático",

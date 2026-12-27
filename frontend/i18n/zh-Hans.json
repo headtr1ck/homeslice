@@ -126,6 +126,8 @@
   "editor.ha_area": "Home Assistant 区域",
   "editor.room_id": "房间 ID",
   "editor.display_name": "卡片上的名称",
+  "editor.all_floors_name": "整栋房子的按钮",
+  "editor.display_name_hint": "文字，或图标，例如 mdi:home-floor-g。",
   "editor.sensors": "传感器",
   "editor.sensors_hint": "由哪个传感器测量此房间。卡片显示其中哪些内容在卡片上设置。",
   "editor.sensor_auto": "自动",
