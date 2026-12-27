@@ -65,8 +65,9 @@ node scripts/clips.mjs   # after a build: the editor guide's clips (assets/clips
   `tests/browser/helpers.mjs`); attached with `gh pr create --attach` (or `gh pr edit`), not committed.
 - **Comments say why**, in plain sentences; code reads like its neighbours (lit
   templates, pure functions in `ops.ts`, `this.t()` for texts, `this.n()` for numbers).
-- **Never commit a real home**: `houses/`, `test-results/`, `dev/fixtures/private/` are
-  ignored; photos and floor plans never go into the repo or issues.
+- **Never commit or upload a real home or personal data**: `houses/`, `test-results/`,
+  `dev/fixtures/private/` are ignored; photos, floor plans, names, addresses, real entity ids
+  and pictures showing any of them never go into the repo, issues or pull requests.
 - **Generated files are committed** and checked: `assets/thumbs`, `assets/plan`,
   `custom_components/homeslice/catalog.json`,
   `tests/validation_cases.json`.
