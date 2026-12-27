@@ -31,7 +31,7 @@ test.describe.serial("the card's controls", () => {
       const { page, errors } = await open(fixture, full, size, named);
       for (const corner of ["top_left", "top_right", "bottom_left", "bottom_right"])
         for (const layout of ["column", "row", "dropdown"]) {
-          await setup(page, { ...full, controls: [{ corner, layout, items: ["floors"] }, { corner, items: ["all_off", "menu", "layers"] }, { corner: corner.replace(/left|right/, (x) => (x === "left" ? "right" : "left")), items: [{ entity: "light.hall" }] }] });
+          await setup(page, { ...full, controls: [{ position: corner, layout, items: ["floors"] }, { position: corner, items: ["all_off", "menu", "layers"] }, { position: corner.replace(/left|right/, (x) => (x === "left" ? "right" : "left")), items: [{ entity: "light.hall" }] }] });
           const [wrap] = await rects(page, ".wrap");
           const groups = await rects(page, ".group");
           const what = `${corner} ${layout}: ${JSON.stringify(groups)}`;
@@ -88,7 +88,7 @@ test.describe.serial("the card's controls", () => {
 
   test("only what is listed, mixed as listed; tools and entities do what their buttons do", async () => {
     // (walk: true and buttons: of before have no say any more)
-    const { page, errors } = await open(fixture, { interactive: true, walk: true, buttons: [{ entity: "light.kitchen" }], controls: [{ corner: "top_right", layout: "column", items: [{ floors: ["ground", "overview"] }, "roof", "labels", { entity: "light.hall", name: "Hall" }] }, { corner: "bottom_left", items: ["turn"] }, { corner: "bottom_right", layout: "dropdown", name: "More", items: ["menu", "layers"] }] }, { width: 900, height: 700 });
+    const { page, errors } = await open(fixture, { interactive: true, walk: true, buttons: [{ entity: "light.kitchen" }], controls: [{ position: "top_right", layout: "column", items: [{ floors: ["ground", "overview"] }, "roof", "labels", { entity: "light.hall", name: "Hall" }] }, { position: "bottom_left", items: ["turn"] }, { position: "bottom_right", layout: "dropdown", name: "More", items: ["menu", "layers"] }] }, { width: 900, height: 700 });
     assert((await said(page, ".groups.top-right")) === "ground,overview,roof,labels,light.hall", await said(page, ".groups.top-right"));
     assert((await said(page, ".groups.bottom-left")) === "turn:left,turn:top,turn:tilt,turn:right,turn:save", await said(page, ".groups.bottom-left"));
     assert(!(await page.locator("homeslice-card :is(nav.levels, .shortcuts, .walk-open)").count()), "the usual ones are there too");
@@ -116,7 +116,7 @@ test.describe.serial("the card's controls", () => {
   });
 
   test("an entity held: its details, not a tap", async () => {
-    const { page } = await open(fixture, { controls: [{ corner: "bottom_right", items: [{ entity: "light.hall" }] }] }, { width: 900, height: 700 });
+    const { page } = await open(fixture, { controls: [{ position: "bottom_right", items: [{ entity: "light.hall" }] }] }, { width: 900, height: 700 });
     await page.evaluate(() => window.addEventListener("hass-more-info", (e) => (window.__info = e.detail.entityId)));
     const before = (await calls(page)).length;
     const b = await page.locator('homeslice-card [data-control="light.hall"]').boundingBox();
@@ -131,7 +131,7 @@ test.describe.serial("the card's controls", () => {
   test("floors alone in the top left stay where they are without controls; an empty list has no buttons; a wrong name is told", async () => {
     const { page } = await open(fixture, {}, { width: 390, height: 760 });
     const usual = JSON.stringify(await rects(page, "nav.levels, nav.levels button"));
-    await setup(page, { controls: [{ items: ["floors"] }, { corner: "bottom_left", items: ["menu"] }] });
+    await setup(page, { controls: [{ items: ["floors"] }, { position: "bottom_left", items: ["menu"] }] });
     assert(JSON.stringify(await rects(page, "nav.levels, nav.levels button")) === usual, "the floors moved");
     await setup(page, { controls: [] });
     assert(!(await page.locator("homeslice-card :is(nav.levels, .controls)").count()), "buttons without controls");
@@ -149,21 +149,21 @@ test.describe.serial("the card's controls", () => {
     await section.locator("summary").first().click();
     const last = () => page.evaluate(() => JSON.stringify(window.editorConfigs.at(-1).controls));
     await section.locator("[data-arrange]").click();
-    assert((await last()) === '[{"items":["floors"]},{"corner":"bottom_left","layout":"row","items":["turn"]},{"corner":"bottom_left","layout":"row","items":["menu"]},{"corner":"bottom_right","items":[{"entity":"light.hall"}]}]', await last());
+    assert((await last()) === '[{"items":["floors"]},{"position":"bottom_left","layout":"row","items":["turn"]},{"position":"bottom_left","layout":"row","items":["menu"]},{"position":"bottom_right","items":[{"entity":"light.hall"}]}]', await last());
     assert(await page.evaluate(() => { const c = window.editorConfigs.at(-1); return !("menu" in c) && !("buttons" in c); }), "the old options stayed");
     const group = (i) => section.locator(`[data-control-group="${i}"]`);
     await group(0).locator("summary").click();
     await group(0).locator('[data-group-field="layout"]').selectOption("dropdown");
-    await group(0).locator('[data-group-field="corner"]').selectOption("top_right");
+    await group(0).locator('[data-group-field="position"]').selectOption("top_right");
     await group(0).locator('[data-chip="roof"]').click();
-    assert((await last()).startsWith('[{"items":["floors","roof"],"layout":"dropdown","corner":"top_right"}'), await last());
+    assert((await last()).startsWith('[{"items":["floors","roof"],"layout":"dropdown","position":"top_right"}'), await last());
     await group(0).locator('[data-chip="floors"]').click();
     await group(0).locator("[data-group-entity]").fill("light.kitchen");
     await group(0).locator("[data-group-entity]").press("Tab");
     assert((await last()).startsWith('[{"items":["roof",{"entity":"light.kitchen"}]'), await last());
     await group(0).locator("[data-remove-group]").click();
     await section.locator("[data-add-group]").click();
-    assert((await last()).endsWith('{"corner":"top_right","items":[]}]') && JSON.parse(await last()).length === 4, await last());
+    assert((await last()).endsWith('{"position":"top_right","items":[]}]') && JSON.parse(await last()).length === 4, await last());
     await section.locator("[data-usual]").click();
     assert(await page.evaluate(() => !("controls" in window.editorConfigs.at(-1))), "controls stayed");
     await page.close();

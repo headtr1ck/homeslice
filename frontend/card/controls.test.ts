@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asControls, layoutOf, looksOf, modesOf, offeredChoices, unknownControls, usualFloors, withControls } from "./controls";
+import { asControls, layoutOf, looksOf, modesOf, offeredChoices, roomsNamed, unknownControls, usualFloors, withControls } from "./controls";
 import type { HomesliceCardConfig } from "./homeslice-card";
 
 const card = (c: Partial<HomesliceCardConfig>): HomesliceCardConfig => ({ type: "custom:homeslice-card", ...c });
@@ -30,9 +30,9 @@ describe("the card's controls", () => {
     const list = card({ ...usual, ...asControls(usual) });
     expect(list.controls).toEqual([
       { items: ["floors"] },
-      { corner: "top_right", layout: "column", items: ["turn"] },
-      { corner: "top_right", layout: "column", items: ["walk", "layers", "roof"] },
-      { corner: "bottom_right", items: [{ entity: "scene.a" }] },
+      { position: "top_right", layout: "column", items: ["turn"] },
+      { position: "top_right", layout: "column", items: ["walk", "layers", "roof"] },
+      { position: "bottom_right", items: [{ entity: "scene.a" }] },
     ]);
     expect(withControls(list)).toMatchObject({ walk: true, roof: "toggle_hidden", layers: ["energy"], menu: false });
     expect(list.walk ?? list.buttons ?? list.controls_corner).toBeUndefined();
@@ -40,7 +40,12 @@ describe("the card's controls", () => {
 
   it("puts floors in a column and the rest in a row unless told", () => {
     expect([layoutOf({ items: ["floors"] }), layoutOf({ items: [{ floors: ["ground"] }] }), layoutOf({ items: ["floors", "roof"] }), layoutOf({ layout: "dropdown", items: ["roof"] })]).toEqual(["column", "column", "row", "dropdown"]);
-    expect([usualFloors({ items: ["floors"] }), usualFloors({ corner: "top_right", items: ["floors"] }), usualFloors({ layout: "column", items: ["floors"] })]).toEqual([true, false, false]);
+    expect([usualFloors({ items: ["floors"] }), usualFloors({ position: "top_right", items: ["floors"] }), usualFloors({ layout: "column", items: ["floors"] })]).toEqual([true, false, false]);
+  });
+
+  it("puts things below the house in a row; knows the rooms it names", () => {
+    expect([layoutOf({ position: "below", items: ["rooms"] }), layoutOf({ position: "below", items: ["floors"] }), layoutOf({ position: "below", layout: "dropdown", items: ["rooms"] })]).toEqual(["row", "row", "dropdown"]);
+    expect(roomsNamed(card({ controls: [{ items: ["rooms", { rooms: "all" }, { rooms: ["hall"] }, { room: "ground/kitchen" }, { name: "x", tap_action: {} }] }] }))).toEqual(["hall", "ground/kitchen"]);
   });
 
   it("names what it doesn't know", () => {
