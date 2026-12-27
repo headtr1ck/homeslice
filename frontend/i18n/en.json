@@ -1993,6 +1993,7 @@
   "cardeditor.controls_below": "Below the house",
   "cardeditor.control_rooms": "Rooms",
   "cardeditor.rooms_show": "On the rooms' buttons",
+  "cardeditor.room_icon": "Icon",
   "cardeditor.room_light": "Lights",
   "cardeditor.room_heating": "Heating",
   "cardeditor.room_temperature": "Temperature",

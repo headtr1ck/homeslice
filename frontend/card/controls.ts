@@ -13,7 +13,7 @@ export const POSITIONS = [...CORNERS, "below"] as const;
 export type Position = (typeof POSITIONS)[number];
 export const LAYOUTS = ["auto", "column", "row", "dropdown"] as const;
 /** What a room's button can show besides its name, and what it does unless told. */
-export const ROOM_SHOWS = ["light", "heating", "temperature"] as const;
+export const ROOM_SHOWS = ["icon", "light", "heating", "temperature"] as const;
 export type RoomShow = (typeof ROOM_SHOWS)[number];
 export const ROOM_USUAL: readonly RoomShow[] = ["light", "heating"];
 

@@ -405,6 +405,8 @@ interface Choice {
   /** Its full name: in a list, in the tooltip, read out. */
   name: string;
   icon?: string;
+  /** The icon shows beside the lights' button too, not only where there is none. */
+  iconToo?: boolean;
   /** What its button says beside the icon (none: only the icon). */
   text?: string;
   /** What is shown now (a floor), or something switched on. */
@@ -4497,7 +4499,7 @@ export class HomesliceCard extends LitElement {
     if (!this.house || level === false) return [];
     const own = (action: "tap" | "hold") => () => this.act(p, action);
     const actions = { ...(p.tap_action ? { pick: own("tap") } : {}), ...(p.hold_action ? { hold: own("hold") } : {}) };
-    if (p.room !== undefined) return this.roomChoices([p.room], p.show).slice(0, 1).map((c) => ({ ...c, ...(p.name ? { name: p.name, text: p.name } : {}), ...(p.icon ? { icon: p.icon } : {}), ...actions }));
+    if (p.room !== undefined) return this.roomChoices([p.room], p.show).slice(0, 1).map((c) => ({ ...c, ...(p.name ? { name: p.name, text: p.name } : {}), ...(p.icon ? { icon: p.icon, iconToo: true } : {}), ...actions }));
     if (p.popup !== undefined) {
       const content = typeof p.popup === "string" ? this.config.popups?.[p.popup] : p.popup;
       if (!content) return [];
@@ -4544,6 +4546,7 @@ export class HomesliceCard extends LitElement {
         name: short && !isIcon(short) ? short : name,
         text: short && !isIcon(short) ? short : name,
         icon: short && isIcon(short) ? short : ((r.room.areaId && hass.areas?.[r.room.areaId]?.icon) || undefined),
+        iconToo: show.includes("icon"),
         under: { name: this.levelName(r.levelId), active: this._level === r.levelId },
         ...(heat || warm ? { state: { text: warm, ...(heat ? { icon: icons[heat], kind: heat, title: this.t(`card.heat_${heat}`) } : {}) } } : {}),
         ...(lights.length ? { lights: { entities: lights, room: r.key } } : {}),
@@ -4627,7 +4630,7 @@ export class HomesliceCard extends LitElement {
         c.hover?.(false);
       }}
     >
-      ${c.icon && (listed || !c.lights) ? html`<ha-icon icon=${c.icon}></ha-icon>` : nothing}${listed ? c.name : (c.text ?? nothing)}
+      ${c.icon && (listed || !c.lights || c.iconToo) ? html`<ha-icon icon=${c.icon}></ha-icon>` : nothing}${listed ? c.name : (c.text ?? nothing)}
       ${c.state
         ? html`<small class=${c.state.kind ?? ""} title=${c.state.title ?? nothing}>${c.state.icon ? html`<ha-icon icon=${c.state.icon} role="img" aria-label=${c.state.title ?? nothing}></ha-icon>` : nothing}${c.state.text ?? nothing}</small>`
         : nothing}

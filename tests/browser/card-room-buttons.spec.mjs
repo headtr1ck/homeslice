@@ -127,6 +127,22 @@ test.describe.serial("room buttons", () => {
     await page.close();
   });
 
+  test("the area's icon beside the lamp, where asked for; one's own always (#136)", async () => {
+    const icons = async (items) => {
+      const { page, errors } = await open(fixture, { controls: [{ position: "below", items }] }, { width: 900, height: 900 }, heated);
+      const all = await page.locator("homeslice-card .groups.below button:not(.lights)").evaluateAll((l) => l.map((b) => `${b.querySelector(":scope > ha-icon")?.getAttribute("icon") ?? "-"}${b.previousElementSibling?.matches(".lights") ? "+lamp" : ""}`));
+      await shot(page, `card-room-icons-${items[0].show?.length ?? 0}`);
+      assert(!errors.length, errors.join("\n"));
+      await page.close();
+      return all.join();
+    };
+    // the kitchen has lights and an icon, the garden only an icon, the hall lights and no icon
+    const rooms = ["kitchen", "garden", "hall"];
+    assert((await icons([{ rooms }])) === "-+lamp,mdi:flower,-+lamp", await icons([{ rooms }]));
+    assert((await icons([{ rooms, show: ["icon", "light"] }])) === "mdi:stove+lamp,mdi:flower,-+lamp", await icons([{ rooms, show: ["icon", "light"] }]));
+    assert((await icons([{ room: "hall", icon: "mdi:door" }, { room: "kitchen" }])) === "mdi:door+lamp,-+lamp", "one's own");
+  });
+
   test("a room that isn't there is told", async () => {
     const { page } = await open(fixture, { controls: [{ position: "below", items: [{ rooms: ["sauna", "hall"] }] }] }, { width: 900, height: 900 });
     await page.locator("homeslice-card .issues", { hasText: 'no room "sauna"' }).waitFor({ timeout: 5000 });
@@ -152,6 +168,8 @@ test.describe.serial("room buttons", () => {
     assert((await last()).includes('{"rooms":"all","show":["light"]}'), await last());
     await group.locator('[data-chip="shows:heating"]').click();
     assert((await last()).endsWith('"items":["rooms"]}]'), await last());
+    await group.locator('[data-chip="shows:icon"]').click();
+    assert((await last()).includes('{"rooms":"all","show":["icon","light","heating"]}'), await last());
     await page.close();
   });
 });
