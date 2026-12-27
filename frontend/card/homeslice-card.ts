@@ -236,7 +236,7 @@ export interface HomesliceCardConfig {
   /** Notes above linked pieces: bins on pickup day, thirsty plants, post, time left (default true). */
   badges?: boolean;
   /** A weather entity: its condition and temperature in a corner, tap for the forecast. */
-  weather?: string;
+  weather?: string | boolean;
   /**
    * People in the room they are in: each `person` with a `room` sensor whose state is an
    * area's name or id (Bermuda, ESPresense…). Away people are not shown. `pet: true`: a pet
@@ -277,9 +277,9 @@ export interface HomesliceCardConfig {
   /**
    * A sensor of how deep the snow lies (cm, mm, m, in or ft, by its unit; cm if it names none),
    * e.g. from Open-Meteo, a ski resort's integration or a gauge in the garden: that much snow on
-   * the roofs, the garden and what stands in it.
+   * the roofs, the garden and what stands in it. `true`: the sensor the house names.
    */
-  snow_depth?: string;
+  snow_depth?: string | boolean;
   /** Show underfloor heating loops glowing in the floor while they heat (default false). */
   heating?: boolean;
   /** `heatmap: signal` of one radio only, e.g. a Zigbee map (default: every device). */
@@ -1868,8 +1868,16 @@ export class HomesliceCard extends LitElement {
 
   // ----- weather -----
 
+  /** The card's weather and snow sensor: its own, or the house's (`true`). */
+  private get weather() {
+    return this.config.weather === true ? this.house?.weather : this.config.weather || undefined;
+  }
+  private get snowDepth() {
+    return this.config.snow_depth === true ? this.house?.snowDepth : this.config.snow_depth || undefined;
+  }
+
   private renderWeather() {
-    const id = this.config.weather;
+    const id = this.weather;
     const st = id ? this.hass?.states[id] : undefined;
     if (!id || !st) return nothing;
     const t = Number(st.attributes.temperature);
@@ -2623,7 +2631,7 @@ export class HomesliceCard extends LitElement {
 
   /** The weather's temperature and humidity outside, if the card has a weather entity. */
   private outsideAir() {
-    const a = this.config.weather ? this.hass?.states[this.config.weather]?.attributes : undefined;
+    const a = this.weather ? this.hass?.states[this.weather]?.attributes : undefined;
     return typeof a?.temperature === "number" && typeof a?.humidity === "number" ? { temperature: a.temperature, humidity: a.humidity } : null;
   }
 
@@ -2760,7 +2768,7 @@ export class HomesliceCard extends LitElement {
     const roofWindows = roofWindowList.map(([key, w]) => [key, w.cover ? 1 - (coverOpen(hass, w.cover, inverted.has(w.cover)) ?? 1) : 0, w.contact ? contactOpen(hass, w.contact) : false] as const);
     const energyDetails = this.config.energy ? this.house.energy.flatMap((e) => e.details.map((d) => hass.states[d.entity]?.state)) : [];
     // rain, snow or fog around the house, from the card's weather entity
-    const weather = this.config.weather && this.config.weather_effects !== false ? weatherEffect(hass.states[this.config.weather]?.state) : null;
+    const weather = this.weather && this.config.weather_effects !== false ? weatherEffect(hass.states[this.weather]?.state) : null;
     const badges = this.config.badges === false ? [] : this.house.levels.flatMap((l) => l.rooms.flatMap((r) => r.furniture.map((f) => [f.entity ? JSON.stringify(pieceBadge(hass, f.entity, this.pieceTags(f))) : null, ...(f.readings ?? []).map((e) => [hass.states[e]?.state, pieceBadge(hass, e)?.vars?.time])])));
     // underfloor heating: a climate entity heating, or a valve/switch/sensor on
     const underfloor = [...new Set(this.rooms.map((r) => r.room.underfloor).filter((e): e is string => !!e))].map((entity) => {
@@ -2814,7 +2822,7 @@ export class HomesliceCard extends LitElement {
     );
     const ruleHits = (this.config.rules ?? []).map((r) => ruleMatches(hass, r));
     const ruleTexts = (this.config.rules ?? []).map((r, i) => (ruleHits[i] ? ruleText(hass, r) : ""));
-    const signature = JSON.stringify([look, this.config.accent, this.config.lamp_brightness, this.config.sun_brightness, lux, heat, fields, weak, points, ruleHits, ruleTexts, shownWhen, lights, lamps, covers, coverTilts, blinds, contacts, doorNotes, values, sensors, awnings, devices, roofWindows, underfloor, badges, energyDetails, weather, this.placedPeople(hass).map((p) => [p.key, p.levelId, p.at]), this.config.weather ? hass.states[this.config.weather]?.attributes.temperature : null, cameras, this.energyReadings, this.robotReadings, this.robotNeeds, robotMaps, sunAt, this.config.snow_depth ? hass.states[this.config.snow_depth]?.state : null]);
+    const signature = JSON.stringify([look, this.config.accent, this.config.lamp_brightness, this.config.sun_brightness, lux, heat, fields, weak, points, ruleHits, ruleTexts, shownWhen, lights, lamps, covers, coverTilts, blinds, contacts, doorNotes, values, sensors, awnings, devices, roofWindows, underfloor, badges, energyDetails, weather, this.placedPeople(hass).map((p) => [p.key, p.levelId, p.at]), this.weather ? hass.states[this.weather]?.attributes.temperature : null, cameras, this.energyReadings, this.robotReadings, this.robotNeeds, robotMaps, sunAt, this.snowDepth ? hass.states[this.snowDepth]?.state : null]);
     if (signature === this.stateSignature) return;
     this.stateSignature = signature;
     this.lamps.forEach((l, i) => this.renderer!.setLamp(l.entity, lamps[i]));
@@ -2832,7 +2840,7 @@ export class HomesliceCard extends LitElement {
     for (const [entity, moving] of cameras) this.renderer.setCameraMotion(entity, moving);
     this.renderer.setLook(look, this.config.accent || undefined);
     this.renderer.setWeather(weather);
-    this.renderer.setSnow(this.config.snow_depth ? snowMetres(hass.states[this.config.snow_depth]) : null);
+    this.renderer.setSnow(this.snowDepth ? snowMetres(hass.states[this.snowDepth]) : null);
     this.renderer.setPeople(this.placedPeople(hass));
     this.renderer.setBrightness(this.config.lamp_brightness, this.config.sun_brightness);
     this.renderer.setSun(sunAt?.[0] ?? null, sunAt?.[1] ?? null);
@@ -3767,7 +3775,7 @@ export class HomesliceCard extends LitElement {
   private renderSearch() {
     if (!this.house || this._walking || !hasEntries(this.house)) return nothing;
     // below the clock and the weather, where they are
-    const top = 8 + (this.config.clock ? 40 : 0) + (this.config.weather ? 44 : 0);
+    const top = 8 + (this.config.clock ? 40 : 0) + (this.weather ? 44 : 0);
     const s = this._search;
     // (without its button, an action can still open it)
     if (!s && this.config.search === false) return nothing;

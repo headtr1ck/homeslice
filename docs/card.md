@@ -185,9 +185,10 @@ climate_hints: true            # humid rooms: "air the room" (when the air outsi
 badges: true                   # notes above linked pieces: bin pickup today/tomorrow, thirsty plants, post, time left, and
                                #   their readings; power and energy (W, kWh) only while the energy overlay is on, if the
                                #   card lets one switch it (layers: [energy], or a button of your own with energy:)
-weather: weather.home          # its condition and temperature in a corner (tap: forecast); rain, snow and fog
+weather: true                  # its condition and temperature in a corner (tap: forecast), rain, snow and fog: the weather
+                               #   chosen in the house's settings, or name one here (weather.home)
 weather_effects: true          #   around the house (false: only the badge)
-snow_depth: sensor.snow_depth  # that much snow (up to 1 m) on the roofs, the garden and what stands in it (cm, mm, m, in by its unit)
+snow_depth: true               # the house's snow sensor (or name one: sensor.snow_depth): that much snow (up to 1 m) on the roofs, the garden and what stands in it (cm, mm, m, in by its unit)
 sun_path: true                 # today's sun path as an arc around the house, sunrise and sunset times
 time_travel: true              # a button to replay the last day from HA's history (lights, doors, blinds, devices)
 all_off: true                  # an Everything off button: lights, fans and media of the floor shown (the house in the overview), 10 s to undo
@@ -521,7 +522,8 @@ above reminds everyone a week before.
 
 ## Snow
 
-With `snow_depth: sensor.…` the card lays that much snow on the house: a thin veil under a
+Choose the sensor in the Homeslice panel under *House settings*, then switch on *Snow lying on the house and
+garden* in the card's settings (`snow_depth: true`; or name a sensor there: `snow_depth: sensor.…`). The card lays that much snow on the house: a thin veil under a
 dusting, white roofs and garden from about 15 cm, and deeper a layer that buries what is
 lower (up to a metre). Any sensor reporting the depth works (cm, mm, m or in, by its unit):
 a ski resort's integration, a gauge in the garden.
@@ -544,8 +546,7 @@ rest:
         state_class: measurement
 ```
 
-Then pick *Snow depth* under *Snow lying on the house and garden* in the card's settings
-(or `snow_depth: sensor.snow_depth`).
+Then pick *Snow depth* in the house's settings and switch it on in the card's.
 
 ## Energy
 

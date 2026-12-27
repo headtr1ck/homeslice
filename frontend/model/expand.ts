@@ -954,9 +954,12 @@ export function expandHouse(input: unknown): ExpandResult {
   });
   if (h.north !== undefined && typeof h.north !== "number") err("north", `north must be degrees (a number), got ${JSON.stringify(h.north)}.`);
   const north = typeof h.north === "number" ? h.north : 0;
+  const of = (id: unknown, domain: string) => typeof id === "string" && id.startsWith(`${domain}.`);
+  if (h.weather !== undefined && !of(h.weather, "weather")) err("weather", `weather must be a weather.* entity, got ${JSON.stringify(h.weather)}.`);
+  if (h.snow_depth !== undefined && !of(h.snow_depth, "sensor")) err("snow_depth", `snow_depth must be a sensor.* entity, got ${JSON.stringify(h.snow_depth)}.`);
   const named = typeof h.display_name === "string" && !!h.display_name.trim();
   if (h.display_name !== undefined && !named) err("display_name", 'display_name must be the text on the button for the whole house, e.g. "All".');
-  return { house: { id: h.id, name: h.name ?? h.id, ...(named ? { displayName: h.display_name } : {}), walls, levels, vertical, roof, energy, invertedCovers, robots, sections, north, ...(h.facade ? { facade: h.facade } : {}), ...(h.pieces?.length ? { pieces: h.pieces } : {}) }, issues };
+  return { house: { id: h.id, name: h.name ?? h.id, ...(named ? { displayName: h.display_name } : {}), walls, levels, vertical, roof, energy, invertedCovers, robots, sections, north, ...(of(h.weather, "weather") ? { weather: h.weather } : {}), ...(of(h.snow_depth, "sensor") ? { snowDepth: h.snow_depth } : {}), ...(h.facade ? { facade: h.facade } : {}), ...(h.pieces?.length ? { pieces: h.pieces } : {}) }, issues };
 }
 
 /** Whether p lies on the polygon's boundary (a room sharing a wall with the house). */

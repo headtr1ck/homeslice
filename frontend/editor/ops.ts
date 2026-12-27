@@ -666,7 +666,7 @@ export function setBoundaryThickness(model: HouseInput, levelId: string, a: stri
 }
 
 /** Simple house-wide settings (undefined removes one). */
-export function updateHouse(model: HouseInput, patch: Partial<Pick<HouseInput, "north" | "name" | "display_name">>): HouseInput {
+export function updateHouse(model: HouseInput, patch: Partial<Pick<HouseInput, "north" | "name" | "display_name" | "weather" | "snow_depth">>): HouseInput {
   const m = clone(model);
   Object.assign(m, patch);
   for (const [k, v] of Object.entries(patch)) if (v === undefined) delete (m as unknown as Record<string, unknown>)[k];

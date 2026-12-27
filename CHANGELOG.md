@@ -5,6 +5,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **Power readings go with the energy overlay:** where a card lets you switch the overlay (`layers: [energy]`, or a button
+  of your own), the watts and kilowatt hours above pieces show only while it is on. Other readings, and cards without
+  that switch, stay as they are ([#134](https://github.com/headtr1ck/homeslice/issues/134)).
 - **Turn one floor and all floors differently:** `plan_turn: { one: 90, all: 0 }` lays a long house flat while one floor
   shows, and stands it upright where all floors are side by side; in the card's editor, *Turn all floors*
   ([#128](https://github.com/headtr1ck/homeslice/issues/128)).
@@ -21,9 +24,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Simpler settings for a placed piece:** a tree's height is one field (typing it makes the crown grow along, as the
   buttons did), and a piece's type can't be changed any more: delete it and place another. The pictures of trees, bushes
   and hedges stand on the theme's background, brighter on a dark one.
-- **Power readings go with the energy overlay:** where a card lets you switch the overlay (`layers: [energy]`, or a button
-  of your own), the watts and kilowatt hours above pieces show only while it is on. Other readings, and cards without
-  that switch, stay as they are ([#134](https://github.com/headtr1ck/homeslice/issues/134)).
+- **Weather and snow sensor belong to the house:** choose them once in the Homeslice panel (*House settings*), and each
+  card only switches them on or off (`weather: true`, `snow_depth: true`). Without one the card's switch is greyed out
+  and says where to choose it. Cards that name an entity themselves stay as they are.
 
 ## [0.7.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.2) – 2026-12-27
 
