@@ -958,6 +958,14 @@ export class HomesliceCardEditor extends LitElement {
       flex: 1;
       min-width: 0;
     }
+    /* a summary: which rooms on a line of its own, below the rest */
+    .placed.summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    }
+    .placed.summary > [data-summary-scope] {
+      grid-area: 2 / 1 / auto / span 3;
+    }
     .placed .card-name {
       flex: 1;
       display: inline-flex;

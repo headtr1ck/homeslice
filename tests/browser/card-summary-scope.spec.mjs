@@ -33,6 +33,15 @@ test.describe.serial("summary scope", () => {
     await page.waitForFunction(() => window.ready);
     await page.evaluate((f) => window.setupCardEditor(f, { type: "custom:homeslice-card", house: "demo", summaries: [{ type: "light" }] }), loadFixture("dev/fixtures/demo-hass.json"));
     const scope = page.locator("homeslice-card-editor select[data-summary-scope]");
+    // the row fits the panel, its remove button too (also in a narrow one)
+    for (const width of ["", "300px"]) {
+      const over = await scope.evaluate((el, w) => {
+        const host = el.getRootNode().host;
+        if (w) host.style.cssText = `display:block;width:${w}`;
+        return Math.max(...[...el.parentElement.children].map((x) => x.getBoundingClientRect().right)) - host.getBoundingClientRect().right;
+      }, width);
+      assert(over <= 0, `${over} px wider than the panel (${width || "usual width"})`);
+    }
     await scope.selectOption("house");
     assert((await page.evaluate(() => window.editorConfigs.at(-1).summaries[0].scope)) === "house", "scope written");
     await scope.selectOption("floor");
