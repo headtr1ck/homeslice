@@ -5,7 +5,8 @@ description: Triage Homeslice's new GitHub issues - reproduce bugs, label, close
 
 # Triage Homeslice issues
 
-Goal: every open issue gets a useful first answer, the right labels, and `triaged`. Triage
+Goal: every open issue gets a useful first answer (unless a pull request for it is open
+already), the right labels, and `triaged`. Triage
 only reads code, runs it locally and writes on GitHub (labels, comments, closing). It never
 changes code: a bug it reproduces gets `reproduced`, a small feature `fix`, and the `fix-issue`
 skill then opens a pull request for it on its own (the maintainer reviews it before it is merged).
@@ -40,7 +41,7 @@ One issue when given a number; else what `node scripts/issues-pending.mjs` lists
 `triage`: open issues without `triaged` (the maintainer's own are skipped: notes to self),
 and `needs-info` issues the reporter has answered since. If it prints "nothing to do", stop.
 
-An answered `needs-info` issue: read the new comments and triage it again from step 3;
+An answered `needs-info` issue: read the new comments and triage it again from step 4;
 remove `needs-info` once it is no longer waiting for the reporter (keep it, with a new
 question, if what came still isn't enough).
 
@@ -48,10 +49,14 @@ question, if what came still isn't enough).
 
 1. **Read it all:** `gh issue view N --comments`. Note the version it was seen on, and check
    `CHANGELOG.md` (*Unreleased* and later versions): it may be fixed already.
-2. **Look for a duplicate:** `gh issue list --state all --search '<key words>'` (two or three
+2. **Look for an open pull request for it:** `gh pr list --state open --search 'N in:body'` (the
+   check marks these issues too: "labels only"). If one closes or fixes this issue, somebody is on
+   it: skip to step 5 and only label it, without a comment, without reproducing it and without
+   `reproduced` or `fix`. Say so in the report. (One that only mentions the issue doesn't count.)
+3. **Look for a duplicate:** `gh issue list --state all --search '<key words>'` (two or three
    searches with different words), and read the likely ones.
-3. **Decide what it is**, then do the one matching step below.
-4. **Label:** the kind (`bug`, `enhancement`, `question`, `documentation`, `accessibility`),
+4. **Decide what it is**, then do the one matching step below.
+5. **Label:** the kind (`bug`, `enhancement`, `question`, `documentation`, `accessibility`),
    one or two `area:*` (`editor`, `card`, `renderer`, `integration`, `import`), `parity` when
    it asks for what similar projects have, then `triaged`. Fix a template's wrong label (a
    question filed as `bug`).
