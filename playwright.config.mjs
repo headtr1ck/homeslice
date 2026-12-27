@@ -20,7 +20,8 @@ export default defineConfig({
   testMatch: "*.spec.mjs",
   // software rendering is heavy: one browser per core is plenty
   workers: process.env.CI ? 2 : "50%",
-  fullyParallel: false,
+  // (the parts of a file, each `describe.serial` with its own page, side by side too)
+  fullyParallel: true,
   // (waits in the tests are generous, 30 s: they end as soon as the thing happens, and CI machines can be slow)
   timeout: 240_000,
   retries: process.env.CI ? 1 : 0,
