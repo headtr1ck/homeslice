@@ -13,7 +13,7 @@ import type { FurnitureMount, FurnitureType, House, InfoInput, Issue, Room, Side
 import { defaultKind, kindTags, type Tag } from "../model/modern";
 import { areaLightRooms, listedLights, placeLights, type PlacedLight } from "../model/lights";
 import { deriveWalls, innerPolygon, type Wall } from "../model/walls";
-import { cardRoom, cardRooms, names as isRoom, onlyRooms, type CardRoom, type CardRooms } from "../model/rooms";
+import { cardRoom, cardRooms, clearedOutdoors, names as isRoom, onlyRooms, type CardRoom, type CardRooms } from "../model/rooms";
 import { sideDrawing, sideLayout, type SideDrawing } from "../model/sideview";
 import { stairTreads } from "../model/stairs";
 import { conditionKey, inSeason } from "../model/seasons";
@@ -1354,6 +1354,7 @@ export class HomesliceCard extends LitElement {
     }
     // the trees as they are today, in this hemisphere
     this.renderer.calendar = { now: new Date(), south: (this._hass?.config?.latitude ?? 0) < 0 };
+    if (this.view.showOutdoor === false) house = clearedOutdoors(house);
     this.house = house;
     // what needs doing: placed again on the new house
     this.updateAttention();
