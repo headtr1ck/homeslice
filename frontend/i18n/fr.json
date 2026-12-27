@@ -1983,6 +1983,8 @@
   "cardeditor.controls_usual": "Revenir aux commandes habituelles",
   "cardeditor.controls_hint": "Les boutons de la carte en groupes, chacun dans un coin ou sous la maison. Seul ce qui est choisi ici est présent.",
   "cardeditor.controls_place": "Position",
+  "cardeditor.controls_joined": "Réunis dans une barre",
+  "cardeditor.controls_own_line": "Sur sa propre ligne",
   "cardeditor.controls_layout": "Affichage",
   "cardeditor.controls_layout_auto": "Automatique",
   "cardeditor.controls_layout_column": "Colonne",

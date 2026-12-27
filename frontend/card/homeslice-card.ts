@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon, roomHeating } from "../ha/hass";
-import { CORNERS, positionOf, isEntity, isFloors, isPreset, isRooms, layoutOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, ROOM_USUAL, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type Tool } from "./controls";
+import { CORNERS, positionOf, isEntity, isFloors, isPreset, isJoined, isRooms, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, ROOM_USUAL, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type Tool } from "./controls";
 import type { Rect } from "../render/fit";
 import { popupStyle, spanClasses, type PopupLayout, type PopupOverride } from "./popup";
 import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, type Signal, type SignalKind } from "../ha/signal";
@@ -415,6 +415,8 @@ interface Choice {
   state?: { text?: string; icon?: string; kind?: string; title?: string };
   /** A button for these lights, of the room with this key. */
   lights?: { entities: string[]; room: string };
+  /** One of these is chosen: they can be one bar (`joined:`). */
+  oneOf?: "modes" | "looks" | "floors";
   /** A room's button: what it shows, in this order. */
   parts?: ReturnType<typeof roomParts>;
   /** Something to switch, not to choose. */
@@ -1057,6 +1059,10 @@ export class HomesliceCard extends LitElement {
     const top = corner.startsWith("top");
     const left = corner.endsWith("left");
     const w = wrap.getBoundingClientRect();
+    // (as wide as its groups are: lines that wrapped would take the whole card)
+    box.style.width = "";
+    const groups = [...box.querySelectorAll(".group")].map((g) => g.getBoundingClientRect());
+    if (groups.length) box.style.width = `${Math.ceil(Math.max(...groups.map((g) => g.right)) - Math.min(...groups.map((g) => g.left)))}px`;
     const width = box.getBoundingClientRect().width;
     let edge = 12;
     const others = this.renderRoot.querySelectorAll<HTMLElement>("nav.levels, .clock, .weather, .search-open, .search, .shortcuts, .readout, .wrap > .summary, .card-overlay:not(.below)");
@@ -1070,6 +1076,14 @@ export class HomesliceCard extends LitElement {
     }
     box.style.top = top ? `${edge}px` : "";
     box.style.bottom = top ? "" : `${edge}px`;
+    // an open list stays on the card, wherever its button is
+    const list = box.querySelector<HTMLElement>(".list");
+    if (list) {
+      list.style.translate = "";
+      const l = list.getBoundingClientRect();
+      const by = Math.min(0, w.right - 8 - l.right) + Math.max(0, w.left + 8 - l.left);
+      if (by) list.style.translate = `${Math.round(by)}px`;
+    }
     // how tall a list opening from it can be
     box.style.setProperty("--room", `${Math.max(100, Math.round(w.height - edge - box.offsetHeight - 14))}px`);
   }
@@ -4464,6 +4478,7 @@ export class HomesliceCard extends LitElement {
     const only = typeof item === "object" && "floors" in item && Array.isArray(item.floors) ? item.floors : undefined;
     return [
       ...(levels.length > 1 ? levels : []).map((l) => ({
+        oneOf: "floors" as const,
         id: l.id,
         ...said(this.levelName(l.id), l.displayName),
         active: this._level === l.id,
@@ -4471,7 +4486,7 @@ export class HomesliceCard extends LitElement {
         pick: go(l.id),
         hover: (on: boolean) => this.hoverLevel(on ? l.index : null),
       })),
-      ...(this.config.mode === "tilted" || levels.length < 2 ? [] : [{ id: "overview", ...said(this.t("card.all_floors"), house.displayName), active: this._level === null && !this._section, pick: go(null) }]),
+      ...(this.config.mode === "tilted" || levels.length < 2 ? [] : [{ oneOf: "floors" as const, id: "overview", ...said(this.t("card.all_floors"), house.displayName), active: this._level === null && !this._section, pick: go(null) }]),
       ...(this.showsSections && !only ? house.sections : []).map((s) => ({ id: `section:${s.id}`, name: s.name, text: s.name, icon: "mdi:box-cutter", title: this.t("card.section"), active: this._section === s.id, pick: () => void this.selectSection(s.id) })),
     ].filter((c) => !only || only.includes(c.id));
   }
@@ -4485,12 +4500,12 @@ export class HomesliceCard extends LitElement {
 
   private modeChoices(modes: Mode[]): Choice[] {
     const icons: Record<Mode, string> = { "3d": "mdi:cube-outline", tilted: "mdi:perspective-more", plan: "mdi:floor-plan", side: "mdi:view-sequential-outline" };
-    return modes.map((m) => ({ id: `mode:${m}`, name: this.t(`card.mode_${m}`), text: this.t(`card.mode_${m}`), icon: icons[m], active: (this.config.mode ?? "3d") === m, pick: () => this.choose({ mode: m }) }));
+    return modes.map((m) => ({ oneOf: "modes", id: `mode:${m}`, name: this.t(`card.mode_${m}`), text: this.t(`card.mode_${m}`), icon: icons[m], active: (this.config.mode ?? "3d") === m, pick: () => this.choose({ mode: m }) }));
   }
 
   private lookChoices(looks: LookName[]): Choice[] {
     const icons: Record<LookName, string> = { day: "mdi:weather-sunny", night: "mdi:weather-night", auto: "mdi:theme-light-dark", white: "mdi:circle-outline", blueprint: "mdi:pencil-ruler" };
-    return looks.map((l) => ({ id: `look:${l}`, name: this.t(`card.look_${l}`), icon: icons[l], active: (this.config.look ?? "day") === l, pick: () => this.choose({ look: l }) }));
+    return looks.map((l) => ({ oneOf: "looks", id: `look:${l}`, name: this.t(`card.look_${l}`), icon: icons[l], active: (this.config.look ?? "day") === l, pick: () => this.choose({ look: l }) }));
   }
 
   /** A button of one's own; tapped again, what it set is as the card says. */
@@ -4650,7 +4665,14 @@ export class HomesliceCard extends LitElement {
   }
 
   /** The buttons of a group; a room's lights have one of their own, where its `show` has them. */
-  private choiceButtons(choices: Choice[]) {
+  private choiceButtons(choices: Choice[], group: ControlGroup): unknown[] {
+    // those of which one is chosen: a bar
+    const first = choices.findIndex((c, i) => c.oneOf && choices[i + 1]?.oneOf === c.oneOf && isJoined(group, c.oneOf));
+    if (first >= 0) {
+      const rest = choices.findIndex((c, i) => i > first && c.oneOf !== choices[first].oneOf);
+      const end = rest < 0 ? choices.length : rest;
+      return [...this.choiceButtons(choices.slice(0, first), group), html`<div class="joined">${choices.slice(first, end).map((c) => this.choiceButton(c))}</div>`, ...this.choiceButtons(choices.slice(end), group)];
+    }
     return choices.map((c) => {
       if (!c.lights || !c.parts) return this.choiceButton(c);
       const at = c.parts.indexOf("light");
@@ -4660,14 +4682,14 @@ export class HomesliceCard extends LitElement {
   }
 
   /** Below the house: the rooms by floor where they are of several, floors beside each other where they fit. */
-  private renderLines(choices: Choice[]) {
+  private renderLines(choices: Choice[], group: ControlGroup) {
     const names = [...new Set(choices.map((c) => c.under?.name))];
-    if (names.filter(Boolean).length < 2) return this.choiceButtons(choices);
+    if (names.filter(Boolean).length < 2) return this.choiceButtons(choices, group);
     return html`<div class="lines">
       ${names.map((name) => {
         const here = choices.filter((c) => c.under?.name === name);
         const shown = here[0].under?.active ? "shown" : "";
-        return html`<div class="floor"><span class="line-name ${shown}">${name ?? nothing}</span><div class="line ${shown}">${this.choiceButtons(here)}</div></div>`;
+        return html`<div class="floor"><span class="line-name ${shown}">${name ?? nothing}</span><div class="line ${shown}">${this.choiceButtons(here, group)}</div></div>`;
       })}
     </div>`;
   }
@@ -4711,9 +4733,8 @@ export class HomesliceCard extends LitElement {
     return CORNERS.map((corner) => {
       const here = this.groupsAt(corner);
       if (!here.length) return nothing;
-      const beside = here.some((x) => layoutOf(x.group) === "column");
-      return html`<div data-corner=${corner} class="controls groups ${corner.replace("_", "-")} ${beside ? "beside" : ""} ${here.some((x) => x.index === this._openGroup) ? "open" : ""}">
-        ${here.map((x) => this.renderGroup(x.group, x.index, x.choices, corner))}
+      return html`<div data-corner=${corner} class="controls groups ${corner.replace("_", "-")} ${here.some((x) => x.index === this._openGroup) ? "open" : ""}">
+        ${linesOf(here).map((line) => html`<div class="abreast ${line.some((x) => layoutOf(x.group) === "column") ? "columns" : ""}">${line.map((x) => this.renderGroup(x.group, x.index, x.choices, corner))}</div>`)}
       </div>`;
     });
   }
@@ -4721,7 +4742,7 @@ export class HomesliceCard extends LitElement {
   private renderGroup(group: ControlGroup, index: number, choices: Choice[], position: Position) {
     const layout = layoutOf(group);
     const layers = group.items.includes("layers") ? this.renderLayers() : nothing;
-    if (layout !== "dropdown") return html`<div class="group ${layout}" role="group" data-group=${index}>${position === "below" && layout === "row" ? this.renderLines(choices) : this.choiceButtons(choices)}${layers}</div>`;
+    if (layout !== "dropdown") return html`<div class="group ${layout}" role="group" data-group=${index}>${position === "below" && layout === "row" ? this.renderLines(choices, group) : this.choiceButtons(choices, group)}${layers}</div>`;
     // its button says what is shown now, else what the card calls it
     const now = choices.find((c) => c.active && !c.toggle);
     const own = group.name || group.icon;
@@ -5487,7 +5508,7 @@ export class HomesliceCard extends LitElement {
     .controls.vertical .views {
       flex-direction: column;
     }
-    /* the card's \`controls:\`: groups in a corner, the first nearest to it; rows above each other, columns side by side */
+    /* the card's \`controls:\`: groups in a corner, the first nearest to it, beside each other where they fit */
     .groups {
       flex-direction: column;
       max-width: calc(100% - 24px);
@@ -5496,14 +5517,25 @@ export class HomesliceCard extends LitElement {
     .groups:is(.bottom-left, .bottom-right) {
       flex-direction: column-reverse;
     }
-    .groups.beside {
-      flex-direction: row;
+    .abreast {
+      display: flex;
+      flex-flow: row wrap;
       align-items: flex-start;
+      gap: 8px;
+      max-width: 100%;
     }
-    .groups.beside:is(.top-right, .bottom-right) {
+    .groups:is(.top-right, .bottom-right) .abreast {
       flex-direction: row-reverse;
     }
-    .groups.beside:is(.bottom-left, .bottom-right) {
+    .groups:is(.bottom-left, .bottom-right) .abreast {
+      flex-wrap: wrap-reverse;
+    }
+    .groups.top-left .abreast.columns,
+    .groups.top-right .abreast.columns {
+      flex-wrap: nowrap;
+    }
+    .groups:is(.bottom-left, .bottom-right) .abreast.columns {
+      flex-wrap: nowrap;
       align-items: flex-end;
     }
     /* (over the controls of the other corners) */
@@ -5552,6 +5584,33 @@ export class HomesliceCard extends LitElement {
     .group button.hover {
       border-color: var(--primary-color);
     }
+    /* one of these is chosen: a bar */
+    .joined {
+      display: flex;
+      flex-wrap: wrap;
+      box-sizing: border-box;
+      border-radius: 12px;
+      border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2));
+      background: var(--card-background-color, rgba(20, 24, 28, 0.85));
+      overflow: hidden;
+    }
+    .group.column .joined {
+      flex-flow: column;
+    }
+    .group .joined button {
+      min-height: 38px;
+      border: none;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      outline-offset: -2px;
+    }
+    .group .joined button.active {
+      background: color-mix(in srgb, var(--primary-color, #03a9f4) 30%, transparent);
+    }
+    .group .joined button.hover:not(.active) {
+      background: color-mix(in srgb, var(--primary-color, #03a9f4) 12%, transparent);
+    }
     .group .chevron {
       margin-inline-start: auto;
       transition: transform 0.15s;
@@ -5598,11 +5657,15 @@ export class HomesliceCard extends LitElement {
     }
     .groups.below .group > button,
     .groups.below .line > button,
+    .groups.below .joined,
     .groups.below .pair {
       min-height: 0;
       height: var(--ha-badge-size, 36px);
       border-radius: var(--ha-badge-border-radius, calc(var(--ha-badge-size, 36px) / 2));
       background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+    }
+    .groups.below .joined button {
+      min-height: 100%;
     }
     .groups.below button {
       font-size: 12px;
