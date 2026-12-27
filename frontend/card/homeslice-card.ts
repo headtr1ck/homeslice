@@ -1677,9 +1677,12 @@ export class HomesliceCard extends LitElement {
       return;
     }
     // the rooms on show: the focused floor's, or the whole house's
-    const rooms = this.rooms.filter((r) => !this._level || r.levelId === this._level).map((r) => ({ key: r.key, name: this.roomName(r), areaId: r.room.areaId, lights: this.roomLights(r.key) }));
+    // (a summary with `scope: house` takes the whole house's, so its badges don't change with the floor)
+    const roomsOf = (levelId: string | null) => this.rooms.filter((r) => !levelId || r.levelId === levelId).map((r) => ({ key: r.key, name: this.roomName(r), areaId: r.room.areaId, lights: this.roomLights(r.key) }));
+    const floorRooms = roomsOf(this._level);
+    const houseRooms = this._level ? roomsOf(null) : floorRooms;
     const texts = this.summaryTexts();
-    const next = list.map((cfg, index) => ({ index, cfg, badges: summaryShown(cfg, this._level) ? summaryBadges(this.hass!, cfg, rooms, texts) : [] })).filter((x) => x.badges.length);
+    const next = list.map((cfg, index) => ({ index, cfg, badges: summaryShown(cfg, this._level) ? summaryBadges(this.hass!, cfg, cfg.scope === "house" ? houseRooms : floorRooms, texts) : [] })).filter((x) => x.badges.length);
     const signature = JSON.stringify(next.map((x) => [x.index, x.badges]));
     if (signature === this.summarySignature) return;
     this.summarySignature = signature;

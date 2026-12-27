@@ -23,6 +23,9 @@ export interface SummaryConfig {
   bottom?: string;
   /** Only on these floors (level ids; `overview` for the whole house). */
   levels?: string[];
+  /** Which rooms it counts: `floor` (default): those of the floor shown, or the whole house in the overview;
+   *  `house`: always the whole house (the rooms the card shows), so its badges stay while the camera changes floors. */
+  scope?: "floor" | "house";
   /** The count badge's name (default: the type's, "Lights"). */
   name?: string;
   /** The count badge's icon (default: the type's). */
