@@ -12,6 +12,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Icons as names:** `display_name` can be an icon (`mdi:home-floor-g`, `mdi:shower`), on floor buttons, on the button
   for the whole house and on rooms' labels. The editor draws it in the field while you type.
 - **Narrower floor buttons:** they are as wide as the longest name needs, all the same, and leave more room for the house.
+- **The card's buttons where and how you like them:** `controls:` puts them in groups, each in a corner, as a row, a
+  column or a dropdown: the floors, *Everything off*, the layers, the roof… and your own entities, mixed as you like
+  (*Controls and buttons → Arrange the controls yourself* in the card's editor). Without it, nothing changes.
 - **A summary of the whole house on a focused floor:** `scope: house` on a summary (*Which rooms* in the card's
   editor) keeps its badges for every room while you look at one floor, so the same spot always controls the same
   room. By default a summary still follows the floor shown ([#111](https://github.com/headtr1ck/homeslice/issues/111)).

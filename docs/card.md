@@ -13,6 +13,7 @@ The card needs no extra dashboard resource: the integration serves it.
 - [Using it](#using-it)
 - [All options](#all-options)
 - [A card for one room](#a-card-for-one-room)
+- [Controls](#controls)
 - [Signal map](#signal-map)
 - [What needs doing, on the plan](#what-needs-doing-on-the-plan)
 - [Energy](#energy)
@@ -87,6 +88,8 @@ roof: toggle                   # the roof: show, hide, or a roof button for the 
                                #   toggle_hidden (hidden at first); the choice stays on that device
 room_labels: toggle            # the rooms' labels: show (default), hide (rooms with an alert keep theirs), or toggle:
                                #   a labels button, hidden at first on a phone (a card up to 640 px wide), kept on that device
+controls: []                   # the buttons on the card in groups of your own, see Controls below; without it, the options here
+                               #   and walk, menu, all_off, time_travel, buttons… put them where they usually are
 controls_corner: bottom_left   # where the controls are (turning, walk, time travel, layers, roof, labels): bottom_left,
                                #   bottom_right, top_left or top_right; past the floors, weather, buttons, summaries or cards there
 controls_direction: horizontal # the controls in rows (horizontal) or columns (vertical, e.g. along a phone's edge)
@@ -266,6 +269,36 @@ What a room is called there (`display_name`) and which sensors measure it belong
 [house](yaml.md), the same for every card. So does the text on a floor's
 button (`display_name: G`), and on the one for the whole house (`display_name: All` on the house itself).
 Each can be an icon instead: `display_name: mdi:home-floor-g`.
+
+## Controls
+
+`controls:` puts the buttons on the card where you like them, in groups. What is listed is there and
+nothing else (the search, the clock and the weather stay options of their own):
+
+```yaml
+controls:
+  - layout: dropdown             # one button with the floor shown, which opens the list
+    items: [floors]
+  - corner: bottom_left
+    items: [turn]
+  - corner: bottom_left          # the same corner: above the first
+    items: [all_off, menu, layers, roof]
+  - corner: bottom_right
+    layout: column
+    items:
+      - { entity: scene.movie_night, icon: mdi:movie }
+      - { entity: light.terrace, level: ground }
+```
+
+- `corner`: `top_left` (default), `top_right`, `bottom_left` or `bottom_right`; past the clock, the weather,
+  summaries and cards there.
+- `layout`: `row`, `column` or `dropdown`. Without it, floors are a column and the rest a row; floors alone in the
+  top left become a row above the house on phones. A dropdown shows the floor on its button, or your `name` and `icon`.
+- `items`: `floors` (all of them, the whole house and the sections; or `floors: [first, ground, overview]`),
+  `all_off`, `menu`, `walk`, `time_travel`, `layers` (those of `layers:`, else all), `roof`, `labels`, `turn`
+  (with `interactive: true`), and entities as in `buttons:` (`name`, `icon`, `level`, `tap_action`, `hold_action`).
+
+Other options are what the card starts with: `roof: hide` with a `roof` button starts without the roof.
 
 ## Signal map
 

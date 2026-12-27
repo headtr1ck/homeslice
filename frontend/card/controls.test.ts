@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { asControls, layoutOf, unknownControls, usualFloors, withControls } from "./controls";
+import type { HomesliceCardConfig } from "./homeslice-card";
+
+const card = (c: Partial<HomesliceCardConfig>): HomesliceCardConfig => ({ type: "custom:homeslice-card", ...c });
+
+describe("the card's controls", () => {
+  it("leaves a card without them as it is", () => {
+    const c = card({ walk: true, buttons: [{ entity: "light.a" }] });
+    expect(withControls(c)).toBe(c);
+  });
+
+  it("shows what is listed and nothing else", () => {
+    const c = withControls(card({ walk: true, buttons: [{ entity: "light.a" }], roof: "toggle", room_labels: "toggle", controls: [{ items: ["floors", "menu"] }, { items: ["layers"] }] }));
+    expect(c).toMatchObject({ walk: false, all_off: false, time_travel: false, menu: true, roof: "show" });
+    expect(c.buttons).toBeUndefined();
+    expect(c.room_labels).toBeUndefined();
+    expect(c.layers).toHaveLength(6);
+  });
+
+  it("keeps the card's options as what it starts with", () => {
+    const roof = (c: Partial<HomesliceCardConfig>) => withControls(card({ ...c, controls: [{ items: ["roof"] }] })).roof;
+    expect([roof({}), roof({ roof: "show" }), roof({ roof: "hide" }), roof({ roof: "toggle" }), roof({ view: { roof: true } })]).toEqual(["toggle_hidden", "toggle", "toggle_hidden", "toggle", "toggle"]);
+    expect(withControls(card({ layers: ["energy"], controls: [{ items: ["layers"] }] })).layers).toEqual(["energy"]);
+    expect(withControls(card({ roof: "hide", room_labels: "hide", controls: [] }))).toMatchObject({ roof: "hide", room_labels: "hide" });
+  });
+
+  it("writes the usual options as a list, everything where it was", () => {
+    const usual = card({ interactive: true, walk: true, roof: "toggle_hidden", layers: ["energy"], controls_corner: "top_right", controls_direction: "vertical", buttons: [{ entity: "scene.a" }] });
+    const list = card({ ...usual, ...asControls(usual) });
+    expect(list.controls).toEqual([
+      { items: ["floors"] },
+      { corner: "top_right", layout: "column", items: ["turn"] },
+      { corner: "top_right", layout: "column", items: ["walk", "layers", "roof"] },
+      { corner: "bottom_right", items: [{ entity: "scene.a" }] },
+    ]);
+    expect(withControls(list)).toMatchObject({ walk: true, roof: "toggle_hidden", layers: ["energy"], menu: false });
+    expect(list.walk ?? list.buttons ?? list.controls_corner).toBeUndefined();
+  });
+
+  it("puts floors in a column and the rest in a row unless told", () => {
+    expect([layoutOf({ items: ["floors"] }), layoutOf({ items: [{ floors: ["ground"] }] }), layoutOf({ items: ["floors", "roof"] }), layoutOf({ layout: "dropdown", items: ["roof"] })]).toEqual(["column", "column", "row", "dropdown"]);
+    expect([usualFloors({ items: ["floors"] }), usualFloors({ corner: "top_right", items: ["floors"] }), usualFloors({ layout: "column", items: ["floors"] })]).toEqual([true, false, false]);
+  });
+
+  it("names what it doesn't know", () => {
+    expect(unknownControls(card({ controls: [{ items: ["floors", "wlak" as never, { entity: "light.a" }] }] }))).toEqual(["wlak"]);
+  });
+});
