@@ -6624,7 +6624,7 @@ export class HomesliceCard extends LitElement {
       color: var(--primary-text-color, #eee);
       font: inherit;
       font-size: 14px;
-      text-align: left;
+      text-align: center;
       cursor: pointer;
     }
     .levels button.hover {
@@ -6683,6 +6683,7 @@ export class HomesliceCard extends LitElement {
       display: flex;
       align-items: center;
       gap: 6px;
+      text-align: left;
     }
     .levels button.section ha-icon {
       --mdc-icon-size: 18px;
