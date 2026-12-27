@@ -202,6 +202,8 @@ summaries:                     # entities as badges in Home Assistant's style, w
     right: 16px
     direction: row             #   or column
     levels: [overview]         #   optional: only on these floors (overview: the whole house)
+    scope: house               #   rooms it counts: floor (default: the floor shown) or house (always the whole house,
+                               #   so its badges stay when you pick another floor; only the card's `rooms:` narrow it)
 overlays:                      # other cards on the house card, to use its empty corners
                                #   (without top/left/right/bottom: below the house, with the summaries)
   - card: { type: weather-forecast, entity: weather.home }

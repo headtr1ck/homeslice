@@ -410,6 +410,9 @@ export class HomesliceCardEditor extends LitElement {
           <select aria-label=${this.t("cardeditor.summary_style")} @change=${(e: Event) => setSummary(i, { style: (e.target as HTMLSelectElement).value === "icons" ? "icons" : undefined })}>
             ${(["badges", "icons"] as const).map((v) => html`<option value=${v} ?selected=${(s.style ?? "badges") === v}>${this.t(`cardeditor.summary_style_${v}`)}</option>`)}
           </select>
+          <select aria-label=${this.t("cardeditor.summary_scope")} data-summary-scope @change=${(e: Event) => setSummary(i, { scope: (e.target as HTMLSelectElement).value === "house" ? "house" : undefined })}>
+            ${(["floor", "house"] as const).map((v) => html`<option value=${v} ?selected=${(s.scope ?? "floor") === v}>${this.t(`cardeditor.summary_scope_${v}`)}</option>`)}
+          </select>
           <button class="remove" title=${this.t("cardeditor.remove")} aria-label=${this.t("cardeditor.remove")} @click=${() => this.change({ summaries: summaries.filter((_, j) => j !== i).length ? summaries.filter((_, j) => j !== i) : undefined })}>
             <ha-icon icon="mdi:close"></ha-icon>
           </button>

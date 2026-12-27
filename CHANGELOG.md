@@ -5,6 +5,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **A summary of the whole house on a focused floor:** `scope: house` on a summary (*Which rooms* in the card's
+  editor) keeps its badges for every room while you look at one floor, so the same spot always controls the same
+  room. By default a summary still follows the floor shown ([#111](https://github.com/headtr1ck/homeslice/issues/111)).
+
 ## [0.7.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.1) – 2026-12-26
 
 Give rooms a shorter name on the card, pick the sensors that measure them, and choose what each room's label
