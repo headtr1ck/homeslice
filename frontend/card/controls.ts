@@ -1,5 +1,5 @@
 // The card's `controls:`: its buttons in groups, each in a corner or below the house, as a row, a
-// column, a list that opens or tiles. Without it, the card's own options (`walk`, `all_off`, `buttons`…) put them where they
+// column or a list that opens. Without it, the card's own options (`walk`, `all_off`, `buttons`…) put them where they
 // have always been.
 
 import type { HomesliceCardConfig, ShortcutButton } from "./homeslice-card";
@@ -10,10 +10,11 @@ export const CORNERS = ["top_left", "top_right", "bottom_left", "bottom_right"] 
 export type Corner = (typeof CORNERS)[number];
 export const POSITIONS = [...CORNERS, "below"] as const;
 export type Position = (typeof POSITIONS)[number];
-export const LAYOUTS = ["auto", "column", "row", "dropdown", "tiles"] as const;
-/** What a room's tile can show besides its name. */
-export const TILE = ["light", "heating", "temperature"] as const;
-export type Tile = (typeof TILE)[number];
+export const LAYOUTS = ["auto", "column", "row", "dropdown"] as const;
+/** What a room's button can show besides its name, and what it does unless told. */
+export const ROOM_SHOWS = ["light", "heating", "temperature"] as const;
+export type RoomShow = (typeof ROOM_SHOWS)[number];
+export const ROOM_USUAL: readonly RoomShow[] = ["light", "heating"];
 
 export type Mode = NonNullable<HomesliceCardConfig["mode"]>;
 export type Look = NonNullable<HomesliceCardConfig["look"]>;
@@ -33,8 +34,8 @@ export interface Preset extends Shown {
   icon?: string;
   level?: string;
   room?: string;
-  /** A room's tile: what it shows. */
-  show?: Tile[];
+  /** With `room`: what its button shows. */
+  show?: RoomShow[];
   tap_action?: Record<string, unknown>;
   hold_action?: Record<string, unknown>;
 }
@@ -42,8 +43,8 @@ export interface Preset extends Shown {
 /** Every room (`all`), or these in this order (ids, `level/room` where two floors use one id, or area ids). */
 export interface Rooms {
   rooms: "all" | string[];
-  /** What their tiles show, where a room has it (default: everything). */
-  show?: Tile[];
+  /** What their buttons show, where a room has it (default: its lights and whether it is heating). */
+  show?: RoomShow[];
 }
 
 /**
@@ -56,8 +57,8 @@ export interface ControlGroup {
   /** A corner (default `top_left`; groups there are beside or above each other, the first nearest to it) or `below` the house. */
   position?: Position;
   /**
-   * `row`, `column`, `dropdown` (one button that opens the list) or, below the house, `tiles`. Default (`auto`): floors in a
-   * column, rooms below the house as tiles, the rest in a row.
+   * `row`, `column` or `dropdown` (one button that opens the list). Default (`auto`): floors in a corner as a column, the
+   * rest in a row.
    */
   layout?: (typeof LAYOUTS)[number];
   /** What a dropdown's button says when it has no floors to name: a text, an icon. */
@@ -89,13 +90,8 @@ export function offeredChoices(config: HomesliceCardConfig, saved: Shown): Shown
 const isTool = (c: Control): c is Tool => (TOOLS as readonly unknown[]).includes(c);
 
 export const positionOf = (g: ControlGroup): Position => (g.position && POSITIONS.includes(g.position) ? g.position : "top_left");
-export const layoutOf = (g: ControlGroup): "column" | "row" | "dropdown" | "tiles" => {
-  const below = positionOf(g) === "below";
-  if (g.layout && g.layout !== "auto") return g.layout === "tiles" && !below ? "column" : g.layout;
-  const items = g.items ?? [];
-  if (below) return items.some((c) => isRooms(c) || has(c, "room")) ? "tiles" : "row";
-  return items.every(isFloors) ? "column" : "row";
-};
+export const layoutOf = (g: ControlGroup): "column" | "row" | "dropdown" =>
+  g.layout && g.layout !== "auto" ? g.layout : positionOf(g) !== "below" && (g.items ?? []).every(isFloors) ? "column" : "row";
 
 /** Only the floors, where they are without `controls:`: on phones they are a row above the house. */
 export const usualFloors = (g: ControlGroup) => positionOf(g) === "top_left" && (g.layout ?? "auto") === "auto" && g.items?.length === 1 && isFloors(g.items[0]);

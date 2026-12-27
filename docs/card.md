@@ -293,8 +293,7 @@ controls:
 
 - `position`: `top_left` (default), `top_right`, `bottom_left` or `bottom_right`, past the clock, the weather,
   summaries and cards there; or `below` the house.
-- `layout`: `row`, `column`, `dropdown` or, below the house, `tiles`. Without it, floors are a column, rooms below the
-  house tiles and the rest a row; floors alone in the
+- `layout`: `row`, `column` or `dropdown`. Without it, floors in a corner are a column and the rest a row; floors alone in the
   top left become a row above the house on phones. A dropdown shows the floor on its button, or your `name` and `icon`.
 - `items`: `floors` (all of them, the whole house and the sections; or `floors: [first, ground, overview]`),
   `modes` (3D, tilted, plan) and `looks` (day, night, auto, white, blueprint), or some of them (`looks: [day, night]`),
@@ -314,9 +313,9 @@ controls:
   ```
 
   Or it does any action, as elsewhere in Home Assistant: `name`, `icon`, `tap_action` and `hold_action`.
-- `rooms`: every room, floor by floor; a tap opens its panel. As tiles, a room also shows its temperature, whether it
-  is heating (idle, unavailable), and a button for its lights (a tap switches, a drag dims); the floor shown stands out.
-  Its icon is the area's in Home Assistant.
+- `rooms`: every room, below the house a line per floor (the floor shown stands out). The name opens the room's panel;
+  the lamp in front of it switches the room's lights, a drag on it dims them. A small sign says whether the room is
+  heating, idle or unavailable.
 
   ```yaml
   - position: below
@@ -324,7 +323,7 @@ controls:
   - position: below
     items:
       - rooms: [kitchen, living, first/bath]   # only these, in this order (or: all)
-        show: [light]                          # of light, heating, temperature (default: all)
+        show: [light, temperature]             # of light, heating, temperature (default: light, heating)
       - { room: hall, name: Entrance, icon: mdi:door }   # one room, named as you like
       - { name: Clean, icon: mdi:robot-vacuum, tap_action: { action: perform-action, perform_action: script.clean } }
   ```

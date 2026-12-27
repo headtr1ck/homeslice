@@ -43,8 +43,8 @@ describe("the card's controls", () => {
     expect([usualFloors({ items: ["floors"] }), usualFloors({ position: "top_right", items: ["floors"] }), usualFloors({ layout: "column", items: ["floors"] })]).toEqual([true, false, false]);
   });
 
-  it("puts rooms below the house as tiles; tiles need the room there", () => {
-    expect([layoutOf({ position: "below", items: ["rooms"] }), layoutOf({ position: "below", items: ["looks"] }), layoutOf({ items: ["rooms"] }), layoutOf({ layout: "tiles", items: ["rooms"] }), layoutOf({ position: "below", layout: "tiles", items: ["looks"] })]).toEqual(["tiles", "row", "row", "column", "tiles"]);
+  it("puts things below the house in a row; knows the rooms it names", () => {
+    expect([layoutOf({ position: "below", items: ["rooms"] }), layoutOf({ position: "below", items: ["floors"] }), layoutOf({ position: "below", layout: "dropdown", items: ["rooms"] })]).toEqual(["row", "row", "dropdown"]);
     expect(roomsNamed(card({ controls: [{ items: ["rooms", { rooms: "all" }, { rooms: ["hall"] }, { room: "ground/kitchen" }, { name: "x", tap_action: {} }] }] }))).toEqual(["hall", "ground/kitchen"]);
   });
 

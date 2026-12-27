@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon, roomHeating } from "../ha/hass";
-import { CORNERS, positionOf, isEntity, isFloors, isPreset, isRooms, layoutOf, looksOf, modesOf, offeredChoices, roomsNamed, SETTABLE, TILE, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type Position, type Preset, type Shown, type Tile, type Tool } from "./controls";
+import { CORNERS, positionOf, isEntity, isFloors, isPreset, isRooms, layoutOf, looksOf, modesOf, offeredChoices, roomsNamed, ROOM_USUAL, SETTABLE, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type Position, type Preset, type Shown, type RoomShow, type Tool } from "./controls";
 import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, type Signal, type SignalKind } from "../ha/signal";
 import { allOff, isBlind, moveBlinds, type AllOff } from "../ha/alloff";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
@@ -122,7 +122,7 @@ export interface HomesliceCardConfig {
   controls_corner?: "top_left" | "top_right" | "bottom_left" | "bottom_right";
   /**
    * The buttons on the card, in groups: each at a `position` (a corner, or `below` the house), as a `layout`
-   * (`row`, `column`, `dropdown`: one button that opens the list, or `tiles` below the house), with its
+   * (`row`, `column`, or `dropdown`: one button that opens the list), with its
    * `items`: `floors` (or `floors: [ground, overview]`), `rooms` (a tap opens the room's panel),
    * `modes` (3D, tilted, plan), `looks` (day, night…), `all_off`, `menu`, `walk`, `time_travel`, `layers`,
    * `roof`, `labels`, `turn`, entities like `buttons` has them, and buttons of your own that set a floor and
@@ -398,11 +398,11 @@ interface Choice {
   text?: string;
   /** What is shown now (a floor), or something switched on. */
   active?: boolean;
-  /** In tiles: the heading it is under (its floor), and whether that is the floor shown. */
+  /** Below the house: the line it is on (its floor), and whether that is the floor shown. */
   under?: { name: string; active: boolean };
-  /** In tiles: a line below the name. */
-  state?: { text: string; icon?: string; kind?: string; title?: string };
-  /** In tiles: a button of its own for these lights, for the room with this key. */
+  /** After its name, small: whether a room is heating, its temperature. */
+  state?: { text?: string; icon?: string; kind?: string; title?: string };
+  /** In front of its name, instead of its icon: a button for these lights, of the room with this key. */
   lights?: { entities: string[]; room: string };
   /** Something to switch, not to choose. */
   toggle?: boolean;
@@ -4349,7 +4349,7 @@ export class HomesliceCard extends LitElement {
   }
 
   /** Rooms, floor by floor from the top, or these in their order; a tap opens the room's panel. */
-  private roomChoices(only?: string[], show: readonly Tile[] = TILE): Choice[] {
+  private roomChoices(only?: string[], show: readonly RoomShow[] = ROOM_USUAL): Choice[] {
     const hass = this.hass;
     if (!hass || !this.house) return [];
     const levels = this.floorsOf(this.house);
@@ -4364,14 +4364,13 @@ export class HomesliceCard extends LitElement {
       const heat = show.includes("heating") ? roomHeating(hass, r.room.areaId) : null;
       const warm = show.includes("temperature") ? roomValues(hass, r.room, ["temperature"])[0]?.text : undefined;
       const icons = { heating: "mdi:fire", cooling: "mdi:snowflake", idle: "mdi:radiator", unavailable: "mdi:radiator-disabled" };
-      const does = heat ? this.t(`card.heat_${heat}`) : undefined;
       return {
         id: `room:${r.key}`,
         name: short && !isIcon(short) ? short : name,
         text: short && !isIcon(short) ? short : name,
         icon: short && isIcon(short) ? short : ((r.room.areaId && hass.areas?.[r.room.areaId]?.icon) || undefined),
         under: { name: this.levelName(r.levelId), active: this._level === r.levelId },
-        ...(heat || warm ? { state: { text: warm ?? does!, ...(heat ? { icon: icons[heat], kind: heat, title: does } : {}) } } : {}),
+        ...(heat || warm ? { state: { text: warm, ...(heat ? { icon: icons[heat], kind: heat, title: this.t(`card.heat_${heat}`) } : {}) } } : {}),
         ...(lights.length ? { lights: { entities: lights, room: r.key } } : {}),
         pick: () => this.openPopup(r.key),
       };
@@ -4427,10 +4426,10 @@ export class HomesliceCard extends LitElement {
     return [];
   }
 
-  private choiceButton(c: Choice, as: "button" | "line" | "tile" = "button") {
+  private choiceButton(c: Choice, as: "button" | "line" = "button") {
     const listed = as === "line";
     const section = c.id.startsWith("section:") ? c.id.slice(8) : undefined;
-    const full = as === "button" && c.text !== c.name ? c.name : undefined;
+    const full = !listed && c.text !== c.name ? c.name : undefined;
     return html`<button
       class="${section ? "section" : ""} ${c.active ? "active" : ""} ${c.hovered ? "hover" : ""}"
       data-control=${c.id}
@@ -4453,37 +4452,38 @@ export class HomesliceCard extends LitElement {
         c.hover?.(false);
       }}
     >
-      ${c.icon ? html`<ha-icon icon=${c.icon}></ha-icon>` : nothing}${as === "tile"
-        ? html`<span class="says"><b>${c.name}</b>${c.state
-            ? html`<small class=${c.state.kind ?? ""} title=${c.state.title ?? nothing}>${c.state.icon ? html`<ha-icon icon=${c.state.icon} aria-label=${c.state.title ?? nothing}></ha-icon>` : nothing}${c.state.text}</small>`
-            : nothing}</span>`
-        : listed
-          ? c.name
-          : (c.text ?? nothing)}
+      ${c.icon && (listed || !c.lights) ? html`<ha-icon icon=${c.icon}></ha-icon>` : nothing}${listed ? c.name : (c.text ?? nothing)}
+      ${c.state
+        ? html`<small class=${c.state.kind ?? ""} title=${c.state.title ?? nothing}>${c.state.icon ? html`<ha-icon icon=${c.state.icon} role="img" aria-label=${c.state.title ?? nothing}></ha-icon>` : nothing}${c.state.text ?? nothing}</small>`
+        : nothing}
     </button>`;
   }
 
-  /** Tiles, below a heading per floor where they are rooms; a room's lights have a button of their own. */
-  private renderTiles(choices: Choice[]) {
-    const names = [...new Set(choices.map((c) => c.under?.name))];
-    return names.map((name) => {
-      const here = choices.filter((c) => c.under?.name === name);
-      return html`<div class="floor ${here[0].under?.active ? "shown" : ""}">
-        ${name === undefined || names.length < 2 ? nothing : html`<h4>${name}</h4>`}
-        <div class="tiles">
-          ${here.map((c) => html`<div class="tile ${c.active ? "active" : ""}">${this.choiceButton(c, "tile")}${c.lights ? this.lightsButton(c.name, c.lights) : nothing}</div>`)}
-        </div>
-      </div>`;
-    });
+  /** The buttons of a group; a room's lights have one of their own in front of its name. */
+  private choiceButtons(choices: Choice[]) {
+    return choices.map((c) => (c.lights ? html`<div class="pair">${this.lightsButton(c.name, c.lights)}${this.choiceButton(c)}</div>` : this.choiceButton(c)));
   }
 
-  /** A room's lights beside its name: a tap switches, a drag dims, a long press opens the room. */
+  /** Below the house: a line per floor where rooms are of several. */
+  private renderLines(choices: Choice[]) {
+    const names = [...new Set(choices.map((c) => c.under?.name))];
+    if (names.filter(Boolean).length < 2) return this.choiceButtons(choices);
+    return html`<div class="lines">
+      ${names.map((name) => {
+        const here = choices.filter((c) => c.under?.name === name);
+        const shown = here[0].under?.active ? "shown" : "";
+        return html`<span class="line-name ${shown}">${name ?? nothing}</span><div class="line ${shown}">${this.choiceButtons(here)}</div>`;
+      })}
+    </div>`;
+  }
+
+  /** A room's lights in front of its name: a tap switches, a drag dims, a long press opens the room. */
   private lightsButton(name: string, { entities, room }: NonNullable<Choice["lights"]>) {
     const active = entities.some((e) => this.hass?.states[e]?.state === "on");
     const details = () => this.openPopup(room);
     const label = this.t(active ? "card.lights_off" : "card.lights_on", { room: name });
     return html`<button
-      class="tile-lights ${active ? "on" : ""}"
+      class="lights ${active ? "on" : ""}"
       title=${label}
       aria-label=${label}
       @pointerdown=${(e: PointerEvent) => this.lampDown(e, entities, details)}
@@ -4526,8 +4526,7 @@ export class HomesliceCard extends LitElement {
   private renderGroup(group: ControlGroup, index: number, choices: Choice[], position: Position) {
     const layout = layoutOf(group);
     const layers = group.items.includes("layers") ? this.renderLayers() : nothing;
-    if (layout === "tiles") return html`<div class="group" role="group" data-group=${index}>${this.renderTiles(choices)}${layers}</div>`;
-    if (layout !== "dropdown") return html`<div class="group ${layout}" role="group" data-group=${index}>${choices.map((c) => this.choiceButton(c))}${layers}</div>`;
+    if (layout !== "dropdown") return html`<div class="group ${layout}" role="group" data-group=${index}>${position === "below" && layout === "row" ? this.renderLines(choices) : this.choiceButtons(choices)}${layers}</div>`;
     // its button says what is shown now, else what the card calls it
     const now = choices.find((c) => c.active && !c.toggle);
     const own = group.name || group.icon;
@@ -5398,98 +5397,99 @@ export class HomesliceCard extends LitElement {
     .groups.below .layers {
       bottom: calc(100% + 6px);
     }
-    /* tiles: a grid the card's width, the name opens, the light at its end switches */
-    .group:has(> .floor) {
-      flex-flow: column nowrap;
-      align-self: stretch;
-      gap: 10px;
+    /* below the house they look like the badges there */
+    .groups.below .group {
+      gap: 8px;
     }
-    .floor h4 {
-      margin: 0 2px 6px;
+    .groups.below .group > button,
+    .groups.below .line > button,
+    .groups.below .pair {
+      min-height: 0;
+      height: var(--ha-badge-size, 36px);
+      border-radius: var(--ha-badge-border-radius, calc(var(--ha-badge-size, 36px) / 2));
+      background: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+    }
+    .groups.below button {
       font-size: 12px;
-      font-weight: 400;
+      font-weight: 500;
+      gap: 6px;
+      --mdc-icon-size: 18px;
+    }
+    /* a line per floor, its name in front */
+    .lines {
+      display: grid;
+      grid-template-columns: max-content auto;
+      align-items: center;
+      gap: 8px 12px;
+    }
+    .line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .line-name {
+      font-size: 12px;
       color: var(--secondary-text-color, #9b9b9b);
     }
-    .floor.shown h4 {
+    .line-name.shown {
       font-weight: 500;
       color: var(--primary-color, #03a9f4);
     }
-    .tiles {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(176px, calc(50% - 4px)), 1fr));
-      gap: 8px;
+    .line.shown > :is(.pair, button) {
+      border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 45%, transparent);
     }
-    .tile {
+    @container homeslice (max-width: 600px) {
+      .lines {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+      .line {
+        margin-bottom: 6px;
+        gap: 6px;
+      }
+    }
+    /* a room: the lamp switches, the name opens */
+    .pair {
       display: flex;
-      min-width: 0;
-      height: 56px;
+      box-sizing: border-box;
       border-radius: 12px;
       border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2));
       background: var(--card-background-color, rgba(20, 24, 28, 0.85));
       overflow: hidden;
     }
-    .floor.shown .tile {
-      border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 45%, transparent);
-    }
-    .tile.active {
-      border-color: var(--primary-color, #03a9f4);
-    }
-    .group .tile button {
+    .group .pair button {
       min-width: 0;
-      height: 100%;
+      min-height: 100%;
+      padding: 0 12px 0 2px;
       border: none;
       border-radius: 0;
-      box-shadow: none;
       background: none;
+      box-shadow: none;
     }
-    .group .tile > button:first-child {
-      flex: 1;
-      justify-content: flex-start;
-      gap: 8px;
-      padding: 0 4px 0 10px;
-      text-align: start;
-      white-space: normal;
+    .group .pair .lights {
+      flex: none;
+      width: 36px;
+      padding: 0;
+      color: var(--secondary-text-color, #9b9b9b);
+      touch-action: none;
     }
-    .tile .says {
-      min-width: 0;
-      line-height: 1.2;
+    .group .pair .lights.on {
+      color: var(--state-light-active-color, var(--amber-color, #ffc107));
     }
-    /* a long name: on two lines */
-    .tile b {
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-      overflow: hidden;
-      overflow-wrap: anywhere;
-      font-weight: 500;
-    }
-    .tile small {
-      display: flex;
+    .group small {
+      display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-size: 12px;
+      gap: 3px;
+      font-size: 11px;
       font-weight: 400;
       color: var(--secondary-text-color, #9b9b9b);
       --mdc-icon-size: 14px;
     }
-    .tile .heating ha-icon {
+    .group .heating ha-icon {
       color: var(--state-climate-heat-color, #ff9800);
     }
-    .tile .cooling ha-icon {
+    .group .cooling ha-icon {
       color: var(--state-climate-cool-color, #2196f3);
-    }
-    .group .tile .tile-lights {
-      flex: none;
-      width: 44px;
-      padding: 0;
-      border-inline-start: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2));
-      color: var(--secondary-text-color, #9b9b9b);
-      touch-action: none;
-      --mdc-icon-size: 22px;
-    }
-    .group .tile .tile-lights.on {
-      color: var(--state-light-active-color, #ffc107);
-      background: color-mix(in srgb, var(--state-light-active-color, #ffc107) 15%, transparent);
     }
     .groups:is(.top-left, .bottom-left, .below) .list {
       left: 0;

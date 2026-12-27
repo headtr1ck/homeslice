@@ -3,7 +3,7 @@
 
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { HEATMAPS, VALUE_KINDS, entityName, measures, type Hass } from "../ha/hass";
-import { asControls, isEntity, isFloors, isPreset, isRooms, LAYOUTS, layoutOf, looksOf, modesOf, positionOf, POSITIONS, TILE, TOOLS, type Control, type ControlGroup, type Tool } from "./controls";
+import { asControls, isEntity, isFloors, isPreset, isRooms, LAYOUTS, looksOf, modesOf, positionOf, POSITIONS, ROOM_SHOWS, ROOM_USUAL, TOOLS, type Control, type ControlGroup, type Tool } from "./controls";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { cardRoom, cardRooms, names, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
@@ -492,25 +492,25 @@ export class HomesliceCardEditor extends LitElement {
           isEntity(c) ? [{ id: c.entity, name: c.name ?? entity(c.entity), on: true }] : isPreset(c) ? [{ id: JSON.stringify(c), name: c.name ?? [c.room, c.level, c.mode, c.look].filter(Boolean).join(" · "), on: true }] : [],
         );
         const rooms = g.items.find(isRooms);
+        const shows = typeof rooms === "object" && rooms.show ? rooms.show : ROOM_USUAL;
         const chosen = [...offered.filter((x) => g.items.some(is(x))).map((x) => names[x]), ...entities.map((x) => x.name)];
         return html`<details class="one-room" data-control-group=${i}>
           <summary><span>${place(positionOf(g))}</span><span class="chosen">${chosen.join(", ") || "—"}</span></summary>
           <div>
             ${select(this.t("cardeditor.controls_place"), "position", positionOf(g), POSITIONS.map((v) => [v, place(v)]), (v) => patch(i, { position: v === "top_left" ? undefined : (v as ControlGroup["position"]) }))}
-            ${select(this.t("cardeditor.controls_layout"), "layout", g.layout ?? "auto", LAYOUTS.filter((v) => v !== "tiles" || positionOf(g) === "below" || g.layout === v).map((v) => [v, this.t(`cardeditor.controls_layout_${v}`)]), (v) => patch(i, { layout: v === "auto" ? undefined : (v as ControlGroup["layout"]) }))}
+            ${select(this.t("cardeditor.controls_layout"), "layout", g.layout ?? "auto", LAYOUTS.map((v) => [v, this.t(`cardeditor.controls_layout_${v}`)]), (v) => patch(i, { layout: v === "auto" ? undefined : (v as ControlGroup["layout"]) }))}
             ${chips([...offered.map((x) => ({ id: x as string, name: names[x], on: g.items.some(is(x)) })), ...entities], (id, on) => patch(i, { items: on ? [...g.items, id as Tool] : g.items.filter((c) => !is(id)(c)) }), this.t("cardeditor.controls_corner"))}
-            ${rooms && layoutOf(g) === "tiles"
-              ? html`<p class="hint">${this.t("cardeditor.tiles_show")}</p>
+            ${rooms && g.layout !== "dropdown"
+              ? html`<p class="hint">${this.t("cardeditor.rooms_show")}</p>
                   ${chips(
-                    TILE.map((x) => ({ id: `tile:${x}`, name: this.t(`cardeditor.tile_${x}`), on: (typeof rooms === "object" && rooms.show ? rooms.show : TILE).includes(x) })),
+                    ROOM_SHOWS.map((x) => ({ id: `shows:${x}`, name: this.t(`cardeditor.room_${x}`), on: shows.includes(x) })),
                     (id, on) => {
-                      const now: readonly string[] = typeof rooms === "object" && rooms.show ? rooms.show : TILE;
-                      const show = TILE.filter((x) => (`tile:${x}` === id ? on : now.includes(x)));
+                      const show = ROOM_SHOWS.filter((x) => (`shows:${x}` === id ? on : shows.includes(x)));
                       const named = typeof rooms === "object" ? rooms.rooms : "all";
-                      const next: Control = show.length < TILE.length ? { rooms: named, show } : named === "all" ? "rooms" : { rooms: named };
+                      const next: Control = show.join() !== ROOM_USUAL.join() ? { rooms: named, show } : named === "all" ? "rooms" : { rooms: named };
                       patch(i, { items: g.items.map((c) => (c === rooms ? next : c)) });
                     },
-                    this.t("cardeditor.tiles_show"),
+                    this.t("cardeditor.rooms_show"),
                   )}`
               : nothing}
             <input
