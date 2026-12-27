@@ -6,7 +6,7 @@ import { HEATMAPS, VALUE_KINDS, entityName, measures, type Hass } from "../ha/ha
 import { asControls, isEntity, isFloors, isPreset, isRooms, LAYOUTS, looksOf, modesOf, positionOf, POSITIONS, ROOM_SHOWS, ROOM_USUAL, TOOLS, type Control, type ControlGroup, type Tool } from "./controls";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
-import { cardRoom, cardRooms, names, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
+import { cardRoom, cardRooms, clearedOutdoors, names, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
 import type { House, Room } from "../model/types";
 import { deriveWalls, type Wall } from "../model/walls";
 import { chips, controls, row, toggle } from "../ui/controls";
@@ -158,7 +158,8 @@ export class HomesliceCardEditor extends LitElement {
         this._floors = this.roomsByFloor(h);
         const some = only.length ? onlyRooms(h, walls, only) : null;
         const found = some && some.missing.length < only.length;
-        this.renderer.setModel(found ? some.house : h, found ? some.walls : walls, { ...viewOptions(this.view), ...(found ? { roof: false } : {}) });
+        const shown = found ? some.house : h;
+        this.renderer.setModel(this.view.show_outdoor === false ? clearedOutdoors(shown) : shown, found ? some.walls : walls, { ...viewOptions(this.view), ...(found ? { roof: false } : {}) });
         this._error = "";
       } catch (e) {
         this._error = String((e as { message?: string }).message ?? e);

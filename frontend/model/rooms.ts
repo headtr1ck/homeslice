@@ -36,6 +36,12 @@ export function writeCardRooms(only: string[] | undefined, own: Record<string, C
 /** What a card says about this room: by its id, over that by `level/room` (where two floors use one id). */
 export const cardRoom = (own: Record<string, CardRoom>, levelId: string, roomId: string): CardRoom => ({ ...own[roomId], ...own[`${levelId}/${roomId}`] });
 
+/** The house without what stands in its gardens, for a card that leaves them out; what hangs on a wall (a wallbox, a lamp) stays. */
+export const clearedOutdoors = (house: House): House => ({
+  ...house,
+  levels: house.levels.map((l) => ({ ...l, rooms: l.rooms.map((r) => (r.kind === "outdoor" ? { ...r, furniture: r.furniture.filter((f) => f.mount === "wall") } : r)) })),
+});
+
 /**
  * The house reduced to the rooms named (all levels stay, so their order and heights do; the
  * other levels are empty). `missing`: the entries that name no room.

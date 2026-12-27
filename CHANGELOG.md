@@ -8,6 +8,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Gardens and driveways stay on the card:** moving out from under the buttons (new in 0.7.2) could push a floor's
   outdoor areas over the edge. They now count too: the house moves or shrinks a little so that they fit as well
   ([#127](https://github.com/headtr1ck/homeslice/issues/127)).
+- `show_outdoor: false` leaves out what stands in the garden too (trees, cars, benches), not only its ground. What hangs
+  on a wall outside, and cameras, stay.
 
 ## [0.7.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.2) – 2026-12-27
 
