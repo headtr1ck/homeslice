@@ -5,6 +5,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **Power readings go with the energy overlay:** where a card lets you switch the overlay (`layers: [energy]`, or a button
+  of your own), the watts and kilowatt hours above pieces show only while it is on. Other readings, and cards without
+  that switch, stay as they are ([#134](https://github.com/headtr1ck/homeslice/issues/134)).
 - **Turn one floor and all floors differently:** `plan_turn: { one: 90, all: 0 }` lays a long house flat while one floor
   shows, and stands it upright where all floors are side by side; in the card's editor, *Turn all floors*
   ([#128](https://github.com/headtr1ck/homeslice/issues/128)).
