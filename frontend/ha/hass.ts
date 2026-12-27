@@ -2,6 +2,8 @@
 // built on HA's own registries. Keep every dependency on HA internals in this file.
 import { formatNumber } from "../i18n/localize";
 
+/** An icon by its name (mdi:sofa, or an icon set's own), not a text. */
+export const isIcon = (name: string) => /^[a-z0-9-]+:[a-z0-9_-]+$/.test(name);
 
 export interface HassEntityState {
   entity_id: string;

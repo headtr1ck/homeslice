@@ -3,10 +3,23 @@
 
 import { css, html, nothing, type TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
+import { isIcon } from "../ha/hass";
 
 /** What it is on the left (`note` small below it), its control on the right. */
 export const row = (label: string, control: unknown, note?: string) =>
   html`<label class="set-row"><span>${label}${note ? html`<small>${note}</small>` : nothing}</span>${control}</label>`;
+
+/** A name to type, or an icon's (mdi:sofa), which shows in the field, already while typing. */
+export const nameField = (label: string, o: { id: string; value?: string; usual: string; hint: string }, change: (name: string | undefined) => void) => {
+  const icon = (name: string) => (isIcon(name.trim()) ? name.trim() : "");
+  return html`<label class="named">${label}
+      <input data-name-field=${o.id} placeholder=${o.usual} .value=${o.value ?? ""}
+        @input=${(e: Event) => (e.target as HTMLInputElement).nextElementSibling!.setAttribute("icon", icon((e.target as HTMLInputElement).value))}
+        @change=${(e: Event) => change((e.target as HTMLInputElement).value.trim() || undefined)} />
+      <ha-icon icon=${icon(o.value ?? "")}></ha-icon>
+    </label>
+    <p class="muted">${o.hint}</p>`;
+};
 
 /** On or off. */
 export const toggle = (on: boolean, change: (on: boolean) => void, options: { id?: string; disabled?: boolean } = {}): TemplateResult =>
@@ -54,6 +67,18 @@ export const controls = css`
   }
   .set-row > input.switch {
     justify-self: end;
+  }
+  /* a name that can be an icon: the icon at the end of the field */
+  label.named > input {
+    grid-row: 1;
+    padding-inline-end: 40px;
+  }
+  label.named > ha-icon {
+    grid-area: 1 / 2;
+    justify-self: end;
+    margin-inline-end: 10px;
+    pointer-events: none;
+    --mdc-icon-size: 20px;
   }
   .set-row small {
     display: block;
@@ -120,6 +145,12 @@ export const controls = css`
     label:has(> select):not(.check, .file) > select,
     label:has(> input):not(.check, .file) > input:not(.switch) {
       grid-column: 1;
+    }
+    label.named > input {
+      grid-row: 2;
+    }
+    label.named > ha-icon {
+      grid-area: 2 / 1;
     }
     .picked {
       grid-template-columns: minmax(0, 1fr);

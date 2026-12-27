@@ -27,7 +27,7 @@ const AREA_TYPES: string[] = ["water", "flower_bed", "garden_path"];
 import { closedFaces, faceAt } from "../model/faces";
 import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, House, HouseInput, InfoInput, Issue, LightType, NoteInput, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
 import { ROOM_READINGS, type RoomReading } from "../model/types";
-import { addChips, controls, iconButton, row, TURN } from "../ui/controls";
+import { addChips, controls, iconButton, nameField, row, TURN } from "../ui/controls";
 import { deriveWalls, innerPolygon, leftIsStart, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
 import { pieceReach } from "./reach";
 import { compareHouses, type Change } from "./compare";
@@ -5782,10 +5782,7 @@ export class HomeslicePanel extends LitElement {
       </label>
       ${(r.kind ?? "room") === "void"
         ? nothing
-        : html`<label>${this.t("editor.display_name")}
-              <input data-display-name placeholder=${this.roomName(r)} .value=${r.display_name ?? ""} @change=${(e: Event) => set({ display_name: (e.target as HTMLInputElement).value.trim() || undefined })} />
-            </label>
-            <p class="muted">${this.t("editor.display_name_hint")}</p>`}
+        : nameField(this.t("editor.display_name"), { id: "room", value: r.display_name, usual: this.roomName(r), hint: this.t("editor.display_name_hint") }, (display_name) => set({ display_name }))}
       ${r.rect && typeof r.rect[0] === "number" && typeof r.rect[1] === "number"
         ? (() => {
             const [x, y, w, d] = r.rect as [number, number, number, number];
@@ -6833,10 +6830,7 @@ export class HomeslicePanel extends LitElement {
         : html`<label>${this.t("editor.level_name")}
             <input .value=${l.name ?? ""} @change=${(e: Event) => set({ name: (e.target as HTMLInputElement).value.trim() || undefined })} />
           </label>`}
-      <label>${this.t("editor.display_name")}
-        <input data-display-name placeholder=${this.levelName(l)} .value=${l.display_name ?? ""} @change=${(e: Event) => set({ display_name: (e.target as HTMLInputElement).value.trim() || undefined })} />
-      </label>
-      <p class="muted">${this.t("editor.display_name_hint")}</p>
+      ${nameField(this.t("editor.display_name"), { id: "floor", value: l.display_name, usual: this.levelName(l), hint: this.t("editor.display_name_hint") }, (display_name) => set({ display_name }))}
       ${includable.length
         ? html`<h3>${this.t("editor.include_floors")}</h3>
             <div class="checks">
@@ -8644,10 +8638,7 @@ export class HomeslicePanel extends LitElement {
           this.commit({ ...m, name: name || undefined } as HouseInput);
         }} />
       </label>
-      <label>${this.t("editor.all_floors_name")}
-        <input data-all-floors-name placeholder=${this.t("card.all_floors")} .value=${m.display_name ?? ""} @change=${(e: Event) => this.commit(updateHouse(m, { display_name: (e.target as HTMLInputElement).value.trim() || undefined }))} />
-      </label>
-      <p class="muted">${this.t("editor.display_name_hint")}</p>
+      ${nameField(this.t("editor.all_floors_name"), { id: "house", value: m.display_name, usual: this.t("card.all_floors"), hint: this.t("editor.display_name_hint") }, (display_name) => this.commit(updateHouse(m, { display_name })))}
       <p class="muted">${this.t("editor.house_id", { id: this._house })}</p>
       <h3>${this.t("editor.yaml")}</h3>
       <p class="muted">${this.t("editor.yaml_hint")}</p>

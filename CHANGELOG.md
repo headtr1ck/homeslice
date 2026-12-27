@@ -10,7 +10,7 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   On the house itself (`display_name: All`, in the *House settings*) it does the same for the "All floors" button
   ([#110](https://github.com/headtr1ck/homeslice/issues/110)).
 - **Icons as names:** `display_name` can be an icon (`mdi:home-floor-g`, `mdi:shower`), on floor buttons, on the button
-  for the whole house and on rooms' labels.
+  for the whole house and on rooms' labels. The editor draws it in the field while you type.
 - **Narrower floor buttons:** they are as wide as the longest name needs, all the same, and leave more room for the house.
 
 ## [0.7.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.1) – 2026-12-26

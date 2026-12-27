@@ -70,7 +70,7 @@ test.describe.serial("floor names on cards", () => {
     await page.evaluate((f) => window.setupPanel(f), loadFixture(fixture));
     await page.evaluate(() => (window.panel._level = "ground"));
     const saved = () => page.evaluate(() => JSON.stringify(window.panel._model.levels.map((l) => l.display_name ?? null)));
-    const name = page.locator("homeslice-panel input[data-display-name]");
+    const name = page.locator("homeslice-panel input[data-name-field='floor']");
     assert((await name.getAttribute("placeholder")) === "Ground Floor", "the full name isn't the hint");
     await name.fill("G");
     await name.press("Tab");
@@ -78,9 +78,22 @@ test.describe.serial("floor names on cards", () => {
     await name.fill("");
     await name.press("Tab");
     assert((await saved()) === "[null,null]", await saved());
+    // an icon's name shows the icon in the field, already while typing
+    const icon = page.locator("homeslice-panel label.named ha-icon");
+    const drawn = () => icon.getAttribute("icon");
+    assert((await drawn()) === "", "an icon in an empty field");
+    await name.pressSequentially("mdi:stairs");
+    assert((await drawn()) === "mdi:stairs" && (await saved()) === "[null,null]", `while typing: ${await drawn()}`);
+    const [field, sign] = [await name.boundingBox(), await icon.boundingBox()];
+    assert(sign.x > field.x + field.width / 2 && sign.x + sign.width <= field.x + field.width && sign.y >= field.y && sign.y + sign.height <= field.y + field.height, `not in the field: ${JSON.stringify([field, sign])}`);
+    await name.press("Tab");
+    assert((await saved()) === '["mdi:stairs",null]' && (await drawn()) === "mdi:stairs", await saved());
+    await name.fill("G");
+    assert((await drawn()) === "", "the icon stays for a text");
+    await name.press("Tab");
     // the one for the whole house: in the house's settings
     await page.evaluate(() => (window.panel._settings = {}));
-    const all = page.locator("homeslice-panel input[data-all-floors-name]");
+    const all = page.locator("homeslice-panel input[data-name-field='house']");
     const house = () => page.evaluate(() => window.panel._model.display_name ?? null);
     assert((await all.getAttribute("placeholder")) === "All floors", "the usual text isn't the hint");
     await all.fill("All");
