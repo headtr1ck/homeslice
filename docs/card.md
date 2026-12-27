@@ -416,7 +416,7 @@ controls:
   - position: below
     items:
       - rooms: [kitchen, living, first/bath]   # only these, in this order (or: all)
-        show: [light, temperature]             # of icon, light, heating, temperature (default: light, heating)
+        show: [light, temperature]             # of light, icon, heating, temperature (default: light, heating), always in this order
       - { room: hall, name: Entrance, icon: mdi:door }   # one room, named as you like
       - { name: Clean, icon: mdi:robot-vacuum, tap_action: { action: perform-action, perform_action: script.clean } }
   ```

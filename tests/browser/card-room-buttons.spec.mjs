@@ -139,7 +139,7 @@ test.describe.serial("room buttons", () => {
     // the kitchen has lights and an icon, the garden only an icon, the hall lights and no icon
     const rooms = ["kitchen", "garden", "hall"];
     assert((await icons([{ rooms }])) === "-+lamp,mdi:flower,-+lamp", await icons([{ rooms }]));
-    assert((await icons([{ rooms, show: ["icon", "light"] }])) === "mdi:stove+lamp,mdi:flower,-+lamp", await icons([{ rooms, show: ["icon", "light"] }]));
+    assert((await icons([{ rooms, show: ["light", "icon"] }])) === "mdi:stove+lamp,mdi:flower,-+lamp", await icons([{ rooms, show: ["light", "icon"] }]));
     assert((await icons([{ room: "hall", icon: "mdi:door" }, { room: "kitchen" }])) === "mdi:door+lamp,-+lamp", "one's own");
   });
 
@@ -169,7 +169,7 @@ test.describe.serial("room buttons", () => {
     await group.locator('[data-chip="shows:heating"]').click();
     assert((await last()).endsWith('"items":["rooms"]}]'), await last());
     await group.locator('[data-chip="shows:icon"]').click();
-    assert((await last()).includes('{"rooms":"all","show":["icon","light","heating"]}'), await last());
+    assert((await last()).includes('{"rooms":"all","show":["light","icon","heating"]}'), await last());
     await page.close();
   });
 });

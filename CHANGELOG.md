@@ -17,7 +17,7 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   ([#127](https://github.com/headtr1ck/homeslice/issues/127)).
 - `show_outdoor: false` leaves out what stands in the garden too (trees, cars, benches), not only its ground. What hangs
   on a wall outside, and cameras, stay.
-- **Icons on the room buttons:** `show: [icon, light, heating]` (*Icon* in the card's editor) puts the area's icon beside the
+- **Icons on the room buttons:** `show: [light, icon, heating]` (*Icon* in the card's editor) puts the area's icon beside the
   lamp too, not only on rooms without lights. A room's button with an `icon:` of its own always shows it
   ([#136](https://github.com/headtr1ck/homeslice/issues/136)).
 - **Settings in one style:** what is on or off is a switch at the end of its line, what you pick several of are chips, in
