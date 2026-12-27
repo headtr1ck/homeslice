@@ -1919,7 +1919,7 @@
   "cardeditor.lamp_style": "Botones de luces",
   "cardeditor.lamp_style_icon": "Bombilla",
   "cardeditor.lamp_style_circle": "Bombilla en un círculo",
-  "cardeditor.hide": "Ocultar los iconos de",
+  "cardeditor.show_icons": "Mostrar los iconos de",
   "cardeditor.search": "Botón de búsqueda (encuentra habitaciones y lo que sabe el libro de la casa)",
   "cardeditor.todo": "Listas de tareas en el plano (los elementos que nombran un mueble, una puerta o una habitación aparecen allí)",
   "cardeditor.calendar": "Calendarios en el plano",

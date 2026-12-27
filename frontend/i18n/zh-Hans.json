@@ -1919,7 +1919,7 @@
   "cardeditor.lamp_style": "灯具按钮",
   "cardeditor.lamp_style_icon": "灯泡",
   "cardeditor.lamp_style_circle": "圆形灯泡",
-  "cardeditor.hide": "隐藏以下图标",
+  "cardeditor.show_icons": "显示以下图标",
   "cardeditor.search": "搜索按钮（可查房间和房屋手册内容）",
   "cardeditor.todo": "在平面图上显示待办清单（提到构件、门或房间的条目会显示在对应位置）",
   "cardeditor.calendar": "在平面图上显示日历",

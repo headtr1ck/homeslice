@@ -71,8 +71,11 @@ test.describe.serial("demo house, narrow card", () => {
 
   test("card editor: hiding the icons of a type, and showing them again", async () => {
     const chip = (domain) => page.locator(`homeslice-card-editor .pick [data-chip="${domain}"]`);
+    const shown = (domain) => chip(domain).getAttribute("aria-pressed");
+    assert((await shown("light")) === "true", "lights aren't shown at first");
     await chip("light").click();
     await chip("vacuum").click();
+    assert((await shown("light")) === "false" && (await shown("lock")) === "true", "the chips don't say what shows");
     assert(JSON.stringify((await last()).hide) === '["light","vacuum"]', `hide: ${JSON.stringify((await last()).hide)}`);
     await chip("light").click();
     await chip("vacuum").click();

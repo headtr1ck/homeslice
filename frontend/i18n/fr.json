@@ -1919,7 +1919,7 @@
   "cardeditor.lamp_style": "Boutons des lampes",
   "cardeditor.lamp_style_icon": "Ampoule",
   "cardeditor.lamp_style_circle": "Ampoule dans un cercle",
-  "cardeditor.hide": "Masquer les icônes de",
+  "cardeditor.show_icons": "Afficher les icônes de",
   "cardeditor.search": "Bouton de recherche (trouve les pièces et ce que contient le carnet de la maison)",
   "cardeditor.todo": "Listes de tâches sur le plan (les éléments qui nomment une pièce de mobilier, une porte ou une pièce s'y affichent)",
   "cardeditor.calendar": "Calendriers sur le plan",

@@ -1919,7 +1919,7 @@
   "cardeditor.lamp_style": "Pulsanti delle luci",
   "cardeditor.lamp_style_icon": "Lampadina",
   "cardeditor.lamp_style_circle": "Lampadina in un cerchio",
-  "cardeditor.hide": "Nascondi le icone di",
+  "cardeditor.show_icons": "Mostra le icone di",
   "cardeditor.search": "Pulsante di ricerca (trova le stanze e ciò che sa il libro della casa)",
   "cardeditor.todo": "Liste di cose da fare sulla pianta (le voci che nominano un oggetto, una porta o una stanza appaiono lì)",
   "cardeditor.calendar": "Calendari sulla pianta",

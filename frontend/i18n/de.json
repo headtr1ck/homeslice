@@ -1919,7 +1919,7 @@
   "cardeditor.lamp_style": "Lampen-Knöpfe",
   "cardeditor.lamp_style_icon": "Glühbirne",
   "cardeditor.lamp_style_circle": "Glühbirne im Kreis",
-  "cardeditor.hide": "Symbole ausblenden für",
+  "cardeditor.show_icons": "Symbole anzeigen für",
   "cardeditor.search": "Suchknopf (findet Räume und was im Hausbuch steht)",
   "cardeditor.todo": "To-do-Listen auf dem Plan (Einträge, die ein Stück, eine Tür oder einen Raum nennen, erscheinen dort)",
   "cardeditor.calendar": "Kalender auf dem Plan",

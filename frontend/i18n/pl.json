@@ -1919,7 +1919,7 @@
   "cardeditor.lamp_style": "Przyciski lamp",
   "cardeditor.lamp_style_icon": "Żarówka",
   "cardeditor.lamp_style_circle": "Żarówka w kółku",
-  "cardeditor.hide": "Ukryj ikony",
+  "cardeditor.show_icons": "Pokaż ikony",
   "cardeditor.search": "Przycisk wyszukiwania (znajduje pomieszczenia i to, co wie księga domu)",
   "cardeditor.todo": "Listy zadań na planie (pozycje, które wymieniają przedmiot, drzwi lub pomieszczenie, pojawiają się tam)",
   "cardeditor.calendar": "Kalendarze na planie",
