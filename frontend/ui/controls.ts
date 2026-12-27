@@ -31,6 +31,9 @@ export const chips = (items: { id: string; name: string; on: boolean }[], change
     ${items.map((x) => html`<button type="button" data-chip=${x.id} aria-pressed=${x.on} @click=${() => change(x.id, !x.on)}>${x.on ? html`<ha-icon icon="mdi:check"></ha-icon>` : nothing}${x.name}</button>`)}
   </div>`;
 
+/** Several of a few things under their title. */
+export const pick = (label: string, items: Parameters<typeof chips>[0], change: Parameters<typeof chips>[1]) => html`<div class="pick"><span>${label}</span>${chips(items, change, label)}</div>`;
+
 /** Things that can be added: they take a line of their own only once they are there. */
 export const addChips = (items: { id: string; name: string }[], add: (id: string) => void) =>
   items.length ? html`<div class="chips add">${items.map((x) => html`<button type="button" data-add=${x.id} @click=${() => add(x.id)}><ha-icon icon="mdi:plus"></ha-icon>${x.name}</button>`)}</div>` : nothing;
@@ -67,6 +70,31 @@ export const controls = css`
   }
   .set-row > input.switch {
     justify-self: end;
+  }
+  /* on or off: its title on the left, the switch on the right, alone on its line */
+  label.check {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 40px;
+    font-size: 14px;
+    color: var(--primary-text-color, #e1e1e1);
+  }
+  label.check > input[type="checkbox"]:not(.switch) {
+    order: 1;
+    margin-inline-start: auto;
+  }
+  .row > label.check {
+    flex: 1 1 100%;
+  }
+  .pick {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 0;
+    font-size: 14px;
+    color: var(--primary-text-color, #e1e1e1);
   }
   /* a name that can be an icon: the icon at the end of the field */
   label.named > input {
@@ -170,12 +198,13 @@ export const controls = css`
       min-height: 0;
     }
   }
-  input.switch {
+  :is(input.switch, label.check > input[type="checkbox"]) {
     appearance: none;
     flex: none;
     position: relative;
     width: 40px;
     height: 24px;
+    min-height: 0;
     margin: 0;
     padding: 0;
     border: none;
@@ -184,7 +213,7 @@ export const controls = css`
     cursor: pointer;
     transition: background 0.15s;
   }
-  input.switch::after {
+  :is(input.switch, label.check > input[type="checkbox"])::after {
     content: "";
     position: absolute;
     top: 3px;
@@ -195,17 +224,17 @@ export const controls = css`
     background: #fff;
     transition: transform 0.15s;
   }
-  input.switch:checked {
+  :is(input.switch, label.check > input[type="checkbox"]):checked {
     background: var(--primary-color, #03a9f4);
   }
-  input.switch:checked::after {
+  :is(input.switch, label.check > input[type="checkbox"]):checked::after {
     transform: translateX(16px);
   }
-  input.switch:disabled {
+  :is(input.switch, label.check > input[type="checkbox"]):disabled {
     opacity: 0.5;
     cursor: default;
   }
-  input.switch:focus-visible,
+  :is(input.switch, label.check > input[type="checkbox"]):focus-visible,
   .chips button:focus-visible {
     outline: 2px solid var(--primary-color, #03a9f4);
     outline-offset: 2px;
@@ -239,8 +268,8 @@ export const controls = css`
     background: none;
   }
   @media (prefers-reduced-motion: reduce) {
-    input.switch,
-    input.switch::after {
+    :is(input.switch, label.check > input[type="checkbox"]),
+    :is(input.switch, label.check > input[type="checkbox"])::after {
       transition: none;
     }
   }

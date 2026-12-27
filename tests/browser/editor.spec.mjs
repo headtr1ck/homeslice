@@ -858,7 +858,7 @@ test.describe.serial("editor", () => {
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     await page.mouse.click(hit.x, hit.y);
-    await page.locator("homeslice-panel .inspector label.check", { hasText: "First Floor" }).locator("input").check();
+    await page.locator("homeslice-panel .inspector [data-chip]", { hasText: "First Floor" }).click();
     const m = await model();
     // the kitchen's north window at 1.5 m from its west end, counted from the house's corner now
     const at = (await room("kitchen")).rect[0] + 1.5;
@@ -1139,7 +1139,7 @@ test.describe.serial("editor", () => {
     assert((await page.locator("homeslice-panel .inspector h2").textContent()) === "Outside walls", "outline not selected");
     await typeInto("Outside (cm)", 42);
     assert((await model()).walls?.exterior === 0.42, `walls: ${JSON.stringify((await model()).walls)}`);
-    await page.locator("homeslice-panel .inspector label.check", { hasText: "left" }).locator("input").check();
+    await page.locator("homeslice-panel .inspector [data-chip]", { hasText: "left" }).click();
     assert(JSON.stringify((await model()).party_walls) === JSON.stringify(["east", "west"]), `party: ${JSON.stringify((await model()).party_walls)}`);
     await page.evaluate(() => window.panel.shadowRoot.activeElement?.blur());
     await page.keyboard.press("Control+z");

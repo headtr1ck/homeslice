@@ -70,23 +70,23 @@ test.describe.serial("demo house, narrow card", () => {
   });
 
   test("card editor: hiding the icons of a type, and showing them again", async () => {
-    const box = (domain) => page.locator(`homeslice-card-editor input[data-hide="${domain}"]`);
-    await box("light").check();
-    await box("vacuum").check();
+    const chip = (domain) => page.locator(`homeslice-card-editor .pick [data-chip="${domain}"]`);
+    await chip("light").click();
+    await chip("vacuum").click();
     assert(JSON.stringify((await last()).hide) === '["light","vacuum"]', `hide: ${JSON.stringify((await last()).hide)}`);
-    await box("light").uncheck();
-    await box("vacuum").uncheck();
+    await chip("light").click();
+    await chip("vacuum").click();
     assert((await last()).hide === undefined, "nothing hidden is not written");
     assert(errors.length === 0, errors.join(" | "));
   });
 
   test("card editor: Home Assistant's to-do lists and calendars to show on the plan", async () => {
-    await page.locator('homeslice-card-editor input[data-list="todo.chores"]').check();
-    await page.locator('homeslice-card-editor input[data-list="calendar.house"]').check();
+    await page.locator('homeslice-card-editor [data-chip="todo.chores"]').click();
+    await page.locator('homeslice-card-editor [data-chip="calendar.house"]').click();
     let c = await last();
     assert(JSON.stringify(c.todo) === '["todo.chores"]' && JSON.stringify(c.calendar) === '["calendar.house"]', `lists: ${JSON.stringify([c.todo, c.calendar])}`);
-    await page.locator('homeslice-card-editor input[data-list="todo.chores"]').uncheck();
-    await page.locator('homeslice-card-editor input[data-list="calendar.house"]').uncheck();
+    await page.locator('homeslice-card-editor [data-chip="todo.chores"]').click();
+    await page.locator('homeslice-card-editor [data-chip="calendar.house"]').click();
     c = await last();
     assert(c.todo === undefined && c.calendar === undefined, "unticked lists are written");
   });
