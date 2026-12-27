@@ -409,7 +409,7 @@ interface Choice {
   text?: string;
   /** What is shown now (a floor), or something switched on. */
   active?: boolean;
-  /** Below the house: the line it is on (its floor), and whether that is the floor shown. */
+  /** Below the house: its floor, and whether that is the floor shown. */
   under?: { name: string; active: boolean };
   /** After its name, small: whether a room is heating, its temperature. */
   state?: { text?: string; icon?: string; kind?: string; title?: string };
@@ -4639,7 +4639,7 @@ export class HomesliceCard extends LitElement {
     return choices.map((c) => (c.lights ? html`<div class="pair">${this.lightsButton(c.name, c.lights)}${this.choiceButton(c)}</div>` : this.choiceButton(c)));
   }
 
-  /** Below the house: a line per floor where rooms are of several. */
+  /** Below the house: the rooms by floor where they are of several, floors beside each other where they fit. */
   private renderLines(choices: Choice[]) {
     const names = [...new Set(choices.map((c) => c.under?.name))];
     if (names.filter(Boolean).length < 2) return this.choiceButtons(choices);
@@ -4647,7 +4647,7 @@ export class HomesliceCard extends LitElement {
       ${names.map((name) => {
         const here = choices.filter((c) => c.under?.name === name);
         const shown = here[0].under?.active ? "shown" : "";
-        return html`<span class="line-name ${shown}">${name ?? nothing}</span><div class="line ${shown}">${this.choiceButtons(here)}</div>`;
+        return html`<div class="floor"><span class="line-name ${shown}">${name ?? nothing}</span><div class="line ${shown}">${this.choiceButtons(here)}</div></div>`;
       })}
     </div>`;
   }
@@ -5590,12 +5590,17 @@ export class HomesliceCard extends LitElement {
       gap: 6px;
       --mdc-icon-size: 18px;
     }
-    /* a line per floor, its name in front */
+    /* by floor, its name in front; short floors share a line */
     .lines {
-      display: grid;
-      grid-template-columns: max-content auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 28px;
+    }
+    .floor {
+      display: flex;
       align-items: center;
-      gap: 8px 12px;
+      gap: 12px;
     }
     .line {
       display: flex;
@@ -5603,6 +5608,7 @@ export class HomesliceCard extends LitElement {
       gap: 8px;
     }
     .line-name {
+      flex: none;
       font-size: 12px;
       color: var(--secondary-text-color, #9b9b9b);
     }
@@ -5615,11 +5621,15 @@ export class HomesliceCard extends LitElement {
     }
     @container homeslice (max-width: 600px) {
       .lines {
-        grid-template-columns: 1fr;
+        flex-flow: column;
+        gap: 10px;
+      }
+      .floor {
+        flex-direction: column;
+        align-items: flex-start;
         gap: 4px;
       }
       .line {
-        margin-bottom: 6px;
         gap: 6px;
       }
     }
