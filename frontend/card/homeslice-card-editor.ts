@@ -63,6 +63,7 @@ export class HomesliceCardEditor extends LitElement {
     _error: { state: true },
     _placing: { state: true },
     _newCard: { state: true },
+    _linked: { state: true },
     _floors: { state: true },
   };
 
@@ -72,6 +73,8 @@ export class HomesliceCardEditor extends LitElement {
   private _error = "";
   /** The house's rooms by floor, top floor first, to pick a card's rooms from (`id`: how `rooms:` names one). */
   private _floors: { name: string; rooms: EditorRoom[] }[] = [];
+  /** What the house names for its cards to show. */
+  private _linked = { weather: false, snow_depth: false };
   private renderer?: HouseRenderer;
   private loaded = "";
   private drag: [number, number] | null = null;
@@ -162,6 +165,7 @@ export class HomesliceCardEditor extends LitElement {
         const walls = new Map<string, Wall[]>();
         for (const l of h.levels) walls.set(l.id, deriveWalls(l, h.walls, issues));
         this._floors = this.roomsByFloor(h);
+        this._linked = { weather: !!h.weather, snow_depth: !!h.snowDepth };
         const some = only.length ? onlyRooms(h, walls, only) : null;
         const found = some && some.missing.length < only.length;
         const shown = found ? some.house : h;
@@ -558,6 +562,11 @@ export class HomesliceCardEditor extends LitElement {
   protected override render() {
     const v = this.view;
     const houses = this._houses;
+    // what the house names (or this card itself, in YAML): on or off; nothing named, greyed out
+    const linked = (key: "weather" | "snow_depth") => {
+      const missing = !this._config[key] && !this._linked[key];
+      return row(this.t(`cardeditor.${key}`), toggle(!!this._config[key], (on) => this.change({ [key]: on || undefined }), { id: key, disabled: missing }), missing ? this.t("cardeditor.link_in_house") : undefined);
+    };
     // (just 0 is the middle too)
     const offset: [number, number] | null = Array.isArray(v.offset) ? [v.offset[0] ?? 0, v.offset[1] ?? 0] : v.offset === 0 ? [0, 0] : null;
     const turned = { one: planTurn(this._config.plan_turn, "one"), all: planTurn(this._config.plan_turn, "all") };
@@ -715,10 +724,7 @@ export class HomesliceCardEditor extends LitElement {
             this.change({ accent: accent === DEFAULT_ACCENT ? undefined : accent });
           }} />
         </label>
-        <label class="check"
-          ><input type="checkbox" .checked=${this._config.sun !== false} @change=${(e: Event) => this.change({ sun: (e.target as HTMLInputElement).checked ? undefined : false })} />
-          ${this.t("cardeditor.sun")}</label
-        >
+        ${row(this.t("cardeditor.sun"), toggle(this._config.sun !== false, (on) => this.change({ sun: on ? undefined : false }), { id: "sun", disabled: !this._hass?.states["sun.sun"] }))}
         ${(["lamp_brightness", "sun_brightness"] as const).map((key) => {
           const value = this._config[key] ?? 1;
           return slider(this.t(`cardeditor.${key}`), value, 1, html`<input type="range" data-brightness=${key} min="0.1" max="2.5" step="0.1" .value=${String(value)} @input=${(e: Event) => {
@@ -732,40 +738,10 @@ export class HomesliceCardEditor extends LitElement {
         >
       `)}
       ${this.section("weather", "mdi:weather-partly-cloudy", html`
-        <label
-          >${this.t("cardeditor.weather")}
-          <select @change=${(e: Event) => this.change({ weather: (e.target as HTMLSelectElement).value || undefined })}>
-            <option value="" ?selected=${!this._config.weather}>${this.t("cardeditor.heatmap_none")}</option>
-            ${Object.keys(this._hass?.states ?? {})
-              .filter((id) => id.startsWith("weather."))
-              .map((id) => html`<option value=${id} ?selected=${this._config.weather === id}>${entityName(this._hass, this._hass!.states[id]) ?? id}</option>`)}
-          </select>
-        </label>
-        ${this._config.weather
-          ? html`<label class="check"
-              ><input type="checkbox" .checked=${this._config.weather_effects !== false} @change=${(e: Event) => this.change({ weather_effects: (e.target as HTMLInputElement).checked ? undefined : false })} />
-              ${this.t("cardeditor.weather_effects")}</label
-            >`
-          : nothing}
-        <label
-          >${this.t("cardeditor.snow_depth")}
-          <select data-snow-depth @change=${(e: Event) => this.change({ snow_depth: (e.target as HTMLSelectElement).value || undefined })}>
-            <option value="" ?selected=${!this._config.snow_depth}>${this.t("cardeditor.heatmap_none")}</option>
-            ${Object.keys(this._hass?.states ?? {})
-              .filter((id) => id.startsWith("sensor.") && (/snow/i.test(id) || this._hass!.states[id].attributes.device_class === "precipitation" || id === this._config.snow_depth))
-              .map((id) => html`<option value=${id} ?selected=${this._config.snow_depth === id}>${entityName(this._hass, this._hass!.states[id]) ?? id}</option>`)}
-          </select>
-        </label>
-        ${this._config.snow_depth
-          ? nothing
-          : html`<p class="hint" data-snow-hint>
-              ${this.t("cardeditor.snow_depth_hint")}
-              <a href="https://github.com/headtr1ck/homeslice/blob/main/docs/card.md#snow" target="_blank" rel="noreferrer">${this.t("cardeditor.snow_depth_how")}</a>
-            </p>`}
-        <label class="check"
-          ><input type="checkbox" .checked=${this._config.sun_path === true} @change=${(e: Event) => this.change({ sun_path: (e.target as HTMLInputElement).checked || undefined })} />
-          ${this.t("cardeditor.sun_path")}</label
-        >
+        ${linked("weather")}
+        ${row(this.t("cardeditor.weather_effects"), toggle(!!this._config.weather && this._config.weather_effects !== false, (on) => this.change({ weather_effects: on ? undefined : false }), { id: "weather_effects", disabled: !this._config.weather }))}
+        ${linked("snow_depth")}
+        ${row(this.t("cardeditor.sun_path"), toggle(!!this._config.sun_path, (on) => this.change({ sun_path: on || undefined }), { id: "sun_path", disabled: this._hass?.config?.latitude === undefined }))}
       `)}
       ${this.section("labels", "mdi:label-outline", html`
         <label
