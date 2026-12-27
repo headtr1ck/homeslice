@@ -42,8 +42,7 @@ test.describe.serial("room buttons", () => {
     assert((await says("Bedroom")) === "idle|Idle|", await says("Bedroom"));
     assert((await says("Bathroom")) === "unavailable|Unavailable|", await says("Bathroom"));
     assert((await says("Garden")) === "" && !(await room(page, "Garden").locator(".lights").count()), "the garden has neither");
-    // the area's icon where no lamp is in its place
-    assert((await room(page, "Garden").locator('ha-icon[icon="mdi:flower"]').count()) === 1 && !(await room(page, "Kitchen").locator('ha-icon[icon="mdi:stove"]').count()), "icons");
+    assert((await room(page, "Garden").locator('ha-icon[icon="mdi:flower"]').count()) === 1 && (await room(page, "Kitchen").locator('ha-icon[icon="mdi:stove"]').count()) === 1, "the areas' icons");
     await shot(page, "card-room-buttons");
     // the floor shown stands out
     await page.locator("homeslice-card nav.levels button", { hasText: "Ground Floor" }).click();
@@ -54,7 +53,7 @@ test.describe.serial("room buttons", () => {
   });
 
   test("floors beside each other where they fit, else below; on a phone one below the other (#135)", async () => {
-    for (const [width, rows, beside] of [[1150, 1, true], [700, 2, true], [390, 2, false]]) {
+    for (const [width, rows, beside] of [[1400, 1, true], [700, 2, true], [390, 2, false]]) {
       const { page, errors } = await open(fixture, rooms, { width, height: 900 }, heated);
       const floors = await page.locator("homeslice-card .floor").evaluateAll((l) =>
         l.map((f) => {
@@ -146,6 +145,40 @@ test.describe.serial("room buttons", () => {
     await page.close();
   });
 
+  test("the icon, the name, signs and the lamp as show lists them; a tap beside the lamp opens the room (#136)", async () => {
+    const look = async (items, then) => {
+      const { page, errors } = await open(fixture, { controls: [{ position: "below", items }] }, { width: 900, height: 900 }, heated);
+      // from left to right, as painted
+      const all = await page.evaluate(() => {
+        const of = (b) => [...b.querySelectorAll(":scope > ha-icon, :scope > .text, :scope > small")].map((x) => ({ x: x.getBoundingClientRect().left, is: x.matches("ha-icon") ? x.getAttribute("icon") : x.matches("small") ? x.querySelector("ha-icon")?.getAttribute("icon") ?? x.textContent.trim() : x.textContent.trim() }));
+        const lamp = (b) => [{ x: b.getBoundingClientRect().left, is: "lamp" }];
+        return [...window.card.shadowRoot.querySelectorAll(".groups.below .pair, .groups.below .group > button")].map((p) => (p.matches("button") ? of(p) : [...p.children].flatMap((b) => (b.matches(".lights") ? lamp(b) : of(b)))).sort((a, b) => a.x - b.x).map((x) => x.is).join(" "));
+      });
+      await shot(page, `card-room-icons-${items[0].show?.join("-") ?? "usual"}`);
+      await then?.(page);
+      assert(!errors.length, errors.join("\n"));
+      await page.close();
+      return all.join(" | ");
+    };
+    // the kitchen has lights and an icon, the garden only an icon, the living room heating and lights
+    const rooms = ["kitchen", "garden", "living"];
+    const is = (seen, wanted) => assert(seen === wanted, seen);
+    is(await look([{ rooms }]), "mdi:stove Kitchen lamp | mdi:flower Garden | Living Room mdi:fire lamp");
+    is(await look([{ rooms, show: ["light", "heating"] }]), "lamp Kitchen | mdi:flower Garden | lamp Living Room mdi:fire");
+    is(await look([{ rooms, show: ["light", "icon", "heating"] }]), "lamp mdi:stove Kitchen | mdi:flower Garden | lamp Living Room mdi:fire");
+    is(
+      await look([{ rooms, show: ["icon", "light", "heating"] }], async (page) => {
+        // the sign on the other side of the lamp is the room's too, but no second stop for the keyboard
+        const sign = page.locator("homeslice-card .pair button[tabindex='-1']");
+        assert((await sign.count()) === 1 && (await sign.getAttribute("aria-label")) === "Living Room", "the sign's button");
+        await sign.click();
+        assert((await page.locator("homeslice-card .popup h2").textContent()) === "Living Room", "a tap on the sign");
+      }),
+      "mdi:stove Kitchen lamp | mdi:flower Garden | Living Room lamp mdi:fire",
+    );
+    is(await look([{ room: "hall", icon: "mdi:door" }, { room: "kitchen", show: ["light"], icon: "mdi:pot" }]), "mdi:door Hall lamp | mdi:pot Kitchen lamp");
+  });
+
   test("a room that isn't there is told", async () => {
     const { page } = await open(fixture, { controls: [{ position: "below", items: [{ rooms: ["sauna", "hall"] }] }] }, { width: 900, height: 900 });
     await page.locator("homeslice-card .issues", { hasText: 'no room "sauna"' }).waitFor({ timeout: 5000 });
@@ -168,9 +201,16 @@ test.describe.serial("room buttons", () => {
     await group.locator('[data-chip="rooms"]').click();
     assert((await last()) === '[{"items":["floors"]},{"position":"below","items":["rooms"]}]', await last());
     await group.locator('[data-chip="shows:heating"]').click();
-    assert((await last()).includes('{"rooms":"all","show":["light"]}'), await last());
+    assert((await last()).includes('{"rooms":"all","show":["icon","light"]}'), await last());
     await group.locator('[data-chip="shows:heating"]').click();
     assert((await last()).endsWith('"items":["rooms"]}]'), await last());
+    await group.locator('[data-chip="shows:temperature"]').click();
+    assert((await last()).includes('{"rooms":"all","show":["icon","heating","temperature","light"]}'), await last());
+    // an order of one's own stays
+    await page.evaluate(() => window.cardEditor.setConfig({ ...window.editorConfigs.at(-1), controls: [{ position: "below", items: [{ rooms: "all", show: ["light", "icon"] }] }] }));
+    await section.locator('[data-control-group="0"] summary').click();
+    await section.locator('[data-control-group="0"] [data-chip="shows:temperature"]').click();
+    assert((await last()).includes('"show":["light","icon","temperature"]'), await last());
     await page.close();
   });
 });

@@ -405,9 +405,11 @@ controls:
   ```
 
   Or it does any action, as elsewhere in Home Assistant: `name`, `icon`, `tap_action` and `hold_action`.
-- `rooms`: every room, below the house by floor, short floors beside each other where they fit (the floor shown stands out). The name opens the room's panel;
-  the lamp in front of it switches the room's lights, a drag on it dims them. A small sign says whether the room is
-  heating, idle or unavailable.
+- `rooms`: every room, below the house by floor, short floors beside each other where they fit (the floor shown stands
+  out). The name opens the room's panel;
+  the lamp switches the room's lights, a drag on it dims them. A small sign says whether the room is heating, idle or
+  unavailable, and the icon is the area's in Home Assistant. `show` says what the buttons have, from left to right: the
+  name follows the icon, or a lamp in front (`[light, heating]`). A room without lights always has its icon.
 
   ```yaml
   - position: below
@@ -415,7 +417,7 @@ controls:
   - position: below
     items:
       - rooms: [kitchen, living, first/bath]   # only these, in this order (or: all)
-        show: [light, temperature]             # of light, heating, temperature (default: light, heating)
+        show: [light, temperature]             # of icon, heating, temperature, light (default: icon, heating, light)
       - { room: hall, name: Entrance, icon: mdi:door }   # one room, named as you like
       - { name: Clean, icon: mdi:robot-vacuum, tap_action: { action: perform-action, perform_action: script.clean } }
   ```

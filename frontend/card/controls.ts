@@ -12,10 +12,21 @@ export type Corner = (typeof CORNERS)[number];
 export const POSITIONS = [...CORNERS, "below"] as const;
 export type Position = (typeof POSITIONS)[number];
 export const LAYOUTS = ["auto", "column", "row", "dropdown"] as const;
-/** What a room's button can show besides its name, and what it does unless told. */
-export const ROOM_SHOWS = ["light", "heating", "temperature"] as const;
+/** What a room's button can show besides its name, in the order it usually does, and what it shows unless told. */
+export const ROOM_SHOWS = ["icon", "heating", "temperature", "light"] as const;
 export type RoomShow = (typeof ROOM_SHOWS)[number];
-export const ROOM_USUAL: readonly RoomShow[] = ["light", "heating"];
+export const ROOM_USUAL: readonly RoomShow[] = ["icon", "heating", "light"];
+
+/**
+ * A room's button from left to right, as `show` lists it: the name follows the icon, else a lamp in
+ * front, else it comes first. A room without a lamp has its icon even where only the light is asked for.
+ */
+export function roomParts(show: readonly RoomShow[], lamp: boolean): (RoomShow | "name")[] {
+  const parts: (RoomShow | "name")[] = show.filter((x, i) => ROOM_SHOWS.includes(x) && show.indexOf(x) === i && (lamp || x !== "light"));
+  const icon = parts.indexOf("icon");
+  parts.splice(icon >= 0 ? icon + 1 : parts[0] === "light" ? 1 : 0, 0, ...(icon < 0 && !lamp ? (["icon", "name"] as const) : (["name"] as const)));
+  return parts;
+}
 
 export type Mode = NonNullable<HomesliceCardConfig["mode"]>;
 export type Look = NonNullable<HomesliceCardConfig["look"]>;
@@ -46,7 +57,7 @@ export interface Preset extends Shown {
 /** Every room (`all`), or these in this order (ids, `level/room` where two floors use one id, or area ids). */
 export interface Rooms {
   rooms: "all" | string[];
-  /** What their buttons show, where a room has it (default: its lights and whether it is heating). */
+  /** What their buttons show, where a room has it and in which order (default: its icon, whether it is heating, its lights). */
   show?: RoomShow[];
 }
 

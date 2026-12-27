@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon, roomHeating } from "../ha/hass";
-import { CORNERS, positionOf, isEntity, isFloors, isPreset, isRooms, layoutOf, looksOf, modesOf, offeredChoices, planTurn, roomsNamed, ROOM_USUAL, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type Tool } from "./controls";
+import { CORNERS, positionOf, isEntity, isFloors, isPreset, isRooms, layoutOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, ROOM_USUAL, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type Tool } from "./controls";
 import type { Rect } from "../render/fit";
 import { popupStyle, spanClasses, type PopupLayout, type PopupOverride } from "./popup";
 import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, type Signal, type SignalKind } from "../ha/signal";
@@ -411,10 +411,12 @@ interface Choice {
   active?: boolean;
   /** Below the house: its floor, and whether that is the floor shown. */
   under?: { name: string; active: boolean };
-  /** After its name, small: whether a room is heating, its temperature. */
+  /** Small: whether a room is heating, its temperature. */
   state?: { text?: string; icon?: string; kind?: string; title?: string };
-  /** In front of its name, instead of its icon: a button for these lights, of the room with this key. */
+  /** A button for these lights, of the room with this key. */
   lights?: { entities: string[]; room: string };
+  /** A room's button: what it shows, in this order. */
+  parts?: ReturnType<typeof roomParts>;
   /** Something to switch, not to choose. */
   toggle?: boolean;
   /** Pressed again and again: an open list stays. */
@@ -4497,7 +4499,7 @@ export class HomesliceCard extends LitElement {
     if (!this.house || level === false) return [];
     const own = (action: "tap" | "hold") => () => this.act(p, action);
     const actions = { ...(p.tap_action ? { pick: own("tap") } : {}), ...(p.hold_action ? { hold: own("hold") } : {}) };
-    if (p.room !== undefined) return this.roomChoices([p.room], p.show).slice(0, 1).map((c) => ({ ...c, ...(p.name ? { name: p.name, text: p.name } : {}), ...(p.icon ? { icon: p.icon } : {}), ...actions }));
+    if (p.room !== undefined) return this.roomChoices([p.room], p.show).slice(0, 1).map((c) => ({ ...c, ...(p.name ? { name: p.name, text: p.name } : {}), ...(p.icon ? { icon: p.icon, parts: roomParts(["icon", ...(p.show ?? ROOM_USUAL)], !!c.lights) } : {}), ...actions }));
     if (p.popup !== undefined) {
       const content = typeof p.popup === "string" ? this.config.popups?.[p.popup] : p.popup;
       if (!content) return [];
@@ -4543,6 +4545,7 @@ export class HomesliceCard extends LitElement {
         id: `room:${r.key}`,
         name: short && !isIcon(short) ? short : name,
         text: short && !isIcon(short) ? short : name,
+        parts: roomParts(show, lights.length > 0),
         icon: short && isIcon(short) ? short : ((r.room.areaId && hass.areas?.[r.room.areaId]?.icon) || undefined),
         under: { name: this.levelName(r.levelId), active: this._level === r.levelId },
         ...(heat || warm ? { state: { text: warm, ...(heat ? { icon: icons[heat], kind: heat, title: this.t(`card.heat_${heat}`) } : {}) } } : {}),
@@ -4601,16 +4604,31 @@ export class HomesliceCard extends LitElement {
     return [];
   }
 
-  private choiceButton(c: Choice, as: "button" | "line" = "button") {
+  private choiceButton(c: Choice, as: "button" | "line" = "button", parts = c.parts) {
     const listed = as === "line";
+    const icon = c.icon ? html`<ha-icon icon=${c.icon}></ha-icon>` : nothing;
+    const { state } = c;
+    const small = (sign?: string, text?: string) =>
+      state && (sign || text)
+        ? html`<small class=${(sign && state.kind) ?? ""} title=${(sign && state.title) ?? nothing}>${sign ? html`<ha-icon icon=${sign} role="img" aria-label=${state.title ?? nothing}></ha-icon>` : nothing}${text ? html`<span class="text">${text}</span>` : nothing}</small>`
+        : nothing;
+    const text = listed || c.text ? html`<span class="text">${listed ? c.name : c.text}</span>` : nothing;
+    // (a list lines its icons and names up, whatever order the buttons have)
+    const content =
+      parts && !listed
+        ? parts.map((x) => ({ icon, name: text, heating: small(state?.icon), temperature: small(undefined, state?.text), light: nothing })[x])
+        : html`${icon}${text}${small(state?.icon, state?.text)}`;
+    // (what stands on the other side of the lamp belongs to the room's button: a second one, for the pointer only)
+    const aside = !!parts && !listed && !parts.includes("name");
     const section = c.id.startsWith("section:") ? c.id.slice(8) : undefined;
     const full = !listed && c.text !== c.name ? c.name : undefined;
     return html`<button
       class="${section ? "section" : ""} ${c.active ? "active" : ""} ${c.hovered ? "hover" : ""}"
-      data-control=${c.id}
+      data-control=${aside ? nothing : c.id}
       data-section=${section ?? nothing}
       title=${c.title ?? full ?? nothing}
-      aria-label=${full ?? nothing}
+      tabindex=${aside ? "-1" : nothing}
+      aria-label=${aside ? c.name : (full ?? nothing)}
       aria-pressed=${c.toggle ? String(!!c.active) : nothing}
       aria-current=${!c.toggle && c.active ? "true" : nothing}
       @click=${() => {
@@ -4627,16 +4645,18 @@ export class HomesliceCard extends LitElement {
         c.hover?.(false);
       }}
     >
-      ${c.icon && (listed || !c.lights) ? html`<ha-icon icon=${c.icon}></ha-icon>` : nothing}${listed || c.text ? html`<span class="text">${listed ? c.name : c.text}</span>` : nothing}
-      ${c.state
-        ? html`<small class=${c.state.kind ?? ""} title=${c.state.title ?? nothing}>${c.state.icon ? html`<ha-icon icon=${c.state.icon} role="img" aria-label=${c.state.title ?? nothing}></ha-icon>` : nothing}${c.state.text ? html`<span class="text">${c.state.text}</span>` : nothing}</small>`
-        : nothing}
+      ${content}
     </button>`;
   }
 
-  /** The buttons of a group; a room's lights have one of their own in front of its name. */
+  /** The buttons of a group; a room's lights have one of their own, where its `show` has them. */
   private choiceButtons(choices: Choice[]) {
-    return choices.map((c) => (c.lights ? html`<div class="pair">${this.lightsButton(c.name, c.lights)}${this.choiceButton(c)}</div>` : this.choiceButton(c)));
+    return choices.map((c) => {
+      if (!c.lights || !c.parts) return this.choiceButton(c);
+      const at = c.parts.indexOf("light");
+      const beside = (parts: NonNullable<Choice["parts"]>) => (parts.some((x) => x === "name" || (x === "heating" && c.state?.icon) || (x === "temperature" && c.state?.text)) ? this.choiceButton(c, "button", parts) : nothing);
+      return html`<div class="pair">${beside(c.parts.slice(0, at))}${this.lightsButton(c.name, c.lights)}${beside(c.parts.slice(at + 1))}</div>`;
+    });
   }
 
   /** Below the house: the rooms by floor where they are of several, floors beside each other where they fit. */
@@ -4652,7 +4672,7 @@ export class HomesliceCard extends LitElement {
     </div>`;
   }
 
-  /** A room's lights in front of its name: a tap switches, a drag dims, a long press opens the room. */
+  /** A room's lights beside its name: a tap switches, a drag dims, a long press opens the room. */
   private lightsButton(name: string, { entities, room }: NonNullable<Choice["lights"]>) {
     const active = entities.some((e) => this.hass?.states[e]?.state === "on");
     const details = () => this.openPopup(room);
@@ -5645,13 +5665,20 @@ export class HomesliceCard extends LitElement {
     .group .pair button {
       min-width: 0;
       min-height: 100%;
-      padding: 0 12px 0 2px;
+      padding: 0 2px;
       border: none;
       border-radius: 0;
       background: none;
       box-shadow: none;
     }
-    .group .pair .lights {
+    .group .pair button:first-child {
+      padding-inline-start: 12px;
+    }
+    .group .pair button:last-child {
+      padding-inline-end: 12px;
+    }
+    /* (:nth-child: no such edges for the lamp, wherever it is) */
+    .group .pair .lights:nth-child(n) {
       flex: none;
       width: 36px;
       padding: 0;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asControls, layoutOf, looksOf, modesOf, offeredChoices, planTurn, roomsNamed, shownOf, unknownControls, usualFloors, withControls } from "./controls";
+import { asControls, layoutOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, ROOM_USUAL, shownOf, unknownControls, usualFloors, withControls } from "./controls";
 import type { HomesliceCardConfig } from "./homeslice-card";
 
 const card = (c: Partial<HomesliceCardConfig>): HomesliceCardConfig => ({ type: "custom:homeslice-card", ...c });
@@ -82,5 +82,19 @@ describe("the card's controls", () => {
     expect((["one", "all"] as const).map((f) => planTurn({ one: 90, all: 180 }, f))).toEqual([90, 180]);
     // (what isn't named stays as drawn)
     expect((["one", "all"] as const).map((f) => planTurn({ one: 90 }, f))).toEqual([90, 0]);
+  });
+
+  it("lays a room's button out as show lists it, the name after the icon or a lamp in front", () => {
+    const parts = (show: unknown, lamp = true) => roomParts(show as never, lamp).join(" ");
+    expect(parts(ROOM_USUAL)).toBe("icon name heating light");
+    expect(parts(["light", "heating"])).toBe("light name heating");
+    expect(parts(["light", "icon", "heating"])).toBe("light icon name heating");
+    expect(parts(["icon", "light", "temperature"])).toBe("icon name light temperature");
+    expect(parts(["temperature", "light"])).toBe("name temperature light");
+    expect(parts([])).toBe("name");
+    // without a lamp the icon shows anyway; what is written twice or isn't there counts once or not at all
+    expect(parts(["light", "heating"], false)).toBe("icon name heating");
+    expect(parts(["heating", "icon"], false)).toBe("heating icon name");
+    expect(parts(["icon", "icon", "colour", "light"])).toBe("icon name light");
   });
 });

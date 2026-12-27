@@ -515,7 +515,10 @@ export class HomesliceCardEditor extends LitElement {
                   ${chips(
                     ROOM_SHOWS.map((x) => ({ id: `shows:${x}`, name: this.t(`cardeditor.room_${x}`), on: shows.includes(x) })),
                     (id, on) => {
-                      const show = ROOM_SHOWS.filter((x) => (`shows:${x}` === id ? on : shows.includes(x)));
+                      // (what is added goes where it usually is, in an order of one's own to the end)
+                      const x = id.slice(6) as (typeof ROOM_SHOWS)[number];
+                      const usual = (list: readonly string[]) => ROOM_SHOWS.filter((y) => list.includes(y));
+                      const show = !on ? shows.filter((y) => y !== x) : shows.join() === usual(shows).join() ? usual([...shows, x]) : [...shows, x];
                       const named = typeof rooms === "object" ? rooms.rooms : "all";
                       const next: Control = show.join() !== ROOM_USUAL.join() ? { rooms: named, show } : named === "all" ? "rooms" : { rooms: named };
                       patch(i, { items: g.items.map((c) => (c === rooms ? next : c)) });
