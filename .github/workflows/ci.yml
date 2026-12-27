@@ -54,7 +54,8 @@ jobs:
           - { shard: 2, name: "card: camera, energy, looks", files: "tests/browser/demo-house.spec demo-house-camera demo-house-energy demo-house-looks demo-house-white" }
           - { shard: 3, name: "card: views and modes", files: "demo-house-following demo-house-low demo-house-heatmap demo-house-all demo-house-lux demo-house-tilted demo-house-floor demo-house-german demo-house-phone demo-house-outdoor demo-house-per-level demo-house-narrow" }
           - { shard: 4, name: "editor: phone, drafts, new house", files: "editor-phone editor-unsaved editor-starting" }
-          - { shard: 5, name: everything else }
+          - { shard: 5, name: "card: controls and panels", files: "card-actions card-controls card-plan-turn card-popup card-room-buttons card-switch card-tilt card-touch-turn" }
+          - { shard: 6, name: everything else }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
