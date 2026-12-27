@@ -122,10 +122,12 @@ test.describe.serial("the house between the buttons", () => {
     const size = await page.evaluate(() => window.card.renderer.size);
     const at = (await look(page)).fit;
     assert(at.s === 1 && Math.abs(at.x - size.width / 10) < 1 && Math.abs(at.y + size.height / 20) < 1, JSON.stringify([at, size]));
-    // in the middle, whatever covers it
-    await page.evaluate(() => { window.card.setConfig({ ...window.card.baseConfig, view: { offset: [0, 0] } }); window.card.hass = window.card.hass; });
-    await settled(page);
-    assert(same((await look(page)).fit, { s: 1, x: 0, y: 0 }), JSON.stringify(await look(page)));
+    // in the middle, whatever covers it; and by itself again
+    for (const offset of [[0, 0], 0, "auto"]) {
+      await page.evaluate((offset) => { window.card.setConfig({ ...window.card.baseConfig, view: { offset } }); window.card.hass = window.card.hass; }, offset);
+      await settled(page);
+      assert(same((await look(page)).fit, { s: 1, x: 0, y: 0 }) === (offset !== "auto"), `${JSON.stringify(offset)}: ${JSON.stringify(await look(page))}`);
+    }
 
     await page.evaluate((f) => window.setupCardEditor(f, { type: "custom:homeslice-card", house: "demo" }), loadFixture(fixture));
     const last = () => page.evaluate(() => JSON.stringify(window.editorConfigs.at(-1)?.view?.offset));

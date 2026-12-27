@@ -552,6 +552,8 @@ export class HomesliceCardEditor extends LitElement {
   protected override render() {
     const v = this.view;
     const houses = this._houses;
+    // (just 0 is the middle too)
+    const offset: [number, number] | null = Array.isArray(v.offset) ? [v.offset[0] ?? 0, v.offset[1] ?? 0] : v.offset === 0 ? [0, 0] : null;
     // (the card is a plan, or a button on it shows one)
     const plan = this._config.mode === "plan" || (this._config.controls ?? []).some((g) => (g?.items ?? []).some((c) => modesOf(c)?.includes("plan") || (isPreset(c) && c.mode === "plan")));
     return html`
@@ -632,17 +634,17 @@ export class HomesliceCardEditor extends LitElement {
         <label
           >${this.t("cardeditor.offset")}
           <select data-offset @change=${(e: Event) => this.change({}, { offset: (e.target as HTMLSelectElement).value === "own" ? [0, 0] : undefined })}>
-            <option value="auto" ?selected=${!Array.isArray(v.offset)}>${this.t("cardeditor.offset_auto")}</option>
-            <option value="own" ?selected=${Array.isArray(v.offset)}>${this.t("cardeditor.offset_own")}</option>
+            <option value="auto" ?selected=${!offset}>${this.t("cardeditor.offset_auto")}</option>
+            <option value="own" ?selected=${!!offset}>${this.t("cardeditor.offset_own")}</option>
           </select>
         </label>
-        ${Array.isArray(v.offset)
+        ${offset
           ? html`<div class="row">
               ${([0, 1] as const).map(
                 (i) => html`<label
                   >${this.t(i ? "cardeditor.offset_down" : "cardeditor.offset_right")}
-                  <input type="number" min="-50" max="50" step="1" data-offset-by=${i} .value=${String((v.offset as number[])[i] ?? 0)} @change=${(e: Event) => {
-                    const at = [...(v.offset as [number, number])] as [number, number];
+                  <input type="number" min="-50" max="50" step="1" data-offset-by=${i} .value=${String(offset[i])} @change=${(e: Event) => {
+                    const at: [number, number] = [...offset];
                     at[i] = Number((e.target as HTMLInputElement).value) || 0;
                     this.change({}, { offset: at });
                   }} />

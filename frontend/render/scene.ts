@@ -71,9 +71,9 @@ export interface ViewOptions {
   sideBySide: boolean;
   /**
    * Where the house is on the card: `auto` moves it out from under the card's buttons, else per cent of the
-   * card's width to the right and of its height down (`[0, 0]`: in the middle).
+   * card's width to the right and of its height down (`[0, 0]`, or just 0: in the middle).
    */
-  offset: "auto" | [number, number];
+  offset: "auto" | [number, number] | 0;
   /** Walls (and doors, windows) end at this height: a tilted plan that looks into the rooms (null: full height). */
   lowWalls: number | null;
 }
@@ -5194,7 +5194,8 @@ if (snowCover > 0.05) {
   private fitFor(index: number | null): Fit {
     const { width, height } = this.size;
     const { offset } = this.view;
-    if (Array.isArray(offset) && !this.section) return { s: 1, x: (width * (Number(offset[0]) || 0)) / 100, y: (height * (Number(offset[1]) || 0)) / 100 };
+    const [right, down] = [offset].flat().map((n) => Number(n) || 0);
+    if (offset !== "auto" && offset !== undefined && !this.section) return { s: 1, x: (width * right) / 100, y: (height * (down ?? 0)) / 100 };
     if (!this.taken.length || !this.model || this.section || !width || !height) return UNMOVED;
     const now = { orientation: this.orientation, box: this.box, zoom: this.zoom, pan: this.pan, fit: this.fit, walkView: this.walkView };
     Object.assign(this, { orientation: this.cameraFor(index), box: this.boxFor(index), zoom: 1, pan: { x: 0, y: 0 }, fit: UNMOVED, walkView: null });

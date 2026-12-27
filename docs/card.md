@@ -144,7 +144,7 @@ view:                          # all optional
   cut_below: 60                # …while the camera is lower than this (degrees)
   show_outdoor: true           # garden, terrace etc. (drawn see-through)
   offset: auto                 # the house moves out from under the buttons, and gets a little smaller where it has to;
-                               #   or your own: [10, -5] is 10 % of the card to the right and 5 % up, [0, 0] the middle
+                               #   or your own: [10, -5] is 10 % of the card to the right and 5 % up, 0 (or [0, 0]) the middle
   focus:                       # camera when a floor is picked
     azimuth: 180
     elevation: 65
