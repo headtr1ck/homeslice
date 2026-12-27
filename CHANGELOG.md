@@ -5,6 +5,17 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.7.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.2) – 2026-12-27
+
+Arrange the card's buttons as you like: in groups, in any corner or below the house, with view modes, looks, rooms and
+buttons of your own. Those can open popups with any of Home Assistant's cards, and other cards and automations can
+steer the house too. The house moves out from under the buttons by itself, and a floor plan can be turned to fill a
+wide screen.
+
+**What needs your attention:** where buttons covered part of the house, it now stands a little to the side or is a little
+smaller; `offset: 0` in `view:` puts it back in the middle. Cards in `popups:` that bring `grid_options` from a dashboard
+now get that width.
+
 - **Short names on the floor buttons:** `display_name` on a floor (*Name on cards* in the editor) shows "G" or "2"
   instead of "Ground Floor", on every card; the full name stays in the tooltip, for screen readers and in lists.
   On the house itself (`display_name: All`, in the *House settings*) it does the same for the "All floors" button
