@@ -629,6 +629,9 @@ def validate(house: Any) -> list[dict[str, str]]:
             err(lp, f'Duplicate level id "{text(lid)}".')
         if not isinstance(lid, (dict, list)):
             level_ids.add(lid)
+        level_name = get(li, "display_name")
+        if level_name is not MISSING and not (isinstance(level_name, str) and level_name.strip()):
+            err(f"{lp}.display_name", 'display_name must be the text on the floor\'s button (a number in quotes: "2").')
 
         room_ids: list[Any] = []
         has_indoor = False

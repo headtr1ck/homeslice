@@ -5,9 +5,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
-- **Short captions on the floor buttons:** `level_labels` on the card (`{ ground: G, overview: All }`; *Rooms and
-  labels* in the card's editor) shows "G" or "2" instead of a long floor name, and keeps the name in the tooltip and
-  for screen readers. Without it, nothing changes ([#110](https://github.com/headtr1ck/homeslice/issues/110)).
+- **Short names on the floor buttons:** `display_name` on a floor (*Name on cards* in the editor) shows "G" or "2"
+  instead of "Ground Floor", on every card; the full name stays in the tooltip, for screen readers and in lists
+  ([#110](https://github.com/headtr1ck/homeslice/issues/110)).
+- **Narrower floor buttons:** they are as wide as the longest name needs, all the same, and leave more room for the house.
 
 ## [0.7.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.1) – 2026-12-26
 

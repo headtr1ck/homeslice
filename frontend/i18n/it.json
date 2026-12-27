@@ -2753,7 +2753,6 @@
   "cardeditor.rooms": "Stanze ed etichette",
   "cardeditor.rooms_all": "tutta la casa",
   "cardeditor.rooms_hint": "Quali stanze mostra questa scheda e cosa dicono le loro etichette.",
-  "cardeditor.level_labels": "Didascalie brevi per i pulsanti dei piani (vuoto: il nome del piano; il nome resta nel suggerimento).",
   "cardeditor.room_on": "Su questa scheda",
   "cardeditor.room_off": "non su questa scheda",
   "cardeditor.room_same": "Come le altre",

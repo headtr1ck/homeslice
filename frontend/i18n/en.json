@@ -2753,7 +2753,6 @@
   "cardeditor.rooms": "Rooms and labels",
   "cardeditor.rooms_all": "the whole house",
   "cardeditor.rooms_hint": "Which rooms this card shows, and what their labels say.",
-  "cardeditor.level_labels": "Short captions for the floor buttons (empty: the floor's name; the name stays in the tooltip).",
   "cardeditor.room_on": "On this card",
   "cardeditor.room_off": "not on this card",
   "cardeditor.room_same": "Same as the others",

@@ -6832,6 +6832,9 @@ export class HomeslicePanel extends LitElement {
         : html`<label>${this.t("editor.level_name")}
             <input .value=${l.name ?? ""} @change=${(e: Event) => set({ name: (e.target as HTMLInputElement).value.trim() || undefined })} />
           </label>`}
+      <label>${this.t("editor.display_name")}
+        <input data-display-name placeholder=${this.levelName(l)} .value=${l.display_name ?? ""} @change=${(e: Event) => set({ display_name: (e.target as HTMLInputElement).value.trim() || undefined })} />
+      </label>
       ${includable.length
         ? html`<h3>${this.t("editor.include_floors")}</h3>
             <div class="checks">

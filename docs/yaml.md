@@ -105,6 +105,7 @@ energy:                                 # optional, for the card's energy overla
 levels:
   - id: ground
     floor_id: ground_floor              # Home Assistant floor
+    # display_name: G                  # optional: another name on its button on cards, a number in quotes ("2")
     # include_floors: [outside]        # optional: areas of more HA floors on this level
     height: 2.6                         # optional storey height
     # elevation: -1.3                   # optional, a split level: the whole floor exactly this high

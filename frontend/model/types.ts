@@ -464,6 +464,8 @@ export interface LevelInput {
    */
   include_floors?: string[];
   name?: string;
+  /** What its button on cards says instead of the floor's name ("G"); the tooltip and lists keep the full one. */
+  display_name?: string;
   height?: number;
   slab?: number;
   /**
@@ -910,6 +912,8 @@ export interface Level {
   roofs: RoofPart[];
   floorId?: string;
   name: string;
+  /** The name on its button (default: its full one). */
+  displayName?: string;
   index: number;
   elevation: number;
   height: number;

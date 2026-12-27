@@ -127,6 +127,7 @@ vertical:
   between two heights starts at the higher one; the ceiling stays. A whole storey half a level
   up or down is a level with its own `elevation`.
 - `display_name: Bathroom` on a room: a shorter name on its label on cards; panels and lists keep the area's.
+  On a level (`display_name: G`): a shorter name on its floor button; the tooltip keeps the full one.
 - `temperature: sensor.…` on a room (also `humidity`, `carbon_dioxide`, `pm25`, `volatile_organic_compounds`,
   `illuminance`): the sensor that measures it. Leave it out for the area's own; `none` when the area's only such
   sensor is an appliance's (a washing machine). Whether a card shows a reading is the card's option, not the house's.

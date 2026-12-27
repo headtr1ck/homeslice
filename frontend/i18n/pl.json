@@ -2753,7 +2753,6 @@
   "cardeditor.rooms": "Pokoje i etykiety",
   "cardeditor.rooms_all": "cały dom",
   "cardeditor.rooms_hint": "Które pokoje pokazuje ta karta i co jest na ich etykietach.",
-  "cardeditor.level_labels": "Krótkie podpisy przycisków pięter (puste: nazwa piętra; nazwa zostaje w podpowiedzi).",
   "cardeditor.room_on": "Na tej karcie",
   "cardeditor.room_off": "nie na tej karcie",
   "cardeditor.room_same": "Jak pozostałe",

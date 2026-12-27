@@ -1460,6 +1460,7 @@ export function duplicateLevel(model: HouseInput, levelId: string): { model: Hou
   const copy: LevelInput = { ...clone(src), id, rooms: src.rooms.map(unlinkRoom) };
   delete copy.floor_id;
   delete copy.include_floors;
+  delete copy.display_name;
   copy.name = `${src.name ?? src.floor_id ?? src.id} (2)`;
   if (copy.openings) copy.openings = copy.openings.map(({ cover: _c, contact: _k, tilt: _t, lock: _l, blind: _b, ...o }) => o);
   m.levels.splice(i + 1, 0, copy);

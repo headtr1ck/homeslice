@@ -141,9 +141,6 @@ view:                          # all optional
   levels:                      # per-floor cameras, by level id
     ground: { elevation: 90, projection: isometric }
 room_panel: true               # a tap on a room opens its panel (false: rooms do nothing)
-level_labels:                  # optional: short captions for the floor buttons, by level id (overview: the whole house);
-  ground: G                    #   the full name stays in the tooltip and the accessible label, floors without one keep theirs
-  overview: All
 lamp_style: icon               # lamp buttons: a glowing bulb (icon) or a bulb in a dark disc (circle)
 search: false                  # no search button (default: shown when the house book has entries)
 todo: [todo.chores]            # HA to-do lists whose items show where they name a place (see below)
@@ -264,7 +261,7 @@ rooms:                                  # only these two
 ```
 
 What a room is called there (`display_name`) and which sensors measure it belong to the
-[house](yaml.md), the same for every card.
+[house](yaml.md), the same for every card. So does a floor's name on its button (`display_name: G`).
 
 ## Signal map
 

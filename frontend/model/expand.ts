@@ -334,6 +334,8 @@ export function expandHouse(input: unknown): ExpandResult {
     if (!li?.id) err(lp, "Every level needs an id.");
     if (ids.has(li.id)) err(lp, `Duplicate level id "${li.id}".`);
     ids.add(li.id);
+    const named = typeof li.display_name === "string" && !!li.display_name.trim();
+    if (li.display_name !== undefined && !named) err(`${lp}.display_name`, 'display_name must be the text on the floor\'s button (a number in quotes: "2").');
 
     const roomIds = new Set<string>();
     const rooms: Room[] = [];
@@ -662,6 +664,7 @@ export function expandHouse(input: unknown): ExpandResult {
       roofs,
       floorId: li.floor_id,
       name: li.name ?? li.id,
+      ...(named ? { displayName: li.display_name } : {}),
       index,
       elevation: typeof li.elevation === "number" ? li.elevation : elevation,
       height,

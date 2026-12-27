@@ -2753,7 +2753,6 @@
   "cardeditor.rooms": "Kamers en labels",
   "cardeditor.rooms_all": "het hele huis",
   "cardeditor.rooms_hint": "Welke kamers deze kaart toont en wat er op hun labels staat.",
-  "cardeditor.level_labels": "Korte bijschriften voor de verdiepingsknoppen (leeg: de naam van de verdieping; de naam blijft in de tooltip).",
   "cardeditor.room_on": "Op deze kaart",
   "cardeditor.room_off": "niet op deze kaart",
   "cardeditor.room_same": "Zoals de andere",
