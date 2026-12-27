@@ -9,7 +9,7 @@ import { expandHouse } from "../model/expand";
 import { cardRoom, cardRooms, clearedOutdoors, names, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
 import type { House, Room } from "../model/types";
 import { deriveWalls, type Wall } from "../model/walls";
-import { chips, controls, pick, row, toggle } from "../ui/controls";
+import { chips, controls, pick, row, slider, toggle } from "../ui/controls";
 import { DEFAULT_ACCENT, DEFAULT_VIEW, HouseRenderer, viewOptions } from "../render/scene";
 import type { CardOverlay, HomesliceCardConfig, Layer } from "./homeslice-card";
 import type { SummaryConfig } from "../ha/summaries";
@@ -720,13 +720,10 @@ export class HomesliceCardEditor extends LitElement {
         >
         ${(["lamp_brightness", "sun_brightness"] as const).map((key) => {
           const value = this._config[key] ?? 1;
-          return html`<label
-            >${this.t(`cardeditor.${key}`)}: ${Math.round(value * 100)} %
-            <input type="range" data-brightness=${key} min="0.1" max="2.5" step="0.1" .value=${String(value)} @input=${(e: Event) => {
-              const v = Number((e.target as HTMLInputElement).value);
-              this.change({ [key]: v === 1 ? undefined : v });
-            }} />
-          </label>`;
+          return slider(this.t(`cardeditor.${key}`), value, 1, html`<input type="range" data-brightness=${key} min="0.1" max="2.5" step="0.1" .value=${String(value)} @input=${(e: Event) => {
+            const v = Number((e.target as HTMLInputElement).value);
+            this.change({ [key]: v === 1 ? undefined : v });
+          }} />`);
         })}
         <label class="check"
           ><input type="checkbox" .checked=${this._config.lux === true} @change=${(e: Event) => this.change({ lux: (e.target as HTMLInputElement).checked || undefined })} />

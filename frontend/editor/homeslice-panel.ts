@@ -27,7 +27,7 @@ const AREA_TYPES: string[] = ["water", "flower_bed", "garden_path"];
 import { closedFaces, faceAt } from "../model/faces";
 import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, House, HouseInput, InfoInput, Issue, LightType, NoteInput, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
 import { ROOM_READINGS, type RoomReading } from "../model/types";
-import { addChips, chips, controls, iconButton, nameField, pick, row, TURN } from "../ui/controls";
+import { addChips, chips, controls, iconButton, nameField, pick, row, slider, TURN } from "../ui/controls";
 import { deriveWalls, innerPolygon, leftIsStart, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
 import { pieceReach } from "./reach";
 import { compareHouses, type Change } from "./compare";
@@ -3828,9 +3828,7 @@ export class HomeslicePanel extends LitElement {
             ${iconButton(TURN.left, this.t("editor.underlay_rotate_left"), () => this.rotateUnderlay(-90))}
             ${iconButton(TURN.right, this.t("editor.underlay_rotate_right"), () => this.rotateUnderlay(90))}
           </div>`}
-      <label>${this.t("editor.underlay_opacity")}
-        <input type="range" min="0.1" max="1" step="0.05" .value=${String(u.opacity)} @input=${(e: Event) => this.saveUnderlay({ opacity: Number((e.target as HTMLInputElement).value) }, 400)} />
-      </label>
+      ${slider(this.t("editor.underlay_opacity"), u.opacity, 1, html`<input type="range" min="0.1" max="1" step="0.05" .value=${String(u.opacity)} @input=${(e: Event) => this.saveUnderlay({ opacity: Number((e.target as HTMLInputElement).value) }, 400)} />`)}
       <div class="row">
         <label class="check"><input type="checkbox" .checked=${!this._underlayHidden} @change=${(e: Event) => (this._underlayHidden = !(e.target as HTMLInputElement).checked)} />
           ${this.t("editor.underlay_show")}</label>
@@ -4745,7 +4743,7 @@ export class HomeslicePanel extends LitElement {
       <div class="row">
         ${number("trunk", "editor.tree_trunk", Math.round(tree.trunk * 100), 1, (v) => own("trunk", v / 100))}
         ${offers("age")
-          ? html`<label>${this.t("editor.tree_age")} · ${Math.round(tree.age * 100)}<input type="range" data-measure="age" min="0" max="100" step="1" .value=${String(Math.round(tree.age * 100))} @change=${(e: Event) => own("age", (e.target as HTMLInputElement).valueAsNumber)} /></label>`
+          ? slider(this.t("editor.tree_age"), tree.age * 100, 100, html`<input type="range" data-measure="age" min="0" max="100" step="1" .value=${String(Math.round(tree.age * 100))} @change=${(e: Event) => own("age", (e.target as HTMLInputElement).valueAsNumber)} />`)
           : nothing}
       </div>
       ${kind.measures!.some((m) => m in options)
@@ -6251,13 +6249,11 @@ export class HomeslicePanel extends LitElement {
           </label>`
         : nothing}
       ${o.style === "triangle"
-        ? html`<label>${this.t("editor.opening_tip")}
-            <input type="range" data-opening-tip min="0" max="1" step="0.05" .value=${String(o.tip ?? 0.5)}
+        ? slider(this.t("editor.opening_tip"), o.tip ?? 0.5, 1, html`<input type="range" data-opening-tip min="0" max="1" step="0.05" .value=${String(o.tip ?? 0.5)}
               @change=${(e: Event) => {
                 const v = parseFloat((e.target as HTMLInputElement).value);
                 set({ tip: Math.abs(v - 0.5) < 0.001 ? undefined : Math.round(v * 100) / 100 });
-              }} />
-          </label>`
+              }} />`)
         : nothing}
       ${(o.type ?? "window") === "door" || (o.type ?? "window") === "window"
         ? o.style === "fixed" || o.style === "triangle" || o.style === "sliding" || o.style === "sliding_glass" || o.style === "lift_slide"

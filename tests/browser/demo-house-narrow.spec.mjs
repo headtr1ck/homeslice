@@ -98,6 +98,8 @@ test.describe.serial("demo house, narrow card", () => {
     const slider = (key) => page.locator(`homeslice-card-editor input[data-brightness="${key}"]`);
     await slider("sun_brightness").fill("0.7");
     await slider("lamp_brightness").fill("1.5");
+    const beside = await page.locator("homeslice-card-editor .slide output").evaluateAll((all) => all.map((o) => o.value));
+    assert(beside.join() === "150 %,70 %", `beside the sliders: ${beside}`);
     let c = await last();
     assert(c.sun_brightness === 0.7 && c.lamp_brightness === 1.5, `strengths: ${JSON.stringify(c)}`);
     await slider("sun_brightness").fill("1");

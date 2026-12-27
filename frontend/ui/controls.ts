@@ -25,6 +25,12 @@ export const nameField = (label: string, o: { id: string; value?: string; usual:
 export const toggle = (on: boolean, change: (on: boolean) => void, options: { id?: string; disabled?: boolean } = {}): TemplateResult =>
   html`<input type="checkbox" role="switch" class="switch" data-id=${options.id ?? nothing} .checked=${live(on)} ?disabled=${options.disabled} @change=${(e: Event) => change((e.target as HTMLInputElement).checked)} />`;
 
+/** A slider with its value at the end, which follows while it moves (`full`: what 100 % is). */
+export const slider = (label: string, value: number, full: number, input: TemplateResult) => {
+  const percent = (v: number) => `${Math.round((v / full) * 100)} %`;
+  return row(label, html`<span class="slide" @input=${(e: Event) => ((e.currentTarget as HTMLElement).querySelector("output")!.value = percent(Number((e.target as HTMLInputElement).value)))}>${input}<output .value=${percent(value)}></output></span>`);
+};
+
 /** Several of a few things: a tap puts one on or off. */
 export const chips = (items: { id: string; name: string; on: boolean }[], change: (id: string, on: boolean) => void, label: string) =>
   html`<div class="chips" role="group" aria-label=${label}>
@@ -70,6 +76,25 @@ export const controls = css`
   }
   .set-row > input.switch {
     justify-self: end;
+  }
+  .slide {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .slide > input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--primary-color, #03a9f4);
+  }
+  .slide > output {
+    min-width: 44px;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   /* on or off: its title on the left, the switch on the right, alone on its line */
   label.check {
@@ -161,11 +186,12 @@ export const controls = css`
   .row:has(> label > select, > label > input) {
     flex-wrap: wrap;
   }
-  .row > label:has(> select, > input):not(.check, .file) {
+  .row > label:has(> select, > input, > .slide):not(.check, .file) {
     flex: 1 1 100%;
   }
   /* phones: the title above its field */
   @media (max-width: 700px) {
+    label.set-row:has(> .slide),
     label:has(> select):not(.check, .file),
     label:has(> input:not(.switch, [type="checkbox"], [type="radio"], [type="file"])):not(.check, .file) {
       grid-template-columns: minmax(0, 1fr);
