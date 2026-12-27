@@ -26,8 +26,6 @@ test.describe.serial("floor names on cards", () => {
     const one = await buttons(page);
     assert(JSON.stringify(one.map(({ width: _, ...b }) => b)) === JSON.stringify([{ text: "First Floor", title: "", label: null }, { text: "G", title: "Ground Floor", label: "Ground Floor" }, { text: "All floors", title: "", label: null }]), `one short name: ${JSON.stringify(one)}`);
     assert(new Set(one.map((b) => b.width)).size === 1 && one[0].width < before[0].width, `as wide as the longest: ${JSON.stringify(one)}, before ${before[0].width}`);
-    const mixedAligns = await page.locator("homeslice-card nav.levels button:not(.section)").evaluateAll((els) => els.map((b) => getComputedStyle(b).textAlign));
-    assert(mixedAligns.every((a) => a === "left"), `mixed column should stay left-aligned: ${JSON.stringify(mixedAligns)}`);
     await page.locator('homeslice-card nav.levels button[title="Ground Floor"]').click();
     await page.waitForFunction(() => window.card._level === "ground");
     assert(!errors.length, errors.join("\n"));
@@ -40,8 +38,6 @@ test.describe.serial("floor names on cards", () => {
     const l = await buttons(page);
     assert(l.map((b) => b.text).join() === "1,G,All" && l[2].title === "All floors" && l[2].label === "All floors", JSON.stringify(l));
     assert(new Set(l.map((b) => b.width)).size === 1 && l[0].width < 60, `as wide as "All": ${JSON.stringify(l)}`);
-    const shortAligns = await page.locator("homeslice-card nav.levels button:not(.section)").evaluateAll((els) => els.map((b) => getComputedStyle(b).textAlign));
-    assert(shortAligns.every((a) => a === "center"), `short labels should be centred: ${JSON.stringify(shortAligns)}`);
     await page.locator('homeslice-card nav.levels button[title="Ground Floor"]').click();
     await page.waitForFunction(() => window.card._level === "ground");
     await page.locator('homeslice-card nav.levels button[title="All floors"]').click();
@@ -56,8 +52,6 @@ test.describe.serial("floor names on cards", () => {
     });
     const icons = await page.locator("homeslice-card nav.levels button").evaluateAll((l) => l.map((b) => `${b.querySelector("ha-icon")?.getAttribute("icon") ?? b.textContent.trim()}|${b.getAttribute("aria-label")}`));
     assert(icons.join() === "EG: 1|First Floor,mdi:home-floor-g|Ground Floor,mdi:home|All floors", `buttons: ${icons}`);
-    const iconAligns = await page.locator("homeslice-card nav.levels button:not(.section)").evaluateAll((els) => els.map((b) => getComputedStyle(b).textAlign));
-    assert(iconAligns.join() === "left,center,center", `icon buttons should be centred: ${JSON.stringify(iconAligns)}`);
     await page.locator('homeslice-card .label button.name[aria-label="Kitchen"] ha-icon[icon="mdi:stove"]').waitFor();
     await page.close();
   });

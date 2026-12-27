@@ -21,6 +21,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Simpler settings for a placed piece:** a tree's height is one field (typing it makes the crown grow along, as the
   buttons did), and a piece's type can't be changed any more: delete it and place another. The pictures of trees, bushes
   and hedges stand on the theme's background, brighter on a dark one.
+- **Icons and names in the middle of their buttons:** on the floor buttons they are centred, across too, and no font moves
+  them up any more; the same for the texts of the controls
+  ([#138](https://github.com/headtr1ck/homeslice/pull/138)).
 - **Weather and snow sensor belong to the house:** choose them once in the Homeslice panel (*House settings*), and each
   card only switches them on or off (`weather: true`, `snow_depth: true`). Without one the card's switch is greyed out
   and says where to choose it. Cards that name an entity themselves stay as they are.
