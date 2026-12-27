@@ -38,6 +38,8 @@ test.describe.serial("floor names on cards", () => {
     const l = await buttons(page);
     assert(l.map((b) => b.text).join() === "1,G,All" && l[2].title === "All floors" && l[2].label === "All floors", JSON.stringify(l));
     assert(new Set(l.map((b) => b.width)).size === 1 && l[0].width < 60, `as wide as "All": ${JSON.stringify(l)}`);
+    const aligns = await page.locator("homeslice-card nav.levels button:not(.section)").evaluateAll((els) => els.map((b) => getComputedStyle(b).textAlign));
+    assert(aligns.every((a) => a === "center"), `floor buttons not centred: ${JSON.stringify(aligns)}`);
     await page.locator('homeslice-card nav.levels button[title="Ground Floor"]').click();
     await page.waitForFunction(() => window.card._level === "ground");
     await page.locator('homeslice-card nav.levels button[title="All floors"]').click();
