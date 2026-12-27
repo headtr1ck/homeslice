@@ -775,6 +775,13 @@ async def test_show_action_reaches_cards_by_name_or_id(hass: HomeAssistant, setu
     assert (await client.receive_json())["event"] == {"area_id": area.id, "mode": "plan", "look": "night"}
     await hass.services.async_call(DOMAIN, "show", {"look": "blueprint"}, blocking=True)
     assert (await client.receive_json())["event"] == {"look": "blueprint"}
+    # with the room's panel, and back to the start view
+    await hass.services.async_call(DOMAIN, "show", {"area": "snug", "panel": True}, blocking=True)
+    assert (await client.receive_json())["event"] == {"area_id": area.id, "panel": True}
+    await hass.services.async_call(DOMAIN, "home", {}, blocking=True)
+    assert (await client.receive_json())["event"] == {"home": True}
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, "show", {"panel": True}, blocking=True)
     with pytest.raises(vol.Invalid):
         await hass.services.async_call(DOMAIN, "show", {"look": "pink"}, blocking=True)
 

@@ -59,6 +59,10 @@
           "name": "Entity",
           "description": "Show where this entity is."
         },
+        "panel": {
+          "name": "Room's panel",
+          "description": "Also open the room's panel there, until it is over."
+        },
         "mode": {
           "name": "View",
           "description": "Show the house in this view meanwhile."
@@ -72,6 +76,10 @@
           "description": "How long to stay there (default: the card's follow time)."
         }
       }
+    },
+    "home": {
+      "name": "Back to the start view",
+      "description": "Open Homeslice cards go back to their start view: panels closed, what \"Show on the house\" or a button changed undone."
     },
     "announce": {
       "name": "Announce",

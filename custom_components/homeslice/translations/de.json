@@ -59,6 +59,10 @@
           "name": "Entität",
           "description": "Zeigen, wo diese Entität ist."
         },
+        "panel": {
+          "name": "Raumfenster",
+          "description": "Dort auch das Fenster des Raums öffnen, bis es vorbei ist."
+        },
         "mode": {
           "name": "Ansicht",
           "description": "Das Haus so lange in dieser Ansicht zeigen."
@@ -72,6 +76,10 @@
           "description": "Wie lange (Standard: die Folgezeit der Karte)."
         }
       }
+    },
+    "home": {
+      "name": "Zurück zur Startansicht",
+      "description": "Offene Homeslice-Karten kehren zu ihrer Startansicht zurück: Fenster geschlossen, was „Im Haus zeigen“ oder eine Taste geändert hat, zurückgenommen."
     },
     "announce": {
       "name": "Durchsage",

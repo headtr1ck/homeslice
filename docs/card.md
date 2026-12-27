@@ -479,6 +479,19 @@ action: homeslice.show
 data: { area: kitchen, mode: plan, look: night, seconds: 60 }
 ```
 
+`panel: true` opens the room's panel there too, with its camera and controls, and closes it when the time is up:
+
+```yaml
+triggers: [{ trigger: state, entity_id: binary_sensor.doorbell, to: "on" }]
+actions:
+  - action: homeslice.show
+    data: { area: hall, panel: true, seconds: 60 }
+```
+
+`homeslice.home` brings every open card back to its start view at once: panels closed, the card's own mode and look
+(or the ones it remembers), e.g. when the alarm is over.
+
+
 For Assist, import the blueprint
 [`show_by_voice.yaml`](../blueprints/automation/homeslice/show_by_voice.yaml) ("Show the
 kitchen", "Zeig die Küche"):
@@ -504,9 +517,12 @@ overlays:
 ```
 
 `homeslice:` takes what a button of your own in `controls:` does: `room` (its id, `ground/kitchen` where two floors use
-one id, or its area), or `level` (`overview`: the whole house), `mode`, `look`, `energy`, `heating` and `heatmap`, together:
-`{ level: first, look: blueprint }`. They stay until something else is chosen, the page reloads or `idle_return` goes back
+one id, or its area), or any of `level` (`overview`: the whole house), `mode`, `look`, `energy`, `heating` and `heatmap`, together:
+`{ level: first, look: blueprint }`. These stay until something else is chosen, the page reloads or `idle_return` goes back
 to the start view; `remember` doesn't keep them. With `room_panel: false` no panel opens.
+
+`{ do: home }` goes back to the start view, `{ do: search }` opens the search in the house book (also with
+`search: false`, without its own button). Lights, blinds and everything else in Home Assistant are switched by its own actions.
 
 ## Announce something
 

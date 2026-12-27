@@ -59,6 +59,10 @@
           "name": "Entité",
           "description": "Montrer où se trouve cette entité."
         },
+        "panel": {
+          "name": "Panneau de la pièce",
+          "description": "Ouvrir aussi le panneau de la pièce, le temps de l'affichage."
+        },
         "mode": {
           "name": "Vue",
           "description": "Montrer la maison dans cette vue pendant ce temps."
@@ -72,6 +76,10 @@
           "description": "Combien de temps (par défaut : la durée de suivi de la carte)."
         }
       }
+    },
+    "home": {
+      "name": "Retour à la vue de départ",
+      "description": "Les cartes Homeslice ouvertes reviennent à leur vue de départ : panneaux fermés, changements de « Montrer dans la maison » ou d'un bouton annulés."
     },
     "announce": {
       "name": "Annonce",

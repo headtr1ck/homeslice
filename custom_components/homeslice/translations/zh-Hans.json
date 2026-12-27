@@ -59,6 +59,10 @@
           "name": "实体",
           "description": "显示该实体的位置。"
         },
+        "panel": {
+          "name": "房间面板",
+          "description": "同时打开该房间的面板，结束后关闭。"
+        },
         "mode": {
           "name": "视图",
           "description": "在此期间以该视图显示房屋。"
@@ -72,6 +76,10 @@
           "description": "停留时间（默认：卡片的跟随时间）。"
         }
       }
+    },
+    "home": {
+      "name": "返回初始视图",
+      "description": "打开的 Homeslice 卡片返回初始视图：关闭面板，并撤销“在房屋上显示”或按钮所做的更改。"
     },
     "announce": {
       "name": "播报",

@@ -59,6 +59,10 @@
           "name": "Encja",
           "description": "Pokaż, gdzie jest ta encja."
         },
+        "panel": {
+          "name": "Panel pokoju",
+          "description": "Otwórz tam też panel pokoju na ten czas."
+        },
         "mode": {
           "name": "Widok",
           "description": "Pokaż w tym czasie dom w tym widoku."
@@ -72,6 +76,10 @@
           "description": "Jak długo (domyślnie: czas śledzenia karty)."
         }
       }
+    },
+    "home": {
+      "name": "Powrót do widoku początkowego",
+      "description": "Otwarte karty Homeslice wracają do widoku początkowego: panele zamknięte, zmiany z „Pokaż w domu” lub przycisku cofnięte."
     },
     "announce": {
       "name": "Komunikat",

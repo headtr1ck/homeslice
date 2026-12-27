@@ -59,6 +59,10 @@
           "name": "Entità",
           "description": "Mostra dove si trova questa entità."
         },
+        "panel": {
+          "name": "Pannello della stanza",
+          "description": "Apri lì anche il pannello della stanza, finché dura."
+        },
         "mode": {
           "name": "Vista",
           "description": "Mostra la casa in questa vista nel frattempo."
@@ -72,6 +76,10 @@
           "description": "Per quanto tempo (predefinito: il tempo di inseguimento della scheda)."
         }
       }
+    },
+    "home": {
+      "name": "Torna alla vista iniziale",
+      "description": "Le schede Homeslice aperte tornano alla vista iniziale: pannelli chiusi, annullato ciò che «Mostra nella casa» o un pulsante ha cambiato."
     },
     "announce": {
       "name": "Annuncio",

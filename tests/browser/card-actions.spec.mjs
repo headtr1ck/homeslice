@@ -101,6 +101,44 @@ test.describe.serial("actions for the card", () => {
     await page.close();
   });
 
+  test("what the card can do itself: the search, the start view", async () => {
+    const book = (f) => { f.model.levels[0].rooms[0].info = { note: "Painted in May" }; return f; };
+    const { page, errors } = await open(fixture, { overlays, search: false }, size, book);
+    await page.waitForSelector("homeslice-card .card-overlay .fake-card");
+    await tap(page, { room: "kitchen" });
+    assert(!(await page.locator("homeslice-card .search-open").count()), "search: false has its button");
+    await tap(page, { do: "search" });
+    await is(page, "3d day all -", "the panel closed");
+    assert(await page.locator("homeslice-card .search input").isVisible(), "the search");
+    await tap(page, { level: "first", mode: "plan" });
+    await is(page, "plan day first -", "a plan upstairs");
+    await tap(page, { do: "home" });
+    await is(page, "3d day all -", "the start view");
+    assert(!(await page.locator("homeslice-card .search input").count()), "the search is still open");
+    assert(!errors.length, errors.join("\n"));
+    await page.close();
+  });
+
+  test("homeslice.show with the room's panel, closed when it is over; homeslice.home", async () => {
+    const { page, errors } = await open(fixture, {}, size);
+    await show(page, { area_id: "kids_room", panel: true, mode: "plan", seconds: 600 });
+    await is(page, "plan day first first/kids", "the panel");
+    await over(page);
+    await is(page, "3d day all -", "over");
+    // someone is using it: the panel stays
+    await show(page, { area_id: "kitchen", panel: true, seconds: 600 });
+    await page.evaluate(() => { window.card.lastTouch = Date.now(); return window.card.endEvent(); });
+    await settled(page);
+    await is(page, "3d day ground ground/kitchen", "in use");
+    await show(page, { area_id: "kids_room", panel: true, look: "night", seconds: 600 });
+    await is(page, "3d night first first/kids", "another room");
+    await show(page, { home: true });
+    await is(page, "3d day all -", "home");
+    assert(!(await page.locator("homeslice-card .event").count()), "the banner is still there");
+    assert(!errors.length, errors.join("\n"));
+    await page.close();
+  });
+
   test("the card's own buttons and entities can do it too", async () => {
     const action = (homeslice) => ({ action: "fire-dom-event", homeslice });
     const { page, errors } = await open(

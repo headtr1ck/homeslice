@@ -59,6 +59,10 @@
           "name": "Entidad",
           "description": "Mostrar dónde está esta entidad."
         },
+        "panel": {
+          "name": "Panel de la habitación",
+          "description": "Abrir también allí el panel de la habitación, mientras dure."
+        },
         "mode": {
           "name": "Vista",
           "description": "Mostrar la casa en esta vista mientras tanto."
@@ -72,6 +76,10 @@
           "description": "Cuánto tiempo (por defecto: el tiempo de seguimiento de la tarjeta)."
         }
       }
+    },
+    "home": {
+      "name": "Volver a la vista inicial",
+      "description": "Las tarjetas Homeslice abiertas vuelven a su vista inicial: paneles cerrados y deshecho lo que cambió «Mostrar en la casa» o un botón."
     },
     "announce": {
       "name": "Anuncio",

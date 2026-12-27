@@ -15,6 +15,9 @@ show:
     entity_id:
       selector:
         entity:
+    panel:
+      selector:
+        boolean:
     mode:
       selector:
         select:
@@ -31,6 +34,7 @@ show:
           min: 5
           max: 3600
           unit_of_measurement: s
+home:
 announce:
   fields:
     message:
