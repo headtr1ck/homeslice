@@ -1868,6 +1868,8 @@
   "cardeditor.plan_turn_90": "Eine Vierteldrehung nach rechts",
   "cardeditor.plan_turn_180": "Auf den Kopf",
   "cardeditor.plan_turn_270": "Eine Vierteldrehung nach links",
+  "cardeditor.plan_turn_all": "Alle Stockwerke drehen",
+  "cardeditor.plan_turn_same": "Wie ein Stockwerk",
   "modern.filing_cabinet": "Hängeregistraturschrank",
   "alias.filing_cabinet": "Aktenschrank, Hängeregister, Büro, Schubladen",
   "modern.whiteboard": "Whiteboard",

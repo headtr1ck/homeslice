@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asControls, layoutOf, looksOf, modesOf, offeredChoices, roomsNamed, shownOf, unknownControls, usualFloors, withControls } from "./controls";
+import { asControls, layoutOf, looksOf, modesOf, offeredChoices, planTurn, roomsNamed, shownOf, unknownControls, usualFloors, withControls } from "./controls";
 import type { HomesliceCardConfig } from "./homeslice-card";
 
 const card = (c: Partial<HomesliceCardConfig>): HomesliceCardConfig => ({ type: "custom:homeslice-card", ...c });
@@ -75,5 +75,12 @@ describe("the card's controls", () => {
   it("takes the options an action names, not a mode or a look there isn't", () => {
     expect(shownOf({ room: "kitchen", level: "first", mode: "plan", look: "night", energy: false } as never)).toEqual({ mode: "plan", look: "night", energy: false });
     expect(shownOf({ mode: "4d", look: "dusk" } as never)).toEqual({});
+  });
+
+  it("turns a plan by quarters, one floor and all floors alike or each their own way", () => {
+    expect([undefined, 90, 100, -90, 450, "180", null].map((t) => planTurn(t as never, "all"))).toEqual([0, 90, 90, 270, 90, 180, 0]);
+    expect((["one", "all"] as const).map((f) => planTurn({ one: 90, all: 180 }, f))).toEqual([90, 180]);
+    // (what isn't named stays as drawn)
+    expect((["one", "all"] as const).map((f) => planTurn({ one: 90 }, f))).toEqual([90, 0]);
   });
 });

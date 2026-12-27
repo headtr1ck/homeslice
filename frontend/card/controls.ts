@@ -163,3 +163,12 @@ export function asControls(config: HomesliceCardConfig): Partial<HomesliceCardCo
     ...Object.fromEntries(["walk", "time_travel", "all_off", "menu", "buttons", "controls_corner", "controls_direction"].map((k) => [k, undefined])),
   };
 }
+
+/** A plan turned clockwise, in degrees. */
+export type PlanTurn = 0 | 90 | 180 | 270;
+
+/** How far a plan of one floor, or of all floors, is turned (`plan_turn:`): one value for both, or each its own. */
+export function planTurn(turn: PlanTurn | { one?: PlanTurn; all?: PlanTurn } | undefined, floors: "one" | "all"): PlanTurn {
+  const degrees = Number(turn && typeof turn === "object" ? turn[floors] : turn) || 0;
+  return ((((Math.round(degrees / 90) * 90) % 360) + 360) % 360) as PlanTurn;
+}

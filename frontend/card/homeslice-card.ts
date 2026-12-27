@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon, roomHeating } from "../ha/hass";
-import { CORNERS, positionOf, isEntity, isFloors, isPreset, isRooms, layoutOf, looksOf, modesOf, offeredChoices, roomsNamed, ROOM_USUAL, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type Position, type Preset, type Shown, type RoomShow, type Tool } from "./controls";
+import { CORNERS, positionOf, isEntity, isFloors, isPreset, isRooms, layoutOf, looksOf, modesOf, offeredChoices, planTurn, roomsNamed, ROOM_USUAL, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type Tool } from "./controls";
 import type { Rect } from "../render/fit";
 import { popupStyle, spanClasses, type PopupLayout, type PopupOverride } from "./popup";
 import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, type Signal, type SignalKind } from "../ha/signal";
@@ -193,8 +193,11 @@ export interface HomesliceCardConfig {
   mode?: "3d" | "plan" | "tilted" | "side";
   /** The side view (mode: side): the way it looks at first (default: from the overview's angle). */
   side_look?: Side;
-  /** Plan: turned clockwise by these degrees (quarter turns), so a long house fills a wide screen; the 3D house stays. */
-  plan_turn?: 0 | 90 | 180 | 270;
+  /**
+   * Plan: turned clockwise by these degrees (quarter turns), so a long house fills a wide screen; the 3D house
+   * stays. `{ one: 90, all: 0 }`: one floor and all floors side by side each their own way.
+   */
+  plan_turn?: PlanTurn | { one?: PlanTurn; all?: PlanTurn };
   /** Plans: `all` starts with every floor at once, side by side (default: one floor); the floor buttons switch. */
   floors?: "one" | "all";
   /**
@@ -741,7 +744,8 @@ export class HomesliceCard extends LitElement {
     if (this.quality === "low" && config.view?.furniture === undefined) this.view.furniture = "simple";
     if (config.mode === "plan") {
       // a floor plan: straight from above, north up unless turned, no perspective; no roof over it
-      const azimuth = (((180 - Math.round((Number(config.plan_turn) || 0) / 90) * 90) % 360) + 360) % 360;
+      const turn = planTurn(config.plan_turn, this.config.floors === "all" ? "all" : "one");
+      const azimuth = (540 - turn) % 360;
       this.view.focus = { azimuth, elevation: 90, projection: "isometric" };
       this.view.levels = {};
       this.view.roof = false;

@@ -5,6 +5,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **Turn one floor and all floors differently:** `plan_turn: { one: 90, all: 0 }` lays a long house flat while one floor
+  shows, and stands it upright where all floors are side by side; in the card's editor, *Turn all floors*
+  ([#128](https://github.com/headtr1ck/homeslice/issues/128)).
+- All floors side by side: a garden or driveway beside a floor no longer lies under the next floor.
+
 ## [0.7.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.2) – 2026-12-27
 
 Arrange the card's buttons as you like: in groups, in any corner or below the house, with view modes, looks, rooms and

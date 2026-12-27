@@ -1868,6 +1868,8 @@
   "cardeditor.plan_turn_90": "Un quart de tour à droite",
   "cardeditor.plan_turn_180": "À l'envers",
   "cardeditor.plan_turn_270": "Un quart de tour à gauche",
+  "cardeditor.plan_turn_all": "Tourner tous les étages",
+  "cardeditor.plan_turn_same": "Comme un seul étage",
   "modern.filing_cabinet": "Classeur à tiroirs",
   "alias.filing_cabinet": "classeur, meuble à tiroirs, bureau, dossiers",
   "modern.whiteboard": "Tableau blanc",

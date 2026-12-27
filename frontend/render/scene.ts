@@ -975,7 +975,9 @@ if (snowCover > 0.05) {
       // (a floor without rooms or outline, one a card of some rooms leaves out, takes no place)
       if (this.view.sideBySide && (level.outer.length || level.rooms.length)) {
         // each floor to the right of the one below (as the camera looks at them), a gap between
-        const { min, max } = bbox(level.outer.length ? level.outer : level.rooms.flatMap((r) => r.polygon));
+        // (with what is drawn outside: a garden beside a floor doesn't lie under the next one)
+        const outside = this.view.showOutdoor ? level.rooms.filter((r) => r.kind === "outdoor") : [];
+        const { min, max } = bbox(level.outer.length ? [...level.outer, ...outside.flatMap((r) => r.polygon)] : level.rooms.flatMap((r) => r.polygon));
         const right = this.axes(this.cameraFor(null)).right;
         const [a, b] = [min, max].map(([x, z]) => x * right.x + z * right.z);
         group.position.addScaledVector(right, this.sideX - Math.min(a, b));

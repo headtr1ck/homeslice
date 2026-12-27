@@ -3,7 +3,7 @@
 
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { HEATMAPS, VALUE_KINDS, entityName, measures, type Hass } from "../ha/hass";
-import { asControls, isEntity, isFloors, isPreset, isRooms, LAYOUTS, looksOf, modesOf, positionOf, POSITIONS, ROOM_SHOWS, ROOM_USUAL, TOOLS, type Control, type ControlGroup, type Tool } from "./controls";
+import { asControls, isEntity, isFloors, isPreset, isRooms, LAYOUTS, looksOf, modesOf, planTurn, positionOf, POSITIONS, ROOM_SHOWS, ROOM_USUAL, TOOLS, type Control, type ControlGroup, type PlanTurn, type Tool } from "./controls";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { cardRoom, cardRooms, names, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
@@ -554,6 +554,9 @@ export class HomesliceCardEditor extends LitElement {
     const houses = this._houses;
     // (just 0 is the middle too)
     const offset: [number, number] | null = Array.isArray(v.offset) ? [v.offset[0] ?? 0, v.offset[1] ?? 0] : v.offset === 0 ? [0, 0] : null;
+    const turned = { one: planTurn(this._config.plan_turn, "one"), all: planTurn(this._config.plan_turn, "all") };
+    const apart = typeof this._config.plan_turn === "object";
+    const turns = (chosen: PlanTurn | null) => ([0, 90, 180, 270] as const).map((d) => html`<option value=${d} ?selected=${chosen === d}>${this.t(`cardeditor.plan_turn_${d}`)}</option>`);
     // (the card is a plan, or a button on it shows one)
     const plan = this._config.mode === "plan" || (this._config.controls ?? []).some((g) => (g?.items ?? []).some((c) => modesOf(c)?.includes("plan") || (isPreset(c) && c.mode === "plan")));
     return html`
@@ -580,8 +583,21 @@ export class HomesliceCardEditor extends LitElement {
       </label>
       <label ?hidden=${!plan}
         >${this.t("cardeditor.plan_turn")}
-        <select data-plan-turn @change=${(e: Event) => this.change({ plan_turn: (Number((e.target as HTMLSelectElement).value) || undefined) as HomesliceCardConfig["plan_turn"] })}>
-          ${([0, 90, 180, 270] as const).map((d) => html`<option value=${d} ?selected=${(this._config.plan_turn ?? 0) === d}>${this.t(`cardeditor.plan_turn_${d}`)}</option>`)}
+        <select data-plan-turn @change=${(e: Event) => {
+          const one = Number((e.target as HTMLSelectElement).value) as PlanTurn;
+          this.change({ plan_turn: apart ? { ...turned, one } : one || undefined });
+        }}>
+          ${turns(turned.one)}
+        </select>
+      </label>
+      <label ?hidden=${!plan}
+        >${this.t("cardeditor.plan_turn_all")}
+        <select data-plan-turn-all @change=${(e: Event) => {
+          const { value } = e.target as HTMLSelectElement;
+          this.change({ plan_turn: value ? { ...turned, all: Number(value) as PlanTurn } : turned.one || undefined });
+        }}>
+          <option value="" ?selected=${!apart}>${this.t("cardeditor.plan_turn_same")}</option>
+          ${turns(apart ? turned.all : null)}
         </select>
       </label>
       <label class="check" ?hidden=${!plan}
