@@ -45,7 +45,7 @@
     },
     "show": {
       "name": "在房屋上显示",
-      "description": "打开 Homeslice 卡片，并暂时飞向某个区域、楼层或实体（例如来自 Assist：“显示客厅”）。",
+      "description": "打开的 Homeslice 卡片会暂时飞向某个区域、楼层或实体（例如来自 Assist：“显示客厅”），或以其他视图或主题显示房屋。",
       "fields": {
         "area": {
           "name": "区域",
@@ -58,6 +58,14 @@
         "entity_id": {
           "name": "实体",
           "description": "显示该实体的位置。"
+        },
+        "mode": {
+          "name": "视图",
+          "description": "在此期间以该视图显示房屋。"
+        },
+        "look": {
+          "name": "主题",
+          "description": "在此期间以该主题显示房屋。"
         },
         "seconds": {
           "name": "秒数",
@@ -108,7 +116,26 @@
       "message": "不存在名为 {floor} 的楼层。"
     },
     "show_nothing": {
-      "message": "请指定要显示的区域、楼层或实体。"
+      "message": "请指定要显示的区域、楼层、实体、视图或主题。"
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "3d": "3D",
+        "tilted": "倾斜",
+        "plan": "平面图",
+        "side": "侧视图"
+      }
+    },
+    "look": {
+      "options": {
+        "day": "白天",
+        "night": "夜间",
+        "auto": "自动",
+        "white": "白色模型",
+        "blueprint": "蓝图"
+      }
     }
   }
 }

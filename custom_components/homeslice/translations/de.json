@@ -45,7 +45,7 @@
     },
     "show": {
       "name": "Im Haus zeigen",
-      "description": "Offene Homeslice-Karten fliegen eine Weile zu einem Bereich, Stockwerk oder einer Entität (z. B. aus Assist: „Zeig das Wohnzimmer“).",
+      "description": "Offene Homeslice-Karten fliegen eine Weile zu einem Bereich, Stockwerk oder einer Entität (z. B. aus Assist: „Zeig das Wohnzimmer“) oder zeigen das Haus in einer anderen Ansicht oder einem anderen Thema.",
       "fields": {
         "area": {
           "name": "Bereich",
@@ -58,6 +58,14 @@
         "entity_id": {
           "name": "Entität",
           "description": "Zeigen, wo diese Entität ist."
+        },
+        "mode": {
+          "name": "Ansicht",
+          "description": "Das Haus so lange in dieser Ansicht zeigen."
+        },
+        "look": {
+          "name": "Thema",
+          "description": "Das Haus so lange in diesem Thema zeigen."
         },
         "seconds": {
           "name": "Sekunden",
@@ -108,7 +116,26 @@
       "message": "Es gibt kein Stockwerk namens {floor}."
     },
     "show_nothing": {
-      "message": "Nenne einen Bereich, ein Stockwerk oder eine Entität."
+      "message": "Nenne einen Bereich, ein Stockwerk, eine Entität, eine Ansicht oder ein Thema."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "3d": "3D",
+        "tilted": "Schräg",
+        "plan": "Grundriss",
+        "side": "Seitenansicht"
+      }
+    },
+    "look": {
+      "options": {
+        "day": "Tag",
+        "night": "Nacht",
+        "auto": "Automatisch",
+        "white": "Weißes Modell",
+        "blueprint": "Blaupause"
+      }
     }
   }
 }

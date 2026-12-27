@@ -45,7 +45,7 @@
     },
     "show": {
       "name": "Mostra nella casa",
-      "description": "Le schede Homeslice aperte si spostano per un po' su un'area, un piano o un'entità (ad es. da Assist: «Mostra la cucina»).",
+      "description": "Le schede Homeslice aperte si spostano per un po' su un'area, un piano o un'entità (ad es. da Assist: «Mostra la cucina»), oppure mostrano la casa in un'altra vista o con un altro tema.",
       "fields": {
         "area": {
           "name": "Area",
@@ -58,6 +58,14 @@
         "entity_id": {
           "name": "Entità",
           "description": "Mostra dove si trova questa entità."
+        },
+        "mode": {
+          "name": "Vista",
+          "description": "Mostra la casa in questa vista nel frattempo."
+        },
+        "look": {
+          "name": "Tema",
+          "description": "Mostra la casa con questo tema nel frattempo."
         },
         "seconds": {
           "name": "Secondi",
@@ -108,7 +116,26 @@
       "message": "Non esiste un piano chiamato {floor}."
     },
     "show_nothing": {
-      "message": "Indica un'area, un piano o un'entità."
+      "message": "Indica un'area, un piano, un'entità, una vista o un tema."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "3d": "3D",
+        "tilted": "Inclinata",
+        "plan": "Pianta",
+        "side": "Vista laterale"
+      }
+    },
+    "look": {
+      "options": {
+        "day": "Giorno",
+        "night": "Notte",
+        "auto": "Auto",
+        "white": "Modello bianco",
+        "blueprint": "Blueprint"
+      }
     }
   }
 }

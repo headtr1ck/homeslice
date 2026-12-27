@@ -45,7 +45,7 @@
     },
     "show": {
       "name": "Mostrar en la casa",
-      "description": "Las tarjetas Homeslice abiertas van un rato a un área, planta o entidad (p. ej. desde Assist: «Muestra la cocina»).",
+      "description": "Las tarjetas Homeslice abiertas van un rato a un área, planta o entidad (p. ej. desde Assist: «Muestra la cocina»), o muestran la casa en otra vista o con otro tema.",
       "fields": {
         "area": {
           "name": "Área",
@@ -58,6 +58,14 @@
         "entity_id": {
           "name": "Entidad",
           "description": "Mostrar dónde está esta entidad."
+        },
+        "mode": {
+          "name": "Vista",
+          "description": "Mostrar la casa en esta vista mientras tanto."
+        },
+        "look": {
+          "name": "Tema",
+          "description": "Mostrar la casa con este tema mientras tanto."
         },
         "seconds": {
           "name": "Segundos",
@@ -108,7 +116,26 @@
       "message": "No hay ninguna planta llamada {floor}."
     },
     "show_nothing": {
-      "message": "Indica un área, una planta o una entidad."
+      "message": "Indica un área, una planta, una entidad, una vista o un tema."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "3d": "3D",
+        "tilted": "Inclinado",
+        "plan": "Plano",
+        "side": "Vista lateral"
+      }
+    },
+    "look": {
+      "options": {
+        "day": "Día",
+        "night": "Noche",
+        "auto": "Auto",
+        "white": "Modelo blanco",
+        "blueprint": "Plano técnico"
+      }
     }
   }
 }

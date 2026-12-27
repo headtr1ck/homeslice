@@ -15,6 +15,16 @@ show:
     entity_id:
       selector:
         entity:
+    mode:
+      selector:
+        select:
+          options: ["3d", tilted, plan, side]
+          translation_key: mode
+    look:
+      selector:
+        select:
+          options: [day, night, auto, white, blueprint]
+          translation_key: look
     seconds:
       selector:
         number:

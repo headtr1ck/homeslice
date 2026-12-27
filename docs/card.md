@@ -18,6 +18,7 @@ The card needs no extra dashboard resource: the integration serves it.
 - [What needs doing, on the plan](#what-needs-doing-on-the-plan)
 - [Energy](#energy)
 - [Show a room on request](#show-a-room-on-request)
+- [Actions in other cards](#actions-in-other-cards)
 - [Announce something](#announce-something)
 
 ## What the card shows
@@ -470,11 +471,42 @@ can show more readings in its callout (a heat pump's COP, hot water…).
 
 The action `homeslice.show` (area, floor or entity, by id or name; optional `seconds`)
 makes open cards fly there for a while, e.g. from an automation (the doorbell rings: show
-the front door) or by voice. For Assist, import the blueprint
+the front door) or by voice. With `mode` (`3d`, `tilted`, `plan`, `side`) and `look` (`day`, `night`,
+`auto`, `white`, `blueprint`) they show the house that way meanwhile, at the place or, without one, where they are:
+
+```yaml
+action: homeslice.show
+data: { area: kitchen, mode: plan, look: night, seconds: 60 }
+```
+
+For Assist, import the blueprint
 [`show_by_voice.yaml`](../blueprints/automation/homeslice/show_by_voice.yaml) ("Show the
 kitchen", "Zeig die Küche"):
 
 [![Import the blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fheadtr1ck%2Fhomeslice%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fhomeslice%2Fshow_by_voice.yaml)
+
+## Actions in other cards
+
+A card on or below the house (`overlays:`) or in a room's panel can open a room or change what this card shows, with
+Home Assistant's `fire-dom-event`. Only the card it sits on follows (`homeslice.show` reaches all open ones):
+
+```yaml
+overlays:
+  - top: 16px
+    right: 16px
+    card:
+      type: button
+      name: Kitchen
+      icon: mdi:stove
+      tap_action:
+        action: fire-dom-event
+        homeslice: { room: kitchen }     # the room's panel, as a tap on its label
+```
+
+`homeslice:` takes what a button of your own in `controls:` does: `room` (its id, `ground/kitchen` where two floors use
+one id, or its area), or `level` (`overview`: the whole house), `mode`, `look`, `energy`, `heating` and `heatmap`, together:
+`{ level: first, look: blueprint }`. They stay until something else is chosen, the page reloads or `idle_return` goes back
+to the start view; `remember` doesn't keep them. With `room_panel: false` no panel opens.
 
 ## Announce something
 

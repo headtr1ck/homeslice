@@ -754,6 +754,7 @@ async def test_http_api(hass: HomeAssistant, setup, hass_client) -> None:
 
 
 async def test_show_action_reaches_cards_by_name_or_id(hass: HomeAssistant, setup, hass_ws_client, hass_read_only_access_token) -> None:
+    import voluptuous as vol
     from homeassistant.exceptions import ServiceValidationError
 
     area = ar.async_get(hass).async_create("Snug", aliases={"lounge"})
@@ -768,6 +769,14 @@ async def test_show_action_reaches_cards_by_name_or_id(hass: HomeAssistant, setu
 
     await hass.services.async_call(DOMAIN, "show", {"entity_id": "camera.door"}, blocking=True)
     assert (await client.receive_json())["event"] == {"entity_id": "camera.door"}
+
+    # in a mode and a look, at a place or where the card is
+    await hass.services.async_call(DOMAIN, "show", {"area": "snug", "mode": "plan", "look": "night"}, blocking=True)
+    assert (await client.receive_json())["event"] == {"area_id": area.id, "mode": "plan", "look": "night"}
+    await hass.services.async_call(DOMAIN, "show", {"look": "blueprint"}, blocking=True)
+    assert (await client.receive_json())["event"] == {"look": "blueprint"}
+    with pytest.raises(vol.Invalid):
+        await hass.services.async_call(DOMAIN, "show", {"look": "pink"}, blocking=True)
 
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(DOMAIN, "show", {"area": "attic"}, blocking=True)

@@ -1,4 +1,4 @@
-"""The homeslice.show action: which area, floor or entity open cards should fly to.
+"""The homeslice.show action: which area, floor or entity open cards should fly to, in which mode and look.
 
 Assist passes what people said ("the living room"), so names and aliases count as much as
 ids; nothing found is an error the speaker hears.
@@ -24,7 +24,7 @@ def _norm(text: str) -> str:
 
 
 def resolve_show(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
-    """The event's data: area_id, floor_id or entity_id (and seconds), from ids or names."""
+    """The event's data: area_id, floor_id or entity_id, from ids or names, mode and look (and seconds)."""
     out: dict[str, Any] = {}
     if area := data.get("area"):
         areas = ar.async_get(hass)
@@ -44,6 +44,7 @@ def resolve_show(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
         out["floor_id"] = found_floor.floor_id
     if entity := data.get("entity_id"):
         out["entity_id"] = entity
+    out.update({k: data[k] for k in ("mode", "look") if k in data})
     if not out:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="show_nothing")
     if "seconds" in data:

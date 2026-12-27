@@ -45,7 +45,7 @@
     },
     "show": {
       "name": "Tonen in het huis",
-      "description": "Open Homeslice-kaarten gaan even naar een ruimte, verdieping of entiteit (bijv. vanuit Assist: \"Toon de keuken\").",
+      "description": "Open Homeslice-kaarten gaan even naar een ruimte, verdieping of entiteit (bijv. vanuit Assist: \"Toon de keuken\"), of tonen het huis in een andere weergave of een ander thema.",
       "fields": {
         "area": {
           "name": "Ruimte",
@@ -58,6 +58,14 @@
         "entity_id": {
           "name": "Entiteit",
           "description": "Tonen waar deze entiteit is."
+        },
+        "mode": {
+          "name": "Weergave",
+          "description": "Het huis zolang in deze weergave tonen."
+        },
+        "look": {
+          "name": "Thema",
+          "description": "Het huis zolang in dit thema tonen."
         },
         "seconds": {
           "name": "Seconden",
@@ -108,7 +116,26 @@
       "message": "Er is geen verdieping met de naam {floor}."
     },
     "show_nothing": {
-      "message": "Noem een ruimte, verdieping of entiteit."
+      "message": "Noem een ruimte, verdieping, entiteit, weergave of thema."
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "3d": "3D",
+        "tilted": "Schuin",
+        "plan": "Plattegrond",
+        "side": "Zijaanzicht"
+      }
+    },
+    "look": {
+      "options": {
+        "day": "Dag",
+        "night": "Nacht",
+        "auto": "Auto",
+        "white": "Wit model",
+        "blueprint": "Blauwdruk"
+      }
     }
   }
 }

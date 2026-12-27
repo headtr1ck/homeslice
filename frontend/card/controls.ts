@@ -79,6 +79,10 @@ export const modesOf = (c: Control, own: Mode = "3d"): Mode[] | null =>
 /** The looks it offers (`looks` alone: all of them); null: it's something else. */
 export const looksOf = (c: Control): Look[] | null => (c === "looks" ? [...LOOKS] : typeof c === "object" && c !== null && "looks" in c && Array.isArray(c.looks) ? c.looks.filter((l) => LOOKS.includes(l)) : null);
 
+/** The options of the card among what a button or an action names (a mode or a look there isn't: left out). */
+export const shownOf = (p: Shown): Shown =>
+  Object.fromEntries(SETTABLE.filter((k) => p[k] !== undefined && (k !== "mode" || MODES.includes(p.mode!)) && (k !== "look" || LOOKS.includes(p.look!))).map((k) => [k, p[k]])) as Shown;
+
 /** Which of a device's own choices the card still offers: the others don't count, the card's options do. */
 export function offeredChoices(config: HomesliceCardConfig, saved: Shown): Shown {
   const items = (config.controls ?? []).flatMap((g) => g?.items ?? []);
