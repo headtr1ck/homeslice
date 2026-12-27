@@ -182,7 +182,9 @@ heating: true                  # underfloor heating loops glow while they heat (
 warnings: true                 # a strip of what needs attention (alarms, leaks, jammed locks, silent sensors, robots);
                                #   a tap shows where
 climate_hints: true            # humid rooms: "air the room" (when the air outside is drier, from weather:), mould risk from 70 %
-badges: true                   # notes above linked pieces: bin pickup today/tomorrow, thirsty plants, post, time left
+badges: true                   # notes above linked pieces: bin pickup today/tomorrow, thirsty plants, post, time left, and
+                               #   their readings; power and energy (W, kWh) only while the energy overlay is on, if the
+                               #   card lets one switch it (layers: [energy], or a button of your own with energy:)
 weather: weather.home          # its condition and temperature in a corner (tap: forecast); rain, snow and fog
 weather_effects: true          #   around the house (false: only the badge)
 snow_depth: sensor.snow_depth  # that much snow (up to 1 m) on the roofs, the garden and what stands in it (cm, mm, m, in by its unit)

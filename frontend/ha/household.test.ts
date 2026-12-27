@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Hass } from "./hass";
-import { pieceBadge } from "./household";
+import { pieceBadge, readsPower } from "./household";
 
 const hass = (states: Record<string, { state: string; attributes?: Record<string, unknown> }>) =>
   ({ states: Object.fromEntries(Object.entries(states).map(([id, s]) => [id, { entity_id: id, attributes: {}, ...s }])) }) as unknown as Hass;
@@ -54,5 +54,18 @@ describe("piece notes", () => {
     // done already, or a date far off (not a programme): nothing
     expect(pieceBadge(h, "sensor.washer_done", [], now)).toBeNull();
     expect(pieceBadge(h, "sensor.next_service", [], now)).toBeNull();
+  });
+
+  it("tells power and energy from other readings, by class or unit", () => {
+    const h = hass({
+      "sensor.plug": { state: "12", attributes: { unit_of_measurement: "W" } },
+      "sensor.meter": { state: "3", attributes: { unit_of_measurement: "kWh" } },
+      "sensor.classed": { state: "3", attributes: { device_class: "power", unit_of_measurement: "BTU/h" } },
+      "sensor.battery": { state: "80", attributes: { device_class: "battery", unit_of_measurement: "%" } },
+      "sensor.light": { state: "8", attributes: { unit_of_measurement: "W/m²" } },
+      "sensor.left": { state: "2", attributes: { unit_of_measurement: "h" } },
+    });
+    expect(Object.keys(h.states).filter((id) => readsPower(h, id))).toEqual(["sensor.plug", "sensor.meter", "sensor.classed"]);
+    expect(readsPower(h, "sensor.gone")).toBe(false);
   });
 });

@@ -13,6 +13,12 @@ export interface Badge {
   urgent: boolean;
 }
 
+/** Whether an entity reads power or energy (a smart plug's watts, a meter's kilowatt hours). */
+export function readsPower(hass: Hass, entity: string): boolean {
+  const a = hass.states[entity]?.attributes;
+  return a?.device_class === "power" || a?.device_class === "energy" || /^[kMG]?Wh?$/.test(String(a?.unit_of_measurement ?? ""));
+}
+
 const minutes = (value: number, unit: string) => (unit === "h" ? value * 60 : unit === "s" ? value / 60 : unit === "d" ? value * 1440 : value);
 
 /** The note for a piece linked to an entity, or null. `tags`: the piece's (model/modern.ts). */
