@@ -27,7 +27,7 @@ const AREA_TYPES: string[] = ["water", "flower_bed", "garden_path"];
 import { closedFaces, faceAt } from "../model/faces";
 import type { Building, DormerInput, EnergyInput, LevelInput, RoofInput, RoofPartInput, RoofWindowInput, SectionInput, FurnitureInput, FurnitureMount, FurnitureType, House, HouseInput, InfoInput, Issue, LightType, NoteInput, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, Side, StairShape, Vec2, VerticalInput } from "../model/types";
 import { ROOM_READINGS, type RoomReading } from "../model/types";
-import { addChips, controls, iconButton, nameField, row, TURN } from "../ui/controls";
+import { addChips, chips, controls, iconButton, nameField, pick, row, slider, TURN } from "../ui/controls";
 import { deriveWalls, innerPolygon, leftIsStart, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
 import { pieceReach } from "./reach";
 import { compareHouses, type Change } from "./compare";
@@ -37,7 +37,7 @@ import { treeMeasures, type TreeMeasures } from "../render/modern/trees/measures
 import { stairHoleOn, stairPath, stairTreads, stepCount } from "../model/stairs";
 import { fitsSteps, flightOn } from "../model/steps";
 import { misalignedWalls } from "../model/checks";
-import { FURNITURE, FURNITURE_TYPES, mountOf } from "../model/furniture";
+import { FURNITURE, mountOf } from "../model/furniture";
 import { loadModel } from "../render/models";
 import { ModelCompare } from "./modelview";
 import { FINISHES, MODERN, defaultKind, growthOf, resolveKind, type Measure, type ModernKind } from "../model/modern";
@@ -3383,6 +3383,7 @@ export class HomeslicePanel extends LitElement {
   // ----- 3D preview -----
 
   protected override updated(changed: PropertyValues) {
+    this.toggleAttribute("dark", !!this._hass?.themes?.darkMode);
     if (changed.has("_import")) this.syncCompare();
     // a room let go of (something else picked): kept a moment, for a double-click that follows
     const was = changed.get("_room") as string | null | undefined;
@@ -3828,9 +3829,7 @@ export class HomeslicePanel extends LitElement {
             ${iconButton(TURN.left, this.t("editor.underlay_rotate_left"), () => this.rotateUnderlay(-90))}
             ${iconButton(TURN.right, this.t("editor.underlay_rotate_right"), () => this.rotateUnderlay(90))}
           </div>`}
-      <label>${this.t("editor.underlay_opacity")}
-        <input type="range" min="0.1" max="1" step="0.05" .value=${String(u.opacity)} @input=${(e: Event) => this.saveUnderlay({ opacity: Number((e.target as HTMLInputElement).value) }, 400)} />
-      </label>
+      ${slider(this.t("editor.underlay_opacity"), u.opacity, 1, html`<input type="range" min="0.1" max="1" step="0.05" .value=${String(u.opacity)} @input=${(e: Event) => this.saveUnderlay({ opacity: Number((e.target as HTMLInputElement).value) }, 400)} />`)}
       <div class="row">
         <label class="check"><input type="checkbox" .checked=${!this._underlayHidden} @change=${(e: Event) => (this._underlayHidden = !(e.target as HTMLInputElement).checked)} />
           ${this.t("editor.underlay_show")}</label>
@@ -4684,8 +4683,8 @@ export class HomeslicePanel extends LitElement {
     return html`<p class="muted">${this.t("editor.line_hint")}</p>
       <div class="row">
         <button data-line-add @click=${() => this.commit(setPieceLine(m, this._level, roomId, index, withPointAdded(f.line!)))}>${this.t("editor.line_point_add")}</button>
-        <label class="check"><input type="checkbox" data-line-smooth .checked=${!!f.smooth} @change=${(e: Event) => this.commit(setPieceLine(m, this._level, roomId, index, f.line!, (e.target as HTMLInputElement).checked))} />${this.t("editor.line_smooth")}</label>
         <button data-line-straight @click=${() => this.commit(straightenPiece(m, this._level, roomId, index))}>${this.t("editor.line_straight")}</button>
+        <label class="check"><input type="checkbox" data-line-smooth .checked=${!!f.smooth} @change=${(e: Event) => this.commit(setPieceLine(m, this._level, roomId, index, f.line!, (e.target as HTMLInputElement).checked))} />${this.t("editor.line_smooth")}</label>
       </div>
       ${f.type === "garden_path"
         ? html`<div class="row">
@@ -4716,8 +4715,8 @@ export class HomeslicePanel extends LitElement {
     return html`<p class="muted">${this.t("editor.area_hint")}</p>
       <div class="row">
         <button data-area-add @click=${() => this.commit(setPieceArea(m, this._level, roomId, index, withCornerAdded(f.area!)))}>${this.t("editor.area_corner_add")}</button>
-        <label class="check"><input type="checkbox" data-area-smooth .checked=${!!f.smooth} @change=${(e: Event) => this.commit(setPieceArea(m, this._level, roomId, index, f.area!, (e.target as HTMLInputElement).checked))} />${this.t("editor.area_smooth")}</label>
         <button data-area-rect @click=${() => this.commit(rectangleAgain(m, this._level, roomId, index))}>${this.t("editor.area_rect")}</button>
+        <label class="check"><input type="checkbox" data-area-smooth .checked=${!!f.smooth} @change=${(e: Event) => this.commit(setPieceArea(m, this._level, roomId, index, f.area!, (e.target as HTMLInputElement).checked))} />${this.t("editor.area_smooth")}</label>
       </div>`;
   }
 
@@ -4745,7 +4744,7 @@ export class HomeslicePanel extends LitElement {
       <div class="row">
         ${number("trunk", "editor.tree_trunk", Math.round(tree.trunk * 100), 1, (v) => own("trunk", v / 100))}
         ${offers("age")
-          ? html`<label>${this.t("editor.tree_age")} · ${Math.round(tree.age * 100)}<input type="range" data-measure="age" min="0" max="100" step="1" .value=${String(Math.round(tree.age * 100))} @change=${(e: Event) => own("age", (e.target as HTMLInputElement).valueAsNumber)} /></label>`
+          ? slider(this.t("editor.tree_age"), tree.age * 100, 100, html`<input type="range" data-measure="age" min="0" max="100" step="1" .value=${String(Math.round(tree.age * 100))} @change=${(e: Event) => own("age", (e.target as HTMLInputElement).valueAsNumber)} />`)
           : nothing}
       </div>
       ${kind.measures!.some((m) => m in options)
@@ -4781,13 +4780,16 @@ export class HomeslicePanel extends LitElement {
     const tree = kind?.measures && treeMeasures(kindId!, resolved!.options, tall);
     // a crown of its own width stays as it is, whatever height or species is chosen
     const ownCrown = resolved?.options.crown === "fill";
+    // a tree grows wider as it grows taller, as wide as its species does (a stone pine's umbrella, a cypress's pencil)
+    const grown = (height: number, options = resolved?.options): Partial<FurnitureInput> => {
+      const rate = kind && !ownCrown ? growthOf(kind, options) : undefined;
+      if (!rate) return {};
+      const wide = Math.round(height * rate * 20) / 20;
+      const def = FURNITURE[f.type].size;
+      return { size: wide === def[0] && wide === def[1] ? undefined : [wide, wide] };
+    };
     return html`<h2>${this.t(`furniture.${f.type}` as StringKey)}</h2>
       <p class="muted">${this.roomName(r)} · ${this.t("editor.furniture_drag")}</p>
-      <label>${this.t("editor.furniture_type")}
-        <select @change=${(e: Event) => set({ type: (e.target as HTMLSelectElement).value as FurnitureType, size: undefined })}>
-          ${FURNITURE_TYPES.map((t) => html`<option value=${t} ?selected=${t === f.type}>${this.t(`furniture.${t}` as StringKey)}</option>`)}
-        </select>
-      </label>
       <div class="row">
         ${f.area || tree
           ? nothing
@@ -4795,7 +4797,7 @@ export class HomeslicePanel extends LitElement {
               <label>${this.t("editor.furniture_depth")}<input type="number" min="0.01" step="0.05" .value=${String(d)} @change=${size(1)} /></label>`}
         <label>${this.t("editor.furniture_height")}<input type="number" min="0.02" step="0.05" .value=${String(f.height ?? FURNITURE[f.type].height)} @change=${(e: Event) => {
           const v = Number((e.target as HTMLInputElement).value);
-          if (v > 0) set({ height: v === FURNITURE[f.type].height ? undefined : v });
+          if (v > 0) set({ height: v === FURNITURE[f.type].height ? undefined : v, ...grown(v) });
         }} /></label>
       </div>
       ${tree ? this.renderTreeMeasures(f, kind!, resolved!.options, tree, set) : nothing}
@@ -4814,20 +4816,13 @@ export class HomeslicePanel extends LitElement {
             })}
           </div>`
         : nothing}
-      ${kind?.heights
-        ? html`<div class="widths heights" role="radiogroup" aria-label=${this.t(kind.grows ? "editor.furniture_height" : "editor.furniture_heights")}>
-            <span class="muted">${this.t(kind.grows ? "editor.furniture_height" : "editor.furniture_heights")}</span>
+      ${kind?.heights && !kind.grows
+        ? html`<div class="widths heights" role="radiogroup" aria-label=${this.t("editor.furniture_heights")}>
+            <span class="muted">${this.t("editor.furniture_heights")}</span>
             ${kind.heights.map((x) => {
               const on = Math.abs((f.height ?? FURNITURE[f.type].height) - x) < 0.001;
               return html`<button role="radio" class=${on ? "active" : ""} aria-checked=${on} data-height=${x}
-                @click=${() => {
-                  // a tree grows wider as it grows taller: its width follows the height chosen
-                  // (as wide as its species grows: a stone pine's umbrella, a cypress's pencil)
-                  const rate = ownCrown ? undefined : growthOf(kind, resolved?.options);
-                  const grown = rate ? Math.round(x * rate * 20) / 20 : undefined;
-                  const def = FURNITURE[f.type].size;
-                  set({ height: x === FURNITURE[f.type].height ? undefined : x, ...(grown ? { size: grown === def[0] && grown === def[1] ? undefined : ([grown, grown] as [number, number]) } : {}) });
-                }}>${kind.grows ? `${x} m` : Math.round(x * 100)}</button>`;
+                @click=${() => set({ height: x === FURNITURE[f.type].height ? undefined : x })}>${Math.round(x * 100)}</button>`;
             })}
           </div>`
         : nothing}
@@ -4849,9 +4844,7 @@ export class HomeslicePanel extends LitElement {
                 const grows = kind?.heightBy?.option === key ? kind.heightBy.heights[x] : undefined;
                 const height = grows === undefined ? {} : { height: grows === FURNITURE[f.type].height ? undefined : grows };
                 // a species that grows its own width (a stone pine wide, a cypress narrow): the tree takes it at its height
-                const rate = kind?.growsBy?.option === key && !ownCrown ? growthOf(kind, { ...next, [key]: x }) : undefined;
-                const wide = rate ? Math.round(tall * rate * 20) / 20 : undefined;
-                const size = wide === undefined ? {} : { size: wide === FURNITURE[f.type].size[0] && wide === FURNITURE[f.type].size[1] ? undefined : ([wide, wide] as [number, number]) };
+                const size = kind?.growsBy?.option === key ? grown(tall, { ...next, [key]: x }) : {};
                 // an older name is written as the piece it is now
                 set({ options: Object.keys(next).length ? next : undefined, ...height, ...size, ...(named !== kindId && f.model ? { model: `modern:${kindId}` } : {}) });
               }}>${pictured ? html`<img src=${choicePicture(kindId!, x)} alt="" loading="lazy" />` : nothing}${/^\d+$/.test(x) ? x : this.t(`option.${key}_${x}` as StringKey)}</button>`,
@@ -6251,13 +6244,11 @@ export class HomeslicePanel extends LitElement {
           </label>`
         : nothing}
       ${o.style === "triangle"
-        ? html`<label>${this.t("editor.opening_tip")}
-            <input type="range" data-opening-tip min="0" max="1" step="0.05" .value=${String(o.tip ?? 0.5)}
+        ? slider(this.t("editor.opening_tip"), o.tip ?? 0.5, 1, html`<input type="range" data-opening-tip min="0" max="1" step="0.05" .value=${String(o.tip ?? 0.5)}
               @change=${(e: Event) => {
                 const v = parseFloat((e.target as HTMLInputElement).value);
                 set({ tip: Math.abs(v - 0.5) < 0.001 ? undefined : Math.round(v * 100) / 100 });
-              }} />
-          </label>`
+              }} />`)
         : nothing}
       ${(o.type ?? "window") === "door" || (o.type ?? "window") === "window"
         ? o.style === "fixed" || o.style === "triangle" || o.style === "sliding" || o.style === "sliding_glass" || o.style === "lift_slide"
@@ -6408,18 +6399,13 @@ export class HomeslicePanel extends LitElement {
     const wall = this.levelWalls().find((w) => w.openings.some((x) => JSON.stringify(x.source) === key));
     if (!wall || (wall.type !== "exterior" && wall.type !== "party") || m.levels.length < 2) return nothing;
     const others = shared.filter((id) => id !== this._level);
-    const toggle = (id: string, on: boolean) => {
+    const change = (id: string, on: boolean) => {
       const next = on ? [...others, id] : others.filter((x) => x !== id);
       const { model, source } = setOpeningLevels(m, this._level, sel.src, next);
       this.commit(model);
       this._opening = { src: source, room: sel.room };
     };
-    return html`<h3>${this.t("editor.opening_floors")}</h3>
-      <div class="checks">
-        ${m.levels
-          .filter((l) => l.id !== this._level)
-          .map((l) => html`<label class="check"><input type="checkbox" .checked=${others.includes(l.id)} @change=${(e: Event) => toggle(l.id, (e.target as HTMLInputElement).checked)} />${this.levelName(l)}</label>`)}
-      </div>
+    return html`${pick(this.t("editor.opening_floors"), m.levels.filter((l) => l.id !== this._level).map((l) => ({ id: l.id, name: this.levelName(l), on: others.includes(l.id) })), change)}
       <p class="muted">${this.t("editor.opening_floors_hint")}</p>`;
   }
 
@@ -6832,16 +6818,10 @@ export class HomeslicePanel extends LitElement {
           </label>`}
       ${nameField(this.t("editor.display_name"), { id: "floor", value: l.display_name, usual: this.levelName(l), hint: this.t("editor.display_name_hint") }, (display_name) => set({ display_name }))}
       ${includable.length
-        ? html`<h3>${this.t("editor.include_floors")}</h3>
-            <div class="checks">
-              ${includable.map(
-                (f) => html`<label class="check"><input type="checkbox" .checked=${!!l.include_floors?.includes(f.floor_id)} @change=${(e: Event) => {
-                  const on = (e.target as HTMLInputElement).checked;
-                  const next = on ? [...(l.include_floors ?? []), f.floor_id] : (l.include_floors ?? []).filter((x) => x !== f.floor_id);
-                  set({ include_floors: next.length ? next : undefined });
-                }} />${f.name}</label>`,
-              )}
-            </div>
+        ? html`${pick(this.t("editor.include_floors"), includable.map((f) => ({ id: f.floor_id, name: f.name, on: !!l.include_floors?.includes(f.floor_id) })), (id, on) => {
+              const next = on ? [...(l.include_floors ?? []), id] : (l.include_floors ?? []).filter((x) => x !== id);
+              set({ include_floors: next.length ? next : undefined });
+            })}
             <p class="muted">${this.t("editor.include_floors_hint")}</p>`
         : nothing}
       <div class="row">
@@ -7444,7 +7424,7 @@ export class HomeslicePanel extends LitElement {
       ${l.type === "strip"
         ? l.line
           ? html`<button data-strip-add title=${this.t("editor.line_point_add")} @click=${() => set({ line: withPointAdded(l.line!.map(rel)) })}>+</button>
-              <label class="check inline"><input type="checkbox" data-strip-smooth .checked=${!!l.smooth} @change=${(e: Event) => set({ smooth: (e.target as HTMLInputElement).checked })} />${this.t("editor.line_smooth")}</label>`
+              <label class="check"><input type="checkbox" data-strip-smooth .checked=${!!l.smooth} @change=${(e: Event) => set({ smooth: (e.target as HTMLInputElement).checked })} />${this.t("editor.line_smooth")}</label>`
           : html`<button data-strip-line @click=${() => set({ line: [rel(l.at), rel(l.to ?? [l.at[0] + 1.5, l.at[1]])] })}>${this.t("editor.line_lay")}</button>`
         : nothing}
       ${l.type === "strip"
@@ -8660,11 +8640,11 @@ export class HomeslicePanel extends LitElement {
       ${this.renderVersions()}
       <h3>${this.t("editor.book")}</h3>
       <p class="muted">${this.t("editor.book_hint")}</p>
-      <fieldset class="book-options">
-        ${(["notes", "tasks", "facts", "photos", "links", "plans", "private"] as const).map(
-          (k) => html`<label class="check"><input type="checkbox" data-book=${k} .checked=${this._book[k]} @change=${(e: Event) => (this._book = { ...this._book, [k]: (e.target as HTMLInputElement).checked })} /> ${this.t(`editor.book_${k}`)}</label>`,
-        )}
-      </fieldset>
+      ${chips(
+        (["notes", "tasks", "facts", "photos", "links", "plans", "private"] as const).map((k) => ({ id: k, name: this.t(`editor.book_${k}`), on: this._book[k] })),
+        (id, on) => (this._book = { ...this._book, [id]: on }),
+        this.t("editor.book"),
+      )}
       <button data-book-open @click=${() => void this.openHouseBook()}>${this.t("editor.book_open")}</button>
       <h3>${this.t("editor.export_3d")}</h3>
       <p class="muted">${this.t("editor.export_3d_hint")}</p>
@@ -9292,21 +9272,15 @@ export class HomeslicePanel extends LitElement {
         ${this.cmInput(this.t("editor.walls_party"), m.walls?.party, DEFAULTS.walls.party, (v) => this.commit(setWallThickness(m, { party: v })))}
       </div>
       <p class="muted">${this.t("editor.walls_hint")}</p>
-      <h3>${this.t("editor.party")}</h3>
       ${(() => {
         const l = this.levelInput!;
         // a level with its own setting (e.g. a top floor that stands free) shows and changes that
         const own = l.party_walls !== undefined;
         const sides = l.party_walls ?? m.party_walls ?? [];
-        const toggle = (side: Side, on: boolean) => {
-          const next = (["north", "east", "south", "west"] as Side[]).filter((x) => (x === side ? on : sides.includes(x)));
-          this.commit(setPartyWalls(m, next, own ? l.id : undefined));
-        };
-        return html`<div class="checks">
-            ${(["north", "east", "south", "west"] as Side[]).map(
-              (side) => html`<label class="check"><input type="checkbox" .checked=${sides.includes(side)} @change=${(e: Event) => toggle(side, (e.target as HTMLInputElement).checked)} />${this.t(`editor.side_${side}` as StringKey)}</label>`,
+        const all: Side[] = ["north", "east", "south", "west"];
+        return html`${pick(this.t("editor.party"), all.map((side) => ({ id: side, name: this.t(`editor.side_${side}` as StringKey), on: sides.includes(side) })), (id, on) =>
+              this.commit(setPartyWalls(m, all.filter((x) => (x === id ? on : sides.includes(x))), own ? l.id : undefined)),
             )}
-          </div>
           <p class="muted">${this.t(own ? "editor.party_level_hint" : "editor.party_hint")}</p>`;
       })()}`;
   }
@@ -9511,30 +9485,6 @@ export class HomeslicePanel extends LitElement {
     }
     .segmented button:last-child {
       border-radius: 0 8px 8px 0;
-    }
-    fieldset.open-to {
-      border: 1px solid var(--divider-color, #444);
-      border-radius: 8px;
-      padding: 6px 10px 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    fieldset.open-to legend {
-      font-size: 12px;
-      color: var(--secondary-text-color);
-    }
-    label.check {
-      flex-direction: row;
-      align-items: center;
-      gap: 8px;
-      color: var(--primary-text-color);
-      font-size: 14px;
-    }
-    label.check input {
-      min-height: 0;
-      width: 18px;
-      height: 18px;
     }
     .error {
       padding: 8px 16px;
@@ -9941,17 +9891,23 @@ export class HomeslicePanel extends LitElement {
     .calib p {
       margin: 0;
     }
-    label.file {
+    /* a file to pick: looks like the buttons */
+    label.file.file {
       position: relative;
       display: inline-flex;
+      flex-direction: row;
       align-items: center;
       justify-content: center;
-      padding: 6px 12px;
+      box-sizing: border-box;
+      min-height: 36px;
+      padding: 0 10px;
       border: 1px solid var(--divider-color, #444);
       border-radius: 8px;
+      background: var(--card-background-color, #1c1c1c);
       cursor: pointer;
       color: var(--primary-text-color, #eee);
-      font-size: 14px;
+      font-size: inherit;
+      text-align: center;
     }
     label.file input {
       position: absolute;
@@ -10281,12 +10237,13 @@ export class HomeslicePanel extends LitElement {
       font-size: 11px;
       line-height: 1.2;
     }
-    /* on a light tile: a dark evergreen shows in the dark theme too */
     .choices.pictured img {
       width: 56px;
       height: 56px;
-      border-radius: 4px;
-      background: #e9ecef;
+    }
+    /* a dark evergreen shows on a dark theme too */
+    :host([dark]) img:is([src*="/tree_"], [src*="/shrub"], [src*="/hedge_"]) {
+      filter: brightness(1.5);
     }
     .widths button.active,
     .choices button.active {
@@ -10390,6 +10347,7 @@ export class HomeslicePanel extends LitElement {
       width: 26px;
       height: 26px;
       min-width: 0;
+      min-height: 0;
       padding: 0;
       border-radius: 50%;
       background: var(--swatch);
@@ -10567,7 +10525,7 @@ export class HomeslicePanel extends LitElement {
       gap: 4px;
       align-items: center;
     }
-    .light-shape > label:not(.check) {
+    .light-shape > label {
       flex: 1 1 100%;
     }
     .lamp-marker {
@@ -11593,14 +11551,6 @@ export class HomeslicePanel extends LitElement {
       color: var(--primary-color, #03a9f4);
     }
     /* the note as the card will show it */
-    fieldset.book-options {
-      border: none;
-      padding: 0;
-      margin: 0 0 8px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0 16px;
-    }
     details.info .info-photos {
       display: flex;
       flex-wrap: wrap;
@@ -11704,11 +11654,6 @@ export class HomeslicePanel extends LitElement {
     table.defaults input {
       width: 100%;
       box-sizing: border-box;
-    }
-    .checks {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 16px;
     }
     .rect-preview {
       fill: rgba(3, 169, 244, 0.15);
@@ -11908,18 +11853,12 @@ export class HomeslicePanel extends LitElement {
     .create h2 {
       margin: 0;
     }
-    .create label {
+    .create label:not(.check) {
       display: flex;
       flex-direction: column;
       gap: 4px;
       font-size: 12px;
       color: var(--secondary-text-color, #aaa);
-    }
-    .create label.check,
-    .inspector label.check {
-      flex-direction: row;
-      align-items: center;
-      gap: 8px;
     }
     .create fieldset {
       border: 1px solid var(--divider-color, #333);

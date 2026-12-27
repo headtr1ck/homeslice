@@ -25,11 +25,20 @@ export const nameField = (label: string, o: { id: string; value?: string; usual:
 export const toggle = (on: boolean, change: (on: boolean) => void, options: { id?: string; disabled?: boolean } = {}): TemplateResult =>
   html`<input type="checkbox" role="switch" class="switch" data-id=${options.id ?? nothing} .checked=${live(on)} ?disabled=${options.disabled} @change=${(e: Event) => change((e.target as HTMLInputElement).checked)} />`;
 
+/** A slider with its value at the end, which follows while it moves (`full`: what 100 % is). */
+export const slider = (label: string, value: number, full: number, input: TemplateResult) => {
+  const percent = (v: number) => `${Math.round((v / full) * 100)} %`;
+  return row(label, html`<span class="slide" @input=${(e: Event) => ((e.currentTarget as HTMLElement).querySelector("output")!.value = percent(Number((e.target as HTMLInputElement).value)))}>${input}<output .value=${percent(value)}></output></span>`);
+};
+
 /** Several of a few things: a tap puts one on or off. */
 export const chips = (items: { id: string; name: string; on: boolean }[], change: (id: string, on: boolean) => void, label: string) =>
   html`<div class="chips" role="group" aria-label=${label}>
     ${items.map((x) => html`<button type="button" data-chip=${x.id} aria-pressed=${x.on} @click=${() => change(x.id, !x.on)}>${x.on ? html`<ha-icon icon="mdi:check"></ha-icon>` : nothing}${x.name}</button>`)}
   </div>`;
+
+/** Several of a few things under their title. */
+export const pick = (label: string, items: Parameters<typeof chips>[0], change: Parameters<typeof chips>[1]) => html`<div class="pick"><span>${label}</span>${chips(items, change, label)}</div>`;
 
 /** Things that can be added: they take a line of their own only once they are there. */
 export const addChips = (items: { id: string; name: string }[], add: (id: string) => void) =>
@@ -67,6 +76,50 @@ export const controls = css`
   }
   .set-row > input.switch {
     justify-self: end;
+  }
+  .slide {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .slide > input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--primary-color, #03a9f4);
+  }
+  .slide > output {
+    min-width: 44px;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* on or off: its title on the left, the switch on the right, alone on its line */
+  label.check {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 40px;
+    font-size: 14px;
+    color: var(--primary-text-color, #e1e1e1);
+  }
+  label.check > input[type="checkbox"]:not(.switch) {
+    order: 1;
+    margin-inline-start: auto;
+  }
+  .row > label.check {
+    flex: 1 1 100%;
+  }
+  .pick {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 0;
+    font-size: 14px;
+    color: var(--primary-text-color, #e1e1e1);
   }
   /* a name that can be an icon: the icon at the end of the field */
   label.named > input {
@@ -133,11 +186,12 @@ export const controls = css`
   .row:has(> label > select, > label > input) {
     flex-wrap: wrap;
   }
-  .row > label:has(> select, > input):not(.check, .file) {
+  .row > label:has(> select, > input, > .slide):not(.check, .file) {
     flex: 1 1 100%;
   }
   /* phones: the title above its field */
   @media (max-width: 700px) {
+    label.set-row:has(> .slide),
     label:has(> select):not(.check, .file),
     label:has(> input:not(.switch, [type="checkbox"], [type="radio"], [type="file"])):not(.check, .file) {
       grid-template-columns: minmax(0, 1fr);
@@ -170,12 +224,13 @@ export const controls = css`
       min-height: 0;
     }
   }
-  input.switch {
+  :is(input.switch, label.check > input[type="checkbox"]) {
     appearance: none;
     flex: none;
     position: relative;
     width: 40px;
     height: 24px;
+    min-height: 0;
     margin: 0;
     padding: 0;
     border: none;
@@ -184,7 +239,7 @@ export const controls = css`
     cursor: pointer;
     transition: background 0.15s;
   }
-  input.switch::after {
+  :is(input.switch, label.check > input[type="checkbox"])::after {
     content: "";
     position: absolute;
     top: 3px;
@@ -195,17 +250,17 @@ export const controls = css`
     background: #fff;
     transition: transform 0.15s;
   }
-  input.switch:checked {
+  :is(input.switch, label.check > input[type="checkbox"]):checked {
     background: var(--primary-color, #03a9f4);
   }
-  input.switch:checked::after {
+  :is(input.switch, label.check > input[type="checkbox"]):checked::after {
     transform: translateX(16px);
   }
-  input.switch:disabled {
+  :is(input.switch, label.check > input[type="checkbox"]):disabled {
     opacity: 0.5;
     cursor: default;
   }
-  input.switch:focus-visible,
+  :is(input.switch, label.check > input[type="checkbox"]):focus-visible,
   .chips button:focus-visible {
     outline: 2px solid var(--primary-color, #03a9f4);
     outline-offset: 2px;
@@ -239,8 +294,8 @@ export const controls = css`
     background: none;
   }
   @media (prefers-reduced-motion: reduce) {
-    input.switch,
-    input.switch::after {
+    :is(input.switch, label.check > input[type="checkbox"]),
+    :is(input.switch, label.check > input[type="checkbox"])::after {
       transition: none;
     }
   }

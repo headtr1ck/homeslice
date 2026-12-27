@@ -24,13 +24,16 @@ test.describe.serial("demo house, narrow card", () => {
     await page?.close();
   });
 
-  test("card editor: the options are in groups, closed at first", async () => {
+  test("card editor: the options are in groups, the view and what is on the card open at first", async () => {
     const groups = page.locator("homeslice-card-editor details.section");
-    assert((await groups.count()) === 8, `groups: ${await groups.count()}`);
+    assert((await groups.count()) === 10, `groups: ${await groups.count()}`);
     const slider = page.locator('homeslice-card-editor input[data-brightness="sun_brightness"]');
     assert(!(await slider.isVisible()), "a group is open at first");
+    const open = await groups.evaluateAll((all) => all.filter((d) => d.open).map((d) => d.dataset.section));
+    assert(open.join() === "view,cards", `open at first: ${open}`);
     await shot(page, "card-editor-groups");
-    for (const summary of await groups.locator("summary").all()) await summary.click();
+    const closed = await groups.evaluateAll((all) => all.filter((d) => !d.open).map((d) => d.dataset.section));
+    for (const id of closed) await page.locator(`homeslice-card-editor details[data-section="${id}"] > summary`).click();
     assert(await slider.isVisible(), "the group didn't open");
     // back up to the preview for the next tests
     await page.evaluate(() => scrollTo(0, 0));
@@ -70,23 +73,26 @@ test.describe.serial("demo house, narrow card", () => {
   });
 
   test("card editor: hiding the icons of a type, and showing them again", async () => {
-    const box = (domain) => page.locator(`homeslice-card-editor input[data-hide="${domain}"]`);
-    await box("light").check();
-    await box("vacuum").check();
+    const chip = (domain) => page.locator(`homeslice-card-editor .pick [data-chip="${domain}"]`);
+    const shown = (domain) => chip(domain).getAttribute("aria-pressed");
+    assert((await shown("light")) === "true", "lights aren't shown at first");
+    await chip("light").click();
+    await chip("vacuum").click();
+    assert((await shown("light")) === "false" && (await shown("lock")) === "true", "the chips don't say what shows");
     assert(JSON.stringify((await last()).hide) === '["light","vacuum"]', `hide: ${JSON.stringify((await last()).hide)}`);
-    await box("light").uncheck();
-    await box("vacuum").uncheck();
+    await chip("light").click();
+    await chip("vacuum").click();
     assert((await last()).hide === undefined, "nothing hidden is not written");
     assert(errors.length === 0, errors.join(" | "));
   });
 
   test("card editor: Home Assistant's to-do lists and calendars to show on the plan", async () => {
-    await page.locator('homeslice-card-editor input[data-list="todo.chores"]').check();
-    await page.locator('homeslice-card-editor input[data-list="calendar.house"]').check();
+    await page.locator('homeslice-card-editor [data-chip="todo.chores"]').click();
+    await page.locator('homeslice-card-editor [data-chip="calendar.house"]').click();
     let c = await last();
     assert(JSON.stringify(c.todo) === '["todo.chores"]' && JSON.stringify(c.calendar) === '["calendar.house"]', `lists: ${JSON.stringify([c.todo, c.calendar])}`);
-    await page.locator('homeslice-card-editor input[data-list="todo.chores"]').uncheck();
-    await page.locator('homeslice-card-editor input[data-list="calendar.house"]').uncheck();
+    await page.locator('homeslice-card-editor [data-chip="todo.chores"]').click();
+    await page.locator('homeslice-card-editor [data-chip="calendar.house"]').click();
     c = await last();
     assert(c.todo === undefined && c.calendar === undefined, "unticked lists are written");
   });
@@ -95,6 +101,8 @@ test.describe.serial("demo house, narrow card", () => {
     const slider = (key) => page.locator(`homeslice-card-editor input[data-brightness="${key}"]`);
     await slider("sun_brightness").fill("0.7");
     await slider("lamp_brightness").fill("1.5");
+    const beside = await page.locator("homeslice-card-editor .slide output").evaluateAll((all) => all.map((o) => o.value));
+    assert(beside.join() === "150 %,70 %", `beside the sliders: ${beside}`);
     let c = await last();
     assert(c.sun_brightness === 0.7 && c.lamp_brightness === 1.5, `strengths: ${JSON.stringify(c)}`);
     await slider("sun_brightness").fill("1");
