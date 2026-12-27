@@ -5,6 +5,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **Gardens and driveways stay on the card:** moving out from under the buttons (new in 0.7.2) could push a floor's
+  outdoor areas over the edge. They now count too: the house moves or shrinks a little so that they fit as well
+  ([#127](https://github.com/headtr1ck/homeslice/issues/127)).
+
 ## [0.7.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.2) – 2026-12-27
 
 Arrange the card's buttons as you like: in groups, in any corner or below the house, with view modes, looks, rooms and
