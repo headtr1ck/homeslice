@@ -52,6 +52,25 @@ test.describe.serial("room buttons", () => {
     await page.close();
   });
 
+  test("floors beside each other where they fit, else below; on a phone one below the other (#135)", async () => {
+    for (const [width, rows, beside] of [[1150, 1, true], [700, 2, true], [390, 2, false]]) {
+      const { page, errors } = await open(fixture, rooms, { width, height: 900 }, heated);
+      const floors = await page.locator("homeslice-card .floor").evaluateAll((l) =>
+        l.map((f) => {
+          const [f0, name, line] = [f, ...f.children].map((x) => x.getBoundingClientRect());
+          return { top: Math.round(f0.top), left: f0.left, right: f0.right, beside: name.right <= line.left && name.bottom > line.top, above: name.bottom <= line.top };
+        }),
+      );
+      const say = `${width} px: ${JSON.stringify(floors)}`;
+      assert(floors.length === 2 && new Set(floors.map((f) => f.top)).size === rows, say);
+      assert(floors.every((f) => (beside ? f.beside : f.above) && f.left >= 0 && f.right <= width), say);
+      if (rows === 1) assert(floors[0].right < floors[1].left, say);
+      await shot(page, `card-room-buttons-${width}`);
+      assert(!errors.length, errors.join("\n"));
+      await page.close();
+    }
+  });
+
   test("the name opens the room and never switches; the light beside it switches, dims, and opens the room when held", async () => {
     const { page, errors } = await open(fixture, rooms, { width: 900, height: 900 }, heated);
     const popup = page.locator("homeslice-card .popup");

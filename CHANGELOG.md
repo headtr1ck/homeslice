@@ -5,6 +5,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **Room buttons below the house take less height:** floors stand beside each other where they fit, instead of a line each,
+  and the house gets the room. On phones they stay as they are ([#135](https://github.com/headtr1ck/homeslice/issues/135)).
 - **Power readings go with the energy overlay:** where a card lets you switch the overlay (`layers: [energy]`, or a button
   of your own), the watts and kilowatt hours above pieces show only while it is on. Other readings, and cards without
   that switch, stay as they are ([#134](https://github.com/headtr1ck/homeslice/issues/134)).
