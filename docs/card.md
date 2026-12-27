@@ -141,6 +141,8 @@ view:                          # all optional
   explode: 2.6                 # gap between floors in metres
   roof: false                  # draw the roof in the overview
   furniture: detailed          # or simple: boxes instead of models
+  cut_walls: front             # which walls are cut down so you can look in: front (the outer ones facing the camera),
+                               #   none (all stand) or all (inner walls too, at any angle)
   cut_height: 0.4              # outer walls facing a low camera are cut to this height…
   cut_below: 60                # …while the camera is lower than this (degrees)
   show_outdoor: true           # garden, terrace etc. (drawn see-through)

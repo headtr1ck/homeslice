@@ -40,7 +40,7 @@ export interface HomesliceCardConfig {
   type: string;
   house?: string;
   /** Camera and look: azimuth, elevation, projection, explode, show_outdoor, roof, … */
-  view?: Partial<ViewOptions> & { cut_height?: number; cut_below?: number; show_outdoor?: boolean };
+  view?: Partial<ViewOptions> & { cut_height?: number; cut_below?: number; cut_walls?: ViewOptions["cutWalls"]; show_outdoor?: boolean };
   /** Fixed height in px; by default the card follows the house's shape. */
   height?: number;
   /** Popup overrides keyed by room id or area id. */
