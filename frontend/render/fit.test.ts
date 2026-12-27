@@ -22,7 +22,7 @@ describe("the house between the buttons", () => {
 
   it("moves aside where there is room, as little as it takes", () => {
     const fit = fitAround([box(100, 20, 500, 580)], [rect(8, 8, 120, 140)], 800, 600);
-    expect(fit).toEqual({ s: 1, x: 36, y: 0 });
+    expect(fit).toEqual({ s: 1, x: 28, y: 0 });
   });
 
   it("gets a little smaller where there is none; not too small", () => {
@@ -39,5 +39,14 @@ describe("the house between the buttons", () => {
     expect((780 - 400) * wide.s + 400 + wide.x).toBeLessThanOrEqual(800);
     // a card in the middle: nowhere to go
     expect(fitAround([box(20, 20, 780, 580)], [rect(300, 200, 500, 400)], 800, 600)).toBe(UNMOVED);
+  });
+
+  it("moves only a little when the house or a button changes a little", () => {
+    const taken = [rect(8, 8, 121, 152)];
+    const fits = Array.from({ length: 12 }, (_, i) => fitAround([box(20 + i, 60 - i, 780 - i / 2, 540 + i)], taken, 800, 600));
+    fits.slice(1).forEach((fit, i) => {
+      expect(Math.abs(fit.s - fits[i].s)).toBeLessThanOrEqual(0.021);
+      expect(Math.hypot(fit.x - fits[i].x, fit.y - fits[i].y)).toBeLessThanOrEqual(12);
+    });
   });
 });

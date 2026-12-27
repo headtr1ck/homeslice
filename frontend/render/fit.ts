@@ -20,7 +20,7 @@ export const UNMOVED: Fit = { s: 1, x: 0, y: 0 };
 export const mixFit = (a: Fit, b: Fit, t: number): Fit => (t >= 1 ? b : { s: a.s + (b.s - a.s) * t, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
 /** Not smaller than this: small rooms would be hard to tap. */
 const LEAST = 0.75;
-/** Pixels between the house and a button, and between the places tried. */
+/** Pixels between the house and a button, and between the places tried at first. */
 const GAP = 8;
 const STEP = 12;
 
@@ -79,20 +79,29 @@ export function fitAround(shapes: Vec2[][], taken: Rect[], width: number, height
   };
   if (free(UNMOVED)) return UNMOVED;
   const box = bounds(all);
-  for (let s = 1; s >= LEAST - 1e-9; s -= 0.05) {
-    // as far as it can go and stay on the card
-    const range = (lo: number, hi: number, size: number) => {
-      const [a, b] = [(lo - size / 2) * s + size / 2, (hi - size / 2) * s + size / 2];
-      const [from, to] = [Math.min(0, GAP - a), Math.max(0, size - GAP - b)];
-      const steps = [0];
-      for (let d = STEP; d <= to; d += STEP) steps.push(d);
-      for (let d = -STEP; d >= from; d -= STEP) steps.push(d);
-      return steps;
+  // how far it can go and stay on the card
+  const range = (s: number, lo: number, hi: number, size: number) => [Math.min(0, GAP - ((lo - size / 2) * s + size / 2)), Math.max(0, size - GAP - ((hi - size / 2) * s + size / 2))];
+  /** The free place nearest the middle, among steps around `x`, `y` (`far`: all there are). */
+  const search = (s: number, x: number, y: number, step: number, far = Infinity): Fit | undefined => {
+    const steps = (at: number, [from, to]: number[]) => {
+      const out = [at];
+      for (let d = step; d <= far && (at + d <= to || at - d >= from); d += step) out.push(at + d, at - d);
+      return out.filter((v) => v >= from && v <= to);
     };
-    const ys = range(box.top, box.bottom, height);
-    const places = range(box.left, box.right, width).flatMap((x) => ys.map((y) => ({ s, x, y })));
-    const found = places.sort((a, b) => a.x ** 2 + a.y ** 2 - b.x ** 2 - b.y ** 2).find(free);
-    if (found) return found;
+    const ys = steps(y, range(s, box.top, box.bottom, height));
+    const places = steps(x, range(s, box.left, box.right, width)).flatMap((a) => ys.map((b) => ({ s, x: a, y: b })));
+    return places.sort((a, b) => a.x ** 2 + a.y ** 2 - b.x ** 2 - b.y ** 2).find(free);
+  };
+  // roughly first, then to the per cent and a few pixels around there: a little change of the house or the
+  // buttons moves it only a little
+  for (let k = 20; k >= LEAST * 20; k--) {
+    const found = search(k / 20, 0, 0, STEP);
+    if (!found) continue;
+    for (let more = k < 20 ? 4 : 0; more >= 0; more--) {
+      const finer = search(k / 20 + more / 100, found.x, found.y, STEP / 6, STEP);
+      if (finer) return finer;
+    }
+    return found;
   }
   return UNMOVED;
 }

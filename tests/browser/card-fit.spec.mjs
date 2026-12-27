@@ -5,7 +5,12 @@ import { assert, loadFixture, open, setBrowser, shot } from "./helpers.mjs";
 const fixture = "dev/fixtures/demo-hass.json";
 const settled = async (page) => {
   await page.waitForTimeout(500);
-  await page.waitForFunction(() => !window.card.transitioning && !window.card._loading, null, { timeout: 30000 });
+  // (drawn at the size the card has now: a slow machine takes a moment)
+  await page.waitForFunction(() => {
+    const c = window.card;
+    const size = c.renderer?.size;
+    return !c.transitioning && !c._loading && size?.width === c.shadowRoot.querySelector(".wrap")?.clientWidth;
+  }, null, { timeout: 30000 });
   await page.evaluate(() => window.card.updateComplete);
 };
 /** The corners of the floors (or the one shown) under a button, and off the card; how the picture is moved. */
@@ -102,7 +107,10 @@ test.describe.serial("the house between the buttons", () => {
     const still = await look(page);
     assert(still.zoom === mine.zoom && same(still.pan, mine.pan) && same(still.fit, mine.fit), `redrawn: ${JSON.stringify([mine, still])}`);
     // the tablet turned upright, then the other floor
+    // back to the start view: the house is where it was (its trees' models have loaded since: a hair's breadth)
     await page.evaluate(() => window.card.renderer.resetView());
+    const reset = (await look(page)).fit;
+    assert(Math.abs(reset.s - before.fit.s) < 0.025 && Math.hypot(reset.x - before.fit.x, reset.y - before.fit.y) < 12, `reset: ${JSON.stringify([before.fit, reset])}`);
     await page.setViewportSize({ width: 760, height: 1000 });
     await settled(page);
     let l = await look(page);
