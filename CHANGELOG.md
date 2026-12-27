@@ -5,27 +5,50 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.7.3](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.3) – 2026-12-28
+
+A tidier card that leaves the house more room: modes and looks are compact bars, controls and room buttons share lines
+where they fit, and room buttons start with their area's icon. You can choose which walls are cut away, and turn a plan
+differently for one floor and for all of them. The house names its weather and snow sensor once for every card, and the
+settings of the card and the house editor share one clear style.
+
+**What needs your attention:** some cards look different after the update.
+
+- Modes and looks in `controls:` are a bar each, and groups in one corner stand beside each other where they fit.
+  `joined: false` and `own_line: true` on a group bring the old look back.
+- Room buttons have their area's icon, and the lamp is at the end. `show: [light, heating]` brings the old look back. A list
+  you wrote in `show` is now followed in its order.
+- Where a card lets you switch the energy overlay, watts and kilowatt hours above pieces show only while it is on.
+- In the house editor, a placed piece keeps its type: delete it and place another to change it.
+
+**What's new:**
+
+- **Compact controls:** view modes and looks are a bar each, with the one chosen filled in, and groups in the same corner
+  stand beside each other where they fit. To have them as before, set `joined: false` and `own_line: true` on a group
+  (*Joined in one bar* and *On a line of its own* in the card's editor); `joined: true` makes a bar of the floors too
+  ([#137](https://github.com/headtr1ck/homeslice/issues/137)).
+- **Icons on the room buttons:** each starts with its area's icon and name, and the lamp stands at the end. `show` says what
+  they have and in which order; `show: [light, heating]` is how they were, the lamp in front and no icon
+  ([#136](https://github.com/headtr1ck/homeslice/issues/136)).
 - **Room buttons below the house take less height:** floors stand beside each other where they fit, instead of a line each,
   and the house gets the room. On phones they stay as they are ([#135](https://github.com/headtr1ck/homeslice/issues/135)).
-- **Power readings go with the energy overlay:** where a card lets you switch the overlay (`layers: [energy]`, or a button
-  of your own), the watts and kilowatt hours above pieces show only while it is on. Other readings, and cards without
-  that switch, stay as they are ([#134](https://github.com/headtr1ck/homeslice/issues/134)).
+- **Which walls are cut away:** `cut_walls` in `view:` (*Walls* in the card's editor): `front` as before, `none` leaves
+  every wall standing, `all` cuts them all down, inner walls too, at any angle.
 - **Turn one floor and all floors differently:** `plan_turn: { one: 90, all: 0 }` lays a long house flat while one floor
   shows, and stands it upright where all floors are side by side; in the card's editor, *Turn all floors*
   ([#128](https://github.com/headtr1ck/homeslice/issues/128)).
-- All floors side by side: a garden or driveway beside a floor no longer lies under the next floor.
+- **Weather and snow sensor belong to the house:** choose them once in the Homeslice panel (*House settings*), and each
+  card only switches them on or off (`weather: true`, `snow_depth: true`). Without one the card's switch is greyed out
+  and says where to choose it. Cards that name an entity themselves stay as they are.
+- **Power readings go with the energy overlay:** where a card lets you switch the overlay (`layers: [energy]`, or a button
+  of your own), the watts and kilowatt hours above pieces show only while it is on. Other readings, and cards without
+  that switch, stay as they are ([#134](https://github.com/headtr1ck/homeslice/issues/134)).
 - **Gardens and driveways stay on the card:** moving out from under the buttons (new in 0.7.2) could push a floor's
   outdoor areas over the edge. They now count too: the house moves or shrinks a little so that they fit as well
   ([#127](https://github.com/headtr1ck/homeslice/issues/127)).
 - `show_outdoor: false` leaves out what stands in the garden too (trees, cars, benches), not only its ground. What hangs
   on a wall outside, and cameras, stay.
-- **Compact controls:** view modes and looks are a bar each, with the one chosen filled in, and groups in the same corner
-  stand beside each other where they fit. As before with `joined: false` and `own_line: true` on a group (*Joined in one
-  bar* and *On a line of its own* in the card's editor); `joined: true` makes a bar of the floors too
-  ([#137](https://github.com/headtr1ck/homeslice/issues/137)).
-- **Icons on the room buttons:** each starts with its area's icon and name, and the lamp stands at the end. `show` says what
-  they have and in which order; `show: [light, heating]` is how they were, the lamp in front and no icon
-  ([#136](https://github.com/headtr1ck/homeslice/issues/136)).
+- All floors side by side: a garden or driveway beside a floor no longer lies under the next floor.
 - **Settings in one style:** what is on or off is a switch at the end of its line, what you pick several of are chips, in
   the card's editor and in the house editor. *Hide the icons of* there is now *Show the icons of*: marked is what shows
   (`hide:` in YAML stays as it is). Sliders show their value at the end. Every setting of
@@ -36,11 +59,6 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Icons and names in the middle of their buttons:** on the floor buttons they are centred, across too, and no font moves
   them up any more; the same for the texts of the controls
   ([#138](https://github.com/headtr1ck/homeslice/pull/138)).
-- **Weather and snow sensor belong to the house:** choose them once in the Homeslice panel (*House settings*), and each
-  card only switches them on or off (`weather: true`, `snow_depth: true`). Without one the card's switch is greyed out
-  and says where to choose it. Cards that name an entity themselves stay as they are.
-- **Which walls are cut away:** `cut_walls` in `view:` (*Walls* in the card's editor): `front` as before, `none` leaves
-  every wall standing, `all` cuts them all down, inner walls too, at any angle.
 
 ## [0.7.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.2) – 2026-12-27
 
