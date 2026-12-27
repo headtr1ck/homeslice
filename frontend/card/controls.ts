@@ -10,8 +10,27 @@ export const CORNERS = ["top_left", "top_right", "bottom_left", "bottom_right"] 
 export type Corner = (typeof CORNERS)[number];
 export const LAYOUTS = ["auto", "column", "row", "dropdown"] as const;
 
-/** One thing in a group: every floor or only these (`overview`: the whole house), a tool, or an entity's button. */
-export type Control = "floors" | Tool | { floors: string[] } | ShortcutButton;
+export type Mode = NonNullable<HomesliceCardConfig["mode"]>;
+export type Look = NonNullable<HomesliceCardConfig["look"]>;
+export const MODES: readonly Mode[] = ["3d", "tilted", "plan", "side"];
+export const LOOKS: readonly Look[] = ["day", "night", "auto", "white", "blueprint"];
+
+/** The card's options a button can set, on this device. */
+export const SETTABLE = ["mode", "look", "energy", "heating", "heatmap"] as const;
+export type Shown = Partial<Pick<HomesliceCardConfig, (typeof SETTABLE)[number]>>;
+
+/** A button of one's own: a floor (`level`, `overview`: the whole house) and options of the card, together. */
+export interface Preset extends Shown {
+  name?: string;
+  icon?: string;
+  level?: string;
+}
+
+/**
+ * One thing in a group: every floor or only these (`overview`: the whole house), the view modes, the looks,
+ * a tool, an entity's button, or a button of one's own.
+ */
+export type Control = "floors" | "modes" | "looks" | Tool | { floors: string[] } | { modes: Mode[] } | { looks: Look[] } | ShortcutButton | Preset;
 
 export interface ControlGroup {
   /** Default `top_left`. Groups in one corner are beside or above each other, the first nearest the corner. */
@@ -24,8 +43,25 @@ export interface ControlGroup {
   items: Control[];
 }
 
-export const isEntity = (c: Control): c is ShortcutButton => typeof c === "object" && c !== null && "entity" in c;
-export const isFloors = (c: Control): c is "floors" | { floors: string[] } => c === "floors" || (typeof c === "object" && c !== null && "floors" in c);
+const has = (c: Control, key: string) => typeof c === "object" && c !== null && key in c;
+export const isEntity = (c: Control): c is ShortcutButton => has(c, "entity");
+export const isFloors = (c: Control): c is "floors" | { floors: string[] } => c === "floors" || has(c, "floors");
+export const isPreset = (c: Control): c is Preset => !isEntity(c) && ["level", ...SETTABLE].some((k) => has(c, k));
+
+/** The modes this item offers (`modes` alone: the house, tilted, the plan, and what the card has itself); null: it's something else. */
+export const modesOf = (c: Control, own: Mode = "3d"): Mode[] | null =>
+  c === "modes" ? MODES.filter((m) => m !== "side" || own === "side") : typeof c === "object" && c !== null && "modes" in c && Array.isArray(c.modes) ? c.modes.filter((m) => MODES.includes(m)) : null;
+/** The looks it offers (`looks` alone: all of them); null: it's something else. */
+export const looksOf = (c: Control): Look[] | null => (c === "looks" ? [...LOOKS] : typeof c === "object" && c !== null && "looks" in c && Array.isArray(c.looks) ? c.looks.filter((l) => LOOKS.includes(l)) : null);
+
+/** Which of a device's own choices the card still offers: the others don't count, the card's options do. */
+export function offeredChoices(config: HomesliceCardConfig, saved: Shown): Shown {
+  const items = (config.controls ?? []).flatMap((g) => g?.items ?? []);
+  const presets = items.filter(isPreset);
+  const offers = (key: keyof Shown, value: unknown) =>
+    presets.some((p) => p[key] === value) || (key === "mode" && items.some((c) => modesOf(c, config.mode)?.includes(value as Mode))) || (key === "look" && items.some((c) => looksOf(c)?.includes(value as Look)));
+  return Object.fromEntries(Object.entries(saved).filter(([k, v]) => (SETTABLE as readonly string[]).includes(k) && offers(k as keyof Shown, v))) as Shown;
+}
 const isTool = (c: Control): c is Tool => (TOOLS as readonly unknown[]).includes(c);
 
 export const cornerOf = (g: ControlGroup): Corner => (g.corner && CORNERS.includes(g.corner) ? g.corner : "top_left");
@@ -39,25 +75,31 @@ export const usualFloors = (g: ControlGroup) => cornerOf(g) === "top_left" && (g
 export function withControls(config: HomesliceCardConfig): HomesliceCardConfig {
   if (!config.controls) return config;
   const items = config.controls.flatMap((g) => g?.items ?? []);
-  const has = (tool: Tool) => items.includes(tool);
+  const listed = (tool: Tool) => items.includes(tool);
   // (whether the roof and the labels show at first stays the card's option)
   const roof = config.roof === "hide" || config.roof === "toggle_hidden" || (!config.roof && !config.view?.roof) ? "hide" : "show";
   return {
     ...config,
-    walk: has("walk"),
-    time_travel: has("time_travel"),
-    all_off: has("all_off"),
-    menu: has("menu"),
-    layers: has("layers") ? (config.layers ?? ["energy", "heating", "heatmap", "values", "presence", "climate"]) : undefined,
-    roof: has("roof") ? (roof === "hide" ? "toggle_hidden" : "toggle") : config.roof?.startsWith("toggle") ? roof : config.roof,
-    room_labels: has("labels") ? "toggle" : config.room_labels === "toggle" ? undefined : config.room_labels,
+    walk: listed("walk"),
+    time_travel: listed("time_travel"),
+    all_off: listed("all_off"),
+    menu: listed("menu"),
+    layers: listed("layers") ? (config.layers ?? ["energy", "heating", "heatmap", "values", "presence", "climate"]) : undefined,
+    roof: listed("roof") ? (roof === "hide" ? "toggle_hidden" : "toggle") : config.roof?.startsWith("toggle") ? roof : config.roof,
+    room_labels: listed("labels") ? "toggle" : config.room_labels === "toggle" ? undefined : config.room_labels,
     buttons: undefined,
   };
 }
 
 /** What in `controls:` names nothing there is. */
 export const unknownControls = (config: HomesliceCardConfig): string[] =>
-  (config.controls ?? []).flatMap((g) => (g?.items ?? []).filter((c) => !isFloors(c) && !isTool(c) && !isEntity(c)).map((c) => (typeof c === "string" ? c : JSON.stringify(c))));
+  (config.controls ?? []).flatMap((g) =>
+    (g?.items ?? []).flatMap((c): string[] => {
+      if (typeof c === "object" && c !== null && "modes" in c) return [c.modes].flat().filter((m) => !MODES.includes(m));
+      if (typeof c === "object" && c !== null && "looks" in c) return [c.looks].flat().filter((l) => !LOOKS.includes(l));
+      return isFloors(c) || isTool(c) || isEntity(c) || isPreset(c) || c === "modes" || c === "looks" ? [] : [typeof c === "string" ? c : JSON.stringify(c)];
+    }),
+  );
 
 /** The card's options written as `controls:`, everything where it was (a change for the card's editor). */
 export function asControls(config: HomesliceCardConfig): Partial<HomesliceCardConfig> {

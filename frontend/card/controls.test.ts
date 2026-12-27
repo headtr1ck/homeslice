@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asControls, layoutOf, unknownControls, usualFloors, withControls } from "./controls";
+import { asControls, layoutOf, looksOf, modesOf, offeredChoices, unknownControls, usualFloors, withControls } from "./controls";
 import type { HomesliceCardConfig } from "./homeslice-card";
 
 const card = (c: Partial<HomesliceCardConfig>): HomesliceCardConfig => ({ type: "custom:homeslice-card", ...c });
@@ -45,5 +45,20 @@ describe("the card's controls", () => {
 
   it("names what it doesn't know", () => {
     expect(unknownControls(card({ controls: [{ items: ["floors", "wlak" as never, { entity: "light.a" }] }] }))).toEqual(["wlak"]);
+  });
+
+  it("offers modes and looks, all or some", () => {
+    expect([modesOf("modes"), modesOf("modes", "side"), modesOf({ modes: ["plan", "3d"] }), modesOf("floors")]).toEqual([["3d", "tilted", "plan"], ["3d", "tilted", "plan", "side"], ["plan", "3d"], null]);
+    expect([looksOf("looks")?.length, looksOf({ looks: ["night"] }), looksOf({ level: "first", look: "night" })]).toEqual([5, ["night"], null]);
+    expect(unknownControls(card({ controls: [{ items: [{ modes: ["3d", "4d" as never] }, { looks: ["dusk" as never] }, { level: "first", look: "night" }, { name: "Nothing" } as never] }] }))).toEqual(["4d", "dusk", '{"name":"Nothing"}']);
+  });
+
+  it("counts a device's choice only while the card offers it", () => {
+    const saved = { mode: "plan", look: "blueprint", energy: true } as const;
+    const choices = (...items: NonNullable<HomesliceCardConfig["controls"]>[number]["items"]) => offeredChoices(card({ controls: [{ items }] }), saved);
+    expect(choices("floors")).toEqual({});
+    expect(choices("modes", { looks: ["day", "night"] })).toEqual({ mode: "plan" });
+    expect(choices({ level: "first", look: "blueprint" })).toEqual({ look: "blueprint" });
+    expect(choices("looks", { name: "Energy", energy: true })).toEqual({ look: "blueprint", energy: true });
   });
 });
