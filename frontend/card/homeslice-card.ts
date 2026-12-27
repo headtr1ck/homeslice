@@ -1,5 +1,6 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon } from "../ha/hass";
+import { CORNERS, cornerOf, isEntity, isFloors, layoutOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Corner, type Tool } from "./controls";
 import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, type Signal, type SignalKind } from "../ha/signal";
 import { allOff, isBlind, moveBlinds, type AllOff } from "../ha/alloff";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
@@ -119,6 +120,14 @@ export interface HomesliceCardConfig {
    * (default `bottom_left`), past what else is there (the floors, the weather, the buttons).
    */
   controls_corner?: "top_left" | "top_right" | "bottom_left" | "bottom_right";
+  /**
+   * The buttons on the card, in groups: each in a `corner`, as a `layout` (`row`, `column`, or `dropdown`:
+   * one button that opens the list), with its `items`: `floors` (or `floors: [ground, overview]`),
+   * `all_off`, `menu`, `walk`, `time_travel`, `layers`, `roof`, `labels`, `turn`, and entities like
+   * `buttons` has them. What is listed is there and nothing else; without it, the options below and
+   * `walk`, `menu`, `buttons`… put the buttons where they usually are.
+   */
+  controls?: ControlGroup[];
   /** The controls in rows (`horizontal`, default) or in columns (`vertical`, e.g. along a phone's edge). */
   controls_direction?: "horizontal" | "vertical";
   /** Show the energy overlay: solar on the roof, battery, grid and devices with their power flows. */
@@ -371,6 +380,27 @@ interface Label {
 /** A `display_name` as it shows: an icon by its name (mdi:sofa), else the text itself. */
 const nameOrIcon = (name: string) => (isIcon(name) ? html`<ha-icon icon=${name}></ha-icon>` : name);
 
+/** A button of the card's `controls:`, on its own or a line of an open list. */
+interface Choice {
+  id: string;
+  /** Its full name: in a list, in the tooltip, read out. */
+  name: string;
+  icon?: string;
+  /** What its button says beside the icon (none: only the icon). */
+  text?: string;
+  /** What is shown now (a floor), or something switched on. */
+  active?: boolean;
+  /** Something to switch, not to choose. */
+  toggle?: boolean;
+  /** Pressed again and again: an open list stays. */
+  stay?: boolean;
+  hovered?: boolean;
+  title?: string;
+  pick: () => void;
+  hold?: () => void;
+  hover?: (on: boolean) => void;
+}
+
 /** The label has more to say than the room's name. */
 const hasReadings = (l: Label) => l.values.length > 0 || !!l.lux || l.presence || l.alerts.length > 0;
 
@@ -529,6 +559,7 @@ export class HomesliceCard extends LitElement {
     _replay: { state: true },
     _walking: { state: true },
     _layersOpen: { state: true },
+    _openGroup: { state: true },
     _labelsChoice: { state: true },
     _narrow: { state: true },
     _people: { state: true },
@@ -647,7 +678,8 @@ export class HomesliceCard extends LitElement {
   private popupCards: (HTMLElement & { hass?: Hass })[] = [];
   private unsubscribe?: () => Promise<void> | void;
   private onKey = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && this._popup) this.closePopup();
+    if (e.key === "Escape" && this._openGroup !== null) this.closeGroup(true);
+    else if (e.key === "Escape" && this._popup) this.closePopup();
     else if (e.key === "Escape" && this._walking) void this.stopWalk();
   };
 
@@ -658,6 +690,8 @@ export class HomesliceCard extends LitElement {
     if (this.baseConfig.signal !== config.signal) this.pickedRadio = undefined;
     if (this.baseConfig.mode !== config.mode || this.baseConfig.floors !== config.floors) this._planAll = null;
     this.baseConfig = config;
+    const labels = config.room_labels;
+    config = withControls(config);
     const { only, own } = cardRooms(config.rooms);
     this.ownRooms = own;
     // the viewer's own layer choices (this device) over the card's, and the floors chosen on a plan
@@ -674,7 +708,8 @@ export class HomesliceCard extends LitElement {
     else if (config.roof === "toggle" || config.roof === "toggle_hidden") this.view.roof = this.savedRoof() ?? config.roof === "toggle";
     // (no roof over some rooms of a house: it would hide them)
     if (only) this.view.roof = false;
-    this._labelsChoice = config.room_labels === "toggle" ? this.savedLabels() : null;
+    // (a labels button of the `controls:` starts from what the card says)
+    this._labelsChoice = config.room_labels === "toggle" ? (this.savedLabels() ?? (labels === "show" ? true : labels === "hide" ? false : null)) : null;
     // weak devices: simple furniture unless the card asks for detailed
     if (this.quality === "low" && config.view?.furniture === undefined) this.view.furniture = "simple";
     if (config.mode === "plan") {
@@ -727,6 +762,8 @@ export class HomesliceCard extends LitElement {
 
   private baseConfig: HomesliceCardConfig = { type: "" };
   private _layersOpen = false;
+  /** The dropdown of the `controls:` that is open (its place in the list). */
+  private _openGroup: number | null = null;
 
   private layersKey(config: HomesliceCardConfig = this.config) {
     return `homeslice-layers:${config.house ?? "home"}`;
@@ -815,6 +852,7 @@ export class HomesliceCard extends LitElement {
    */
   private renderControls() {
     if (this._walking) return nothing;
+    if (this.config.controls) return this.renderGroups(this.config.controls);
     const c = this.config;
     const tools = [
       c.time_travel && !this._replay ? html`<button class="time-travel-open" title=${this.t("card.time_travel")} @click=${() => this.openTimeTravel()}><ha-icon icon="mdi:history"></ha-icon></button>` : nothing,
@@ -841,8 +879,8 @@ export class HomesliceCard extends LitElement {
           <button title=${this.t("card.view_save")} @click=${() => this.saveView()}><ha-icon icon="mdi:pin-outline"></ha-icon></button>
         </div>`
       : nothing;
-    const corner = (c.controls_corner ?? "bottom_left").replace("_", "-");
-    return html`<div class="controls ${corner} ${c.controls_direction === "vertical" ? "vertical" : "horizontal"}"><div class="tools">${tools}</div>${views}${this.renderLayers()}</div>`;
+    const corner = c.controls_corner ?? "bottom_left";
+    return html`<div data-corner=${corner} class="controls ${corner.replace("_", "-")} ${c.controls_direction === "vertical" ? "vertical" : "horizontal"}"><div class="tools">${tools}</div>${views}${this.renderLayers()}</div>`;
   }
 
   /** The camera turns (the turning buttons): an interactive card in 3D. A plan, of one floor or all, stays north up. */
@@ -850,21 +888,26 @@ export class HomesliceCard extends LitElement {
     return this.interactive && this.config.mode !== "plan" && this.config.mode !== "tilted";
   }
 
-  /**
-   * The controls' corner may hold other things (the floors, the weather and the clock, the
-   * buttons, summaries and cards placed over the house): the controls go past them.
-   */
+  /** The controls, each in its corner; one corner after the other, so that they go past each other too. */
   private placeControls() {
-    const box = this.renderRoot.querySelector<HTMLElement>(".controls");
+    const boxes = [...this.renderRoot.querySelectorAll<HTMLElement>(".controls[data-corner]")];
+    boxes.forEach((box, i) => this.placeInCorner(box, box.dataset.corner!, boxes.slice(0, i)));
+  }
+
+  /**
+   * A corner may hold other things (the floors, the weather and the clock, the buttons,
+   * summaries and cards placed over the house): the controls go past them.
+   */
+  private placeInCorner(box: HTMLElement, corner: string, placed: HTMLElement[]) {
     const wrap = this.renderRoot.querySelector<HTMLElement>(".wrap");
-    if (!box || !wrap) return;
-    const corner = this.config.controls_corner ?? "bottom_left";
+    if (!wrap) return;
     const top = corner.startsWith("top");
     const left = corner.endsWith("left");
     const w = wrap.getBoundingClientRect();
     const width = box.getBoundingClientRect().width;
     let edge = 12;
-    for (const el of this.renderRoot.querySelectorAll<HTMLElement>("nav.levels, .clock, .weather, .search-open, .search, .shortcuts, .readout, .wrap > .summary, .card-overlay:not(.below)")) {
+    const others = this.renderRoot.querySelectorAll<HTMLElement>("nav.levels, .clock, .weather, .search-open, .search, .shortcuts, .readout, .wrap > .summary, .card-overlay:not(.below)");
+    for (const el of [...others, ...placed]) {
       const r = el.getBoundingClientRect();
       if (!r.height || !r.width) continue;
       // in the controls' corner: across where they are, in the half of the card nearest its edge
@@ -874,6 +917,8 @@ export class HomesliceCard extends LitElement {
     }
     box.style.top = top ? `${edge}px` : "";
     box.style.bottom = top ? "" : `${edge}px`;
+    // how tall a list opening from it can be
+    box.style.setProperty("--room", `${Math.max(100, Math.round(w.height - edge - box.offsetHeight - 14))}px`);
   }
 
   private get viewKey() {
@@ -1102,6 +1147,7 @@ export class HomesliceCard extends LitElement {
     const { house, issues } = expandHouse(raw);
     const walls = new Map<string, Wall[]>();
     if (house) for (const level of house.levels) walls.set(level.id, deriveWalls(level, house.walls, issues));
+    issues.push(...unknownControls(this.config).map((x) => ({ severity: "warning" as const, path: "controls", message: `There is no control "${x}".` })));
     this._issues = issues;
     if (!house) return;
     // (a lamp placed in a room the card leaves out isn't one of its area's rooms shown)
@@ -1791,33 +1837,55 @@ export class HomesliceCard extends LitElement {
     void this.hass.callService("light", b.active ? "turn_off" : "turn_on", {}, { entity_id });
   }
 
-  private renderShortcuts() {
-    const buttons = (this.config.buttons ?? []).filter((b) => b.entity && (!b.level || b.level === this._level));
-    if (!buttons.length || !this.hass) return nothing;
-    return html`<div class="shortcuts">
-      ${buttons.map((b) => {
+  private shortcuts(buttons: ShortcutButton[]): Choice[] {
+    return buttons
+      .filter((b) => this.hass && b.entity && (!b.level || b.level === this._level))
+      .map((b) => {
         const state = this.hass!.states[b.entity];
         const name = b.name ?? entityName(this.hass, state) ?? b.entity;
-        const icon = b.icon ?? (state?.attributes.icon as string | undefined) ?? shortcutIcon(b.entity);
-        return html`<button
-          class=${state?.state === "on" ? "on" : ""}
-          title=${name}
-          @pointerdown=${() => {
-            this.shortcutHeld = false;
-            clearTimeout(this.shortcutHold);
-            this.shortcutHold = window.setTimeout(() => {
-              this.shortcutHeld = true;
-              if (b.hold_action) this.dispatchEvent(new CustomEvent("hass-action", { detail: { config: b, action: "hold" }, bubbles: true, composed: true }));
-              else this.moreInfo(b.entity);
-            }, 550);
-          }}
+        return {
+          id: b.entity,
+          name,
+          text: name,
+          icon: b.icon ?? (state?.attributes.icon as string | undefined) ?? shortcutIcon(b.entity),
+          active: state?.state === "on",
+          toggle: true,
+          pick: () => this.useShortcut(b),
+          hold: () => {
+            if (b.hold_action) this.dispatchEvent(new CustomEvent("hass-action", { detail: { config: b, action: "hold" }, bubbles: true, composed: true }));
+            else this.moreInfo(b.entity);
+          },
+        };
+      });
+  }
+
+  /** A long press does something else than a tap (where there is something). */
+  private pressDown(hold?: () => void) {
+    this.shortcutHeld = false;
+    clearTimeout(this.shortcutHold);
+    if (!hold) return;
+    this.shortcutHold = window.setTimeout(() => {
+      this.shortcutHeld = true;
+      hold();
+    }, 550);
+  }
+
+  private renderShortcuts() {
+    const buttons = this.shortcuts(this.config.buttons ?? []);
+    if (!buttons.length) return nothing;
+    return html`<div class="shortcuts">
+      ${buttons.map(
+        (b) => html`<button
+          class=${b.active ? "on" : ""}
+          title=${b.name}
+          @pointerdown=${() => this.pressDown(b.hold)}
           @pointerup=${() => clearTimeout(this.shortcutHold)}
           @pointerleave=${() => clearTimeout(this.shortcutHold)}
-          @click=${() => !this.shortcutHeld && this.useShortcut(b)}
+          @click=${() => !this.shortcutHeld && b.pick()}
         >
-          <ha-icon icon=${icon}></ha-icon><span>${name}</span>
-        </button>`;
-      })}
+          <ha-icon icon=${b.icon!}></ha-icon><span>${b.name}</span>
+        </button>`,
+      )}
     </div>`;
   }
 
@@ -2312,18 +2380,21 @@ export class HomesliceCard extends LitElement {
     return !(this._labelsChoice ?? !this._narrow);
   }
 
+  private toggleLabels() {
+    const on = !this.labelsHidden;
+    this._labelsChoice = !on;
+    try {
+      localStorage.setItem(this.labelsKey(), on ? "0" : "1");
+    } catch {
+      // private mode: until the page reloads
+    }
+  }
+
   private renderLabelsToggle() {
     if (this.config.room_labels !== "toggle" || this._walking) return nothing;
     const on = !this.labelsHidden;
     return html`<button class="labels-toggle ${on ? "on" : ""}" title=${this.t("card.labels_toggle")} aria-label=${this.t("card.labels_toggle")} aria-pressed=${on}
-      @click=${() => {
-        this._labelsChoice = !on;
-        try {
-          localStorage.setItem(this.labelsKey(), on ? "0" : "1");
-        } catch {
-          // private mode: until the page reloads
-        }
-      }}><ha-icon icon=${on ? "mdi:label-outline" : "mdi:label-off-outline"}></ha-icon></button>`;
+      @click=${() => this.toggleLabels()}><ha-icon icon=${on ? "mdi:label-outline" : "mdi:label-off-outline"}></ha-icon></button>`;
   }
 
   // ----- the roof button -----
@@ -2342,21 +2413,27 @@ export class HomesliceCard extends LitElement {
     }
   }
 
+  private get hasRoofButton() {
+    return !!this.config.roof?.startsWith("toggle") && !this.plan && !this._walking && !this.config.rooms?.length;
+  }
+
+  private toggleRoof() {
+    const on = !!this.view.roof;
+    try {
+      localStorage.setItem(this.roofKey(), on ? "0" : "1");
+    } catch {
+      // private mode: until the page reloads
+    }
+    this.setConfig(this.baseConfig);
+    if (!this.savedRoof() === on) this.view.roof = !on;
+    this.hass = this.hass;
+  }
+
   private renderRoofToggle() {
-    const mode = this.config.roof;
-    if ((mode !== "toggle" && mode !== "toggle_hidden") || this.plan || this._walking || this.config.rooms?.length) return nothing;
+    if (!this.hasRoofButton) return nothing;
     const on = !!this.view.roof;
     return html`<button class="roof-toggle ${on ? "on" : ""}" title=${this.t("card.roof_toggle")} aria-label=${this.t("card.roof_toggle")} aria-pressed=${on}
-      @click=${() => {
-        try {
-          localStorage.setItem(this.roofKey(), on ? "0" : "1");
-        } catch {
-          // private mode: until the page reloads
-        }
-        this.setConfig(this.baseConfig);
-        if (!this.savedRoof() === on) this.view.roof = !on;
-        this.hass = this.hass;
-      }}><ha-icon icon=${on ? "mdi:home-roof" : "mdi:home-outline"}></ha-icon></button>`;
+      @click=${() => this.toggleRoof()}><ha-icon icon=${on ? "mdi:home-roof" : "mdi:home-outline"}></ha-icon></button>`;
   }
 
   /** The weather's temperature and humidity outside, if the card has a weather entity. */
@@ -2630,7 +2707,9 @@ export class HomesliceCard extends LitElement {
 
   // ----- following events -----
 
-  private onTouch = () => {
+  private onTouch = (e: Event) => {
+    // a touch beside an open list closes it
+    if (this._openGroup !== null && !e.composedPath().some((x) => (x as HTMLElement).dataset?.group === String(this._openGroup))) this.closeGroup(false);
     this.lastTouch = Date.now();
     this.idleSince = this.lastTouch;
     this.atHome = false;
@@ -4100,45 +4179,153 @@ export class HomesliceCard extends LitElement {
     this.updateSummaries();
   }
 
+  /** The floors, top floor first, the whole house, and the sections; or only the floors named (`overview`: the whole house). */
+  private floorChoices(item: Control = "floors"): Choice[] {
+    const house = this.house;
+    if (!house || this._side) return [];
+    const levels = this.floorsOf(house).reverse();
+    const go = (id: string | null) => () => void (this.config.mode === "plan" ? this.planFloors(id) : this.selectLevel(id));
+    const said = (name: string, short?: string) => (short && isIcon(short) ? { name, icon: short } : { name, text: short ?? name });
+    const only = typeof item === "object" && "floors" in item && Array.isArray(item.floors) ? item.floors : undefined;
+    return [
+      ...(levels.length > 1 ? levels : []).map((l) => ({
+        id: l.id,
+        ...said(this.levelName(l.id), l.displayName),
+        active: this._level === l.id,
+        hovered: this._hover === l.index,
+        pick: go(l.id),
+        hover: (on: boolean) => this.hoverLevel(on ? l.index : null),
+      })),
+      ...(this.config.mode === "tilted" || levels.length < 2 ? [] : [{ id: "overview", ...said(this.t("card.all_floors"), house.displayName), active: this._level === null && !this._section, pick: go(null) }]),
+      ...(this.showsSections && !only ? house.sections : []).map((s) => ({ id: `section:${s.id}`, name: s.name, text: s.name, icon: "mdi:box-cutter", title: this.t("card.section"), active: this._section === s.id, pick: () => void this.selectSection(s.id) })),
+    ].filter((c) => !only || only.includes(c.id));
+  }
+
+  /** The floor buttons in their usual place. */
+  private renderFloors(item: Control | undefined) {
+    const choices = item ? this.floorChoices(item) : [];
+    if (!choices.length) return nothing;
+    return html`<nav class="levels" ?inert=${!!this._popup}>${choices.map((c) => this.choiceButton(c))}</nav>`;
+  }
+
+  /** The tools as the `controls:` name them; one that has nothing to do here (no roof on a plan) isn't there. */
+  private toolChoices(tool: Tool): Choice[] {
+    const c = this.config;
+    if (!this.house) return [];
+    const button = (icon: string, name: string, pick: () => void, more: Partial<Choice> = {}): Choice => ({ id: tool, icon, name, pick, ...more });
+    switch (tool) {
+      case "time_travel":
+        return this._replay ? [] : [button("mdi:history", this.t("card.time_travel"), () => this.openTimeTravel())];
+      case "all_off":
+        return this._replay ? [] : [button("mdi:power", this.t("card.all_off"), () => this.allOffNow())];
+      case "menu":
+        return this._replay ? [] : [button("mdi:tune-variant", this.t("card.menu"), () => this.openMenu())];
+      case "walk":
+        return [button("mdi:walk", this.t("card.walk"), () => void this.startWalk())];
+      case "layers":
+        return c.layers?.length ? [button("mdi:layers-outline", this.t("card.layers"), () => (this._layersOpen = !this._layersOpen), { active: this._layersOpen, toggle: true })] : [];
+      case "roof":
+        return this.hasRoofButton ? [button(this.view.roof ? "mdi:home-roof" : "mdi:home-outline", this.t("card.roof_toggle"), () => this.toggleRoof(), { active: !!this.view.roof, toggle: true })] : [];
+      case "labels":
+        return [button(this.labelsHidden ? "mdi:label-off-outline" : "mdi:label-outline", this.t("card.labels_toggle"), () => this.toggleLabels(), { active: !this.labelsHidden, toggle: true })];
+      case "turn": {
+        const turn = (id: string, icon: string, pick: () => void) => button(icon, this.t(`card.view_${id}` as StringKey), pick, { id: `turn:${id}`, stay: true });
+        if (this._side) return [turn("left", "mdi:rotate-left", () => this.turnSide(-1)), turn("right", "mdi:rotate-right", () => this.turnSide(1))];
+        if (!this.turnable) return [];
+        return [
+          turn("left", "mdi:rotate-left", () => this.turnView(-90)),
+          turn("top", "mdi:arrow-collapse-down", () => this.turnView(null, 89)),
+          turn("tilt", "mdi:angle-acute", () => this.turnView(null, 35)),
+          turn("right", "mdi:rotate-right", () => this.turnView(90)),
+          turn("save", "mdi:pin-outline", () => this.saveView()),
+        ];
+      }
+    }
+    return [];
+  }
+
+  private choiceButton(c: Choice, inList?: number) {
+    const listed = inList !== undefined;
+    const section = c.id.startsWith("section:") ? c.id.slice(8) : undefined;
+    const full = !listed && c.text !== c.name ? c.name : undefined;
+    return html`<button
+      class="${section ? "section" : ""} ${c.active ? "active" : ""} ${c.hovered ? "hover" : ""}"
+      data-control=${c.id}
+      data-section=${section ?? nothing}
+      title=${c.title ?? full ?? nothing}
+      aria-label=${full ?? nothing}
+      aria-pressed=${c.toggle ? String(!!c.active) : nothing}
+      aria-current=${!c.toggle && c.active ? "true" : nothing}
+      @click=${() => {
+        if (this.shortcutHeld) return;
+        if (listed && !c.stay) this.closeGroup(true);
+        // (a list leaves the floor shown as it is; a section ends with a second tap, as on its button)
+        if (!listed || !c.active || c.toggle || section) c.pick();
+      }}
+      @pointerdown=${() => this.pressDown(c.hold)}
+      @pointerup=${() => clearTimeout(this.shortcutHold)}
+      @pointerenter=${(e: PointerEvent) => e.pointerType === "mouse" && c.hover?.(true)}
+      @pointerleave=${() => {
+        clearTimeout(this.shortcutHold);
+        c.hover?.(false);
+      }}
+    >
+      ${c.icon ? html`<ha-icon icon=${c.icon}></ha-icon>` : nothing}${listed ? c.name : (c.text ?? nothing)}
+    </button>`;
+  }
+
+  /** The card's `controls:`, corner by corner. */
+  private renderGroups(groups: ControlGroup[]) {
+    const usual = groups.find(usualFloors);
+    const shown = groups.map((group, index) => ({
+      group,
+      index,
+      choices: group === usual ? [] : (group.items ?? []).flatMap((x) => (isFloors(x) ? this.floorChoices(x) : isEntity(x) ? this.shortcuts([x]) : typeof x === "string" ? this.toolChoices(x) : [])),
+    }));
+    return CORNERS.map((corner) => {
+      const here = shown.filter((x) => x.choices.length && cornerOf(x.group) === corner);
+      if (!here.length) return nothing;
+      const beside = here.some((x) => layoutOf(x.group) === "column");
+      return html`<div data-corner=${corner} class="controls groups ${corner.replace("_", "-")} ${beside ? "beside" : ""} ${here.some((x) => x.index === this._openGroup) ? "open" : ""}">
+        ${here.map((x) => this.renderGroup(x.group, x.index, x.choices, corner))}
+      </div>`;
+    });
+  }
+
+  private renderGroup(group: ControlGroup, index: number, choices: Choice[], corner: Corner) {
+    const layout = layoutOf(group);
+    const layers = group.items.includes("layers") ? this.renderLayers() : nothing;
+    if (layout !== "dropdown") return html`<div class="group ${layout}" role="group" data-group=${index}>${choices.map((c) => this.choiceButton(c))}${layers}</div>`;
+    // its button says what is shown now, else what the card calls it
+    const now = choices.find((c) => c.active && !c.toggle);
+    const own = group.name || group.icon;
+    const face = now ?? { name: group.name ?? this.t("cardeditor.controls_corner"), text: group.name, icon: group.icon ?? (own ? undefined : "mdi:dots-horizontal") };
+    const open = this._openGroup === index;
+    return html`<div class="group dropdown" data-group=${index}>
+      <button class="group-open" title=${face.name} aria-label=${face.name} aria-expanded=${open} @click=${() => (open ? this.closeGroup(false) : (this._openGroup = index))}>
+        ${face.icon ? html`<ha-icon icon=${face.icon}></ha-icon>` : nothing}${face.text ?? nothing}<ha-icon class="chevron" icon=${corner.startsWith("top") ? "mdi:chevron-down" : "mdi:chevron-up"}></ha-icon>
+      </button>
+      ${open ? html`<div class="list">${choices.map((c) => this.choiceButton(c, index))}</div>` : layers}
+    </div>`;
+  }
+
+  /** Closes the open list; `back`: the keyboard goes to its button. */
+  private closeGroup(back: boolean) {
+    const button = this.renderRoot.querySelector<HTMLElement>(`[data-group="${this._openGroup}"] .group-open`);
+    this._openGroup = null;
+    this.hoverLevel(null);
+    if (back) button?.focus();
+  }
+
   protected override render() {
-    const levels = this.floorsOf(this.house).reverse();
+    // (with `controls:`, the floors are here only if it leaves them in their usual place)
+    const controls = this.config.controls;
+    const floors = controls ? controls.find(usualFloors)?.items[0] : "floors";
     return html`
-      <ha-card class="${this.config.lamp_style === "circle" ? "" : "bare-lamps"} ${this._night ? "night-dim" : ""}" style=${this._night ? `--night-brightness:${Math.min(1, Math.max(0.1, this.config.night_brightness ?? 0.4))}` : ""}>
+      <ha-card class="${floors ? "" : "no-row"} ${this.config.lamp_style === "circle" ? "" : "bare-lamps"} ${this._night ? "night-dim" : ""}" style=${this._night ? `--night-brightness:${Math.min(1, Math.max(0.1, this.config.night_brightness ?? 0.4))}` : ""}>
         ${this.config.clock && this._clock ? html`<div class="clock" role="timer">${this._clock}</div>` : nothing}
         ${this.renderWeather()}
-          ${this.house && !this._side && (levels.length > 1 || (this.showsSections && this.house.sections?.length))
-          ? html`<nav class="levels" ?inert=${!!this._popup}>
-              ${(levels.length > 1 ? levels : []).map(
-                (l) => html`<button
-                  class="${this._level === l.id ? "active" : ""} ${this._hover === l.index ? "hover" : ""}"
-                  title=${l.displayName ? this.levelName(l.id) : nothing}
-                  aria-label=${l.displayName ? this.levelName(l.id) : nothing}
-                  @click=${() => (this.config.mode === "plan" ? this.planFloors(l.id) : this.selectLevel(l.id))}
-                  @pointerenter=${(e: PointerEvent) => e.pointerType === "mouse" && this.hoverLevel(l.index)}
-                  @pointerleave=${() => this.hoverLevel(null)}
-                >
-                  ${l.displayName ? nameOrIcon(l.displayName) : this.levelName(l.id)}
-                </button>`,
-              )}
-              ${this.config.mode === "tilted" || levels.length < 2
-                ? nothing
-                : html`<button
-                    class=${this._level === null && !this._section ? "active" : ""}
-                    title=${this.house.displayName ? this.t("card.all_floors") : nothing}
-                    aria-label=${this.house.displayName ? this.t("card.all_floors") : nothing}
-                    @click=${() => (this.config.mode === "plan" ? this.planFloors(null) : this.selectLevel(null))}
-                  >
-                    ${this.house.displayName ? nameOrIcon(this.house.displayName) : this.t("card.all_floors")}
-                  </button>`}
-              ${!this.showsSections
-                ? nothing
-                : (this.house.sections ?? []).map(
-                    (s) => html`<button class="section ${this._section === s.id ? "active" : ""}" data-section=${s.id} title=${this.t("card.section")} @click=${() => this.selectSection(s.id)}>
-                      <ha-icon icon="mdi:box-cutter"></ha-icon> ${s.name}
-                    </button>`,
-                  )}
-            </nav>`
-          : nothing}
+        ${this.renderFloors(floors)}
         <div class="wrap" ?inert=${!!this._popup}>
           ${this.renderOverlays("behind")}
           ${this._side ? this.renderSide(this._side) : nothing}
@@ -4873,6 +5060,120 @@ export class HomesliceCard extends LitElement {
     .controls.vertical .tools,
     .controls.vertical .views {
       flex-direction: column;
+    }
+    /* the card's \`controls:\`: groups in a corner, the first nearest to it; rows above each other, columns side by side */
+    .groups {
+      flex-direction: column;
+      max-width: calc(100% - 24px);
+      pointer-events: none;
+    }
+    .groups:is(.bottom-left, .bottom-right) {
+      flex-direction: column-reverse;
+    }
+    .groups.beside {
+      flex-direction: row;
+      align-items: flex-start;
+    }
+    .groups.beside:is(.top-right, .bottom-right) {
+      flex-direction: row-reverse;
+    }
+    .groups.beside:is(.bottom-left, .bottom-right) {
+      align-items: flex-end;
+    }
+    /* (over the controls of the other corners) */
+    .groups.open {
+      z-index: 4;
+    }
+    .group {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .group.column {
+      flex-flow: column;
+    }
+    .groups:is(.top-right, .bottom-right) .group.row {
+      justify-content: flex-end;
+    }
+    .group button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 40px;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2));
+      background: var(--card-background-color, rgba(20, 24, 28, 0.85));
+      color: var(--primary-text-color, #ddd);
+      font: inherit;
+      font-size: 14px;
+      white-space: nowrap;
+      cursor: pointer;
+      touch-action: manipulation;
+      --mdc-icon-size: 20px;
+    }
+    .group button[aria-label] {
+      padding: 0 9px;
+    }
+    .group button.active {
+      border-color: var(--primary-color);
+      box-shadow: inset 0 0 0 1px var(--primary-color);
+    }
+    .group button.hover {
+      border-color: var(--primary-color);
+    }
+    .group .chevron {
+      margin-inline-start: auto;
+      transition: transform 0.15s;
+    }
+    .group [aria-expanded="true"] .chevron {
+      transform: rotate(180deg);
+    }
+    .group .list {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      min-width: 100%;
+      width: max-content;
+      max-height: var(--room, 60vh);
+      overflow-y: auto;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--divider-color, rgba(255, 255, 255, 0.2));
+      background: var(--card-background-color, rgba(20, 24, 28, 0.95));
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+    .groups:is(.top-left, .top-right) .list {
+      top: calc(100% + 6px);
+    }
+    .groups:is(.bottom-left, .bottom-right) .list {
+      bottom: calc(100% + 6px);
+    }
+    .groups:is(.top-left, .bottom-left) .list {
+      left: 0;
+    }
+    .groups:is(.top-right, .bottom-right) .list {
+      right: 0;
+    }
+    .group .list button {
+      flex: none;
+      justify-content: flex-start;
+      gap: 10px;
+      border-color: transparent;
+      border-radius: 8px;
+      background: none;
+      box-shadow: none;
+    }
+    .group .list button:is(:hover, .hover) {
+      background: color-mix(in srgb, var(--primary-text-color, #eee) 8%, transparent);
+    }
+    .group .list button.active {
+      background: color-mix(in srgb, var(--primary-color, #03a9f4) 22%, transparent);
     }
     .views button {
       width: 36px;
@@ -5792,11 +6093,10 @@ export class HomesliceCard extends LitElement {
     /* narrow cards (phones): the floors become a row of chips above the house */
     @container homeslice (max-width: 600px) {
       /* the floors are a row along the top: the weather and the clock go below it */
-      .weather,
-      .clock {
+      ha-card:not(.no-row) :is(.weather, .clock) {
         top: 60px;
       }
-      .weather.below-clock {
+      ha-card:not(.no-row) .weather.below-clock {
         top: 100px;
       }
       /* what a tap did: top left, below the floors, clear of the house and the controls */
