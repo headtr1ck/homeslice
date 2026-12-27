@@ -14,6 +14,8 @@ export interface HassEntityState {
 }
 
 export interface Hass {
+  /** The theme in use: dark or light. */
+  themes?: { darkMode?: boolean };
   locale?: { language: string; number_format?: string };
   states: Record<string, HassEntityState>;
   areas?: Record<string, { area_id: string; name: string; icon?: string | null; floor_id?: string | null; temperature_entity_id?: string | null; humidity_entity_id?: string | null }>;

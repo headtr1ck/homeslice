@@ -18,6 +18,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   the card's editor and in the house editor. *Hide the icons of* there is now *Show the icons of*: marked is what shows
   (`hide:` in YAML stays as it is). Sliders show their value at the end. Every setting of
   the card is in a section now, with *View* first.
+- **Simpler settings for a placed piece:** a tree's height is one field (typing it makes the crown grow along, as the
+  buttons did), and a piece's type can't be changed any more: delete it and place another. The pictures of trees, bushes
+  and hedges stand on the theme's background, brighter on a dark one.
 
 ## [0.7.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.2) – 2026-12-27
 

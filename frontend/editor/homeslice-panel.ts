@@ -37,7 +37,7 @@ import { treeMeasures, type TreeMeasures } from "../render/modern/trees/measures
 import { stairHoleOn, stairPath, stairTreads, stepCount } from "../model/stairs";
 import { fitsSteps, flightOn } from "../model/steps";
 import { misalignedWalls } from "../model/checks";
-import { FURNITURE, FURNITURE_TYPES, mountOf } from "../model/furniture";
+import { FURNITURE, mountOf } from "../model/furniture";
 import { loadModel } from "../render/models";
 import { ModelCompare } from "./modelview";
 import { FINISHES, MODERN, defaultKind, growthOf, resolveKind, type Measure, type ModernKind } from "../model/modern";
@@ -3383,6 +3383,7 @@ export class HomeslicePanel extends LitElement {
   // ----- 3D preview -----
 
   protected override updated(changed: PropertyValues) {
+    this.toggleAttribute("dark", !!this._hass?.themes?.darkMode);
     if (changed.has("_import")) this.syncCompare();
     // a room let go of (something else picked): kept a moment, for a double-click that follows
     const was = changed.get("_room") as string | null | undefined;
@@ -4779,13 +4780,16 @@ export class HomeslicePanel extends LitElement {
     const tree = kind?.measures && treeMeasures(kindId!, resolved!.options, tall);
     // a crown of its own width stays as it is, whatever height or species is chosen
     const ownCrown = resolved?.options.crown === "fill";
+    // a tree grows wider as it grows taller, as wide as its species does (a stone pine's umbrella, a cypress's pencil)
+    const grown = (height: number, options = resolved?.options): Partial<FurnitureInput> => {
+      const rate = kind && !ownCrown ? growthOf(kind, options) : undefined;
+      if (!rate) return {};
+      const wide = Math.round(height * rate * 20) / 20;
+      const def = FURNITURE[f.type].size;
+      return { size: wide === def[0] && wide === def[1] ? undefined : [wide, wide] };
+    };
     return html`<h2>${this.t(`furniture.${f.type}` as StringKey)}</h2>
       <p class="muted">${this.roomName(r)} · ${this.t("editor.furniture_drag")}</p>
-      <label>${this.t("editor.furniture_type")}
-        <select @change=${(e: Event) => set({ type: (e.target as HTMLSelectElement).value as FurnitureType, size: undefined })}>
-          ${FURNITURE_TYPES.map((t) => html`<option value=${t} ?selected=${t === f.type}>${this.t(`furniture.${t}` as StringKey)}</option>`)}
-        </select>
-      </label>
       <div class="row">
         ${f.area || tree
           ? nothing
@@ -4793,7 +4797,7 @@ export class HomeslicePanel extends LitElement {
               <label>${this.t("editor.furniture_depth")}<input type="number" min="0.01" step="0.05" .value=${String(d)} @change=${size(1)} /></label>`}
         <label>${this.t("editor.furniture_height")}<input type="number" min="0.02" step="0.05" .value=${String(f.height ?? FURNITURE[f.type].height)} @change=${(e: Event) => {
           const v = Number((e.target as HTMLInputElement).value);
-          if (v > 0) set({ height: v === FURNITURE[f.type].height ? undefined : v });
+          if (v > 0) set({ height: v === FURNITURE[f.type].height ? undefined : v, ...grown(v) });
         }} /></label>
       </div>
       ${tree ? this.renderTreeMeasures(f, kind!, resolved!.options, tree, set) : nothing}
@@ -4812,20 +4816,13 @@ export class HomeslicePanel extends LitElement {
             })}
           </div>`
         : nothing}
-      ${kind?.heights
-        ? html`<div class="widths heights" role="radiogroup" aria-label=${this.t(kind.grows ? "editor.furniture_height" : "editor.furniture_heights")}>
-            <span class="muted">${this.t(kind.grows ? "editor.furniture_height" : "editor.furniture_heights")}</span>
+      ${kind?.heights && !kind.grows
+        ? html`<div class="widths heights" role="radiogroup" aria-label=${this.t("editor.furniture_heights")}>
+            <span class="muted">${this.t("editor.furniture_heights")}</span>
             ${kind.heights.map((x) => {
               const on = Math.abs((f.height ?? FURNITURE[f.type].height) - x) < 0.001;
               return html`<button role="radio" class=${on ? "active" : ""} aria-checked=${on} data-height=${x}
-                @click=${() => {
-                  // a tree grows wider as it grows taller: its width follows the height chosen
-                  // (as wide as its species grows: a stone pine's umbrella, a cypress's pencil)
-                  const rate = ownCrown ? undefined : growthOf(kind, resolved?.options);
-                  const grown = rate ? Math.round(x * rate * 20) / 20 : undefined;
-                  const def = FURNITURE[f.type].size;
-                  set({ height: x === FURNITURE[f.type].height ? undefined : x, ...(grown ? { size: grown === def[0] && grown === def[1] ? undefined : ([grown, grown] as [number, number]) } : {}) });
-                }}>${kind.grows ? `${x} m` : Math.round(x * 100)}</button>`;
+                @click=${() => set({ height: x === FURNITURE[f.type].height ? undefined : x })}>${Math.round(x * 100)}</button>`;
             })}
           </div>`
         : nothing}
@@ -4847,9 +4844,7 @@ export class HomeslicePanel extends LitElement {
                 const grows = kind?.heightBy?.option === key ? kind.heightBy.heights[x] : undefined;
                 const height = grows === undefined ? {} : { height: grows === FURNITURE[f.type].height ? undefined : grows };
                 // a species that grows its own width (a stone pine wide, a cypress narrow): the tree takes it at its height
-                const rate = kind?.growsBy?.option === key && !ownCrown ? growthOf(kind, { ...next, [key]: x }) : undefined;
-                const wide = rate ? Math.round(tall * rate * 20) / 20 : undefined;
-                const size = wide === undefined ? {} : { size: wide === FURNITURE[f.type].size[0] && wide === FURNITURE[f.type].size[1] ? undefined : ([wide, wide] as [number, number]) };
+                const size = kind?.growsBy?.option === key ? grown(tall, { ...next, [key]: x }) : {};
                 // an older name is written as the piece it is now
                 set({ options: Object.keys(next).length ? next : undefined, ...height, ...size, ...(named !== kindId && f.model ? { model: `modern:${kindId}` } : {}) });
               }}>${pictured ? html`<img src=${choicePicture(kindId!, x)} alt="" loading="lazy" />` : nothing}${/^\d+$/.test(x) ? x : this.t(`option.${key}_${x}` as StringKey)}</button>`,
@@ -10242,12 +10237,13 @@ export class HomeslicePanel extends LitElement {
       font-size: 11px;
       line-height: 1.2;
     }
-    /* on a light tile: a dark evergreen shows in the dark theme too */
     .choices.pictured img {
       width: 56px;
       height: 56px;
-      border-radius: 4px;
-      background: #e9ecef;
+    }
+    /* a dark evergreen shows on a dark theme too */
+    :host([dark]) img:is([src*="/tree_"], [src*="/shrub"], [src*="/hedge_"]) {
+      filter: brightness(1.5);
     }
     .widths button.active,
     .choices button.active {
@@ -10351,6 +10347,7 @@ export class HomeslicePanel extends LitElement {
       width: 26px;
       height: 26px;
       min-width: 0;
+      min-height: 0;
       padding: 0;
       border-radius: 50%;
       background: var(--swatch);
