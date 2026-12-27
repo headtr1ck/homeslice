@@ -8620,6 +8620,16 @@ export class HomeslicePanel extends LitElement {
       </label>
       ${nameField(this.t("editor.all_floors_name"), { id: "house", value: m.display_name, usual: this.t("card.all_floors"), hint: this.t("editor.display_name_hint") }, (display_name) => this.commit(updateHouse(m, { display_name })))}
       <p class="muted">${this.t("editor.house_id", { id: this._house })}</p>
+      <h3>${this.t("cardeditor.weather")}</h3>
+      <p class="muted">${this.t("editor.weather_hint")}</p>
+      ${this.entitySelect(this.t("editor.weather_entity"), "weather", undefined, m.weather, (weather) => this.commit(updateHouse(m, { weather })))}
+      ${this.entitySelect(this.t("editor.snow_depth"), "sensor", undefined, m.snow_depth, (snow_depth) => this.commit(updateHouse(m, { snow_depth })), (id) => /snow/i.test(id) || id === m.snow_depth || this._hass?.states[id]?.attributes.device_class === "precipitation")}
+      ${m.snow_depth
+        ? nothing
+        : html`<p class="muted" data-snow-hint>
+            ${this.t("editor.snow_depth_hint")}
+            <a href="https://github.com/headtr1ck/homeslice/blob/main/docs/card.md#snow" target="_blank" rel="noreferrer">${this.t("editor.snow_depth_how")}</a>
+          </p>`}
       <h3>${this.t("editor.yaml")}</h3>
       <p class="muted">${this.t("editor.yaml_hint")}</p>
       <div class="row">
@@ -11826,6 +11836,9 @@ export class HomeslicePanel extends LitElement {
       gap: 4px;
       font-size: 12px;
       color: var(--secondary-text-color, #aaa);
+    }
+    .muted a {
+      color: var(--accent);
     }
     .muted {
       margin: 0;

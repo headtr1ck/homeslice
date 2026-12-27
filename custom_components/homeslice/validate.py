@@ -1174,6 +1174,10 @@ def validate(house: Any) -> list[dict[str, str]]:
     north = get(h, "north")
     if north is not MISSING and not is_num(north):
         err("north", f"north must be degrees (a number), got {stringify(north)}.")
+    for key, domain in (("weather", "weather"), ("snow_depth", "sensor")):
+        entity = get(h, key)
+        if entity is not MISSING and not (isinstance(entity, str) and entity.startswith(f"{domain}.")):
+            err(key, f"{key} must be a {domain}.* entity, got {stringify(entity)}.")
     house_name = get(h, "display_name")
     if house_name is not MISSING and not (isinstance(house_name, str) and house_name.strip()):
         err("display_name", 'display_name must be the text on the button for the whole house, e.g. "All".')
