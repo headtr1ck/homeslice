@@ -37,6 +37,7 @@ unit with `fronts: drawers_3`) keeps its old name working.
 schema: 2
 id: home
 name: Home
+# display_name: All                     # optional: another text or an icon on cards' button for the whole house
 outline: { rect: [0, 0, 10, 8] }       # centre line of the outside walls, shared by all levels
                                         # (or outline: auto: the outer edge of each level's rooms)
 party_walls: [west]                     # walls shared with a neighbour
@@ -105,13 +106,14 @@ energy:                                 # optional, for the card's energy overla
 levels:
   - id: ground
     floor_id: ground_floor              # Home Assistant floor
+    # display_name: G                  # optional: another name on its button on cards, or an icon (mdi:home-floor-g); "2" in quotes
     # include_floors: [outside]        # optional: areas of more HA floors on this level
     height: 2.6                         # optional storey height
     # elevation: -1.3                   # optional, a split level: the whole floor exactly this high
     rooms:
       - id: living
         area_id: living_room            # Home Assistant area
-        # display_name: Lounge          # optional: another name on its label on cards (panels and lists keep the area's)
+        # display_name: Lounge          # optional: another name on its label on cards, or an icon (mdi:sofa); panels and lists keep the area's
         # temperature: sensor.lounge    # optional: the sensor that measures this room, or none (only a washing machine
                                         # measures one here). Default: the one chosen in the area's settings, else the
                                         # area's first. Also humidity, carbon_dioxide, pm25,

@@ -112,7 +112,7 @@ test.describe.serial("a room's name and temperature", () => {
     await page.evaluate(() => (window.panel._room = "living"));
     const room = (id) => page.evaluate((id) => { const { display_name, temperature, humidity } = window.panel._model.levels[0].rooms.find((x) => x.id === id); return JSON.stringify({ display_name, temperature, humidity }); }, id);
     const is = async (id, expected) => assert((await room(id)) === JSON.stringify(expected), `${id}: ${await room(id)}`);
-    const name = page.locator("homeslice-panel input[data-display-name]");
+    const name = page.locator("homeslice-panel input[data-name-field='room']");
     await name.fill("Lounge");
     await name.press("Tab");
     await is("living", { display_name: "Lounge" });

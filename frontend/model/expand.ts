@@ -334,6 +334,8 @@ export function expandHouse(input: unknown): ExpandResult {
     if (!li?.id) err(lp, "Every level needs an id.");
     if (ids.has(li.id)) err(lp, `Duplicate level id "${li.id}".`);
     ids.add(li.id);
+    const named = typeof li.display_name === "string" && !!li.display_name.trim();
+    if (li.display_name !== undefined && !named) err(`${lp}.display_name`, 'display_name must be the text on the floor\'s button (a number in quotes: "2").');
 
     const roomIds = new Set<string>();
     const rooms: Room[] = [];
@@ -662,6 +664,7 @@ export function expandHouse(input: unknown): ExpandResult {
       roofs,
       floorId: li.floor_id,
       name: li.name ?? li.id,
+      ...(named ? { displayName: li.display_name } : {}),
       index,
       elevation: typeof li.elevation === "number" ? li.elevation : elevation,
       height,
@@ -951,7 +954,9 @@ export function expandHouse(input: unknown): ExpandResult {
   });
   if (h.north !== undefined && typeof h.north !== "number") err("north", `north must be degrees (a number), got ${JSON.stringify(h.north)}.`);
   const north = typeof h.north === "number" ? h.north : 0;
-  return { house: { id: h.id, name: h.name ?? h.id, walls, levels, vertical, roof, energy, invertedCovers, robots, sections, north, ...(h.facade ? { facade: h.facade } : {}), ...(h.pieces?.length ? { pieces: h.pieces } : {}) }, issues };
+  const named = typeof h.display_name === "string" && !!h.display_name.trim();
+  if (h.display_name !== undefined && !named) err("display_name", 'display_name must be the text on the button for the whole house, e.g. "All".');
+  return { house: { id: h.id, name: h.name ?? h.id, ...(named ? { displayName: h.display_name } : {}), walls, levels, vertical, roof, energy, invertedCovers, robots, sections, north, ...(h.facade ? { facade: h.facade } : {}), ...(h.pieces?.length ? { pieces: h.pieces } : {}) }, issues };
 }
 
 /** Whether p lies on the polygon's boundary (a room sharing a wall with the house). */

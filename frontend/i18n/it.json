@@ -126,6 +126,8 @@
   "editor.ha_area": "Area di Home Assistant",
   "editor.room_id": "ID stanza",
   "editor.display_name": "Nome sulle schede",
+  "editor.all_floors_name": "Pulsante per tutta la casa",
+  "editor.display_name_hint": "Un testo o un'icona come mdi:home-floor-g.",
   "editor.sensors": "Sensori",
   "editor.sensors_hint": "Quale sensore misura questa stanza. Cosa ne mostra una scheda si imposta sulla scheda.",
   "editor.sensor_auto": "Automatico",

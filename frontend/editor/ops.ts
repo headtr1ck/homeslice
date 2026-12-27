@@ -666,7 +666,7 @@ export function setBoundaryThickness(model: HouseInput, levelId: string, a: stri
 }
 
 /** Simple house-wide settings (undefined removes one). */
-export function updateHouse(model: HouseInput, patch: Partial<Pick<HouseInput, "north" | "name">>): HouseInput {
+export function updateHouse(model: HouseInput, patch: Partial<Pick<HouseInput, "north" | "name" | "display_name">>): HouseInput {
   const m = clone(model);
   Object.assign(m, patch);
   for (const [k, v] of Object.entries(patch)) if (v === undefined) delete (m as unknown as Record<string, unknown>)[k];
@@ -1460,6 +1460,7 @@ export function duplicateLevel(model: HouseInput, levelId: string): { model: Hou
   const copy: LevelInput = { ...clone(src), id, rooms: src.rooms.map(unlinkRoom) };
   delete copy.floor_id;
   delete copy.include_floors;
+  delete copy.display_name;
   copy.name = `${src.name ?? src.floor_id ?? src.id} (2)`;
   if (copy.openings) copy.openings = copy.openings.map(({ cover: _c, contact: _k, tilt: _t, lock: _l, blind: _b, ...o }) => o);
   m.levels.splice(i + 1, 0, copy);

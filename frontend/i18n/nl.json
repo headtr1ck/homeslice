@@ -126,6 +126,8 @@
   "editor.ha_area": "Home Assistant-ruimte",
   "editor.room_id": "Kamer-id",
   "editor.display_name": "Naam op kaarten",
+  "editor.all_floors_name": "Knop voor het hele huis",
+  "editor.display_name_hint": "Een tekst, of een pictogram zoals mdi:home-floor-g.",
   "editor.sensors": "Sensoren",
   "editor.sensors_hint": "Welke sensor deze kamer meet. Wat een kaart daarvan toont, stel je op de kaart in.",
   "editor.sensor_auto": "Automatisch",
