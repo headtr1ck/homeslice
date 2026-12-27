@@ -40,7 +40,7 @@ test.describe.serial("modes and looks on the dashboard", () => {
   test.beforeAll(({ browser: b }) => setBrowser(b));
 
   test("modes and looks: switched, marked, kept on the device; the card's own when no longer offered", async () => {
-    const config = { remember: true, heatmap: "temperature", controls: [{ corner: "top_right", items: ["modes"] }, { corner: "bottom_right", items: [{ looks: ["day", "night", "auto"] }] }, { items: ["floors"] }] };
+    const config = { remember: true, heatmap: "temperature", controls: [{ position: "top_right", items: ["modes"] }, { position: "bottom_right", items: [{ looks: ["day", "night", "auto"] }] }, { items: ["floors"] }] };
     const { page, errors } = await open(fixture, config, size);
     await page.evaluate(() => (window.lastHass = window.card.hass));
     assert((await active(page)) === "mode:3d,look:day", `at first: ${await active(page)}`);
@@ -74,7 +74,7 @@ test.describe.serial("modes and looks on the dashboard", () => {
   });
 
   test("not remembered: as the card says after a reload, and back at the start view of a wall tablet", async () => {
-    const config = { look: "night", controls: [{ corner: "top_right", items: ["modes", "looks"] }] };
+    const config = { look: "night", controls: [{ position: "top_right", items: ["modes", "looks"] }] };
     const { page, errors } = await open(fixture, config, size);
     await page.evaluate(() => (window.lastHass = window.card.hass));
     const start = { mode: "3d", look: "night", level: null };
@@ -114,7 +114,7 @@ test.describe.serial("modes and looks on the dashboard", () => {
 
   test("a button of one's own: a floor, a look and a mode at once; tapped again, as the card says", async () => {
     const items = [{ name: "Blueprint upstairs", icon: "mdi:pencil-ruler", level: "first", look: "blueprint" }, { level: "ground", mode: "tilted" }, { name: "Energy", energy: true }, { name: "House", level: "overview", mode: "3d", look: "day" }, { name: "Cellar", level: "cellar" }];
-    const { page, errors } = await open(fixture, { level: "ground", controls: [{ corner: "top_right", layout: "column", items }] }, size);
+    const { page, errors } = await open(fixture, { level: "ground", controls: [{ position: "top_right", layout: "column", items }] }, size);
     const button = (name) => page.locator("homeslice-card .group button", { hasText: name });
     assert((await page.locator("homeslice-card .group button").allTextContents()).map((x) => x.trim()).join() === "Blueprint upstairs,Ground Floor · Tilted,Energy,House", "a floor that isn't there, or a wrong name");
     await button("Blueprint").click();
@@ -141,7 +141,7 @@ test.describe.serial("modes and looks on the dashboard", () => {
   });
 
   test("the layers and a button of one's own: the last choice counts", async () => {
-    const { page } = await open(fixture, { layers: ["energy"], controls: [{ corner: "bottom_left", items: ["layers", { name: "Energy", energy: true }] }] }, size);
+    const { page } = await open(fixture, { layers: ["energy"], controls: [{ position: "bottom_left", items: ["layers", { name: "Energy", energy: true }] }] }, size);
     const box = page.locator("homeslice-card .layers input");
     await press(page, "layers");
     await box.check();

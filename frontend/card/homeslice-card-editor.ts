@@ -3,7 +3,7 @@
 
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { HEATMAPS, VALUE_KINDS, entityName, measures, type Hass } from "../ha/hass";
-import { asControls, CORNERS, cornerOf, isEntity, isFloors, isPreset, LAYOUTS, looksOf, modesOf, TOOLS, type Control, type ControlGroup, type Tool } from "./controls";
+import { asControls, isEntity, isFloors, isPreset, isRooms, LAYOUTS, layoutOf, looksOf, modesOf, positionOf, POSITIONS, TILE, TOOLS, type Control, type ControlGroup, type Tool } from "./controls";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { cardRoom, cardRooms, names, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
@@ -459,8 +459,9 @@ export class HomesliceCardEditor extends LitElement {
   private renderControlGroups(groups: ControlGroup[]) {
     const set = (next: ControlGroup[]) => this.change({ controls: next });
     const patch = (i: number, p: Partial<ControlGroup>) => set(groups.map((g, j) => (j === i ? (JSON.parse(JSON.stringify({ ...g, ...p })) as ControlGroup) : g)));
-    const names: Record<Tool | "floors" | "modes" | "looks", string> = {
+    const names: Record<Tool | "floors" | "rooms" | "modes" | "looks", string> = {
       floors: this.t("cardeditor.control_floors"),
+      rooms: this.t("cardeditor.control_rooms"),
       modes: this.t("cardeditor.control_modes"),
       looks: this.t("cardeditor.control_looks"),
       all_off: this.t("card.all_off"),
@@ -473,9 +474,10 @@ export class HomesliceCardEditor extends LitElement {
       turn: this.t("cardeditor.control_turn"),
     };
     const entity = (id: string) => (this._hass && entityName(this._hass, this._hass.states[id])) || id;
-    const is = (id: string) => (c: Control) => (isEntity(c) ? c.entity === id : isPreset(c) ? JSON.stringify(c) === id : isFloors(c) ? id === "floors" : modesOf(c) ? id === "modes" : looksOf(c) ? id === "looks" : c === id);
+    const is = (id: string) => (c: Control) => (isEntity(c) ? c.entity === id : isPreset(c) ? JSON.stringify(c) === id : isFloors(c) ? id === "floors" : isRooms(c) ? id === "rooms" : modesOf(c) ? id === "modes" : looksOf(c) ? id === "looks" : c === id);
     // what this house and card can offer (and what is asked for already)
-    const offered = (["floors", "modes", "looks", ...TOOLS] as const).filter((x) => groups.some((g) => g.items.some(is(x))) || (x === "floors" ? this._floors.length > 1 : x === "turn" ? this._config.interactive === true : true));
+    const offered = (["floors", "rooms", "modes", "looks", ...TOOLS] as const).filter((x) => groups.some((g) => g.items.some(is(x))) || (x === "floors" ? this._floors.length > 1 : x === "turn" ? this._config.interactive === true : true));
+    const place = (p: ReturnType<typeof positionOf>) => this.t(p === "below" ? "cardeditor.controls_below" : `cardeditor.controls_corner_${p}`);
     const select = (label: string, id: string, value: string, options: [string, string][], change: (v: string) => void) =>
       html`<label
         >${label}
@@ -487,15 +489,30 @@ export class HomesliceCardEditor extends LitElement {
       ${groups.map((g, i) => {
         // entities, and buttons of one's own (written in YAML)
         const entities = g.items.flatMap((c) =>
-          isEntity(c) ? [{ id: c.entity, name: c.name ?? entity(c.entity), on: true }] : isPreset(c) ? [{ id: JSON.stringify(c), name: c.name ?? [c.level, c.mode, c.look].filter(Boolean).join(" · "), on: true }] : [],
+          isEntity(c) ? [{ id: c.entity, name: c.name ?? entity(c.entity), on: true }] : isPreset(c) ? [{ id: JSON.stringify(c), name: c.name ?? [c.room, c.level, c.mode, c.look].filter(Boolean).join(" · "), on: true }] : [],
         );
+        const rooms = g.items.find(isRooms);
         const chosen = [...offered.filter((x) => g.items.some(is(x))).map((x) => names[x]), ...entities.map((x) => x.name)];
         return html`<details class="one-room" data-control-group=${i}>
-          <summary><span>${this.t(`cardeditor.controls_corner_${cornerOf(g)}`)}</span><span class="chosen">${chosen.join(", ") || "—"}</span></summary>
+          <summary><span>${place(positionOf(g))}</span><span class="chosen">${chosen.join(", ") || "—"}</span></summary>
           <div>
-            ${select(this.t("cardeditor.controls_place"), "corner", cornerOf(g), CORNERS.map((v) => [v, this.t(`cardeditor.controls_corner_${v}`)]), (v) => patch(i, { corner: v === "top_left" ? undefined : (v as ControlGroup["corner"]) }))}
-            ${select(this.t("cardeditor.controls_layout"), "layout", g.layout ?? "auto", LAYOUTS.map((v) => [v, this.t(`cardeditor.controls_layout_${v}`)]), (v) => patch(i, { layout: v === "auto" ? undefined : (v as ControlGroup["layout"]) }))}
+            ${select(this.t("cardeditor.controls_place"), "position", positionOf(g), POSITIONS.map((v) => [v, place(v)]), (v) => patch(i, { position: v === "top_left" ? undefined : (v as ControlGroup["position"]) }))}
+            ${select(this.t("cardeditor.controls_layout"), "layout", g.layout ?? "auto", LAYOUTS.filter((v) => v !== "tiles" || positionOf(g) === "below" || g.layout === v).map((v) => [v, this.t(`cardeditor.controls_layout_${v}`)]), (v) => patch(i, { layout: v === "auto" ? undefined : (v as ControlGroup["layout"]) }))}
             ${chips([...offered.map((x) => ({ id: x as string, name: names[x], on: g.items.some(is(x)) })), ...entities], (id, on) => patch(i, { items: on ? [...g.items, id as Tool] : g.items.filter((c) => !is(id)(c)) }), this.t("cardeditor.controls_corner"))}
+            ${rooms && layoutOf(g) === "tiles"
+              ? html`<p class="hint">${this.t("cardeditor.tiles_show")}</p>
+                  ${chips(
+                    TILE.map((x) => ({ id: `tile:${x}`, name: this.t(`cardeditor.tile_${x}`), on: (typeof rooms === "object" && rooms.show ? rooms.show : TILE).includes(x) })),
+                    (id, on) => {
+                      const now: readonly string[] = typeof rooms === "object" && rooms.show ? rooms.show : TILE;
+                      const show = TILE.filter((x) => (`tile:${x}` === id ? on : now.includes(x)));
+                      const named = typeof rooms === "object" ? rooms.rooms : "all";
+                      const next: Control = show.length < TILE.length ? { rooms: named, show } : named === "all" ? "rooms" : { rooms: named };
+                      patch(i, { items: g.items.map((c) => (c === rooms ? next : c)) });
+                    },
+                    this.t("cardeditor.tiles_show"),
+                  )}`
+              : nothing}
             <input
               data-group-entity
               list="homeslice-entities"
@@ -520,7 +537,7 @@ export class HomesliceCardEditor extends LitElement {
           >`
         : nothing}
       <div class="row">
-        <button type="button" class="link" data-add-group @click=${() => set([...groups, { corner: "top_right", items: [] }])}>${this.t("cardeditor.controls_add")}</button>
+        <button type="button" class="link" data-add-group @click=${() => set([...groups, { position: "top_right", items: [] }])}>${this.t("cardeditor.controls_add")}</button>
         <button type="button" class="link" data-usual @click=${() => this.change({ controls: undefined })}>${this.t("cardeditor.controls_usual")}</button>
       </div>`;
   }

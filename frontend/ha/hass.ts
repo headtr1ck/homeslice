@@ -267,6 +267,21 @@ export function roomValues(hass: Hass, room: Measured, kinds: string[], steps: R
   });
 }
 
+/** What a room's thermostats do now (null: it has none); one heating is enough. */
+export function roomHeating(hass: Hass, areaId: string | undefined): "heating" | "cooling" | "idle" | "unavailable" | null {
+  const all = areaId ? areaEntities(hass, areaId, "climate").flatMap((e) => hass.states[e] ?? []) : [];
+  if (!all.length) return null;
+  const there = all.filter((s) => s.state !== "unavailable" && s.state !== "unknown");
+  if (!there.length) return "unavailable";
+  const does = there.map((s) => {
+    const { hvac_action: action, current_temperature: now, temperature: target } = s.attributes;
+    if (typeof action === "string") return action === "preheating" ? "heating" : action;
+    // (one that doesn't say: set to heat, and it isn't as warm yet)
+    return s.state === "heat" && typeof now === "number" && typeof target === "number" && now < target ? "heating" : "idle";
+  });
+  return does.includes("heating") ? "heating" : does.includes("cooling") ? "cooling" : "idle";
+}
+
 /** What rooms can be coloured by ("": nothing). */
 export const HEATMAPS = ["", "temperature", "humidity", "carbon_dioxide", "pm25", "signal"] as const;
 

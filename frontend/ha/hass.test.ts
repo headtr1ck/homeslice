@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { stepBlend, absoluteHumidity, roomReading, climateHint, hardAlerts, areaEntities, areaLight, areaPopup, roomValues, measures, areaSensors, contactOpen, coverFeatures, coverOpen, daylight, HEATMAP_STEPS, stepColor, windowState, type Hass } from "./hass";
+import { stepBlend, absoluteHumidity, roomHeating, roomReading, climateHint, hardAlerts, areaEntities, areaLight, areaPopup, roomValues, measures, areaSensors, contactOpen, coverFeatures, coverOpen, daylight, HEATMAP_STEPS, stepColor, windowState, type Hass } from "./hass";
 
 const fixture = JSON.parse(readFileSync("dev/fixtures/demo-hass.json", "utf8"));
 const hass = (): Hass => ({ ...fixture, callWS: async () => null, callService: async () => null });
@@ -191,5 +191,31 @@ describe("heatmap steps", () => {
     const edge = stepBlend(20, t);
     expect(edge.slice(0, 3)).toEqual([0x6f, 0xb7, 0xe8]);
     expect(edge[3]).toBeCloseTo(0.5);
+  });
+});
+
+describe("a room's heating", () => {
+  const heat = (...climates: [string, Record<string, unknown>?][]) => {
+    const ids = climates.map((_, i) => `climate.t${i}`);
+    return roomHeating(
+      {
+        states: Object.fromEntries(climates.map(([state, attributes = {}], i) => [ids[i], { entity_id: ids[i], state, attributes }])),
+        entities: Object.fromEntries(ids.map((entity_id) => [entity_id, { entity_id, area_id: "bath" }])),
+      } as unknown as Hass,
+      "bath",
+    );
+  };
+  it("is what the thermostats do, one heating is enough", () => {
+    expect(heat()).toBeNull();
+    expect(heat(["heat", { hvac_action: "idle" }], ["heat", { hvac_action: "heating" }])).toBe("heating");
+    expect(heat(["heat", { hvac_action: "preheating" }])).toBe("heating");
+    expect(heat(["cool", { hvac_action: "cooling" }])).toBe("cooling");
+    expect(heat(["off"], ["heat", { hvac_action: "idle" }])).toBe("idle");
+  });
+  it("goes by the temperatures of one that doesn't say, and tells when none answers", () => {
+    expect(heat(["heat", { current_temperature: 19, temperature: 21 }])).toBe("heating");
+    expect(heat(["heat", { current_temperature: 22, temperature: 21 }])).toBe("idle");
+    expect(heat(["unavailable"], ["unknown"])).toBe("unavailable");
+    expect(heat(["unavailable"], ["off"])).toBe("idle");
   });
 });

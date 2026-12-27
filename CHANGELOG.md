@@ -12,12 +12,15 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Icons as names:** `display_name` can be an icon (`mdi:home-floor-g`, `mdi:shower`), on floor buttons, on the button
   for the whole house and on rooms' labels. The editor draws it in the field while you type.
 - **Narrower floor buttons:** they are as wide as the longest name needs, all the same, and leave more room for the house.
-- **The card's buttons where and how you like them:** `controls:` puts them in groups, each in a corner, as a row, a
-  column or a dropdown: the floors, *Everything off*, the layers, the roof… and your own entities, mixed as you like
+- **The card's buttons where and how you like them:** `controls:` puts them in groups, each in a corner or below the
+  house, as a row, a column, a dropdown or tiles: the floors, *Everything off*, the layers, the roof… and your own entities, mixed as you like
   (*Controls and buttons → Arrange the controls yourself* in the card's editor). Without it, nothing changes.
 - **Switch the view on the dashboard:** with `modes` and `looks` in `controls:`, viewers choose 3D, tilted or plan, and
   day, night, auto, white or blueprint. Buttons of your own set a floor and more at once, such as "Blueprint upstairs".
   The card starts as its settings say; with `remember: true`, each device keeps the last choice ([#108](https://github.com/headtr1ck/homeslice/issues/108)).
+- **Room tiles below the house:** `rooms` in `controls:` gives every room a tile, floor by floor: its name opens the
+  room's panel, a button beside it switches and dims its lights, and it shows the temperature and whether it is heating
+  ([#112](https://github.com/headtr1ck/homeslice/issues/112)). Next to them, buttons with a name, an icon and any action.
 - **A summary of the whole house on a focused floor:** `scope: house` on a summary (*Which rooms* in the card's
   editor) keeps its badges for every room while you look at one floor, so the same spot always controls the same
   room. By default a summary still follows the floor shown ([#111](https://github.com/headtr1ck/homeslice/issues/111)).

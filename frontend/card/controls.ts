@@ -1,5 +1,5 @@
-// The card's `controls:`: its buttons in groups, each in a corner, as a row, a column or a list
-// that opens. Without it, the card's own options (`walk`, `all_off`, `buttons`…) put them where they
+// The card's `controls:`: its buttons in groups, each in a corner or below the house, as a row, a
+// column, a list that opens or tiles. Without it, the card's own options (`walk`, `all_off`, `buttons`…) put them where they
 // have always been.
 
 import type { HomesliceCardConfig, ShortcutButton } from "./homeslice-card";
@@ -8,7 +8,12 @@ export const TOOLS = ["all_off", "menu", "walk", "time_travel", "layers", "roof"
 export type Tool = (typeof TOOLS)[number];
 export const CORNERS = ["top_left", "top_right", "bottom_left", "bottom_right"] as const;
 export type Corner = (typeof CORNERS)[number];
-export const LAYOUTS = ["auto", "column", "row", "dropdown"] as const;
+export const POSITIONS = [...CORNERS, "below"] as const;
+export type Position = (typeof POSITIONS)[number];
+export const LAYOUTS = ["auto", "column", "row", "dropdown", "tiles"] as const;
+/** What a room's tile can show besides its name. */
+export const TILE = ["light", "heating", "temperature"] as const;
+export type Tile = (typeof TILE)[number];
 
 export type Mode = NonNullable<HomesliceCardConfig["mode"]>;
 export type Look = NonNullable<HomesliceCardConfig["look"]>;
@@ -19,23 +24,41 @@ export const LOOKS: readonly Look[] = ["day", "night", "auto", "white", "bluepri
 export const SETTABLE = ["mode", "look", "energy", "heating", "heatmap"] as const;
 export type Shown = Partial<Pick<HomesliceCardConfig, (typeof SETTABLE)[number]>>;
 
-/** A button of one's own: a floor (`level`, `overview`: the whole house) and options of the card, together. */
+/**
+ * A button of one's own: opens a room's panel (`room`), or shows a floor (`level`, `overview`: the whole
+ * house) and sets options of the card, together; or does any Lovelace action.
+ */
 export interface Preset extends Shown {
   name?: string;
   icon?: string;
   level?: string;
+  room?: string;
+  /** A room's tile: what it shows. */
+  show?: Tile[];
+  tap_action?: Record<string, unknown>;
+  hold_action?: Record<string, unknown>;
+}
+
+/** Every room (`all`), or these in this order (ids, `level/room` where two floors use one id, or area ids). */
+export interface Rooms {
+  rooms: "all" | string[];
+  /** What their tiles show, where a room has it (default: everything). */
+  show?: Tile[];
 }
 
 /**
- * One thing in a group: every floor or only these (`overview`: the whole house), the view modes, the looks,
- * a tool, an entity's button, or a button of one's own.
+ * One thing in a group: every floor or only these (`overview`: the whole house), the rooms, the view modes,
+ * the looks, a tool, an entity's button, or a button of one's own.
  */
-export type Control = "floors" | "modes" | "looks" | Tool | { floors: string[] } | { modes: Mode[] } | { looks: Look[] } | ShortcutButton | Preset;
+export type Control = "floors" | "rooms" | "modes" | "looks" | Tool | { floors: string[] } | Rooms | { modes: Mode[] } | { looks: Look[] } | ShortcutButton | Preset;
 
 export interface ControlGroup {
-  /** Default `top_left`. Groups in one corner are beside or above each other, the first nearest the corner. */
-  corner?: Corner;
-  /** `row`, `column` or `dropdown` (one button that opens the list). Default (`auto`): floors in a column, the rest in a row. */
+  /** A corner (default `top_left`; groups there are beside or above each other, the first nearest to it) or `below` the house. */
+  position?: Position;
+  /**
+   * `row`, `column`, `dropdown` (one button that opens the list) or, below the house, `tiles`. Default (`auto`): floors in a
+   * column, rooms below the house as tiles, the rest in a row.
+   */
   layout?: (typeof LAYOUTS)[number];
   /** What a dropdown's button says when it has no floors to name: a text, an icon. */
   name?: string;
@@ -46,7 +69,8 @@ export interface ControlGroup {
 const has = (c: Control, key: string) => typeof c === "object" && c !== null && key in c;
 export const isEntity = (c: Control): c is ShortcutButton => has(c, "entity");
 export const isFloors = (c: Control): c is "floors" | { floors: string[] } => c === "floors" || has(c, "floors");
-export const isPreset = (c: Control): c is Preset => !isEntity(c) && ["level", ...SETTABLE].some((k) => has(c, k));
+export const isRooms = (c: Control): c is "rooms" | Rooms => c === "rooms" || has(c, "rooms");
+export const isPreset = (c: Control): c is Preset => !isEntity(c) && ["room", "level", "tap_action", ...SETTABLE].some((k) => has(c, k));
 
 /** The modes this item offers (`modes` alone: the house, tilted, the plan, and what the card has itself); null: it's something else. */
 export const modesOf = (c: Control, own: Mode = "3d"): Mode[] | null =>
@@ -64,12 +88,17 @@ export function offeredChoices(config: HomesliceCardConfig, saved: Shown): Shown
 }
 const isTool = (c: Control): c is Tool => (TOOLS as readonly unknown[]).includes(c);
 
-export const cornerOf = (g: ControlGroup): Corner => (g.corner && CORNERS.includes(g.corner) ? g.corner : "top_left");
-export const layoutOf = (g: ControlGroup): "column" | "row" | "dropdown" =>
-  g.layout && g.layout !== "auto" ? g.layout : (g.items ?? []).every(isFloors) ? "column" : "row";
+export const positionOf = (g: ControlGroup): Position => (g.position && POSITIONS.includes(g.position) ? g.position : "top_left");
+export const layoutOf = (g: ControlGroup): "column" | "row" | "dropdown" | "tiles" => {
+  const below = positionOf(g) === "below";
+  if (g.layout && g.layout !== "auto") return g.layout === "tiles" && !below ? "column" : g.layout;
+  const items = g.items ?? [];
+  if (below) return items.some((c) => isRooms(c) || has(c, "room")) ? "tiles" : "row";
+  return items.every(isFloors) ? "column" : "row";
+};
 
 /** Only the floors, where they are without `controls:`: on phones they are a row above the house. */
-export const usualFloors = (g: ControlGroup) => cornerOf(g) === "top_left" && (g.layout ?? "auto") === "auto" && g.items?.length === 1 && isFloors(g.items[0]);
+export const usualFloors = (g: ControlGroup) => positionOf(g) === "top_left" && (g.layout ?? "auto") === "auto" && g.items?.length === 1 && isFloors(g.items[0]);
 
 /** The card's options as its `controls:` say: what is listed is there, and nothing else. */
 export function withControls(config: HomesliceCardConfig): HomesliceCardConfig {
@@ -97,13 +126,17 @@ export const unknownControls = (config: HomesliceCardConfig): string[] =>
     (g?.items ?? []).flatMap((c): string[] => {
       if (typeof c === "object" && c !== null && "modes" in c) return [c.modes].flat().filter((m) => !MODES.includes(m));
       if (typeof c === "object" && c !== null && "looks" in c) return [c.looks].flat().filter((l) => !LOOKS.includes(l));
-      return isFloors(c) || isTool(c) || isEntity(c) || isPreset(c) || c === "modes" || c === "looks" ? [] : [typeof c === "string" ? c : JSON.stringify(c)];
+      return isFloors(c) || isRooms(c) || isTool(c) || isEntity(c) || isPreset(c) || c === "modes" || c === "looks" ? [] : [typeof c === "string" ? c : JSON.stringify(c)];
     }),
   );
 
+/** The rooms `controls:` name. */
+export const roomsNamed = (config: HomesliceCardConfig): string[] =>
+  (config.controls ?? []).flatMap((g) => (g?.items ?? []).flatMap((c) => (isRooms(c) ? (c !== "rooms" && Array.isArray(c.rooms) ? c.rooms : []) : isPreset(c) && c.room ? [c.room] : [])));
+
 /** The card's options written as `controls:`, everything where it was (a change for the card's editor). */
 export function asControls(config: HomesliceCardConfig): Partial<HomesliceCardConfig> {
-  const corner = config.controls_corner ?? "bottom_left";
+  const position = config.controls_corner ?? "bottom_left";
   const layout = config.controls_direction === "vertical" ? ("column" as const) : ("row" as const);
   const on: Record<Tool, boolean> = {
     time_travel: !!config.time_travel,
@@ -119,9 +152,9 @@ export function asControls(config: HomesliceCardConfig): Partial<HomesliceCardCo
   return {
     controls: [
       { items: ["floors"] },
-      ...(config.interactive ? [{ corner, layout, items: ["turn" as const] }] : []),
-      ...(tools.length ? [{ corner, layout, items: tools }] : []),
-      ...(config.buttons?.length ? [{ corner: "bottom_right" as const, items: config.buttons }] : []),
+      ...(config.interactive ? [{ position, layout, items: ["turn" as const] }] : []),
+      ...(tools.length ? [{ position, layout, items: tools }] : []),
+      ...(config.buttons?.length ? [{ position: "bottom_right" as const, items: config.buttons }] : []),
     ],
     ...Object.fromEntries(["walk", "time_travel", "all_off", "menu", "buttons", "controls_corner", "controls_direction"].map((k) => [k, undefined])),
   };

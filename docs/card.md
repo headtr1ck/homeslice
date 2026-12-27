@@ -280,36 +280,53 @@ nothing else (the search, the clock and the weather stay options of their own):
 controls:
   - layout: dropdown             # one button with the floor shown, which opens the list
     items: [floors]
-  - corner: bottom_left
+  - position: bottom_left
     items: [turn]
-  - corner: bottom_left          # the same corner: above the first
+  - position: bottom_left          # the same corner: above the first
     items: [all_off, menu, layers, roof]
-  - corner: bottom_right
+  - position: bottom_right
     layout: column
     items:
       - { entity: scene.movie_night, icon: mdi:movie }
       - { entity: light.terrace, level: ground }
 ```
 
-- `corner`: `top_left` (default), `top_right`, `bottom_left` or `bottom_right`; past the clock, the weather,
-  summaries and cards there.
-- `layout`: `row`, `column` or `dropdown`. Without it, floors are a column and the rest a row; floors alone in the
+- `position`: `top_left` (default), `top_right`, `bottom_left` or `bottom_right`, past the clock, the weather,
+  summaries and cards there; or `below` the house.
+- `layout`: `row`, `column`, `dropdown` or, below the house, `tiles`. Without it, floors are a column, rooms below the
+  house tiles and the rest a row; floors alone in the
   top left become a row above the house on phones. A dropdown shows the floor on its button, or your `name` and `icon`.
 - `items`: `floors` (all of them, the whole house and the sections; or `floors: [first, ground, overview]`),
   `modes` (3D, tilted, plan) and `looks` (day, night, auto, white, blueprint), or some of them (`looks: [day, night]`),
-  `all_off`, `menu`, `walk`, `time_travel`, `layers` (those of `layers:`, else all), `roof`, `labels`, `turn`
+  `rooms` (see below), `all_off`, `menu`, `walk`, `time_travel`, `layers` (those of `layers:`, else all), `roof`, `labels`, `turn`
   (with `interactive: true`), and entities as in `buttons:` (`name`, `icon`, `level`, `tap_action`, `hold_action`).
 
 - A button of your own shows a floor and sets options of the card, together: `level` (`overview`: the whole house),
   `mode`, `look`, `energy`, `heating` and `heatmap`. Tapped again, they are as the card says.
 
   ```yaml
-  - corner: top_right
+  - position: top_right
     layout: dropdown
     items:
       - modes
       - { name: Blueprint upstairs, icon: mdi:pencil-ruler, level: first, look: blueprint }
       - { name: Energy, icon: mdi:flash, energy: true }
+  ```
+
+  Or it does any action, as elsewhere in Home Assistant: `name`, `icon`, `tap_action` and `hold_action`.
+- `rooms`: every room, floor by floor; a tap opens its panel. As tiles, a room also shows its temperature, whether it
+  is heating (idle, unavailable), and a button for its lights (a tap switches, a drag dims); the floor shown stands out.
+  Its icon is the area's in Home Assistant.
+
+  ```yaml
+  - position: below
+    items: [rooms]
+  - position: below
+    items:
+      - rooms: [kitchen, living, first/bath]   # only these, in this order (or: all)
+        show: [light]                          # of light, heating, temperature (default: all)
+      - { room: hall, name: Entrance, icon: mdi:door }   # one room, named as you like
+      - { name: Clean, icon: mdi:robot-vacuum, tap_action: { action: perform-action, perform_action: script.clean } }
   ```
 
 Other options are what the card starts with: `look: night` with `looks` starts at night, `roof: hide` with a `roof`
