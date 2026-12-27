@@ -4458,7 +4458,10 @@ export class HomesliceCard extends LitElement {
   private renderFloors(item: Control | undefined) {
     const choices = item ? this.floorChoices(item) : [];
     if (!choices.length) return nothing;
-    return html`<nav class="levels" ?inert=${!!this._popup}>${choices.map((c) => this.choiceButton(c))}</nav>`;
+    const floors = choices.filter((c) => !c.id.startsWith("section:"));
+    // short labels (e.g. G, 1F, All) and icons sit better centred than against the left edge
+    const short = floors.length > 0 && floors.every((c) => !c.text || [...c.text].length <= 4);
+    return html`<nav class="levels ${short ? "short" : ""}" ?inert=${!!this._popup}>${choices.map((c) => this.choiceButton(c))}</nav>`;
   }
 
   private modeChoices(modes: Mode[]): Choice[] {
@@ -6613,6 +6616,9 @@ export class HomesliceCard extends LitElement {
         white-space: nowrap;
         flex: none;
       }
+      .levels button:not(.section) {
+        text-align: center;
+      }
     }
     .levels button {
       min-height: 44px;
@@ -6624,8 +6630,12 @@ export class HomesliceCard extends LitElement {
       color: var(--primary-text-color, #eee);
       font: inherit;
       font-size: 14px;
-      text-align: center;
+      text-align: left;
       cursor: pointer;
+    }
+    .levels.short button:not(.section),
+    .levels button:not(.section):has(> ha-icon:only-child) {
+      text-align: center;
     }
     .levels button.hover {
       border-color: var(--primary-color);
@@ -6683,7 +6693,6 @@ export class HomesliceCard extends LitElement {
       display: flex;
       align-items: center;
       gap: 6px;
-      text-align: left;
     }
     .levels button.section ha-icon {
       --mdc-icon-size: 18px;
