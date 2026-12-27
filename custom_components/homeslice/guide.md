@@ -130,6 +130,8 @@ vertical:
   On a level (`display_name: G`): a shorter name on its floor button; the tooltip keeps the full one.
   On the house itself (`display_name: All`): the same for the button that shows every floor.
   Each can be an icon instead (`display_name: mdi:shower`, `mdi:home-floor-g`, `mdi:home`).
+- `weather: weather.home` and `snow_depth: sensor.…` on the house: what cards can show of the weather and lay
+  on the roofs as snow; each card switches them on (`weather: true`, `snow_depth: true`).
 - `temperature: sensor.…` on a room (also `humidity`, `carbon_dioxide`, `pm25`, `volatile_organic_compounds`,
   `illuminance`): the sensor that measures it. Leave it out for the area's own; `none` when the area's only such
   sensor is an appliance's (a washing machine). Whether a card shows a reading is the card's option, not the house's.

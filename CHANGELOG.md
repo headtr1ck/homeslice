@@ -14,6 +14,16 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   ([#127](https://github.com/headtr1ck/homeslice/issues/127)).
 - `show_outdoor: false` leaves out what stands in the garden too (trees, cars, benches), not only its ground. What hangs
   on a wall outside, and cameras, stay.
+- **Settings in one style:** what is on or off is a switch at the end of its line, what you pick several of are chips, in
+  the card's editor and in the house editor. *Hide the icons of* there is now *Show the icons of*: marked is what shows
+  (`hide:` in YAML stays as it is). Sliders show their value at the end. Every setting of
+  the card is in a section now, with *View* first.
+- **Simpler settings for a placed piece:** a tree's height is one field (typing it makes the crown grow along, as the
+  buttons did), and a piece's type can't be changed any more: delete it and place another. The pictures of trees, bushes
+  and hedges stand on the theme's background, brighter on a dark one.
+- **Weather and snow sensor belong to the house:** choose them once in the Homeslice panel (*House settings*), and each
+  card only switches them on or off (`weather: true`, `snow_depth: true`). Without one the card's switch is greyed out
+  and says where to choose it. Cards that name an entity themselves stay as they are.
 
 ## [0.7.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.2) – 2026-12-27
 

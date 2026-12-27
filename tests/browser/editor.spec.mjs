@@ -858,7 +858,7 @@ test.describe.serial("editor", () => {
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     await page.mouse.click(hit.x, hit.y);
-    await page.locator("homeslice-panel .inspector label.check", { hasText: "First Floor" }).locator("input").check();
+    await page.locator("homeslice-panel .inspector [data-chip]", { hasText: "First Floor" }).click();
     const m = await model();
     // the kitchen's north window at 1.5 m from its west end, counted from the house's corner now
     const at = (await room("kitchen")).rect[0] + 1.5;
@@ -1139,7 +1139,7 @@ test.describe.serial("editor", () => {
     assert((await page.locator("homeslice-panel .inspector h2").textContent()) === "Outside walls", "outline not selected");
     await typeInto("Outside (cm)", 42);
     assert((await model()).walls?.exterior === 0.42, `walls: ${JSON.stringify((await model()).walls)}`);
-    await page.locator("homeslice-panel .inspector label.check", { hasText: "left" }).locator("input").check();
+    await page.locator("homeslice-panel .inspector [data-chip]", { hasText: "left" }).click();
     assert(JSON.stringify((await model()).party_walls) === JSON.stringify(["east", "west"]), `party: ${JSON.stringify((await model()).party_walls)}`);
     await page.evaluate(() => window.panel.shadowRoot.activeElement?.blur());
     await page.keyboard.press("Control+z");
@@ -1447,12 +1447,13 @@ test.describe.serial("editor", () => {
       window.panel.commit(m);
       window.panel._furn = { room: "kitchen", index: 0 };
     });
-    const heights = page.locator("homeslice-panel .inspector .heights button");
-    assert((await heights.allTextContents()).join(",") === "1 m,2 m,3 m,5 m,7 m,10 m,12 m,15 m", `heights: ${await heights.allTextContents()}`);
-    await page.locator('homeslice-panel .inspector .heights button[data-height="1"]').click();
+    // (one field for its height, and no other type to turn it into)
+    assert((await page.locator("homeslice-panel .inspector .heights").count()) === 0 && (await page.locator("homeslice-panel .inspector label", { hasText: "Height (m)" }).count()) === 1, "the height is offered twice");
+    assert((await page.locator("homeslice-panel .inspector label", { hasText: /^\s*Type/ }).count()) === 0, "a piece's type can be changed");
+    await typeInto("Height (m)", 1);
     let tree = (await room("kitchen")).furniture[0];
     assert(tree.height === 1 && JSON.stringify(tree.size) === "[0.9,0.9]", `sapling: ${JSON.stringify(tree)}`);
-    await page.locator('homeslice-panel .inspector .heights button[data-height="15"]').click();
+    await typeInto("Height (m)", 15);
     tree = (await room("kitchen")).furniture[0];
     assert(tree.height === 15 && JSON.stringify(tree.size) === "[13.5,13.5]", `giant: ${JSON.stringify(tree)}`);
     // the species and the season it shows (by default the date's)
@@ -1503,7 +1504,7 @@ test.describe.serial("editor", () => {
     assert(JSON.stringify(t.size) === "[3,3]" && t.height === 7, `size: ${JSON.stringify(t)}`);
     assert(t.options.crown === "fill" && Number(t.options.trunk) === 0.6 && Number(t.options.crown_from) === 2.5 && Number(t.options.age) === 90 && t.options.species === "poplar", `options: ${JSON.stringify(t.options)}`);
     // another height or species leaves them as they are
-    await page.locator('homeslice-panel .inspector .heights button[data-height="10"]').click();
+    await typeInto("Height (m)", 10);
     await page.locator('homeslice-panel .inspector [data-option="species"] button[data-value="birch"]').click();
     t = await tree();
     assert(t.height === 10 && JSON.stringify(t.size) === "[3,3]" && Number(t.options.trunk) === 0.6, `after another height: ${JSON.stringify(t)}`);

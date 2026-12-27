@@ -220,9 +220,9 @@ test.describe.serial("editor, the house book", () => {
     await book.screenshot({ path: "test-results/editor-house-book-print.png", fullPage: true });
     await book.close();
     // private too, and without photos and plans
-    await page.locator('homeslice-panel input[data-book="private"]').check();
-    await page.locator('homeslice-panel input[data-book="photos"]').uncheck();
-    await page.locator('homeslice-panel input[data-book="plans"]').uncheck();
+    await page.locator('homeslice-panel [data-chip="private"]').click();
+    await page.locator('homeslice-panel [data-chip="photos"]').click();
+    await page.locator('homeslice-panel [data-chip="plans"]').click();
     book = await open();
     assert((await book.content()).includes("1234"), "the private entry is missing when asked for");
     assert(!(await book.locator(".photos img").count()) && !(await book.locator(".plan-picture, svg.plan").count()), "photos or plans that weren't chosen");

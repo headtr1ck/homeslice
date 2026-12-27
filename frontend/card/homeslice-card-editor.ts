@@ -9,9 +9,9 @@ import { expandHouse } from "../model/expand";
 import { cardRoom, cardRooms, clearedOutdoors, names, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
 import type { House, Room } from "../model/types";
 import { deriveWalls, type Wall } from "../model/walls";
-import { chips, controls, row, toggle } from "../ui/controls";
+import { chips, controls, pick, row, slider, toggle } from "../ui/controls";
 import { DEFAULT_ACCENT, DEFAULT_VIEW, HouseRenderer, viewOptions } from "../render/scene";
-import type { CardOverlay, HomesliceCardConfig } from "./homeslice-card";
+import type { CardOverlay, HomesliceCardConfig, Layer } from "./homeslice-card";
 import type { SummaryConfig } from "../ha/summaries";
 import { edgesFor, placedOver, withoutEdges, type Edges } from "./placement";
 
@@ -40,6 +40,12 @@ interface Placeable {
 
 /** Entity types with icons on the card, offered for `hide` (YAML takes any domain). */
 const HIDE_TYPES = ["light", "lock", "binary_sensor", "sensor", "vacuum", "lawn_mower", "person"] as const;
+const LAYERS: Layer[] = ["energy", "heating", "heatmap", "values", "presence", "climate"];
+/** A list with one more or one less in it; none left: not written. */
+const picked = <T,>(list: T[] = [], id: T, on: boolean) => {
+  const next = on ? [...list, id] : list.filter((x) => x !== id);
+  return next.length ? next : undefined;
+};
 
 /** A room to choose (`id`: how the card's `rooms:` names it). */
 interface EditorRoom {
@@ -57,6 +63,7 @@ export class HomesliceCardEditor extends LitElement {
     _error: { state: true },
     _placing: { state: true },
     _newCard: { state: true },
+    _linked: { state: true },
     _floors: { state: true },
   };
 
@@ -66,6 +73,8 @@ export class HomesliceCardEditor extends LitElement {
   private _error = "";
   /** The house's rooms by floor, top floor first, to pick a card's rooms from (`id`: how `rooms:` names one). */
   private _floors: { name: string; rooms: EditorRoom[] }[] = [];
+  /** What the house names for its cards to show. */
+  private _linked = { weather: false, snow_depth: false };
   private renderer?: HouseRenderer;
   private loaded = "";
   private drag: [number, number] | null = null;
@@ -156,6 +165,7 @@ export class HomesliceCardEditor extends LitElement {
         const walls = new Map<string, Wall[]>();
         for (const l of h.levels) walls.set(l.id, deriveWalls(l, h.walls, issues));
         this._floors = this.roomsByFloor(h);
+        this._linked = { weather: !!h.weather, snow_depth: !!h.snowDepth };
         const some = only.length ? onlyRooms(h, walls, only) : null;
         const found = some && some.missing.length < only.length;
         const shown = found ? some.house : h;
@@ -389,8 +399,7 @@ export class HomesliceCardEditor extends LitElement {
     };
     const below = this.placeables().filter((p) => !placedOver(p.item));
     const g = this._placing;
-    return html`<fieldset class="on-card">
-      <legend>${this.t("cardeditor.on_card")}</legend>
+    return html`<div class="on-card">
       ${summaries.length || overlays.length ? html`<p class="hint">${this.t("cardeditor.on_card_hint")}</p>` : nothing}
       <div class="tray">
         <span class="tray-name">${this.t("cardeditor.below")}</span>
@@ -452,7 +461,7 @@ export class HomesliceCardEditor extends LitElement {
         </span>
       </div>
       ${g ? html`<div class="place ghost" style="left:${g.x}px;top:${g.y}px"><ha-icon icon=${this.placeIcon(g)}></ha-icon><span>${this.placeName(g)}</span></div>` : nothing}
-    </fieldset>`;
+    </div>`;
   }
 
   /** A group of options under a heading that opens it (closed at first: the list is long). */
@@ -543,8 +552,8 @@ export class HomesliceCardEditor extends LitElement {
       </div>`;
   }
 
-  private section(name: "house" | "light" | "weather" | "labels" | "overlays" | "controls" | "kiosk", icon: string, options: TemplateResult) {
-    return html`<details class="section" data-section=${name}>
+  private section(name: "view" | "cards" | "house" | "light" | "weather" | "labels" | "overlays" | "controls" | "kiosk", icon: string, options: TemplateResult, open = false) {
+    return html`<details class="section" data-section=${name} ?open=${open}>
       <summary><ha-icon icon=${icon}></ha-icon>${this.t(`cardeditor.section_${name}`)}</summary>
       <div class="options">${options}</div>
     </details>`;
@@ -553,6 +562,11 @@ export class HomesliceCardEditor extends LitElement {
   protected override render() {
     const v = this.view;
     const houses = this._houses;
+    // what the house names (or this card itself, in YAML): on or off; nothing named, greyed out
+    const linked = (key: "weather" | "snow_depth") => {
+      const missing = !this._config[key] && !this._linked[key];
+      return row(this.t(`cardeditor.${key}`), toggle(!!this._config[key], (on) => this.change({ [key]: on || undefined }), { id: key, disabled: missing }), missing ? this.t("cardeditor.link_in_house") : undefined);
+    };
     // (just 0 is the middle too)
     const offset: [number, number] | null = Array.isArray(v.offset) ? [v.offset[0] ?? 0, v.offset[1] ?? 0] : v.offset === 0 ? [0, 0] : null;
     const turned = { one: planTurn(this._config.plan_turn, "one"), all: planTurn(this._config.plan_turn, "all") };
@@ -562,6 +576,7 @@ export class HomesliceCardEditor extends LitElement {
     const plan = this._config.mode === "plan" || (this._config.controls ?? []).some((g) => (g?.items ?? []).some((c) => modesOf(c)?.includes("plan") || (isPreset(c) && c.mode === "plan")));
     return html`
       ${this._error ? html`<div class="error">${this._error}</div>` : nothing}
+      ${this.section("view", "mdi:cube-outline", html`
       ${houses.length > 1 || !houses.some((h) => h.id === (this._config.house ?? "home"))
         ? html`<label
             >${this.t("cardeditor.house")}
@@ -582,6 +597,10 @@ export class HomesliceCardEditor extends LitElement {
           <option value="side" ?selected=${this._config.mode === "side"}>${this.t("cardeditor.mode_side")}</option>
         </select>
       </label>
+      <label class="check" ?hidden=${!plan}
+        ><input type="checkbox" .checked=${this._config.floors === "all"} @change=${(e: Event) => this.change({ floors: (e.target as HTMLInputElement).checked ? "all" : undefined })} />
+        ${this.t("cardeditor.floors_all")}</label
+      >
       <label ?hidden=${!plan}
         >${this.t("cardeditor.plan_turn")}
         <select data-plan-turn @change=${(e: Event) => {
@@ -601,10 +620,6 @@ export class HomesliceCardEditor extends LitElement {
           ${turns(apart ? turned.all : null)}
         </select>
       </label>
-      <label class="check" ?hidden=${!plan}
-        ><input type="checkbox" .checked=${this._config.floors === "all"} @change=${(e: Event) => this.change({ floors: (e.target as HTMLInputElement).checked ? "all" : undefined })} />
-        ${this.t("cardeditor.floors_all")}</label
-      >
       <!-- a plan has no camera angle, floor gap or roof (kept in the page: the preview needs its canvas) -->
       <div class="three-d" ?hidden=${this._config.mode === "plan"}>
       <div class="preview">
@@ -639,7 +654,8 @@ export class HomesliceCardEditor extends LitElement {
         </label>
       </div>
       </div>
-      ${this.renderOnCard()}
+      `, true)}
+      ${this.section("cards", "mdi:card-plus-outline", this.renderOnCard(), true)}
       ${this.renderRooms()}
       ${this.section("house", "mdi:home-outline", html`
         <label
@@ -708,19 +724,13 @@ export class HomesliceCardEditor extends LitElement {
             this.change({ accent: accent === DEFAULT_ACCENT ? undefined : accent });
           }} />
         </label>
-        <label class="check"
-          ><input type="checkbox" .checked=${this._config.sun !== false} @change=${(e: Event) => this.change({ sun: (e.target as HTMLInputElement).checked ? undefined : false })} />
-          ${this.t("cardeditor.sun")}</label
-        >
+        ${row(this.t("cardeditor.sun"), toggle(this._config.sun !== false, (on) => this.change({ sun: on ? undefined : false }), { id: "sun", disabled: !this._hass?.states["sun.sun"] }))}
         ${(["lamp_brightness", "sun_brightness"] as const).map((key) => {
           const value = this._config[key] ?? 1;
-          return html`<label
-            >${this.t(`cardeditor.${key}`)}: ${Math.round(value * 100)} %
-            <input type="range" data-brightness=${key} min="0.1" max="2.5" step="0.1" .value=${String(value)} @input=${(e: Event) => {
-              const v = Number((e.target as HTMLInputElement).value);
-              this.change({ [key]: v === 1 ? undefined : v });
-            }} />
-          </label>`;
+          return slider(this.t(`cardeditor.${key}`), value, 1, html`<input type="range" data-brightness=${key} min="0.1" max="2.5" step="0.1" .value=${String(value)} @input=${(e: Event) => {
+            const v = Number((e.target as HTMLInputElement).value);
+            this.change({ [key]: v === 1 ? undefined : v });
+          }} />`);
         })}
         <label class="check"
           ><input type="checkbox" .checked=${this._config.lux === true} @change=${(e: Event) => this.change({ lux: (e.target as HTMLInputElement).checked || undefined })} />
@@ -728,40 +738,10 @@ export class HomesliceCardEditor extends LitElement {
         >
       `)}
       ${this.section("weather", "mdi:weather-partly-cloudy", html`
-        <label
-          >${this.t("cardeditor.weather")}
-          <select @change=${(e: Event) => this.change({ weather: (e.target as HTMLSelectElement).value || undefined })}>
-            <option value="" ?selected=${!this._config.weather}>${this.t("cardeditor.heatmap_none")}</option>
-            ${Object.keys(this._hass?.states ?? {})
-              .filter((id) => id.startsWith("weather."))
-              .map((id) => html`<option value=${id} ?selected=${this._config.weather === id}>${entityName(this._hass, this._hass!.states[id]) ?? id}</option>`)}
-          </select>
-        </label>
-        ${this._config.weather
-          ? html`<label class="check"
-              ><input type="checkbox" .checked=${this._config.weather_effects !== false} @change=${(e: Event) => this.change({ weather_effects: (e.target as HTMLInputElement).checked ? undefined : false })} />
-              ${this.t("cardeditor.weather_effects")}</label
-            >`
-          : nothing}
-        <label
-          >${this.t("cardeditor.snow_depth")}
-          <select data-snow-depth @change=${(e: Event) => this.change({ snow_depth: (e.target as HTMLSelectElement).value || undefined })}>
-            <option value="" ?selected=${!this._config.snow_depth}>${this.t("cardeditor.heatmap_none")}</option>
-            ${Object.keys(this._hass?.states ?? {})
-              .filter((id) => id.startsWith("sensor.") && (/snow/i.test(id) || this._hass!.states[id].attributes.device_class === "precipitation" || id === this._config.snow_depth))
-              .map((id) => html`<option value=${id} ?selected=${this._config.snow_depth === id}>${entityName(this._hass, this._hass!.states[id]) ?? id}</option>`)}
-          </select>
-        </label>
-        ${this._config.snow_depth
-          ? nothing
-          : html`<p class="hint" data-snow-hint>
-              ${this.t("cardeditor.snow_depth_hint")}
-              <a href="https://github.com/headtr1ck/homeslice/blob/main/docs/card.md#snow" target="_blank" rel="noreferrer">${this.t("cardeditor.snow_depth_how")}</a>
-            </p>`}
-        <label class="check"
-          ><input type="checkbox" .checked=${this._config.sun_path === true} @change=${(e: Event) => this.change({ sun_path: (e.target as HTMLInputElement).checked || undefined })} />
-          ${this.t("cardeditor.sun_path")}</label
-        >
+        ${linked("weather")}
+        ${row(this.t("cardeditor.weather_effects"), toggle(!!this._config.weather && this._config.weather_effects !== false, (on) => this.change({ weather_effects: on ? undefined : false }), { id: "weather_effects", disabled: !this._config.weather }))}
+        ${linked("snow_depth")}
+        ${row(this.t("cardeditor.sun_path"), toggle(!!this._config.sun_path, (on) => this.change({ sun_path: on || undefined }), { id: "sun_path", disabled: this._hass?.config?.latitude === undefined }))}
       `)}
       ${this.section("labels", "mdi:label-outline", html`
         <label
@@ -770,24 +750,7 @@ export class HomesliceCardEditor extends LitElement {
             ${(["icon", "circle"] as const).map((v) => html`<option value=${v} ?selected=${(this._config.lamp_style ?? "icon") === v}>${this.t(`cardeditor.lamp_style_${v}`)}</option>`)}
           </select>
         </label>
-        <fieldset class="values">
-          <legend>${this.t("cardeditor.hide")}</legend>
-          ${HIDE_TYPES.map((domain) => {
-            const hide = this._config.hide ?? [];
-            return html`<label class="check"
-              ><input
-                type="checkbox"
-                data-hide=${domain}
-                .checked=${hide.includes(domain)}
-                @change=${(e: Event) => {
-                  const next = (e.target as HTMLInputElement).checked ? [...hide, domain] : hide.filter((d) => d !== domain);
-                  this.change({ hide: next.length ? next : undefined });
-                }}
-              />
-              ${this.t(`cardeditor.hide_${domain}`)}</label
-            >`;
-          })}
-        </fieldset>
+        ${pick(this.t("cardeditor.show_icons"), HIDE_TYPES.map((d) => ({ id: d, name: this.t(`cardeditor.hide_${d}`), on: !this._config.hide?.includes(d) })), (id, on) => this.change({ hide: picked(this._config.hide, id, !on) }))}
         <label class="check"
           ><input type="checkbox" .checked=${this._config.badges !== false} @change=${(e: Event) => this.change({ badges: (e.target as HTMLInputElement).checked ? undefined : false })} />
           ${this.t("cardeditor.badges")}</label
@@ -795,24 +758,11 @@ export class HomesliceCardEditor extends LitElement {
         ${(["todo", "calendar"] as const).map((domain) => {
           const all = Object.keys(this._hass?.states ?? {}).filter((id) => id.startsWith(`${domain}.`)).sort();
           if (!all.length) return nothing;
-          const chosen = this._config[domain] ?? [];
-          return html`<fieldset class="values" data-lists=${domain}>
-            <legend>${this.t(`cardeditor.${domain}`)}</legend>
-            ${all.map(
-              (id) => html`<label class="check"
-                ><input
-                  type="checkbox"
-                  data-list=${id}
-                  .checked=${chosen.includes(id)}
-                  @change=${(e: Event) => {
-                    const next = (e.target as HTMLInputElement).checked ? [...chosen, id] : chosen.filter((x) => x !== id);
-                    this.change({ [domain]: next.length ? next : undefined } as Partial<HomesliceCardConfig>);
-                  }}
-                />
-                ${entityName(this._hass, this._hass?.states[id]) ?? id}</label
-              >`,
-            )}
-          </fieldset>`;
+          return pick(
+            this.t(`cardeditor.${domain}`),
+            all.map((id) => ({ id, name: entityName(this._hass, this._hass?.states[id]) ?? id, on: !!this._config[domain]?.includes(id) })),
+            (id, on) => this.change({ [domain]: picked(this._config[domain], id, on) } as Partial<HomesliceCardConfig>),
+          );
         })}
       `)}
       ${this.section("overlays", "mdi:layers-outline", html`
@@ -926,23 +876,11 @@ export class HomesliceCardEditor extends LitElement {
           ${this.t("cardeditor.menu")}</label
         >
               <button type="button" class="link" data-arrange @click=${() => this.change(asControls(this._config))}>${this.t("cardeditor.controls_arrange")}</button>`}
-        <fieldset class="values">
-          <legend>${this.t("cardeditor.layers")}</legend>
-          ${(["energy", "heating", "heatmap", "values", "presence", "climate"] as const).map((layer) => {
-            const layers = this._config.layers ?? [];
-            return html`<label class="check"
-              ><input
-                type="checkbox"
-                .checked=${layers.includes(layer)}
-                @change=${(e: Event) => {
-                  const next = (e.target as HTMLInputElement).checked ? [...layers, layer] : layers.filter((l) => l !== layer);
-                  this.change({ layers: next.length ? next : undefined });
-                }}
-              />
-              ${this.t(`card.layer_${layer}`)}</label
-            >`;
-          })}
-        </fieldset>
+        ${pick(
+          this.t("cardeditor.layers"),
+          LAYERS.map((l) => ({ id: l, name: this.t(`card.layer_${l}`), on: !!this._config.layers?.includes(l) })),
+          (id, on) => this.change({ layers: picked(this._config.layers, id as Layer, on) }),
+        )}
         <label class="check"
           ><input type="checkbox" .checked=${this._config.feedback !== false} @change=${(e: Event) => this.change({ feedback: (e.target as HTMLInputElement).checked ? undefined : false })} />
           ${this.t("cardeditor.feedback")}</label
@@ -1000,20 +938,6 @@ export class HomesliceCardEditor extends LitElement {
   }
 
   static override styles = [css`
-    fieldset.values {
-      border: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0 16px;
-    }
-    fieldset.values legend {
-      padding: 0;
-      margin-bottom: 4px;
-      font-size: 12px;
-      color: var(--secondary-text-color);
-    }
     :host {
       display: flex;
       flex-direction: column;
@@ -1021,19 +945,10 @@ export class HomesliceCardEditor extends LitElement {
       /* a dragged placeholder is placed against the editor */
       position: relative;
     }
-    fieldset.on-card {
-      border: none;
-      padding: 0;
-      margin: 0;
+    .on-card {
       display: flex;
       flex-direction: column;
       gap: 8px;
-    }
-    fieldset.on-card legend {
-      padding: 0;
-      margin-bottom: 4px;
-      font-size: 12px;
-      color: var(--secondary-text-color);
     }
     /* placeholders: a summary or card, small, in the style of the badges they stand for */
     .place {
@@ -1243,7 +1158,7 @@ export class HomesliceCardEditor extends LitElement {
     .section .options {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 4px;
       padding: 4px 12px 14px;
     }
     .three-d {
@@ -1257,13 +1172,6 @@ export class HomesliceCardEditor extends LitElement {
       gap: 4px;
       font-size: 12px;
       color: var(--secondary-text-color);
-    }
-    label.check {
-      flex-direction: row;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-      color: var(--primary-text-color);
     }
     select,
     input[data-group-entity],
