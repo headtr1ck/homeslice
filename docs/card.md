@@ -90,6 +90,7 @@ room_labels: toggle            # the rooms' labels: show (default), hide (rooms 
                                #   a labels button, hidden at first on a phone (a card up to 640 px wide), kept on that device
 controls: []                   # the buttons on the card in groups of your own, see Controls below; without it, the options here
                                #   and walk, menu, all_off, time_travel, buttons… put them where they usually are
+remember: false                # true: each device keeps the mode and look last chosen with controls:
 controls_corner: bottom_left   # where the controls are (turning, walk, time travel, layers, roof, labels): bottom_left,
                                #   bottom_right, top_left or top_right; past the floors, weather, buttons, summaries or cards there
 controls_direction: horizontal # the controls in rows (horizontal) or columns (vertical, e.g. along a phone's edge)
@@ -295,10 +296,26 @@ controls:
 - `layout`: `row`, `column` or `dropdown`. Without it, floors are a column and the rest a row; floors alone in the
   top left become a row above the house on phones. A dropdown shows the floor on its button, or your `name` and `icon`.
 - `items`: `floors` (all of them, the whole house and the sections; or `floors: [first, ground, overview]`),
+  `modes` (3D, tilted, plan) and `looks` (day, night, auto, white, blueprint), or some of them (`looks: [day, night]`),
   `all_off`, `menu`, `walk`, `time_travel`, `layers` (those of `layers:`, else all), `roof`, `labels`, `turn`
   (with `interactive: true`), and entities as in `buttons:` (`name`, `icon`, `level`, `tap_action`, `hold_action`).
 
-Other options are what the card starts with: `roof: hide` with a `roof` button starts without the roof.
+- A button of your own shows a floor and sets options of the card, together: `level` (`overview`: the whole house),
+  `mode`, `look`, `energy`, `heating` and `heatmap`. Tapped again, they are as the card says.
+
+  ```yaml
+  - corner: top_right
+    layout: dropdown
+    items:
+      - modes
+      - { name: Blueprint upstairs, icon: mdi:pencil-ruler, level: first, look: blueprint }
+      - { name: Energy, icon: mdi:flash, energy: true }
+  ```
+
+Other options are what the card starts with: `look: night` with `looks` starts at night, `roof: hide` with a `roof`
+button without the roof. A mode or a look chosen on the card lasts until the page reloads, or until `idle_return`
+goes back to the start view; with `remember: true`, each device keeps the last one. (Layers, roof and labels are
+always kept on the device.)
 
 ## Signal map
 

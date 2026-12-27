@@ -15,6 +15,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **The card's buttons where and how you like them:** `controls:` puts them in groups, each in a corner, as a row, a
   column or a dropdown: the floors, *Everything off*, the layers, the roof… and your own entities, mixed as you like
   (*Controls and buttons → Arrange the controls yourself* in the card's editor). Without it, nothing changes.
+- **Switch the view on the dashboard:** with `modes` and `looks` in `controls:`, viewers choose 3D, tilted or plan, and
+  day, night, auto, white or blueprint. Buttons of your own set a floor and more at once, such as "Blueprint upstairs".
+  The card starts as its settings say; with `remember: true`, each device keeps the last choice ([#108](https://github.com/headtr1ck/homeslice/issues/108)).
 - **A summary of the whole house on a focused floor:** `scope: house` on a summary (*Which rooms* in the card's
   editor) keeps its badges for every room while you look at one floor, so the same spot always controls the same
   room. By default a summary still follows the floor shown ([#111](https://github.com/headtr1ck/homeslice/issues/111)).

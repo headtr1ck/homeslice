@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon } from "../ha/hass";
-import { CORNERS, cornerOf, isEntity, isFloors, layoutOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Corner, type Tool } from "./controls";
+import { CORNERS, cornerOf, isEntity, isFloors, isPreset, layoutOf, looksOf, modesOf, offeredChoices, SETTABLE, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Corner, type Look as LookName, type Mode, type Preset, type Shown, type Tool } from "./controls";
 import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, type Signal, type SignalKind } from "../ha/signal";
 import { allOff, isBlind, moveBlinds, type AllOff } from "../ha/alloff";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
@@ -123,11 +123,17 @@ export interface HomesliceCardConfig {
   /**
    * The buttons on the card, in groups: each in a `corner`, as a `layout` (`row`, `column`, or `dropdown`:
    * one button that opens the list), with its `items`: `floors` (or `floors: [ground, overview]`),
-   * `all_off`, `menu`, `walk`, `time_travel`, `layers`, `roof`, `labels`, `turn`, and entities like
-   * `buttons` has them. What is listed is there and nothing else; without it, the options below and
+   * `modes` (3D, tilted, plan), `looks` (day, night…), `all_off`, `menu`, `walk`, `time_travel`, `layers`,
+   * `roof`, `labels`, `turn`, entities like `buttons` has them, and buttons of your own that set a floor and
+   * options of the card together: `{ name: Upstairs, level: first, look: blueprint }`. What is listed is there and nothing else; without it, the options below and
    * `walk`, `menu`, `buttons`… put the buttons where they usually are.
    */
   controls?: ControlGroup[];
+  /**
+   * The mode and the look chosen with the `controls:` stay on that device (default false: they last until
+   * the page reloads or the card goes back to its start view, then the card is as set here again).
+   */
+  remember?: boolean;
   /** The controls in rows (`horizontal`, default) or in columns (`vertical`, e.g. along a phone's edge). */
   controls_direction?: "horizontal" | "vertical";
   /** Show the energy overlay: solar on the roof, battery, grid and devices with their power flows. */
@@ -689,9 +695,12 @@ export class HomesliceCard extends LitElement {
     // the viewer's choice of a radio, of a plan's floors, lasts until the card's own changes
     if (this.baseConfig.signal !== config.signal) this.pickedRadio = undefined;
     if (this.baseConfig.mode !== config.mode || this.baseConfig.floors !== config.floors) this._planAll = null;
+    if (this.baseConfig.level !== config.level) this.wholeHouse = false;
     this.baseConfig = config;
     const labels = config.room_labels;
     config = withControls(config);
+    // (the mode and the look this device chose, over the card's)
+    config = { ...config, ...this.shownChoices(config) };
     const { only, own } = cardRooms(config.rooms);
     this.ownRooms = own;
     // the viewer's own layer choices (this device) over the card's, and the floors chosen on a plan
@@ -770,32 +779,103 @@ export class HomesliceCard extends LitElement {
   }
 
   /** What this device chose for the layers the card offers (nothing else is overridden). */
-  private layerChoices(config: HomesliceCardConfig): Partial<HomesliceCardConfig> {
-    const offered = config.layers ?? [];
-    if (!offered.length) return {};
+  /**
+   * What was chosen with the `controls:` (a mode, a look, a button of one's own), with `remember` on this
+   * device. Per mode and look of the card itself: another card of the house has its own, and a card
+   * changed to start with something else does.
+   */
+  private shownKey(config: HomesliceCardConfig) {
+    return `homeslice-shown:${config.house ?? "home"}:${config.mode ?? "3d"}:${config.look ?? "day"}`;
+  }
+
+  private shownChoices(config: HomesliceCardConfig): Shown {
+    return config.controls ? offeredChoices(config, this.kept(this.shownKey(config), config.remember)) : {};
+  }
+
+  /** Choices kept on this `device`; else (or where nothing can be kept: private mode) until the page reloads. */
+  private kept(key: string, device = true): Partial<HomesliceCardConfig> {
     try {
-      const saved = JSON.parse(localStorage.getItem(this.layersKey(config)) ?? "{}") as Partial<HomesliceCardConfig>;
-      // (the climate layer is the climate_hints option)
-      const keys: string[] = offered.map((l) => (l === "climate" ? "climate_hints" : l));
-      return Object.fromEntries(Object.entries(saved).filter(([k]) => keys.includes(k))) as Partial<HomesliceCardConfig>;
+      return JSON.parse((device ? localStorage.getItem(key) : null) ?? this.keptHere.get(key) ?? "{}") as Partial<HomesliceCardConfig>;
     } catch {
-      return {};
+      return JSON.parse(this.keptHere.get(key) ?? "{}") as Partial<HomesliceCardConfig>;
     }
   }
 
+  /** Adds to them; undefined: no choice any more. */
+  private keep(key: string, patch: Partial<HomesliceCardConfig>, device = true) {
+    const next = JSON.stringify({ ...this.kept(key, device), ...patch });
+    this.keptHere.set(key, next);
+    try {
+      if (device) localStorage.setItem(key, next);
+    } catch {
+      // private mode
+    }
+  }
+
+  private keptHere = new Map<string, string>();
+  /** The floor a plan started on by itself: back in 3D, the whole house shows again. */
+  private startedOn: string | null = null;
+  /** The viewer asked for the whole house, over the card's `level`. */
+  private wholeHouse = false;
+
+  /** Shows the card with these options (undefined: as the card says), and a floor (null: the whole house). */
+  private choose(patch: Shown, level?: string | null) {
+    const before = this.config;
+    this.keep(this.shownKey(this.baseConfig), patch, !!this.baseConfig.remember);
+    // (the last choice counts, here or in the layers)
+    this.keep(this.layersKey(), Object.fromEntries(Object.keys(patch).map((k) => [k, undefined])));
+    this.setConfig(this.baseConfig);
+    const mode = this.config.mode !== before.mode;
+    if (!mode && this.config.energy === before.energy) {
+      // only another look or tint: the house stays as it is built, and turns to the floor
+      this.loadedFor = this.config.house;
+      this.stateSignature = "";
+      this.syncStates();
+      this.scheduleDraw();
+      if (level !== undefined && (level !== this._level || this._section)) this.goToFloor(level);
+      return;
+    }
+    if (mode) {
+      this._planAll = null;
+      if (this._section) {
+        this._section = null;
+        void this.renderer?.setSection(null, false);
+      }
+      // (from one plan to another it is still the floor nobody picked)
+      if (!this.plan) {
+        if (level === undefined && this.startedOn && this._level === this.startedOn) level = null;
+        this.startedOn = null;
+      }
+    }
+    if (level !== undefined) {
+      this.startedOn = null;
+      this._level = level;
+      this.wholeHouse = level === null;
+      if (level === null && this.config.mode === "plan") {
+        this._planAll = true;
+        this.setConfig(this.baseConfig);
+      }
+    }
+    this.hass = this.hass;
+  }
+
+  /** The floor buttons' way: a plan shows one floor or all side by side, the house in 3D turns to it. */
+  private goToFloor(id: string | null) {
+    if (this.config.mode === "plan") this.planFloors(id);
+    else void this.selectLevel(id);
+  }
+
+  private layerChoices(config: HomesliceCardConfig): Partial<HomesliceCardConfig> {
+    const offered = config.layers ?? [];
+    if (!offered.length) return {};
+    // (the climate layer is the climate_hints option)
+    const keys: string[] = offered.map((l) => (l === "climate" ? "climate_hints" : l));
+    return Object.fromEntries(Object.entries(this.kept(this.layersKey(config))).filter(([k]) => keys.includes(k))) as Partial<HomesliceCardConfig>;
+  }
+
   private setLayer(patch: Partial<HomesliceCardConfig>) {
-    let saved: Record<string, unknown> = {};
-    try {
-      saved = JSON.parse(localStorage.getItem(this.layersKey()) ?? "{}");
-    } catch {
-      // private mode: the choice lasts until the page reloads
-    }
-    const next = { ...saved, ...patch };
-    try {
-      localStorage.setItem(this.layersKey(), JSON.stringify(next));
-    } catch {
-      // as above
-    }
+    this.keep(this.layersKey(), patch);
+    this.keep(this.shownKey(this.baseConfig), Object.fromEntries(Object.keys(patch).map((k) => [k, undefined])), !!this.baseConfig.remember);
     const view = JSON.stringify(this.config.view);
     this.setConfig(this.baseConfig);
     // the energy overlay changes what is built: build again; the rest only redraws
@@ -1226,7 +1306,10 @@ export class HomesliceCard extends LitElement {
     // pieces linked to something other than a light (lights glow with the lamps)
     this.devices = [...new Set(house.levels.flatMap((l) => l.rooms.flatMap((r) => r.furniture.map((f) => f.entity ?? "")))).values()].filter((e) => e && !e.startsWith("light."));
     // keep the focused floor across model updates, if it still exists; a plan always shows one
-    if (!this._level && !this._section && (this.plan || this.config.level)) this._level = this.startLevel(house);
+    if (!this._level && !this._section && (this.plan || (this.config.level && !this.wholeHouse))) {
+      this._level = this.startLevel(house);
+      if (this.plan && !this.config.level) this.startedOn = this._level;
+    }
     const focused = this._level ? house.levels.find((l) => l.id === this._level) : undefined;
     this._level = focused?.id ?? null;
     this._hover = null;
@@ -2745,6 +2828,12 @@ export class HomesliceCard extends LitElement {
     this.atHome = true;
     if (!this.house || !this.renderer) return;
     this.closePopup();
+    // (a mode or a look that isn't remembered goes back too)
+    if (!this.config.remember && Object.keys(this.shownChoices(this.baseConfig)).length) {
+      const { mode, level, floors } = this.baseConfig;
+      const plan = mode === "tilted" || (mode === "plan" && floors !== "all");
+      return this.choose(Object.fromEntries(SETTABLE.map((k) => [k, undefined])), plan || level ? this.startLevel(this.house) : null);
+    }
     const start = this.plan || this.config.level ? this.startLevel(this.house) : null;
     if (this._level !== start) await this.selectLevel(start);
     else await this.renderer.resetView();
@@ -2946,6 +3035,8 @@ export class HomesliceCard extends LitElement {
       return;
     }
     this._planAll = all;
+    this.startedOn = null;
+    this.wholeHouse = all;
     if (this._section) {
       this._section = null;
       void this.renderer?.setSection(null, false);
@@ -3063,6 +3154,8 @@ export class HomesliceCard extends LitElement {
       await this.renderer.setSection(null);
     }
     this._level = this._level === id ? null : id;
+    this.wholeHouse = this._level === null;
+    this.startedOn = null;
     const index = this._level ? this.house.levels.find((l) => l.id === this._level)?.index ?? null : null;
     this._hover = null;
     await this.renderer.setHover(null);
@@ -4184,7 +4277,7 @@ export class HomesliceCard extends LitElement {
     const house = this.house;
     if (!house || this._side) return [];
     const levels = this.floorsOf(house).reverse();
-    const go = (id: string | null) => () => void (this.config.mode === "plan" ? this.planFloors(id) : this.selectLevel(id));
+    const go = (id: string | null) => () => this.goToFloor(id);
     const said = (name: string, short?: string) => (short && isIcon(short) ? { name, icon: short } : { name, text: short ?? name });
     const only = typeof item === "object" && "floors" in item && Array.isArray(item.floors) ? item.floors : undefined;
     return [
@@ -4206,6 +4299,51 @@ export class HomesliceCard extends LitElement {
     const choices = item ? this.floorChoices(item) : [];
     if (!choices.length) return nothing;
     return html`<nav class="levels" ?inert=${!!this._popup}>${choices.map((c) => this.choiceButton(c))}</nav>`;
+  }
+
+  private modeChoices(modes: Mode[]): Choice[] {
+    const icons: Record<Mode, string> = { "3d": "mdi:cube-outline", tilted: "mdi:perspective-more", plan: "mdi:floor-plan", side: "mdi:view-sequential-outline" };
+    return modes.map((m) => ({ id: `mode:${m}`, name: this.t(`card.mode_${m}`), text: this.t(`card.mode_${m}`), icon: icons[m], active: (this.config.mode ?? "3d") === m, pick: () => this.choose({ mode: m }) }));
+  }
+
+  private lookChoices(looks: LookName[]): Choice[] {
+    const icons: Record<LookName, string> = { day: "mdi:weather-sunny", night: "mdi:weather-night", auto: "mdi:theme-light-dark", white: "mdi:circle-outline", blueprint: "mdi:pencil-ruler" };
+    return looks.map((l) => ({ id: `look:${l}`, name: this.t(`card.look_${l}`), icon: icons[l], active: (this.config.look ?? "day") === l, pick: () => this.choose({ look: l }) }));
+  }
+
+  /** A button of one's own; tapped again, what it set is as the card says. */
+  private presetChoices(p: Preset): Choice[] {
+    const level = p.level === undefined ? undefined : p.level === "overview" ? null : p.level;
+    // (a floor this card doesn't show)
+    if (!this.house || (level && !this.floorsOf(this.house).some((l) => l.id === level))) return [];
+    const sets = SETTABLE.filter((k) => p[k] !== undefined);
+    const usual = { mode: "3d", look: "day" } as Record<string, unknown>;
+    const is = (k: keyof Shown) => (this.config[k] || usual[k] || false) === (p[k] || usual[k] || false);
+    const active = (level === undefined || (this._level === level && !this._section)) && sets.every(is);
+    const named = [
+      ...(level === undefined ? [] : [level === null ? this.t("card.all_floors") : this.levelName(level)]),
+      ...(p.mode ? [this.t(`card.mode_${p.mode}`)] : []),
+      ...(p.look ? [this.t(`card.look_${p.look}`)] : []),
+      ...(["energy", "heating", "heatmap"] as const).filter((k) => p[k]).map((k) => this.t(`card.layer_${k}`)),
+    ];
+    const name = p.name ?? named.join(" · ");
+    const pick = () =>
+      active
+        ? this.choose(Object.fromEntries(sets.map((k) => [k, undefined])), level ? null : undefined)
+        : this.choose(Object.fromEntries(sets.map((k) => [k, p[k]])), level);
+    return [{ id: `own:${name}`, name, icon: p.icon, ...(p.name || !p.icon ? { text: name } : {}), active, pick }];
+  }
+
+  /** What an item of the `controls:` puts on the card. */
+  private choicesOf(c: Control): Choice[] {
+    const modes = modesOf(c, this.baseConfig.mode);
+    const looks = looksOf(c);
+    if (modes) return this.modeChoices(modes);
+    if (looks) return this.lookChoices(looks);
+    if (isFloors(c)) return this.floorChoices(c);
+    if (isEntity(c)) return this.shortcuts([c]);
+    if (isPreset(c)) return this.presetChoices(c);
+    return typeof c === "string" ? this.toolChoices(c as Tool) : [];
   }
 
   /** The tools as the `controls:` name them; one that has nothing to do here (no roof on a plan) isn't there. */
@@ -4280,7 +4418,7 @@ export class HomesliceCard extends LitElement {
     const shown = groups.map((group, index) => ({
       group,
       index,
-      choices: group === usual ? [] : (group.items ?? []).flatMap((x) => (isFloors(x) ? this.floorChoices(x) : isEntity(x) ? this.shortcuts([x]) : typeof x === "string" ? this.toolChoices(x) : [])),
+      choices: group === usual ? [] : (group.items ?? []).flatMap((x) => this.choicesOf(x)),
     }));
     return CORNERS.map((corner) => {
       const here = shown.filter((x) => x.choices.length && cornerOf(x.group) === corner);

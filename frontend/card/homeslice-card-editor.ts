@@ -3,7 +3,7 @@
 
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { HEATMAPS, VALUE_KINDS, entityName, measures, type Hass } from "../ha/hass";
-import { asControls, CORNERS, cornerOf, isEntity, isFloors, LAYOUTS, TOOLS, type Control, type ControlGroup, type Tool } from "./controls";
+import { asControls, CORNERS, cornerOf, isEntity, isFloors, isPreset, LAYOUTS, looksOf, modesOf, TOOLS, type Control, type ControlGroup, type Tool } from "./controls";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { cardRoom, cardRooms, names, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
@@ -459,8 +459,10 @@ export class HomesliceCardEditor extends LitElement {
   private renderControlGroups(groups: ControlGroup[]) {
     const set = (next: ControlGroup[]) => this.change({ controls: next });
     const patch = (i: number, p: Partial<ControlGroup>) => set(groups.map((g, j) => (j === i ? (JSON.parse(JSON.stringify({ ...g, ...p })) as ControlGroup) : g)));
-    const names: Record<Tool | "floors", string> = {
+    const names: Record<Tool | "floors" | "modes" | "looks", string> = {
       floors: this.t("cardeditor.control_floors"),
+      modes: this.t("cardeditor.control_modes"),
+      looks: this.t("cardeditor.control_looks"),
       all_off: this.t("card.all_off"),
       menu: this.t("card.menu"),
       walk: this.t("card.walk"),
@@ -471,9 +473,9 @@ export class HomesliceCardEditor extends LitElement {
       turn: this.t("cardeditor.control_turn"),
     };
     const entity = (id: string) => (this._hass && entityName(this._hass, this._hass.states[id])) || id;
-    const is = (id: string) => (c: Control) => (isEntity(c) ? c.entity === id : isFloors(c) ? id === "floors" : c === id);
+    const is = (id: string) => (c: Control) => (isEntity(c) ? c.entity === id : isPreset(c) ? JSON.stringify(c) === id : isFloors(c) ? id === "floors" : modesOf(c) ? id === "modes" : looksOf(c) ? id === "looks" : c === id);
     // what this house and card can offer (and what is asked for already)
-    const offered = (["floors", ...TOOLS] as const).filter((x) => groups.some((g) => g.items.some(is(x))) || (x === "floors" ? this._floors.length > 1 : x === "turn" ? this._config.interactive === true : true));
+    const offered = (["floors", "modes", "looks", ...TOOLS] as const).filter((x) => groups.some((g) => g.items.some(is(x))) || (x === "floors" ? this._floors.length > 1 : x === "turn" ? this._config.interactive === true : true));
     const select = (label: string, id: string, value: string, options: [string, string][], change: (v: string) => void) =>
       html`<label
         >${label}
@@ -483,7 +485,10 @@ export class HomesliceCardEditor extends LitElement {
       </label>`;
     return html`<p class="hint">${this.t("cardeditor.controls_hint")}</p>
       ${groups.map((g, i) => {
-        const entities = g.items.filter(isEntity).map((c) => ({ id: c.entity, name: c.name ?? entity(c.entity), on: true }));
+        // entities, and buttons of one's own (written in YAML)
+        const entities = g.items.flatMap((c) =>
+          isEntity(c) ? [{ id: c.entity, name: c.name ?? entity(c.entity), on: true }] : isPreset(c) ? [{ id: JSON.stringify(c), name: c.name ?? [c.level, c.mode, c.look].filter(Boolean).join(" · "), on: true }] : [],
+        );
         const chosen = [...offered.filter((x) => g.items.some(is(x))).map((x) => names[x]), ...entities.map((x) => x.name)];
         return html`<details class="one-room" data-control-group=${i}>
           <summary><span>${this.t(`cardeditor.controls_corner_${cornerOf(g)}`)}</span><span class="chosen">${chosen.join(", ") || "—"}</span></summary>
@@ -508,6 +513,12 @@ export class HomesliceCardEditor extends LitElement {
           </div>
         </details>`;
       })}
+      ${groups.some((g) => g.items.some((c) => modesOf(c) || looksOf(c) || isPreset(c)))
+        ? html`<label class="check"
+            ><input type="checkbox" data-remember .checked=${this._config.remember === true} @change=${(e: Event) => this.change({ remember: (e.target as HTMLInputElement).checked || undefined })} />
+            ${this.t("cardeditor.remember")}</label
+          >`
+        : nothing}
       <div class="row">
         <button type="button" class="link" data-add-group @click=${() => set([...groups, { corner: "top_right", items: [] }])}>${this.t("cardeditor.controls_add")}</button>
         <button type="button" class="link" data-usual @click=${() => this.change({ controls: undefined })}>${this.t("cardeditor.controls_usual")}</button>
