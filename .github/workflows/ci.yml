@@ -49,7 +49,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { shard: 0, name: roofs, files: "demo-house-roof" }
+          # (its four parts take the longest: two on each machine, about as long)
+          - { shard: 0, name: "roofs (1, 4)", files: "demo-house-roof", only: "roof [(][14]" }
+          - { shard: 7, name: "roofs (2, 3)", files: "demo-house-roof", only: "roof [(][23]" }
           - { shard: 1, name: editor, files: "tests/browser/editor.spec" }
           - { shard: 2, name: "card: camera, energy, looks", files: "tests/browser/demo-house.spec demo-house-camera demo-house-energy demo-house-looks demo-house-white" }
           - { shard: 3, name: "card: views, modes, rooms", files: "card-floor card-room-names card-rooms card-summar demo-house-following demo-house-low demo-house-heatmap demo-house-all demo-house-lux demo-house-tilted demo-house-floor demo-house-german demo-house-phone demo-house-outdoor demo-house-per-level demo-house-narrow" }
@@ -65,7 +67,7 @@ jobs:
       - run: npm ci
       - run: npx playwright-core install --with-deps chromium
       - run: npx vite build
-      - run: npx playwright test ${{ matrix.files || '$(node scripts/rest-specs.mjs)' }}
+      - run: npx playwright test ${{ matrix.files || '$(node scripts/rest-specs.mjs)' }} ${{ matrix.only && format('-g "{0}"', matrix.only) }}
       # screenshots, and a report with traces of what failed
       - uses: actions/upload-artifact@v7
         if: always()
