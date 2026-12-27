@@ -395,8 +395,7 @@ export class HomesliceCardEditor extends LitElement {
     };
     const below = this.placeables().filter((p) => !placedOver(p.item));
     const g = this._placing;
-    return html`<fieldset class="on-card">
-      <legend>${this.t("cardeditor.on_card")}</legend>
+    return html`<div class="on-card">
       ${summaries.length || overlays.length ? html`<p class="hint">${this.t("cardeditor.on_card_hint")}</p>` : nothing}
       <div class="tray">
         <span class="tray-name">${this.t("cardeditor.below")}</span>
@@ -458,7 +457,7 @@ export class HomesliceCardEditor extends LitElement {
         </span>
       </div>
       ${g ? html`<div class="place ghost" style="left:${g.x}px;top:${g.y}px"><ha-icon icon=${this.placeIcon(g)}></ha-icon><span>${this.placeName(g)}</span></div>` : nothing}
-    </fieldset>`;
+    </div>`;
   }
 
   /** A group of options under a heading that opens it (closed at first: the list is long). */
@@ -549,8 +548,8 @@ export class HomesliceCardEditor extends LitElement {
       </div>`;
   }
 
-  private section(name: "house" | "light" | "weather" | "labels" | "overlays" | "controls" | "kiosk", icon: string, options: TemplateResult) {
-    return html`<details class="section" data-section=${name}>
+  private section(name: "view" | "cards" | "house" | "light" | "weather" | "labels" | "overlays" | "controls" | "kiosk", icon: string, options: TemplateResult, open = false) {
+    return html`<details class="section" data-section=${name} ?open=${open}>
       <summary><ha-icon icon=${icon}></ha-icon>${this.t(`cardeditor.section_${name}`)}</summary>
       <div class="options">${options}</div>
     </details>`;
@@ -568,6 +567,7 @@ export class HomesliceCardEditor extends LitElement {
     const plan = this._config.mode === "plan" || (this._config.controls ?? []).some((g) => (g?.items ?? []).some((c) => modesOf(c)?.includes("plan") || (isPreset(c) && c.mode === "plan")));
     return html`
       ${this._error ? html`<div class="error">${this._error}</div>` : nothing}
+      ${this.section("view", "mdi:cube-outline", html`
       ${houses.length > 1 || !houses.some((h) => h.id === (this._config.house ?? "home"))
         ? html`<label
             >${this.t("cardeditor.house")}
@@ -645,7 +645,8 @@ export class HomesliceCardEditor extends LitElement {
         </label>
       </div>
       </div>
-      ${this.renderOnCard()}
+      `, true)}
+      ${this.section("cards", "mdi:card-plus-outline", this.renderOnCard(), true)}
       ${this.renderRooms()}
       ${this.section("house", "mdi:home-outline", html`
         <label
@@ -968,19 +969,10 @@ export class HomesliceCardEditor extends LitElement {
       /* a dragged placeholder is placed against the editor */
       position: relative;
     }
-    fieldset.on-card {
-      border: none;
-      padding: 0;
-      margin: 0;
+    .on-card {
       display: flex;
       flex-direction: column;
       gap: 8px;
-    }
-    fieldset.on-card legend {
-      padding: 0;
-      margin-bottom: 4px;
-      font-size: 12px;
-      color: var(--secondary-text-color);
     }
     /* placeholders: a summary or card, small, in the style of the badges they stand for */
     .place {

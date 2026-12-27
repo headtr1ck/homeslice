@@ -24,13 +24,16 @@ test.describe.serial("demo house, narrow card", () => {
     await page?.close();
   });
 
-  test("card editor: the options are in groups, closed at first", async () => {
+  test("card editor: the options are in groups, the view and what is on the card open at first", async () => {
     const groups = page.locator("homeslice-card-editor details.section");
-    assert((await groups.count()) === 8, `groups: ${await groups.count()}`);
+    assert((await groups.count()) === 10, `groups: ${await groups.count()}`);
     const slider = page.locator('homeslice-card-editor input[data-brightness="sun_brightness"]');
     assert(!(await slider.isVisible()), "a group is open at first");
+    const open = await groups.evaluateAll((all) => all.filter((d) => d.open).map((d) => d.dataset.section));
+    assert(open.join() === "view,cards", `open at first: ${open}`);
     await shot(page, "card-editor-groups");
-    for (const summary of await groups.locator("summary").all()) await summary.click();
+    const closed = await groups.evaluateAll((all) => all.filter((d) => !d.open).map((d) => d.dataset.section));
+    for (const id of closed) await page.locator(`homeslice-card-editor details[data-section="${id}"] > summary`).click();
     assert(await slider.isVisible(), "the group didn't open");
     // back up to the preview for the next tests
     await page.evaluate(() => scrollTo(0, 0));

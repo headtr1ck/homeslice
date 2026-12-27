@@ -16,7 +16,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   on a wall outside, and cameras, stay.
 - **Settings in one style:** what is on or off is a switch at the end of its line, what you pick several of are chips, in
   the card's editor and in the house editor. *Hide the icons of* there is now *Show the icons of*: marked is what shows
-  (`hide:` in YAML stays as it is). Sliders show their value at the end.
+  (`hide:` in YAML stays as it is). Sliders show their value at the end. Every setting of
+  the card is in a section now, with *View* first.
 
 ## [0.7.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.2) – 2026-12-27
 
