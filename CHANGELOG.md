@@ -12,6 +12,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Icons as names:** `display_name` can be an icon (`mdi:home-floor-g`, `mdi:shower`), on floor buttons, on the button
   for the whole house and on rooms' labels. The editor draws it in the field while you type.
 - **Narrower floor buttons:** they are as wide as the longest name needs, all the same, and leave more room for the house.
+- **Turn the floor plan:** `plan_turn: 90` (*Turn the plan* in the card's editor) turns the plan by quarter turns, one
+  floor or all side by side, so a long house fills a wide screen. Texts stay upright, and the 3D house keeps its
+  angle ([#113](https://github.com/headtr1ck/homeslice/issues/113)).
 - **The card's buttons where and how you like them:** `controls:` puts them in groups, each in a corner or below the
   house, as a row, a column or a dropdown: the floors, *Everything off*, the layers, the roof… and your own entities, mixed as you like
   (*Controls and buttons → Arrange the controls yourself* in the card's editor). Without it, nothing changes.
