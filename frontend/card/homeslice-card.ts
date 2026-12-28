@@ -5512,6 +5512,19 @@ export class HomesliceCard extends LitElement {
       flex-wrap: wrap;
       gap: 8px;
     }
+    /* a view of one card (panel) takes the corners and borders off every card in it: those on this one, in its panels and its
+       tiles have them again, as in Home Assistant's own stacks */
+    :host {
+      --homeslice-card-radius: var(--restore-card-border-radius, var(--ha-card-border-radius, 12px));
+      --homeslice-card-border: var(--restore-card-border-width, var(--ha-card-border-width, 1px));
+      --homeslice-card-shadow: var(--restore-card-box-shadow, var(--ha-card-box-shadow, none));
+    }
+    ha-card > *,
+    .backdrop {
+      --ha-card-border-radius: var(--homeslice-card-radius);
+      --ha-card-border-width: var(--homeslice-card-border);
+      --ha-card-box-shadow: var(--homeslice-card-shadow);
+    }
     ha-card {
       overflow: hidden;
       background: none;

@@ -30,6 +30,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   `homeslice.show`, `homeslice.home` and `homeslice.announce` with `card: hall_tablet` reach that card only: the doorbell
   shows the hall on the tablet by the door, and not on every phone. Without `card`, every open card follows, as before.
 - `homeslice.announce` takes a single `media_player` that isn't written as a list, too.
+- On a view of one card (*Panel*), the cards in a room's panel, in popups and on the house have their borders and round corners
+  again, instead of blending into each other ([#145](https://github.com/headtr1ck/homeslice/issues/145)).
 
 ## [0.7.3](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.3) – 2026-12-28
 
