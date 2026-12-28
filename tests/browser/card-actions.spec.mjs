@@ -119,6 +119,53 @@ test.describe.serial("actions for the card", () => {
     await page.close();
   });
 
+  test("a card beside the house steers it too: every house on the page, and it counts as using them (#148)", async () => {
+    const { page, errors } = await open(fixture, { overlays, idle_return: 60 }, size);
+    await page.waitForSelector("homeslice-card .card-overlay .fake-card");
+    // a second house, and a card of the dashboard's own
+    await page.evaluate(async () => {
+      const other = document.createElement("homeslice-card");
+      other.setConfig({ type: "custom:homeslice-card" });
+      const rendered = new Promise((r) => other.addEventListener("homeslice-rendered", r, { once: true }));
+      const tile = document.createElement("div");
+      tile.id = "tile";
+      document.getElementById("root").append(other, tile);
+      other.hass = window.card.hass;
+      window.other = other;
+      await rendered;
+    });
+    const beside = (homeslice) =>
+      page.evaluate((homeslice) => {
+        document.getElementById("tile").dispatchEvent(new CustomEvent("ll-custom", { detail: { action: "fire-dom-event", homeslice }, bubbles: true, composed: true }));
+      }, homeslice);
+    const other = () => page.evaluate(() => window.other._popup?.key ?? "-");
+    // nobody has touched the card for long: the tap beside it is the first
+    await page.evaluate(() => (window.card.idleSince = Date.now() - 600000));
+    await beside({ room: "kitchen" });
+    await page.evaluate(() => window.card.kioskTick());
+    await settled(page);
+    await is(page, "3d day all ground/kitchen", "from beside the house");
+    assert((await other()) === "ground/kitchen", `the other house: ${await other()}`);
+    await page.evaluate(() => { window.card.closePopup(); window.other.closePopup(); });
+    // left alone, it goes back to the start view
+    await beside({ level: "first", look: "night" });
+    await settled(page);
+    await is(page, "3d night first -", "upstairs at night");
+    await page.evaluate(() => { window.card.idleSince = Date.now() - 600000; window.card.kioskTick(); });
+    await settled(page);
+    await is(page, "3d day all -", "idle");
+    // from a card on the one house: that one only
+    await tap(page, { room: "living" });
+    await is(page, "3d day all ground/living", "from on the house");
+    assert((await other()) === "-", `the other house followed: ${await other()}`);
+    // gone from the page: it listens no more
+    await page.evaluate(() => window.other.remove());
+    await beside({ room: "kitchen" });
+    assert((await other()) === "-", "a house that is gone followed");
+    assert(!errors.length, errors.join("\n"));
+    await page.close();
+  });
+
   test("homeslice.show with the room's panel, closed when it is over; homeslice.home", async () => {
     const { page, errors } = await open(fixture, {}, size);
     await show(page, { area_id: "kids_room", panel: true, mode: "plan", seconds: 600 });
