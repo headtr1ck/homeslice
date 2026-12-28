@@ -5,6 +5,13 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+**What's new:**
+
+- **Actions for one card:** give a card a name (`name: hall_tablet`; *Wall tablet → Name for actions* in its editor), and
+  `homeslice.show`, `homeslice.home` and `homeslice.announce` with `card: hall_tablet` reach that card only: the doorbell
+  shows the hall on the tablet by the door, and not on every phone. Without `card`, every open card follows, as before.
+- `homeslice.announce` takes a single `media_player` that isn't written as a list, too.
+
 ## [0.7.3](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.3) – 2026-12-28
 
 A tidier card that leaves the house more room: modes and looks are compact bars, controls and room buttons share lines

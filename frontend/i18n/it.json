@@ -2021,6 +2021,8 @@
   "cardeditor.section_controls": "Comandi e pulsanti",
   "cardeditor.section_kiosk": "Tablet a parete",
   "cardeditor.idle_return": "Torna alla vista iniziale dopo (secondi senza tocco)",
+  "cardeditor.name": "Nome per le azioni",
+  "cardeditor.name_hint": "Così le automazioni raggiungono solo questa scheda: «card» nelle azioni di Homeslice.",
   "cardeditor.night": "Attenua di notte",
   "cardeditor.night_off": "Mai",
   "cardeditor.night_sun": "Dopo il tramonto",

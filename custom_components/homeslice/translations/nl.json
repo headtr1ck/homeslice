@@ -78,12 +78,22 @@
         "seconds": {
           "name": "Seconden",
           "description": "Hoe lang (standaard: de volgtijd van de kaart)."
+        },
+        "card": {
+          "name": "Kaart",
+          "description": "Alleen kaarten met deze naam (de naam in de instellingen van de kaart), in plaats van alle open kaarten."
         }
       }
     },
     "home": {
       "name": "Terug naar de startweergave",
-      "description": "Open Homeslice-kaarten gaan terug naar hun startweergave: panelen dicht, wat \"Tonen in het huis\" of een knop veranderde ongedaan gemaakt."
+      "description": "Open Homeslice-kaarten gaan terug naar hun startweergave: panelen dicht, wat \"Tonen in het huis\" of een knop veranderde ongedaan gemaakt.",
+      "fields": {
+        "card": {
+          "name": "Kaart",
+          "description": "Alleen kaarten met deze naam (de naam in de instellingen van de kaart), in plaats van alle open kaarten."
+        }
+      }
     },
     "announce": {
       "name": "Omroep",
@@ -116,6 +126,10 @@
         "seconds": {
           "name": "Seconden",
           "description": "Hoe lang kaarten het tonen (standaard: de volgtijd van de kaart)."
+        },
+        "card": {
+          "name": "Kaart",
+          "description": "Alleen kaarten met deze naam (de naam in de instellingen van de kaart), in plaats van alle open kaarten."
         }
       }
     }

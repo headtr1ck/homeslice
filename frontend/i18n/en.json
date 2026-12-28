@@ -2021,6 +2021,8 @@
   "cardeditor.section_controls": "Controls and buttons",
   "cardeditor.section_kiosk": "Wall tablet",
   "cardeditor.idle_return": "Back to the start view after (seconds without a touch)",
+  "cardeditor.name": "Name for actions",
+  "cardeditor.name_hint": "Automations then reach this card only: \"card\" in Homeslice's actions.",
   "cardeditor.night": "Dim at night",
   "cardeditor.night_off": "Never",
   "cardeditor.night_sun": "After sunset",

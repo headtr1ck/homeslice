@@ -1,6 +1,6 @@
 // actions for this card: a tap in another card on it (`fire-dom-event` with `homeslice:`), and homeslice.show with a mode and a look
 import { test } from "@playwright/test";
-import { assert, calls, open, setBrowser, shot } from "./helpers.mjs";
+import { assert, calls, loadFixture, open, setBrowser, shot } from "./helpers.mjs";
 
 const fixture = "dev/fixtures/demo-hass.json";
 const size = { width: 900, height: 700 };
@@ -153,6 +153,34 @@ test.describe.serial("actions for the card", () => {
     await settled(page);
     await is(page, "3d day first ground/kitchen", "the entity's button");
     assert(!(await calls(page)).length, `calls: ${JSON.stringify(await calls(page))}`);
+    assert(!errors.length, errors.join("\n"));
+    await page.close();
+  });
+
+  test("an action for one card leaves the others", async () => {
+    const { page, errors } = await open(fixture, { name: "hall_tablet" }, size, undefined, { icons: true });
+    await show(page, { area_id: "kitchen", panel: true, card: ["bedroom"] });
+    await show(page, { message: "Dinner", card: ["bedroom"] });
+    await is(page, "3d day all -", "for another card");
+    assert(!(await page.locator("homeslice-card .event").count()), "another card's message");
+    await show(page, { area_id: "kitchen", panel: true, card: ["bedroom", "hall_tablet"] });
+    await is(page, "3d day ground ground/kitchen", "for this one");
+    await show(page, { home: true, card: ["bedroom"] });
+    await is(page, "3d day ground ground/kitchen", "another card goes home");
+    await show(page, { home: true });
+    await is(page, "3d day all -", "every card goes home");
+    // the name, in the card's editor
+    await page.evaluate((f) => window.setupCardEditor(f, { type: "custom:homeslice-card", house: "demo" }), loadFixture(fixture));
+    const field = page.locator("homeslice-card-editor [data-name]");
+    await page.locator('homeslice-card-editor details[data-section="kiosk"] > summary').click();
+    const last = () => page.evaluate(() => window.editorConfigs.at(-1)?.name);
+    await field.fill(" hall_tablet ");
+    await field.blur();
+    assert((await last()) === "hall_tablet", `the name: ${await last()}`);
+    await page.locator('homeslice-card-editor details[data-section="kiosk"]').screenshot({ path: "test-results/card-actions-name.png" });
+    await field.fill("");
+    await field.blur();
+    assert((await last()) === undefined, `no name: ${await last()}`);
     assert(!errors.length, errors.join("\n"));
     await page.close();
   });

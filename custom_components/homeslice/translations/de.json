@@ -78,12 +78,22 @@
         "seconds": {
           "name": "Sekunden",
           "description": "Wie lange (Standard: die Folgezeit der Karte)."
+        },
+        "card": {
+          "name": "Karte",
+          "description": "Nur Karten mit diesem Namen (der Name in den Einstellungen der Karte) statt aller offenen."
         }
       }
     },
     "home": {
       "name": "Zurück zur Startansicht",
-      "description": "Offene Homeslice-Karten kehren zu ihrer Startansicht zurück: Fenster geschlossen, was „Im Haus zeigen“ oder eine Taste geändert hat, zurückgenommen."
+      "description": "Offene Homeslice-Karten kehren zu ihrer Startansicht zurück: Fenster geschlossen, was „Im Haus zeigen“ oder eine Taste geändert hat, zurückgenommen.",
+      "fields": {
+        "card": {
+          "name": "Karte",
+          "description": "Nur Karten mit diesem Namen (der Name in den Einstellungen der Karte) statt aller offenen."
+        }
+      }
     },
     "announce": {
       "name": "Durchsage",
@@ -116,6 +126,10 @@
         "seconds": {
           "name": "Sekunden",
           "description": "Wie lange die Karten sie zeigen (Standard: die Folgezeit der Karte)."
+        },
+        "card": {
+          "name": "Karte",
+          "description": "Nur Karten mit diesem Namen (der Name in den Einstellungen der Karte) statt aller offenen."
         }
       }
     }

@@ -39,6 +39,8 @@ import { ENERGY_COLORS, HouseRenderer, viewOptions, type Look, type ViewOptions 
 export interface HomesliceCardConfig {
   type: string;
   house?: string;
+  /** What Homeslice's actions call this card (`card: hall_tablet` in homeslice.show, home and announce: only there). */
+  name?: string;
   /** Camera and look: azimuth, elevation, projection, explode, show_outdoor, roof, … */
   view?: Partial<ViewOptions> & { cut_height?: number; cut_below?: number; cut_walls?: ViewOptions["cutWalls"]; show_outdoor?: boolean };
   /** Fixed height in px; by default the card follows the house's shape. */
@@ -340,6 +342,8 @@ interface ShowMessage {
   popup?: string;
   /** The homeslice.home action: back to the start view. */
   home?: boolean;
+  /** Only the cards of these names (every one, if it isn't there). */
+  card?: string[];
 }
 
 /** What a tap in another card asks of this one: what a button of one's own does, or one of these. */
@@ -3028,6 +3032,7 @@ export class HomesliceCard extends LitElement {
   /** Flies to the area, floor or entity the homeslice.show action names, in the mode and look it names, for a while. */
   private async showAsked(m: ShowMessage) {
     if (!this.house || !this.hass) return;
+    if (m.card && !m.card.includes(String(this.config.name))) return;
     if (m.home) return this.goHome();
     let where: { levelId: string; roomId?: string } | null = null;
     let text = "";

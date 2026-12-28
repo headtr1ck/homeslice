@@ -951,6 +951,11 @@ export class HomesliceCardEditor extends LitElement {
           ><input type="checkbox" .checked=${this._config.clock === true} @change=${(e: Event) => this.change({ clock: (e.target as HTMLInputElement).checked || undefined })} />
           ${this.t("cardeditor.clock")}</label
         >
+        <label
+          >${this.t("cardeditor.name")}
+          <input data-name .value=${String(this._config.name ?? "")} placeholder="hall_tablet" @change=${(e: Event) => this.change({ name: (e.target as HTMLInputElement).value.trim() || undefined })} />
+        </label>
+        <p class="hint">${this.t("cardeditor.name_hint")}</p>
       `)}
       <p class="hint">${this.t("cardeditor.more")}</p>
     `;
@@ -1193,7 +1198,7 @@ export class HomesliceCardEditor extends LitElement {
       color: var(--secondary-text-color);
     }
     select,
-    input[data-group-entity],
+    input:not([type]),
     input[type="number"] {
       font: inherit;
       font-size: 14px;

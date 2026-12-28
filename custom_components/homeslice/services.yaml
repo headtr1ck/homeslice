@@ -38,7 +38,18 @@ show:
           min: 5
           max: 3600
           unit_of_measurement: s
+    card:
+      example: hall_tablet
+      selector:
+        text:
+          multiple: true
 home:
+  fields:
+    card:
+      example: hall_tablet
+      selector:
+        text:
+          multiple: true
 announce:
   fields:
     message:
@@ -71,3 +82,8 @@ announce:
           min: 5
           max: 3600
           unit_of_measurement: s
+    card:
+      example: hall_tablet
+      selector:
+        text:
+          multiple: true

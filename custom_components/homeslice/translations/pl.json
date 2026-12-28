@@ -78,12 +78,22 @@
         "seconds": {
           "name": "Sekundy",
           "description": "Jak długo (domyślnie: czas śledzenia karty)."
+        },
+        "card": {
+          "name": "Karta",
+          "description": "Tylko karty o tej nazwie (nazwa w ustawieniach karty) zamiast wszystkich otwartych."
         }
       }
     },
     "home": {
       "name": "Powrót do widoku początkowego",
-      "description": "Otwarte karty Homeslice wracają do widoku początkowego: panele zamknięte, zmiany z „Pokaż w domu” lub przycisku cofnięte."
+      "description": "Otwarte karty Homeslice wracają do widoku początkowego: panele zamknięte, zmiany z „Pokaż w domu” lub przycisku cofnięte.",
+      "fields": {
+        "card": {
+          "name": "Karta",
+          "description": "Tylko karty o tej nazwie (nazwa w ustawieniach karty) zamiast wszystkich otwartych."
+        }
+      }
     },
     "announce": {
       "name": "Komunikat",
@@ -116,6 +126,10 @@
         "seconds": {
           "name": "Sekundy",
           "description": "Jak długo karty ją pokazują (domyślnie: czas śledzenia karty)."
+        },
+        "card": {
+          "name": "Karta",
+          "description": "Tylko karty o tej nazwie (nazwa w ustawieniach karty) zamiast wszystkich otwartych."
         }
       }
     }

@@ -78,12 +78,22 @@
         "seconds": {
           "name": "Secondi",
           "description": "Per quanto tempo (predefinito: il tempo di inseguimento della scheda)."
+        },
+        "card": {
+          "name": "Scheda",
+          "description": "Solo le schede con questo nome (il nome nella configurazione della scheda), invece di tutte quelle aperte."
         }
       }
     },
     "home": {
       "name": "Torna alla vista iniziale",
-      "description": "Le schede Homeslice aperte tornano alla vista iniziale: pannelli chiusi, annullato ciò che «Mostra nella casa» o un pulsante ha cambiato."
+      "description": "Le schede Homeslice aperte tornano alla vista iniziale: pannelli chiusi, annullato ciò che «Mostra nella casa» o un pulsante ha cambiato.",
+      "fields": {
+        "card": {
+          "name": "Scheda",
+          "description": "Solo le schede con questo nome (il nome nella configurazione della scheda), invece di tutte quelle aperte."
+        }
+      }
     },
     "announce": {
       "name": "Annuncio",
@@ -116,6 +126,10 @@
         "seconds": {
           "name": "Secondi",
           "description": "Per quanto tempo le schede lo mostrano (predefinito: il tempo di inseguimento della scheda)."
+        },
+        "card": {
+          "name": "Scheda",
+          "description": "Solo le schede con questo nome (il nome nella configurazione della scheda), invece di tutte quelle aperte."
         }
       }
     }
