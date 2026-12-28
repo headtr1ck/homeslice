@@ -18,6 +18,14 @@ export interface PopupOverride {
 
 export type PopupLayout = Pick<PopupOverride, "width" | "columns" | "temperature">;
 
+/** An id for a popup of one's own from its name: `TV & music` is `tv_music`, one there is already gets a number. */
+export function popupId(name: string, taken: string[]): string {
+  const id = name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_|_$/g, "") || "popup";
+  let n = 1;
+  while (taken.includes(n > 1 ? `${id}_${n}` : id)) n++;
+  return n > 1 ? `${id}_${n}` : id;
+}
+
 const positive = (n: unknown) => (Number(n) >= 1 ? Math.round(Number(n)) : undefined);
 
 /** The panel's style: its width and its most columns, where they are set. */

@@ -13,6 +13,9 @@ import { chips, controls, pick, row, slider, toggle } from "../ui/controls";
 import { DEFAULT_ACCENT, DEFAULT_VIEW, HouseRenderer, viewOptions } from "../render/scene";
 import type { CardOverlay, HomesliceCardConfig, Layer } from "./homeslice-card";
 import type { SummaryConfig } from "../ha/summaries";
+import { previewCard } from "../ha/preview";
+import { cardsEditor, type CardsEditor } from "../ha/stack-editor";
+import { popupId, type PopupOverride } from "./popup";
 import { edgesFor, placedOver, withoutEdges, type Edges } from "./placement";
 
 type View = NonNullable<HomesliceCardConfig["view"]>;
@@ -65,6 +68,8 @@ export class HomesliceCardEditor extends LitElement {
     _newCard: { state: true },
     _linked: { state: true },
     _floors: { state: true },
+    _cardEditorMissing: { state: true },
+    lovelace: { attribute: false },
   };
 
   private _hass?: Hass;
@@ -73,6 +78,7 @@ export class HomesliceCardEditor extends LitElement {
   private _error = "";
   /** The house's rooms by floor, top floor first, to pick a card's rooms from (`id`: how `rooms:` names one). */
   private _floors: { name: string; rooms: EditorRoom[] }[] = [];
+  private _cardEditorMissing = false;
   /** What the house names for its cards to show. */
   private _linked = { weather: false, snow_depth: false };
   private renderer?: HouseRenderer;
@@ -101,6 +107,9 @@ export class HomesliceCardEditor extends LitElement {
   setConfig(config: HomesliceCardConfig) {
     this._config = config;
   }
+
+  /** The dashboard (HA gives it to editors that have this): its card picker wants it. */
+  lovelace?: unknown;
 
   private t(key: StringKey, vars?: Record<string, string | number>) {
     return localize(this._hass?.locale?.language, key, vars);
@@ -133,10 +142,23 @@ export class HomesliceCardEditor extends LitElement {
 
   protected override updated(changed: PropertyValues) {
     if (changed.has("_config") || changed.has("_houses")) void this.updatePreview();
+    // (the card beside the editor gets the change a moment later, or is a new one)
+    if (changed.has("_config") && this.previewing) for (const ms of [50, 500, 2000]) setTimeout(() => this.isConnected && this.preview(), ms);
+    for (const [id, x] of this.cardEditors) {
+      if (!x) continue;
+      x.editor.hass = this._hass;
+      x.editor.lovelace = this.lovelace;
+      const cards = this._config.popups?.[id]?.cards ?? [];
+      // (not after each of its own changes: it would lose its place)
+      if (x.cards === JSON.stringify(cards)) continue;
+      x.cards = JSON.stringify(cards);
+      x.editor.setConfig({ type: "vertical-stack", cards });
+    }
   }
 
   override disconnectedCallback() {
     super.disconnectedCallback();
+    if (this.previewing) previewCard(this)?.previewPopup?.(null);
     this.renderer?.dispose();
     this.renderer = undefined;
     this.loaded = "";
@@ -499,8 +521,10 @@ export class HomesliceCardEditor extends LitElement {
       ${groups.map((g, i) => {
         // entities, and buttons of one's own (written in YAML)
         const entities = g.items.flatMap((c) =>
-          isEntity(c) ? [{ id: c.entity, name: c.name ?? entity(c.entity), on: true }] : isPreset(c) ? [{ id: JSON.stringify(c), name: c.name ?? [typeof c.popup === "object" ? c.popup.name : c.popup, c.room, c.level, c.mode, c.look].filter(Boolean).join(" · "), on: true }] : [],
+          isEntity(c) ? [{ id: c.entity, name: c.name ?? entity(c.entity), on: true }] : isPreset(c) ? [{ id: JSON.stringify(c), name: c.name ?? [typeof c.popup === "object" ? c.popup.name : c.popup && (this._config.popups?.[c.popup]?.name ?? c.popup), c.room, c.level, c.mode, c.look].filter(Boolean).join(" · "), on: true }] : [],
         );
+        // popups of one's own that no button here opens yet
+        const closed = Object.entries(this._config.popups ?? {}).flatMap(([id, p]) => (this.popupRoom(id) || g.items.some((c) => isPreset(c) && c.popup === id) ? [] : [{ id: JSON.stringify({ popup: id }), name: p.name ?? id, on: false }]));
         const rooms = g.items.find(isRooms);
         const of = (["modes", "looks"] as const).filter((x) => g.items.some(is(x)));
         // a tile has what there is to read, and buttons below it; written as one list where that says it all
@@ -546,7 +570,7 @@ export class HomesliceCardEditor extends LitElement {
             ${layoutOf(g) !== "dropdown"
               ? select(this.t("cardeditor.summary_style"), "style", g.style ?? "badges", STYLES.map((v) => [v, this.t(`cardeditor.controls_style_${v}`)]), (v) => patch(i, { style: v === "badges" ? undefined : (v as ControlGroup["style"]) }))
               : nothing}
-            ${chips([...offered.map((x) => ({ id: x as string, name: names[x], on: g.items.some(is(x)) })), ...entities], (id, on) => patch(i, { items: on ? [...g.items, id as Tool] : g.items.filter((c) => !is(id)(c)) }), this.t("cardeditor.controls_corner"))}
+            ${chips([...offered.map((x) => ({ id: x as string, name: names[x], on: g.items.some(is(x)) })), ...entities, ...closed], (id, on) => patch(i, { items: on ? [...g.items, id.startsWith("{") ? (JSON.parse(id) as Control) : (id as Tool)] : g.items.filter((c) => !is(id)(c)) }), this.t("cardeditor.controls_corner"))}
             ${rooms
               ? html`<p class="hint">${this.t("cardeditor.rooms_which")}</p>
                   ${chips(
@@ -612,7 +636,137 @@ export class HomesliceCardEditor extends LitElement {
       </div>`;
   }
 
-  private section(name: "view" | "cards" | "house" | "light" | "weather" | "labels" | "overlays" | "controls" | "kiosk", icon: string, options: TemplateResult, open = false) {
+  // ----- popups: rooms' panels and popups of one's own -----
+
+  /** HA's editor for the cards of each popup that is open here, and the cards it shows; null: there is none. */
+  private cardEditors = new Map<string, { editor: CardsEditor; cards?: string } | null>();
+
+  private async openCardEditor(id: string) {
+    if (this.cardEditors.has(id)) return;
+    this.cardEditors.set(id, null);
+    const editor = await cardsEditor((cards) => {
+      const x = this.cardEditors.get(id);
+      if (x) x.cards = JSON.stringify(cards);
+      this.setPopup(id, { cards });
+    });
+    if (editor && this._config.popups?.[id]) this.cardEditors.set(id, { editor });
+    this._cardEditorMissing = !editor;
+    this.requestUpdate();
+  }
+
+  /** The popup just added here: it opens. */
+  private added = "";
+
+  private addPopup(id: string, name?: string) {
+    this.added = id;
+    this.setPopup(id, { ...(name ? { name } : {}), cards: [] });
+  }
+
+  /** The popup opened last here: the card beside the editor shows it while it is open. */
+  private worked = "";
+  private previewing = false;
+
+  private onToggle = (e: Event) => {
+    const details = e.target as HTMLDetailsElement;
+    if (details.dataset?.popup && details.open) this.worked = details.dataset.popup;
+    if (details.dataset?.popup || details.dataset?.section === "popups") this.preview();
+  };
+
+  private preview() {
+    const open = this.renderRoot.querySelector(`details[data-section="popups"][open] details[data-popup="${CSS.escape(this.worked)}"][open]`);
+    if (!open && !this.previewing) return;
+    this.previewing = !!open;
+    previewCard(this)?.previewPopup?.(open ? this.worked : null);
+  }
+
+  protected override firstUpdated() {
+    // (it doesn't bubble)
+    this.renderRoot.addEventListener("toggle", this.onToggle, true);
+  }
+
+  private setPopup(id: string, patch: Partial<PopupOverride> | null) {
+    const { [id]: now, ...others } = this._config.popups ?? {};
+    if (!patch) this.cardEditors.delete(id);
+    // (where it was in the list)
+    const next = patch ? { ...this._config.popups, [id]: JSON.parse(JSON.stringify({ ...now, ...patch })) as PopupOverride } : others;
+    this.change({ popups: Object.keys(next).length ? next : undefined });
+  }
+
+  /** The room whose panel an entry of `popups:` is about; else it is one of one's own. */
+  private popupRoom(id: string) {
+    return this._floors.flatMap((f) => f.rooms).find((r) => r.room.id === id || r.room.areaId === id);
+  }
+
+  private renderPopups() {
+    const popups = this._config.popups ?? {};
+    const free = this._floors.flatMap((f) => f.rooms).filter((r) => !Object.keys(popups).some((id) => this.popupRoom(id) === r));
+    // (a room's id where only one has it, else its area)
+    const idOf = (r: EditorRoom) => (r.id.includes("/") ? (r.room.areaId ?? r.room.id) : r.id);
+    const number = (label: string, field: "columns" | "width", id: string, p: PopupOverride, placeholder: string) =>
+      html`<label
+        >${label}
+        <input type="number" min="1" data-popup-field=${field} placeholder=${placeholder} .value=${String(p[field] ?? "")} @change=${(e: Event) => this.setPopup(id, { [field]: Math.floor(Number((e.target as HTMLInputElement).value)) || undefined })} />
+      </label>`;
+    return html`<p class="hint">${this.t("cardeditor.popups_hint")}</p>
+      ${Object.entries(popups).map(([id, p]) => {
+        const room = this.popupRoom(id);
+        const editor = this.cardEditors.get(id)?.editor;
+        return html`<details class="one-room" data-popup=${id} ?open=${id === this.added} @toggle=${(e: Event) => (e.target as HTMLDetailsElement).open && void this.openCardEditor(id)}>
+          <summary><span>${room?.name ?? p.name ?? id}</span><span class="chosen">${this.t("cardeditor.popup_cards", { count: p.cards?.length ?? 0 })}</span></summary>
+          <div>
+            ${room
+              ? html`<label
+                    >${this.t("cardeditor.popup_mode")}
+                    <select data-popup-field="mode" @change=${(e: Event) => this.setPopup(id, { mode: (e.target as HTMLSelectElement).value === "replace" ? "replace" : undefined })}>
+                      ${(["extend", "replace"] as const).map((v) => html`<option value=${v} ?selected=${(p.mode ?? "extend") === v}>${this.t(`cardeditor.popup_mode_${v}`)}</option>`)}
+                    </select>
+                  </label>
+                  ${row(this.t("cardeditor.popup_temperature"), toggle(p.temperature !== false, (on) => this.setPopup(id, { temperature: on ? undefined : false }), { id: "temperature" }))}`
+              : html`<label
+                    >${this.t("cardeditor.popup_name")}
+                    <input data-popup-field="name" placeholder=${id} .value=${p.name ?? ""} @change=${(e: Event) => this.setPopup(id, { name: (e.target as HTMLInputElement).value.trim() || undefined })} />
+                  </label>
+                  <p class="hint">${this.t("cardeditor.popup_open", { id })}</p>`}
+            ${number(this.t("cardeditor.controls_columns"), "columns", id, p, this.t("cardeditor.controls_layout_auto"))}
+            ${number(this.t("cardeditor.popup_width"), "width", id, p, "1100")}
+            ${editor ? html`<div class="popup-cards">${editor}</div>` : this._cardEditorMissing ? html`<p class="hint">${this.t("cardeditor.popup_yaml")}</p>` : nothing}
+            <button type="button" class="link" data-remove-popup @click=${() => this.setPopup(id, null)}>${this.t("cardeditor.remove")}</button>
+          </div>
+        </details>`;
+      })}
+      <label
+        >${this.t("cardeditor.popup_add_room")}
+        <select
+          data-add-popup="room"
+          @change=${(e: Event) => {
+            const select = e.target as HTMLSelectElement;
+            const r = free.find((x) => x.id === select.value);
+            select.value = "";
+            if (r) this.addPopup(idOf(r));
+          }}
+        >
+          <option value="" selected>${this.t("cardeditor.popup_choose")}</option>
+          ${free.map((r) => html`<option value=${r.id}>${r.name}</option>`)}
+        </select>
+      </label>
+      <label
+        >${this.t("cardeditor.popup_add_own")}
+        <input
+          data-add-popup="own"
+          placeholder=${this.t("cardeditor.popup_name")}
+          @change=${(e: Event) => {
+            const field = e.target as HTMLInputElement;
+            const name = field.value.trim();
+            field.value = "";
+            if (!name) return;
+            const id = popupId(name, [...Object.keys(popups), ...this._floors.flatMap((f) => f.rooms.flatMap((r) => [r.room.id, r.room.areaId ?? ""]))]);
+            this.addPopup(id, name !== id ? name : undefined);
+          }}
+        />
+      </label>`;
+  }
+
+  private section(name: "view" | "cards" | "house" | "light" | "weather" | "labels" | "overlays" | "controls" | "popups" | "kiosk", icon: string, options: TemplateResult, open = false) {
     return html`<details class="section" data-section=${name} ?open=${open}>
       <summary><ha-icon icon=${icon}></ha-icon>${this.t(`cardeditor.section_${name}`)}</summary>
       <div class="options">${options}</div>
@@ -959,6 +1113,7 @@ export class HomesliceCardEditor extends LitElement {
           ${this.t("cardeditor.tooltips")}</label
         >
       `)}
+      ${this.section("popups", "mdi:card-multiple-outline", this.renderPopups())}
       ${this.section("kiosk", "mdi:tablet", html`
         <label
           >${this.t("cardeditor.idle_return")}
