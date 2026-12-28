@@ -5,6 +5,14 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+**What needs your attention:**
+
+- Cards in a room's panel and in popups look the same on every view now: several have the theme's borders and round corners and
+  stand on the dashboard's background, a single one has no border. A theme can set another background for popups with
+  `homeslice-popup-background`. On a view of one card (*Panel*, as on many wall tablets) none of them had any, so that they
+  blended into each other; cards on the house (`overlays:`) have theirs again there, too
+  ([#145](https://github.com/headtr1ck/homeslice/issues/145)).
+
 **What's new:**
 
 - **Buttons as tiles:** `style: tiles` on a group in `controls:` (*Style* in the card's editor) makes its buttons large, for

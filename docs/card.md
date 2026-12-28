@@ -283,6 +283,10 @@ Cards keep their order everywhere; where there are fewer columns than a card tak
 one column, and `rows` doesn't count here). For several small cards in one column, put them in a `vertical-stack`. `cards`
 can be left out: `kitchen: { columns: 2 }` lays out the panel's own cards.
 
+Several cards in a panel stand on the dashboard's background, with the borders and corners of your theme; a single card has no
+border and the popup its colour. For another background, set `homeslice-popup-background` in your theme, for example
+`homeslice-popup-background: var(--card-background-color)`.
+
 ## Popups of your own
 
 A popup with any of Home Assistant's cards, for the TV and the speakers, the cameras or a graph, opens from a button of

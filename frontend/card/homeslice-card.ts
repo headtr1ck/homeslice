@@ -5223,7 +5223,7 @@ export class HomesliceCard extends LitElement {
     const zoom = this.previewed !== null && window.innerWidth > 600 ? Math.min(1, (this.clientWidth - 24) / wide) : 1;
     return html`<div class="backdrop ${this.previewed !== null ? "previewed" : ""}" @click=${() => this.closePopup()}>
       <span class="turn-back" tabindex="0" @focus=${this.focusPopup}></span>
-      <div class="popup ${p.menu || p.signal ? "with-menu" : ""}" style=${[popupStyle(p.layout), zoom < 1 ? `zoom:${zoom.toFixed(3)}` : ""].filter(Boolean).join(";") || nothing} role="dialog" aria-modal="true" aria-label=${p.name} tabindex="-1" @click=${(e: Event) => e.stopPropagation()}>
+      <div class="popup ${p.menu || p.signal ? "with-menu" : ""} ${p.menu ? "more-cards" : (["", "one-card"][p.sections.flatMap((s) => s.cards).length] ?? "more-cards")}" style=${[popupStyle(p.layout), zoom < 1 ? `zoom:${zoom.toFixed(3)}` : ""].filter(Boolean).join(";") || nothing} role="dialog" aria-modal="true" aria-label=${p.name} tabindex="-1" @click=${(e: Event) => e.stopPropagation()}>
         <div
           class="grabber"
           @pointerdown=${this.onSheetDown}
@@ -5532,6 +5532,24 @@ export class HomesliceCard extends LitElement {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+    }
+    /* a view of one card (panel) takes the corners and borders off every card in it: those on this one, in its panels and its
+       tiles have them again, as in Home Assistant's own stacks */
+    :host {
+      --homeslice-card-radius: var(--restore-card-border-radius, var(--ha-card-border-radius, 12px));
+      --homeslice-card-border: var(--restore-card-border-width, var(--ha-card-border-width, 1px));
+      --homeslice-card-shadow: var(--restore-card-box-shadow, var(--ha-card-box-shadow, none));
+    }
+    ha-card > *,
+    .backdrop {
+      --ha-card-border-radius: var(--homeslice-card-radius);
+      --ha-card-border-width: var(--homeslice-card-border);
+      --ha-card-box-shadow: var(--homeslice-card-shadow);
+    }
+    /* one card is all of the popup: it needs no edge (several do) */
+    .popup.one-card .cards {
+      --ha-card-border-width: 0;
+      --ha-card-box-shadow: none;
     }
     ha-card {
       overflow: hidden;
@@ -7286,6 +7304,10 @@ export class HomesliceCard extends LitElement {
       .popup.with-menu > .menu-body {
         overflow: visible;
       }
+    }
+    /* several cards stand out from it as on the dashboard (or a colour of the theme's) */
+    .popup.more-cards {
+      background: var(--homeslice-popup-background, var(--primary-background-color, #111));
     }
     .popup:focus {
       outline: none;
