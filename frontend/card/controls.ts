@@ -12,17 +12,18 @@ export type Corner = (typeof CORNERS)[number];
 export const POSITIONS = [...CORNERS, "below"] as const;
 export type Position = (typeof POSITIONS)[number];
 export const LAYOUTS = ["auto", "column", "row", "dropdown"] as const;
+export const STYLES = ["badges", "tiles"] as const;
 /** What a room's button can show besides its name, in the order it usually does, and what it shows unless told. */
-export const ROOM_SHOWS = ["icon", "heating", "temperature", "light"] as const;
+export const ROOM_SHOWS = ["icon", "heating", "temperature", "cover", "light"] as const;
 export type RoomShow = (typeof ROOM_SHOWS)[number];
 export const ROOM_USUAL: readonly RoomShow[] = ["icon", "heating", "light"];
 
 /**
  * A room's button from left to right, as `show` lists it: the name follows the icon, else a lamp in
- * front, else it comes first. A room without a lamp has its icon even where only the light is asked for.
+ * front, else it comes first. A room without a lamp has its icon even where only the light is asked for; blinds only where it has some.
  */
-export function roomParts(show: readonly RoomShow[], lamp: boolean): (RoomShow | "name")[] {
-  const parts: (RoomShow | "name")[] = show.filter((x, i) => ROOM_SHOWS.includes(x) && show.indexOf(x) === i && (lamp || x !== "light"));
+export function roomParts(show: readonly RoomShow[], lamp: boolean, blinds = false): (RoomShow | "name")[] {
+  const parts: (RoomShow | "name")[] = show.filter((x, i) => ROOM_SHOWS.includes(x) && show.indexOf(x) === i && (lamp || x !== "light") && (blinds || x !== "cover"));
   const icon = parts.indexOf("icon");
   parts.splice(icon >= 0 ? icon + 1 : parts[0] === "light" ? 1 : 0, 0, ...(icon < 0 && !lamp ? (["icon", "name"] as const) : (["name"] as const)));
   return parts;
@@ -75,6 +76,11 @@ export interface ControlGroup {
    * rest in a row.
    */
   layout?: (typeof LAYOUTS)[number];
+  /**
+   * `badges` (default): a line each. `tiles`: larger, all of one width: what there is to read in one row (a temperature, an entity's
+   * state, whether a room is heating), what there is to switch below it. Bars and dropdowns stay as they are.
+   */
+  style?: (typeof STYLES)[number];
   /** In a corner: alone on its line, the other groups above or below it (default: beside each other). */
   own_line?: boolean;
   /** Modes and looks as one bar each, of which one is chosen (default); `true`: floors too, `false`: a button each. */
@@ -115,6 +121,8 @@ export const positionOf = (g: ControlGroup): Position => (g.position && POSITION
 export const layoutOf = (g: ControlGroup): "column" | "row" | "dropdown" =>
   g.layout && g.layout !== "auto" ? g.layout : positionOf(g) !== "below" && (g.items ?? []).every(isFloors) ? "column" : "row";
 
+export const isTiles = (g: ControlGroup) => g.style === "tiles" && layoutOf(g) !== "dropdown";
+
 /** Whether the group draws these as one bar. */
 export const isJoined = (g: ControlGroup, of: "modes" | "looks" | "floors") => g.joined ?? of !== "floors";
 
@@ -130,7 +138,7 @@ export function linesOf<T extends { group: ControlGroup }>(groups: T[]): T[][] {
 }
 
 /** Only the floors, where they are without `controls:`: on phones they are a row above the house. */
-export const usualFloors = (g: ControlGroup) => positionOf(g) === "top_left" && (g.layout ?? "auto") === "auto" && !g.joined && !g.own_line && g.items?.length === 1 && isFloors(g.items[0]);
+export const usualFloors = (g: ControlGroup) => positionOf(g) === "top_left" && (g.layout ?? "auto") === "auto" && !g.joined && !g.own_line && !isTiles(g) && g.items?.length === 1 && isFloors(g.items[0]);
 
 /** The card's options as its `controls:` say: what is listed is there, and nothing else. */
 export function withControls(config: HomesliceCardConfig): HomesliceCardConfig {

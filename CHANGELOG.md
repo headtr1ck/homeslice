@@ -7,6 +7,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 **What's new:**
 
+- **Buttons as tiles:** `style: tiles` on a group in `controls:` (*Style* in the card's editor) makes its buttons large, for
+  fingers on a wall tablet: the icon, the name, the temperature or an entity's state and whether the room is heating in
+  one row, and below it wide buttons for the blinds and the lights, which you dim by dragging sideways.
+  Without it, buttons stay as they are ([#148](https://github.com/headtr1ck/homeslice/issues/148)).
+- **Blinds on the room buttons:** `cover` in `show` opens and closes a room's blinds, on badges and tiles.
 - **Cards beside the house can steer it:** `fire-dom-event` with `homeslice: { room: kitchen }` now works from any card on the
   same dashboard page, not only from those on the house (`overlays:`). So Home Assistant's area cards below the house make
   large room tiles that open the room's panel, on the screen that was tapped
