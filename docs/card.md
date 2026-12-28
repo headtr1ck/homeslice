@@ -421,16 +421,18 @@ controls:
   the lamp switches the room's lights, a drag on it dims them. A small sign says whether the room is heating, idle or
   unavailable, and the icon is the area's in Home Assistant. `show` says what the buttons have, from left to right: the
   name follows the icon, or a lamp in front (`[light, heating]`). A room without lights always has its icon. `cover` opens
-  and closes the room's blinds (never an awning or a garage door).
+  and closes the room's blinds (never an awning or a garage door). `alerts` shows what the room's label warns of: a sign for
+  a leak, smoke or a window open in the rain, and a dot in its colour for each of the room's `values` that is out of its
+  range (`thresholds`), so that you see it on another floor, too, or with the labels hidden.
 
   ```yaml
   - position: below
-    items: [rooms]
+    items: [{ rooms: all, exclude: [garden_2, driveway] }]   # every room but these; just `rooms` for all of them
   - position: below
     style: tiles
     items:
       - rooms: [kitchen, living, first/bath]   # only these, in this order (or: all)
-        show: [light, temperature]             # of icon, heating, temperature, cover, light (default: icon, heating, light)
+        show: [light, temperature]             # of icon, alerts, heating, temperature, cover, light (default: icon, heating, light)
       - { room: hall, name: Entrance, icon: mdi:door }   # one room, named as you like
       - { name: Clean, icon: mdi:robot-vacuum, tap_action: { action: perform-action, perform_action: script.clean } }
   ```

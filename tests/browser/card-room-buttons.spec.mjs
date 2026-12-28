@@ -179,6 +179,41 @@ test.describe.serial("room buttons", () => {
     is(await look([{ room: "hall", icon: "mdi:door" }, { room: "kitchen", show: ["light"], icon: "mdi:pot" }]), "mdi:door Hall lamp | mdi:pot Kitchen lamp");
   });
 
+  test("every room but some, by id or area; a list opens without them too (#147)", async () => {
+    for (const layout of [undefined, "dropdown"]) {
+      const { page, errors } = await open(fixture, { hide: ["light"], controls: [{ position: "below", ...(layout ? { layout } : {}), items: [{ rooms: "all", exclude: ["ground/garden", "bathroom"] }] }] }, { width: 900, height: 900 }, heated);
+      if (layout) await page.locator("homeslice-card .group-open").click();
+      const names = await page.locator('homeslice-card .groups.below [data-control^="room:"]').evaluateAll((l) => l.map((b) => b.querySelector(".text").textContent).join());
+      assert(names === "Bedroom,Kids Room,Hall,Kitchen,Living Room", `${layout}: ${names}`);
+      assert(!errors.length, errors.join("\n"));
+      await page.close();
+    }
+  });
+
+  test("alerts: a leak and a reading out of its range, where asked for; with the labels hidden and another floor shown (#146)", async () => {
+    const wrong = (f) => {
+      heated(f);
+      const add = (id, area, state, attributes) => {
+        f.states[id] = { entity_id: id, state, attributes };
+        f.entities[id] = { entity_id: id, area_id: area };
+      };
+      add("sensor.kitchen_co2", "kitchen", "1700", { device_class: "carbon_dioxide", unit_of_measurement: "ppm" });
+      add("sensor.hall_co2", "hall", "600", { device_class: "carbon_dioxide", unit_of_measurement: "ppm" });
+      add("binary_sensor.bathroom_leak", "bathroom", "on", { device_class: "moisture" });
+      return f;
+    };
+    for (const [style, show] of [["badges", ["icon", "alerts", "light"]], ["tiles", ["icon", "alerts", "light"]], ["badges", undefined]]) {
+      const { page, errors } = await open(fixture, { hide: ["light"], level: "first", room_labels: "hide", values: ["carbon_dioxide"], controls: [{ position: "below", style, items: [{ rooms: "all", ...(show ? { show } : {}) }] }] }, { width: 1000, height: 900 }, wrong, { icons: true });
+      const alerts = (name) => room(page, name).locator(".alerts > *").evaluateAll((l) => l.map((x) => `${x.localName}${x.classList.contains("hard") ? "!" : ""} ${x.title}`).join());
+      const all = `${style} ${show}: ${await alerts("Kitchen")} | ${await alerts("Bathroom")} | ${await alerts("Hall")}`;
+      if (!show) assert(all.endsWith(":  |  | "), all);
+      else assert(/: i 1.?700 ppm \| ha-icon! Leak \| $/.test(all), all);
+      if (show) await shot(page, `card-room-buttons-alerts-${style}`);
+      assert(!errors.length, errors.join("\n"));
+      await page.close();
+    }
+  });
+
   test("a room that isn't there is told", async () => {
     const { page } = await open(fixture, { controls: [{ position: "below", items: [{ rooms: ["sauna", "hall"] }] }] }, { width: 900, height: 900 });
     await page.locator("homeslice-card .issues", { hasText: 'no room "sauna"' }).waitFor({ timeout: 5000 });
@@ -206,6 +241,17 @@ test.describe.serial("room buttons", () => {
     assert((await last()).endsWith('"items":["rooms"]}]'), await last());
     await group.locator('[data-chip="shows:temperature"]').click();
     assert((await last()).includes('{"rooms":"all","show":["icon","heating","temperature","light"]}'), await last());
+    // a room left out, whatever else is chosen; a list of one's own stays one
+    await group.locator('[data-chip="room:garden"]').click();
+    assert((await last()).includes('{"rooms":"all","exclude":["garden"],"show":["icon","heating","temperature","light"]}'), await last());
+    await group.locator('[data-chip="shows:temperature"]').click();
+    assert((await last()).includes('"items":[{"rooms":"all","exclude":["garden"]}]'), await last());
+    await group.locator('[data-chip="room:garden"]').click();
+    assert((await last()).endsWith('"items":["rooms"]}]'), await last());
+    await page.evaluate(() => window.cardEditor.setConfig({ ...window.editorConfigs.at(-1), controls: [{ items: ["floors"] }, { position: "below", items: [{ rooms: ["hall", "kitchen"] }] }] }));
+    await group.locator('[data-chip="room:hall"]').click();
+    await group.locator('[data-chip="room:garden"]').click();
+    assert((await last()).includes('"items":[{"rooms":["kitchen","garden"]}]'), await last());
     // an order of one's own stays
     await page.evaluate(() => window.cardEditor.setConfig({ ...window.editorConfigs.at(-1), controls: [{ position: "below", items: [{ rooms: "all", show: ["light", "icon"] }] }] }));
     await section.locator('[data-control-group="0"] summary').click();

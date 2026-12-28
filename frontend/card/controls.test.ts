@@ -113,6 +113,7 @@ describe("the card's controls", () => {
     expect(unknownControls(config({ name: "Music", buttons: songs }, { rooms: "all", buttons: ["heating", "cover", "light"] }))).toEqual([]);
     expect(unknownControls(config({ room: "living", buttons: ["windows", { popup: "songs" }, { name: "Nothing" }] }))).toEqual(["buttons: windows", "popup: songs", '{"name":"Nothing"}']);
     expect(roomsNamed(config({ name: "Rooms", buttons: [{ room: "kitchen" }, { room: "hall" }] }))).toEqual(["kitchen", "hall"]);
+    expect(roomsNamed(config({ rooms: "all", exclude: ["driveway"] }, "rooms"))).toEqual(["driveway"]);
     expect(offeredChoices(config({ name: "Views", buttons: [{ icon: "mdi:floor-plan", mode: "plan" }] }), { mode: "plan", look: "night" })).toEqual({ mode: "plan" });
   });
 
