@@ -14,7 +14,7 @@ import { DEFAULT_ACCENT, DEFAULT_VIEW, HouseRenderer, viewOptions } from "../ren
 import type { CardOverlay, HomesliceCardConfig, Layer } from "./homeslice-card";
 import type { SummaryConfig } from "../ha/summaries";
 import { previewCard } from "../ha/preview";
-import { cardsEditor, type CardsEditor } from "../ha/stack-editor";
+import { cardsEditor, editCard, type CardsEditor } from "../ha/stack-editor";
 import { popupId, type PopupOverride } from "./popup";
 import { edgesFor, placedOver, withoutEdges, type Edges } from "./placement";
 
@@ -664,11 +664,13 @@ export class HomesliceCardEditor extends LitElement {
 
   /** The popup opened last here: the card beside the editor shows it while it is open. */
   private worked = "";
+  /** The card tapped or moved there last. */
+  private picked = -1;
   private previewing = false;
 
   private onToggle = (e: Event) => {
     const details = e.target as HTMLDetailsElement;
-    if (details.dataset?.popup && details.open) this.worked = details.dataset.popup;
+    if (details.dataset?.popup && details.open) [this.worked, this.picked] = [details.dataset.popup, -1];
     if (details.dataset?.popup || details.dataset?.section === "popups") this.preview();
   };
 
@@ -676,7 +678,23 @@ export class HomesliceCardEditor extends LitElement {
     const open = this.renderRoot.querySelector(`details[data-section="popups"][open] details[data-popup="${CSS.escape(this.worked)}"][open]`);
     if (!open && !this.previewing) return;
     this.previewing = !!open;
-    previewCard(this)?.previewPopup?.(open ? this.worked : null);
+    const id = this.worked;
+    const placing = {
+      change: (cards: Record<string, unknown>[]) => this.setPopup(id, { cards }),
+      pick: (index: number, tapped: boolean) => {
+        this.picked = index;
+        const x = this.cardEditors.get(id);
+        // (after it has the cards in their new order)
+        void this.updateComplete.then(() => {
+          if (!x) return;
+          editCard(x.editor, index);
+          // (not after a move: on a phone the preview would be gone)
+          if (tapped) x.editor.scrollIntoView({ block: "nearest" });
+        });
+        this.preview();
+      },
+    };
+    previewCard(this)?.previewPopup?.(open ? id : null, placing, this.picked);
   }
 
   protected override firstUpdated() {
@@ -689,7 +707,10 @@ export class HomesliceCardEditor extends LitElement {
     if (!patch) this.cardEditors.delete(id);
     // (where it was in the list)
     const next = patch ? { ...this._config.popups, [id]: JSON.parse(JSON.stringify({ ...now, ...patch })) as PopupOverride } : others;
-    this.change({ popups: Object.keys(next).length ? next : undefined });
+    // (the buttons that opened one that is gone go with it)
+    const opens = (c: Control) => isPreset(c) && c.popup === id;
+    const buttons = !patch && !this.popupRoom(id) && this._config.controls?.some((g) => g.items?.some(opens));
+    this.change({ popups: Object.keys(next).length ? next : undefined, ...(buttons ? { controls: this._config.controls!.map((g) => ({ ...g, items: g.items.filter((c) => !opens(c)) })) } : {}) });
   }
 
   /** The room whose panel an entry of `popups:` is about; else it is one of one's own. */
@@ -729,6 +750,7 @@ export class HomesliceCardEditor extends LitElement {
                   <p class="hint">${this.t("cardeditor.popup_open", { id })}</p>`}
             ${number(this.t("cardeditor.controls_columns"), "columns", id, p, this.t("cardeditor.controls_layout_auto"))}
             ${number(this.t("cardeditor.popup_width"), "width", id, p, "1100")}
+            ${editor && p.cards?.length ? html`<p class="hint">${this.t("cardeditor.popup_place")}</p>` : nothing}
             ${editor ? html`<div class="popup-cards">${editor}</div>` : this._cardEditorMissing ? html`<p class="hint">${this.t("cardeditor.popup_yaml")}</p>` : nothing}
             <button type="button" class="link" data-remove-popup @click=${() => this.setPopup(id, null)}>${this.t("cardeditor.remove")}</button>
           </div>

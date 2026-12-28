@@ -2040,6 +2040,7 @@
   "cardeditor.popup_open": "A button opens it: choose it under \"Controls and buttons\", or name \"{id}\" in an action.",
   "cardeditor.popup_width": "Width (pixels)",
   "cardeditor.popup_yaml": "Home Assistant's card editor is not available here: write the cards in YAML (popups).",
+  "cardeditor.popup_place": "In the preview: drag a card to move it, its right edge to make it wider, tap it to edit it.",
   "cardeditor.popup_add_room": "Change a room's panel",
   "cardeditor.popup_choose": "Choose a room…",
   "cardeditor.popup_add_own": "New popup of your own",

@@ -2040,6 +2040,7 @@
   "cardeditor.popup_open": "Een knop opent hem: kies hem bij \"Bediening en knoppen\", of noem \"{id}\" in een actie.",
   "cardeditor.popup_width": "Breedte (pixels)",
   "cardeditor.popup_yaml": "De kaarteditor van Home Assistant is hier niet beschikbaar: schrijf de kaarten in YAML (popups).",
+  "cardeditor.popup_place": "In het voorbeeld: sleep een kaart om hem te verplaatsen, de rechterrand om hem breder te maken, tik erop om hem te bewerken.",
   "cardeditor.popup_add_room": "Paneel van een kamer wijzigen",
   "cardeditor.popup_choose": "Kies een kamer…",
   "cardeditor.popup_add_own": "Nieuwe eigen pop-up",

@@ -2040,6 +2040,7 @@
   "cardeditor.popup_open": "Ein Knopf öffnet es: unter „Bedienung und Knöpfe“ auswählen, oder „{id}“ in einer Aktion nennen.",
   "cardeditor.popup_width": "Breite (Pixel)",
   "cardeditor.popup_yaml": "Der Karteneditor von Home Assistant ist hier nicht verfügbar: die Karten in YAML schreiben (popups).",
+  "cardeditor.popup_place": "In der Vorschau: eine Karte ziehen, um sie zu verschieben, am rechten Rand, um sie breiter zu machen, antippen, um sie zu bearbeiten.",
   "cardeditor.popup_add_room": "Fenster eines Raums ändern",
   "cardeditor.popup_choose": "Raum wählen…",
   "cardeditor.popup_add_own": "Neues eigenes Popup",

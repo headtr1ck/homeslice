@@ -82,6 +82,11 @@ test.describe.serial("popups in the card's editor", () => {
     assert((await items()) === '["menu",{"popup":"tv_musik_fur_alle"}]' && (await chip.count()) === 1 && (await chip.getAttribute("aria-pressed")) === "true", await items());
     await chip.click();
     assert((await items()) === '["menu"]', await items());
+    // taken away: its button too
+    await chip.click();
+    await section.locator('[data-popup="tv_musik_fur_alle"]').evaluate((d) => (d.open = true));
+    await section.locator('[data-popup="tv_musik_fur_alle"] [data-remove-popup]').click();
+    assert((await items()) === '["menu"]' && !(await last()).includes("tv_musik"), `${await items()} ${await last()}`);
     assert(!errors.length, errors.join("\n"));
     await page.close();
   });
@@ -119,6 +124,83 @@ test.describe.serial("popups in the card's editor", () => {
     // on the dashboard nothing of this: it takes the whole screen and the keyboard
     await page.evaluate(() => window.card.openCards("tv"));
     await page.waitForFunction(() => window.card.shadowRoot.activeElement?.closest(".popup") && !window.card.shadowRoot.querySelector(".previewed"));
+    assert(!errors.length, errors.join("\n"));
+    await page.close();
+  });
+
+  test("cards placed in the preview: dragged to another place, wider at the right edge, tapped to edit; a room's own stay", async () => {
+    const card = (id) => ({ type: "tile", entity: `light.${id}` });
+    const popups = { lamps: { name: "Lamps", cards: ["hall", "kitchen", "bedroom", "kids"].map(card) }, kitchen: { cards: [card("hall"), card("kids")] } };
+    const { page, errors, section, last } = await start({ popups });
+    await page.evaluate((popups) => {
+      document.getElementById("root").style.width = "700px";
+      window.card.setConfig({ ...window.card.baseConfig, popups });
+      window.card.hass = window.card.hass;
+      window.cardEditor.addEventListener("config-changed", (e) => { window.card.setConfig(e.detail.config); window.card.hass = window.card.hass; });
+    }, popups);
+    await section.locator('[data-popup="lamps"] > summary').click();
+    const own = page.locator("homeslice-card .previewed .cards.placing > *");
+    await own.nth(3).waitFor();
+    const up = () => page.evaluate(() => scrollTo(0, 0));
+    await up();
+    const order = async (id) => JSON.parse(await last())[id].cards.map((c) => c.entity.slice(6) + (c.grid_options ? `:${c.grid_options.columns}` : "")).join();
+    const picked = () => page.evaluate(() => [window.stacks[0]._selectedCard, [...window.card.shadowRoot.querySelectorAll(".placing > *")].findIndex((x) => x.classList.contains("picked"))].join());
+    const at = async (i, x = 0.5) => { const b = await own.nth(i).boundingBox(); return [b.x + b.width * x, b.y + b.height / 2]; };
+    const drag = async (from, to, during) => {
+      await page.mouse.move(...from);
+      await page.mouse.down();
+      await page.mouse.move(...to, { steps: 6 });
+      await during?.();
+      await page.mouse.up();
+      // (the card gets it a moment later)
+      await page.waitForTimeout(700);
+    };
+    // three columns: the last one to the front, a mark where it goes
+    await drag(await at(3), await at(0, 0.1), async () => assert((await own.nth(0).getAttribute("data-drop")) === "left" && (await own.nth(3).evaluate((x) => x.classList.contains("moving"))), "no mark"));
+    assert((await order("lamps")) === "kids,hall,kitchen,bedroom" && (await picked()) === "0,0", `${await order("lamps")}, picked ${await picked()}`);
+    // dropped where it was: nothing written
+    const n = await page.evaluate(() => window.editorConfigs.length);
+    await drag(await at(1), await at(1, 0.7));
+    assert((await page.evaluate(() => window.editorConfigs.length)) === n, "written for nothing");
+    // its right edge over the next column, then over all, then back
+    const edge = async (i) => { const b = await own.nth(i).boundingBox(); return [b.x + b.width - 4, b.y + b.height / 2]; };
+    const first = (await own.nth(0).boundingBox()).width;
+    for (const [reach, wanted] of [[1.9, "kids:24,hall,kitchen,bedroom"], [2.9, "kids:full,hall,kitchen,bedroom"], [0.9, "kids,hall,kitchen,bedroom"]]) {
+      const [x, y] = await at(0, 0);
+      await drag(await edge(0), [x + first * reach, y]);
+      assert((await order("lamps")) === wanted, `${reach}: ${await order("lamps")}`);
+    }
+    assert((await page.evaluate(() => scrollY)) === 0, "the preview scrolled away under the hand");
+    // a tap edits it, and switches nothing
+    const calls = await page.evaluate(() => window.card.hass.calls.length);
+    await page.mouse.click(...(await at(2)));
+    await page.waitForTimeout(200);
+    assert((await picked()) === "2,2" && (await page.evaluate(() => window.card.hass.calls.length)) === calls, `tapped: ${await picked()}`);
+    await page.screenshot({ path: "test-results/editor-card-popups-placing.png" });
+    // a room's: only the ones added to it
+    await section.locator('[data-popup="lamps"] > summary').click();
+    await section.locator('[data-popup="kitchen"] > summary').click();
+    await own.nth(1).waitFor();
+    await up();
+    assert((await own.count()) === 2 && (await page.locator("homeslice-card .previewed .cards > *").count()) > 2, "the room's own can be moved");
+    await drag(await at(1), await at(0, 0.1));
+    assert((await order("kitchen")) === "kids,hall", await order("kitchen"));
+    // a finger: a swipe scrolls, a card held first moves
+    const touch = await page.context().newCDPSession(page);
+    const finger = async (from, to, held) => {
+      const say = (type, at) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
+      await say("touchStart", from);
+      if (held) await page.waitForTimeout(400);
+      for (let i = 1; i <= 6; i++) await say("touchMove", [0, 1].map((k) => from[k] + ((to[k] - from[k]) * i) / 6));
+      await say("touchEnd");
+      await page.waitForTimeout(500);
+    };
+    await up();
+    await finger(await at(1), await at(0, 0.1), false);
+    assert((await order("kitchen")) === "kids,hall", `a swipe moved it: ${await order("kitchen")}`);
+    await up();
+    await finger(await at(1), await at(0, 0.1), true);
+    assert((await order("kitchen")) === "hall,kids", `held: ${await order("kitchen")}`);
     assert(!errors.length, errors.join("\n"));
     await page.close();
   });

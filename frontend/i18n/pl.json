@@ -2040,6 +2040,7 @@
   "cardeditor.popup_open": "Otwiera je przycisk: wybierz je w „Sterowanie i przyciski” albo podaj „{id}” w akcji.",
   "cardeditor.popup_width": "Szerokość (piksele)",
   "cardeditor.popup_yaml": "Edytor kart Home Assistant nie jest tu dostępny: wpisz karty w YAML (popups).",
+  "cardeditor.popup_place": "W podglądzie: przeciągnij kartę, aby ją przenieść, jej prawą krawędź, aby ją poszerzyć, stuknij, aby ją edytować.",
   "cardeditor.popup_add_room": "Zmień panel pokoju",
   "cardeditor.popup_choose": "Wybierz pokój…",
   "cardeditor.popup_add_own": "Nowe własne okienko",

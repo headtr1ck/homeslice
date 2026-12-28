@@ -2040,6 +2040,7 @@
   "cardeditor.popup_open": "Lo apre un pulsante: sceglilo in «Comandi e pulsanti», o indica «{id}» in un'azione.",
   "cardeditor.popup_width": "Larghezza (pixel)",
   "cardeditor.popup_yaml": "L'editor delle schede di Home Assistant non è disponibile qui: scrivi le schede in YAML (popups).",
+  "cardeditor.popup_place": "Nell'anteprima: trascina una scheda per spostarla, il suo bordo destro per allargarla, toccala per modificarla.",
   "cardeditor.popup_add_room": "Modifica il pannello di una stanza",
   "cardeditor.popup_choose": "Scegli una stanza…",
   "cardeditor.popup_add_own": "Nuovo popup tuo",
