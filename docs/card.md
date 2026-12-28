@@ -610,21 +610,22 @@ kitchen", "Zeig die Küche"):
 
 ## Actions in other cards
 
-A card on or below the house (`overlays:`) or in a room's panel can open a room or change what this card shows, with
-Home Assistant's `fire-dom-event`. Only the card it sits on follows (`homeslice.show` reaches all open ones):
+Any card on the same dashboard page can open a room or change what the house shows, with Home Assistant's
+`fire-dom-event`. It stays on the screen that was tapped (`homeslice.show` reaches every open card, or those you name). Tiles for the rooms, for
+example, as cards of their own below the house:
 
 ```yaml
-overlays:
-  - top: 16px
-    right: 16px
-    card:
-      type: button
-      name: Kitchen
-      icon: mdi:stove
-      tap_action:
-        action: fire-dom-event
-        homeslice: { room: kitchen }     # the room's panel, as a tap on its label
+type: area
+area: kitchen
+display_type: compact
+features:
+  - { type: area-controls, controls: [light] }
+tap_action:
+  action: fire-dom-event
+  homeslice: { room: kitchen }     # the room's panel, as a tap on its label
 ```
+
+A card on the house (`overlays:`) or in a room's panel steers that house only; one elsewhere on the page, every house there.
 
 `homeslice:` takes what a button of your own in `controls:` does: `room` (its id, `ground/kitchen` where two floors use
 one id, or its area), `popup` (a name from `popups:`, or what it shows), or any of `level` (`overview`: the whole house), `mode`, `look`, `energy`, `heating` and `heatmap`, together:

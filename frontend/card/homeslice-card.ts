@@ -869,11 +869,17 @@ export class HomesliceCard extends LitElement {
     this.reshape(level);
   }
 
-  /** A tap in a card on this one, `fire-dom-event` with `homeslice:`, which comes up from it as `ll-custom`: for this card only. */
+  /**
+   * A tap in another card, `fire-dom-event` with `homeslice:`, which comes up from it as `ll-custom`: from a card on this one for this
+   * one only, from elsewhere on the page (it gets to the window) for every house there.
+   */
   private onAction = async (e: Event) => {
     const wanted = (e as CustomEvent<{ homeslice?: Asked } | null>).detail?.homeslice;
-    if (!wanted || !this.house) return;
-    e.stopPropagation();
+    if (!wanted) return;
+    // (a tap beside the card is someone using it, too)
+    if (e.currentTarget === window) this.onTouch(e);
+    else e.stopPropagation();
+    if (!this.house) return;
     if (wanted.room !== undefined) return this.roomChoices([wanted.room])[0]?.pick();
     if (wanted.popup !== undefined) return this.openCards(wanted.popup);
     if (wanted.do === "home") return this.goHome();
@@ -1218,6 +1224,7 @@ export class HomesliceCard extends LitElement {
     // someone using the card: events don't move it for a while
     this.addEventListener("pointerdown", this.onTouch, { capture: true });
     this.addEventListener("ll-custom", this.onAction);
+    window.addEventListener("ll-custom", this.onAction);
     if (this.config && this.kiosk) {
       this.kioskTick();
       this.kioskTimer = window.setInterval(this.kioskTick, 1000);
@@ -1258,6 +1265,7 @@ export class HomesliceCard extends LitElement {
     window.removeEventListener("keydown", this.onKey);
     this.removeEventListener("pointerdown", this.onTouch, { capture: true });
     this.removeEventListener("ll-custom", this.onAction);
+    window.removeEventListener("ll-custom", this.onAction);
     clearInterval(this.kioskTimer);
     this.kioskTimer = 0;
     clearInterval(this.minuteTimer);
