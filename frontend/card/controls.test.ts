@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asControls, isJoined, isTiles, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, ROOM_USUAL, showOf, shownOf, unknownControls, usualFloors, withControls } from "./controls";
+import { asControls, columnsOf, isJoined, isTiles, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, ROOM_USUAL, showOf, shownOf, unknownControls, usualFloors, withControls } from "./controls";
 import type { HomesliceCardConfig } from "./homeslice-card";
 
 const card = (c: Partial<HomesliceCardConfig>): HomesliceCardConfig => ({ type: "custom:homeslice-card", ...c });
@@ -98,6 +98,12 @@ describe("the card's controls", () => {
     expect(parts(["icon", "icon", "colour", "light"])).toBe("icon name light");
     // blinds where it has some
     expect([true, false].map((blinds) => roomParts(["icon", "cover", "light"], true, blinds).join(" "))).toEqual(["icon name cover light", "icon name light"]);
+  });
+
+  it("counts a grid's columns: as asked for, else a floor's rooms below the house and two in a corner", () => {
+    const columns = (g: object) => columnsOf({ items: [], ...g }, 5);
+    expect([columns({ position: "below" }), columns({ position: "below", columns: 3 }), columns({ position: "below", columns: 8 }), columns({}), columns({ columns: 4 }), columns({ columns: 8 }), columns({ columns: "x" })]).toEqual([5, 3, 8, 2, 4, 5, 2]);
+    expect([layoutOf({ layout: "grid", items: ["floors"] }), isTiles({ layout: "grid", style: "tiles", items: [] })]).toEqual(["grid", true]);
   });
 
   it("takes buttons on a button: what is one isn't shown twice, and what they name counts like the rest", () => {

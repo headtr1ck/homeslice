@@ -1991,6 +1991,8 @@
   "cardeditor.controls_layout_auto": "Automatique",
   "cardeditor.controls_layout_column": "Colonne",
   "cardeditor.controls_layout_row": "Ligne",
+  "cardeditor.controls_layout_grid": "Grille",
+  "cardeditor.controls_columns": "Colonnes",
   "cardeditor.controls_layout_dropdown": "Liste déroulante",
   "cardeditor.controls_style_badges": "Badges",
   "cardeditor.controls_style_tiles": "Tuiles",

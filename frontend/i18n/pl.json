@@ -1991,6 +1991,8 @@
   "cardeditor.controls_layout_auto": "Automatycznie",
   "cardeditor.controls_layout_column": "Kolumna",
   "cardeditor.controls_layout_row": "Wiersz",
+  "cardeditor.controls_layout_grid": "Siatka",
+  "cardeditor.controls_columns": "Kolumny",
   "cardeditor.controls_layout_dropdown": "Lista rozwijana",
   "cardeditor.controls_style_badges": "Odznaki",
   "cardeditor.controls_style_tiles": "Kafelki",

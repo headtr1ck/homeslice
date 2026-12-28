@@ -1991,6 +1991,8 @@
   "cardeditor.controls_layout_auto": "自动",
   "cardeditor.controls_layout_column": "纵向",
   "cardeditor.controls_layout_row": "横向",
+  "cardeditor.controls_layout_grid": "网格",
+  "cardeditor.controls_columns": "列数",
   "cardeditor.controls_layout_dropdown": "下拉列表",
   "cardeditor.controls_style_badges": "徽章",
   "cardeditor.controls_style_tiles": "磁贴",

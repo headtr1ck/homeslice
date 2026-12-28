@@ -527,7 +527,21 @@ export class HomesliceCardEditor extends LitElement {
           <summary><span>${place(positionOf(g))}</span><span class="chosen">${chosen.join(", ") || "—"}</span></summary>
           <div>
             ${select(this.t("cardeditor.controls_place"), "position", positionOf(g), POSITIONS.map((v) => [v, place(v)]), (v) => patch(i, { position: v === "top_left" ? undefined : (v as ControlGroup["position"]) }))}
-            ${select(this.t("cardeditor.controls_layout"), "layout", g.layout ?? "auto", LAYOUTS.map((v) => [v, this.t(`cardeditor.controls_layout_${v}`)]), (v) => patch(i, { layout: v === "auto" ? undefined : (v as ControlGroup["layout"]) }))}
+            ${select(this.t("cardeditor.controls_layout"), "layout", g.layout ?? "auto", LAYOUTS.map((v) => [v, this.t(`cardeditor.controls_layout_${v}`)]), (v) => patch(i, { layout: v === "auto" ? undefined : (v as ControlGroup["layout"]), ...(v === "grid" ? {} : { columns: undefined }) }))}
+            ${g.layout === "grid"
+              ? html`<label
+                  >${this.t("cardeditor.controls_columns")}
+                  <input
+                    type="number"
+                    min="1"
+                    max="12"
+                    data-group-columns
+                    placeholder=${this.t("cardeditor.controls_layout_auto")}
+                    .value=${String(g.columns ?? "")}
+                    @change=${(e: Event) => patch(i, { columns: Math.floor(Number((e.target as HTMLInputElement).value)) || undefined })}
+                  />
+                </label>`
+              : nothing}
             ${layoutOf(g) !== "dropdown"
               ? select(this.t("cardeditor.summary_style"), "style", g.style ?? "badges", STYLES.map((v) => [v, this.t(`cardeditor.controls_style_${v}`)]), (v) => patch(i, { style: v === "badges" ? undefined : (v as ControlGroup["style"]) }))
               : nothing}

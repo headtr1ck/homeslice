@@ -11,7 +11,7 @@ export const CORNERS = ["top_left", "top_right", "bottom_left", "bottom_right"] 
 export type Corner = (typeof CORNERS)[number];
 export const POSITIONS = [...CORNERS, "below"] as const;
 export type Position = (typeof POSITIONS)[number];
-export const LAYOUTS = ["auto", "column", "row", "dropdown"] as const;
+export const LAYOUTS = ["auto", "column", "row", "grid", "dropdown"] as const;
 export const STYLES = ["badges", "tiles"] as const;
 /** What a room's button can show besides its name, in the order it usually does, and what it shows unless told. */
 export const ROOM_SHOWS = ["icon", "heating", "temperature", "cover", "light"] as const;
@@ -86,10 +86,12 @@ export interface ControlGroup {
   /** A corner (default `top_left`; groups there share a line where they fit, the first nearest to it) or `below` the house. */
   position?: Position;
   /**
-   * `row`, `column` or `dropdown` (one button that opens the list). Default (`auto`): floors in a corner as a column, the
+   * `row`, `column`, `grid` (all of one width, in columns) or `dropdown` (one button that opens the list). Default (`auto`): floors in a corner as a column, the
    * rest in a row.
    */
   layout?: (typeof LAYOUTS)[number];
+  /** With `grid`: how many beside each other, fewer where they don't fit (default: below the house as many as a floor has, in a corner 2). */
+  columns?: number;
   /**
    * `badges` (default): a line each. `tiles`: larger, all of one width: what there is to read in one row (a temperature, an entity's
    * state, whether a room is heating), what there is to switch below it. Bars and dropdowns stay as they are.
@@ -138,8 +140,12 @@ export function offeredChoices(config: HomesliceCardConfig, saved: Shown): Shown
 const isTool = (c: Control): c is Tool => (TOOLS as readonly unknown[]).includes(c);
 
 export const positionOf = (g: ControlGroup): Position => (g.position && POSITIONS.includes(g.position) ? g.position : "top_left");
-export const layoutOf = (g: ControlGroup): "column" | "row" | "dropdown" =>
+export const layoutOf = (g: ControlGroup): "column" | "row" | "grid" | "dropdown" =>
   g.layout && g.layout !== "auto" ? g.layout : positionOf(g) !== "below" && (g.items ?? []).every(isFloors) ? "column" : "row";
+
+/** The columns of a grid whose longest line has so many buttons. */
+export const columnsOf = (g: ControlGroup, longest: number) =>
+  positionOf(g) === "below" ? Math.floor(Number(g.columns)) || longest : Math.min(Math.floor(Number(g.columns)) || 2, longest);
 
 export const isTiles = (g: ControlGroup) => g.style === "tiles" && layoutOf(g) !== "dropdown";
 
