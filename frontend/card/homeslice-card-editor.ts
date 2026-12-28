@@ -13,6 +13,7 @@ import { chips, controls, pick, row, slider, toggle } from "../ui/controls";
 import { DEFAULT_ACCENT, DEFAULT_VIEW, HouseRenderer, viewOptions } from "../render/scene";
 import type { CardOverlay, HomesliceCardConfig, Layer } from "./homeslice-card";
 import type { SummaryConfig } from "../ha/summaries";
+import { previewCard } from "../ha/preview";
 import { cardsEditor, type CardsEditor } from "../ha/stack-editor";
 import { popupId, type PopupOverride } from "./popup";
 import { edgesFor, placedOver, withoutEdges, type Edges } from "./placement";
@@ -141,6 +142,8 @@ export class HomesliceCardEditor extends LitElement {
 
   protected override updated(changed: PropertyValues) {
     if (changed.has("_config") || changed.has("_houses")) void this.updatePreview();
+    // (the card beside the editor gets the change a moment later, or is a new one)
+    if (changed.has("_config") && this.previewing) for (const ms of [50, 500, 2000]) setTimeout(() => this.isConnected && this.preview(), ms);
     for (const [id, x] of this.cardEditors) {
       if (!x) continue;
       x.editor.hass = this._hass;
@@ -155,6 +158,7 @@ export class HomesliceCardEditor extends LitElement {
 
   override disconnectedCallback() {
     super.disconnectedCallback();
+    if (this.previewing) previewCard(this)?.previewPopup?.(null);
     this.renderer?.dispose();
     this.renderer = undefined;
     this.loaded = "";
@@ -656,6 +660,28 @@ export class HomesliceCardEditor extends LitElement {
   private addPopup(id: string, name?: string) {
     this.added = id;
     this.setPopup(id, { ...(name ? { name } : {}), cards: [] });
+  }
+
+  /** The popup opened last here: the card beside the editor shows it while it is open. */
+  private worked = "";
+  private previewing = false;
+
+  private onToggle = (e: Event) => {
+    const details = e.target as HTMLDetailsElement;
+    if (details.dataset?.popup && details.open) this.worked = details.dataset.popup;
+    if (details.dataset?.popup || details.dataset?.section === "popups") this.preview();
+  };
+
+  private preview() {
+    const open = this.renderRoot.querySelector(`details[data-section="popups"][open] details[data-popup="${CSS.escape(this.worked)}"][open]`);
+    if (!open && !this.previewing) return;
+    this.previewing = !!open;
+    previewCard(this)?.previewPopup?.(open ? this.worked : null);
+  }
+
+  protected override firstUpdated() {
+    // (it doesn't bubble)
+    this.renderRoot.addEventListener("toggle", this.onToggle, true);
   }
 
   private setPopup(id: string, patch: Partial<PopupOverride> | null) {

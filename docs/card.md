@@ -253,7 +253,8 @@ popups:                        # optional, by room id or area id (or popups of y
 ## A room's panel in columns
 
 All of this and the popups below are in the card's editor, too, under *Popups*: choose a room or name a popup of your own,
-and put its cards together in Home Assistant's own editor.
+and put its cards together in Home Assistant's own editor. The preview beside it shows the popup that is open there, smaller but
+with its real columns.
 
 The cards in a room's panel sit in columns of at least 260 pixels, as many as fit, and below each other on a phone. In
 `popups:`, `width` and `columns` set how wide the panel and how many columns there are at most. How wide a card is says

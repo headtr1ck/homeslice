@@ -86,6 +86,43 @@ test.describe.serial("popups in the card's editor", () => {
     await page.close();
   });
 
+  test("the card beside the editor shows the popup that is open: as wide as it will be but smaller, and the keyboard stays here", async () => {
+    const popups = { tv: { name: "TV", width: 900, cards: [{ type: "tile", entity: "light.kitchen" }, { type: "tile", entity: "light.kids" }] }, living_room: { cards: [{ type: "gauge" }] } };
+    const { page, errors, section } = await start({ popups });
+    // (as HA's dialog does: the card gets each change, now and then as a new one)
+    await page.evaluate((popups) => {
+      document.getElementById("root").style.width = "560px";
+      window.card.setConfig({ ...window.card.baseConfig, popups });
+      window.card.hass = window.card.hass;
+      window.cardEditor.addEventListener("config-changed", (e) => { window.card.setConfig(e.detail.config); window.card.hass = window.card.hass; });
+    }, popups);
+    const shown = page.locator("homeslice-card .backdrop.previewed .popup");
+    const title = (name) => page.waitForFunction((name) => (window.card.shadowRoot.querySelector(".previewed .popup h2")?.textContent ?? null) === name, name, { timeout: 5000 });
+    assert(!(await shown.count()), "a popup before one is open");
+    await section.locator('[data-popup="tv"] > summary').click();
+    await title("TV");
+    await shown.locator(".fake-card").nth(1).waitFor();
+    const [box, card, inner] = [await shown.boundingBox(), await page.locator("homeslice-card").boundingBox(), await shown.evaluate((p) => p.offsetWidth)];
+    assert(box.x >= card.x && box.x + box.width <= card.x + card.width + 1 && Math.abs(inner - 900) < 3 && box.width < 560, JSON.stringify([box, card, inner]));
+    // a change shows, and what is typed next goes where it was
+    const name = section.locator('[data-popup="tv"] [data-popup-field="name"]');
+    await name.fill("Cinema");
+    await name.press("Tab");
+    await title("Cinema");
+    assert((await page.evaluate(() => window.cardEditor.shadowRoot.activeElement?.dataset.popupField)) === "columns", "the preview took the keyboard");
+    await section.screenshot({ path: "test-results/editor-card-popups-preview.png" });
+    // a room's: its panel; closed, the house again
+    await section.locator('[data-popup="living_room"] > summary').click();
+    await title("Living Room");
+    await section.locator("summary").first().click();
+    await title(null);
+    // on the dashboard nothing of this: it takes the whole screen and the keyboard
+    await page.evaluate(() => window.card.openCards("tv"));
+    await page.waitForFunction(() => window.card.shadowRoot.activeElement?.closest(".popup") && !window.card.shadowRoot.querySelector(".previewed"));
+    assert(!errors.length, errors.join("\n"));
+    await page.close();
+  });
+
   test("without HA's editor it says so; the rest works", async () => {
     const { page, section, last } = await start({}, false);
     await section.locator('[data-add-popup="room"]').selectOption({ label: "Hall" });

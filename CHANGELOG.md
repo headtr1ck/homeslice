@@ -30,8 +30,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   `homeslice.show`, `homeslice.home` and `homeslice.announce` with `card: hall_tablet` reach that card only: the doorbell
   shows the hall on the tablet by the door, and not on every phone. Without `card`, every open card follows, as before.
 - **Popups in the card's editor:** a *Popups* section changes what a room's panel shows and makes popups of your own, with
-  Home Assistant's own editor for the cards: pick, edit, move and delete them without YAML. *Controls and buttons* then
-  offers a button for each of your own ([#149](https://github.com/headtr1ck/homeslice/issues/149)).
+  Home Assistant's own editor for the cards: pick, edit, move and delete them without YAML, while the preview shows the popup.
+  *Controls and buttons* then offers a button for each of your own ([#149](https://github.com/headtr1ck/homeslice/issues/149)).
 - `homeslice.announce` takes a single `media_player` that isn't written as a list, too.
 
 ## [0.7.3](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.3) – 2026-12-28
