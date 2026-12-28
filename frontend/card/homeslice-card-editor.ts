@@ -3,7 +3,7 @@
 
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { HEATMAPS, VALUE_KINDS, entityName, measures, type Hass } from "../ha/hass";
-import { asControls, isEntity, isFloors, isJoined, isPreset, isRooms, LAYOUTS, looksOf, modesOf, planTurn, positionOf, POSITIONS, ROOM_SHOWS, ROOM_USUAL, TOOLS, type Control, type ControlGroup, type PlanTurn, type Tool } from "./controls";
+import { asControls, isEntity, isFloors, isJoined, isPreset, isRooms, LAYOUTS, STYLES, looksOf, modesOf, planTurn, layoutOf, positionOf, POSITIONS, ROOM_SHOWS, ROOM_USUAL, TOOLS, type Control, type ControlGroup, type PlanTurn, type Tool } from "./controls";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { cardRoom, cardRooms, clearedOutdoors, names, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
@@ -510,6 +510,9 @@ export class HomesliceCardEditor extends LitElement {
           <div>
             ${select(this.t("cardeditor.controls_place"), "position", positionOf(g), POSITIONS.map((v) => [v, place(v)]), (v) => patch(i, { position: v === "top_left" ? undefined : (v as ControlGroup["position"]) }))}
             ${select(this.t("cardeditor.controls_layout"), "layout", g.layout ?? "auto", LAYOUTS.map((v) => [v, this.t(`cardeditor.controls_layout_${v}`)]), (v) => patch(i, { layout: v === "auto" ? undefined : (v as ControlGroup["layout"]) }))}
+            ${layoutOf(g) !== "dropdown"
+              ? select(this.t("cardeditor.summary_style"), "style", g.style ?? "badges", STYLES.map((v) => [v, this.t(`cardeditor.controls_style_${v}`)]), (v) => patch(i, { style: v === "badges" ? undefined : (v as ControlGroup["style"]) }))
+              : nothing}
             ${chips([...offered.map((x) => ({ id: x as string, name: names[x], on: g.items.some(is(x)) })), ...entities], (id, on) => patch(i, { items: on ? [...g.items, id as Tool] : g.items.filter((c) => !is(id)(c)) }), this.t("cardeditor.controls_corner"))}
             ${rooms && g.layout !== "dropdown"
               ? html`<p class="hint">${this.t("cardeditor.rooms_show")}</p>

@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon, roomHeating } from "../ha/hass";
-import { CORNERS, positionOf, isEntity, isFloors, isPreset, isJoined, isRooms, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, ROOM_USUAL, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type Tool } from "./controls";
+import { CORNERS, positionOf, isEntity, isFloors, isPreset, isJoined, isTiles, isRooms, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, ROOM_USUAL, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type Tool } from "./controls";
 import type { Rect } from "../render/fit";
 import { popupStyle, spanClasses, type PopupLayout, type PopupOverride } from "./popup";
 import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, type Signal, type SignalKind } from "../ha/signal";
@@ -413,8 +413,12 @@ interface Choice {
   under?: { name: string; active: boolean };
   /** Small: whether a room is heating, its temperature. */
   state?: { text?: string; icon?: string; kind?: string; title?: string };
-  /** A button for these lights, of the room with this key. */
-  lights?: { entities: string[]; room: string };
+  /** A button for these lights, of the room with this key (or an entity's own, on its tile). */
+  lights?: { entities: string[]; room?: string };
+  /** A button for these blinds of the room. */
+  blinds?: string[];
+  /** What a tile says below the name: an entity's state. */
+  says?: string;
   /** One of these is chosen: they can be one bar (`joined:`). */
   oneOf?: "modes" | "looks" | "floors";
   /** A room's button: what it shows, in this order. */
@@ -636,7 +640,7 @@ export class HomesliceCard extends LitElement {
   /** What the last *Everything off* did, while it can still be undone. */
   private _undo: { text: string; run: () => Promise<void> } | null = null;
   private undoTimer = 0;
-  private gesture: { id: number; y: number; start: number; pct: number; entities: string[]; dimming: boolean; done: boolean; at: { x: number; y: number } } | null = null;
+  private gesture: { id: number; x: number; y: number; across?: number; start: number; pct: number; entities: string[]; dimming: boolean; done: boolean; at: { x: number; y: number } } | null = null;
   private holdTimer = 0;
   private swallowClick = false;
   private holdFrom: { x: number; y: number } | null = null;
@@ -2042,6 +2046,12 @@ export class HomesliceCard extends LitElement {
     void this.hass.callService("light", b.active ? "turn_off" : "turn_on", {}, { entity_id });
   }
 
+  /** A state as Home Assistant writes it. */
+  private stateText(s: Hass["states"][string]) {
+    const format = (this.hass as unknown as { formatEntityState?: (s: unknown) => string }).formatEntityState;
+    return format?.(s) ?? `${s.state}${s.attributes.unit_of_measurement ? ` ${s.attributes.unit_of_measurement}` : ""}`;
+  }
+
   private shortcuts(buttons: ShortcutButton[]): Choice[] {
     return buttons
       .filter((b) => this.hass && b.entity && (!b.level || b.level === this._level))
@@ -2055,6 +2065,8 @@ export class HomesliceCard extends LitElement {
           icon: b.icon ?? (state?.attributes.icon as string | undefined) ?? shortcutIcon(b.entity),
           active: state?.state === "on",
           toggle: true,
+          ...(state && !/^(scene|script|button|input_button)\./.test(b.entity) ? { says: this.stateText(state) } : {}),
+          ...(state && b.entity.startsWith("light.") ? { lights: { entities: [b.entity] } } : {}),
           pick: () => this.useShortcut(b),
           hold: () => {
             if (b.hold_action) this.act(b, "hold");
@@ -3360,16 +3372,21 @@ export class HomesliceCard extends LitElement {
 
   // ----- lamp gestures: tap toggles, drag up or down dims, a long press opens the details -----
 
-  private lampDown(e: PointerEvent, entities: string[], long: () => void) {
+  /** Where the brightest of them is now, in per cent (0 when off). */
+  private brightnessOf(entities: string[]) {
+    return Math.max(0, ...entities.map((id) => (this.hass?.states[id]?.state === "on" ? Math.round((((this.hass.states[id].attributes.brightness as number | undefined) ?? 255) / 255) * 100) : 0)));
+  }
+
+  /** `across`: the button is a slider, dragged sideways (up and down scrolls the page there). */
+  private lampDown(e: PointerEvent, entities: string[], long: () => void, across = false) {
     if (!entities.length || !this.hass) return;
     e.stopPropagation();
     const button = e.currentTarget as HTMLElement;
     button.setPointerCapture(e.pointerId);
-    // where the brightest of them is now (0 when off)
-    const start = Math.max(0, ...entities.map((id) => (this.hass!.states[id]?.state === "on" ? Math.round((((this.hass!.states[id].attributes.brightness as number | undefined) ?? 255) / 255) * 100) : 0)));
+    const start = this.brightnessOf(entities);
     const rect = button.getBoundingClientRect();
     const wrap = this.renderRoot.querySelector<HTMLElement>(".wrap")!.getBoundingClientRect();
-    this.gesture = { id: e.pointerId, y: e.clientY, start, pct: start, entities, dimming: false, done: false, at: { x: rect.left + rect.width / 2 - wrap.left, y: Math.min(rect.top - wrap.top, wrap.height - 48) } };
+    this.gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, ...(across ? { across: rect.width } : {}), start, pct: start, entities, dimming: false, done: false, at: { x: rect.left + rect.width / 2 - wrap.left, y: Math.min(rect.top - wrap.top, wrap.height - 48) } };
     clearTimeout(this.holdTimer);
     this.holdTimer = window.setTimeout(() => {
       if (!this.gesture || this.gesture.dimming) return;
@@ -3381,12 +3398,12 @@ export class HomesliceCard extends LitElement {
   private lampMove = (e: PointerEvent) => {
     const g = this.gesture;
     if (!g || g.id !== e.pointerId || g.done) return;
-    const dy = g.y - e.clientY;
-    if (!g.dimming && Math.abs(dy) < 8) return;
-    // a drag: no long press any more; 1 % per 1.5 px, up is brighter
+    const by = g.across ? e.clientX - g.x : g.y - e.clientY;
+    if (!g.dimming && Math.abs(by) < 8) return;
+    // a drag: no long press any more; 1 % per 1.5 px, up is brighter (a slider: as far as the finger goes on it)
     g.dimming = true;
     clearTimeout(this.holdTimer);
-    g.pct = Math.max(0, Math.min(100, Math.round(g.start + dy / 1.5)));
+    g.pct = Math.max(0, Math.min(100, Math.round(g.start + (g.across ? (by / g.across) * 100 : by / 1.5))));
     this._dim = { x: g.at.x, y: g.at.y, pct: g.pct };
   };
 
@@ -3543,15 +3560,22 @@ export class HomesliceCard extends LitElement {
     };
   }
 
+  /** A blind (awnings and garage doors that don't say what they are, but hang where one does: never moved with the blinds). */
+  private movesWithBlinds = (e: string) =>
+    isBlind(this.hass!, e) && !(this.house?.levels ?? []).some((l) => l.rooms.some((r) => r.awning === e) || l.openings.some((o) => o.type === "garage_door" && o.cover === e));
+
+  /** Opens or closes these blinds, with a way back. */
+  private moveAll(blinds: string[], open: boolean) {
+    this.runAll(moveBlinds(this.hass!, blinds, open, this.house?.invertedCovers ?? []), open ? "card.menu_opened" : "card.menu_closed", open ? "card.menu_none_closed" : "card.summary_none_open");
+  }
+
   /** The menu's head: lights or blinds with how many are on or open, whose floor, and all at once. */
   private renderMenu(menu: NonNullable<Popup["menu"]>) {
     const hass = this.hass!;
     const inverted = this.house?.invertedCovers ?? [];
     const of = (kind: MenuKind) => this.menuRooms({ kind, level: menu.level }).flatMap((x) => x.entities);
     const entities = of(menu.kind);
-    // (awnings and garage doors that don't say what they are, but hang where one does: never moved with the blinds)
-    const others = new Set((this.house?.levels ?? []).flatMap((l) => [...l.rooms.map((r) => r.awning), ...l.openings.filter((o) => o.type === "garage_door").map((o) => o.cover)]));
-    const moves = (e: string) => isBlind(hass, e) && !others.has(e);
+    const moves = this.movesWithBlinds;
     const tab = (kind: MenuKind, icon: string) => {
       const list = of(kind);
       const on = list.filter((e) => (kind === "light" ? hass.states[e].state === "on" : (coverOpen(hass, e, inverted.includes(e)) ?? 0) > 0));
@@ -3566,7 +3590,7 @@ export class HomesliceCard extends LitElement {
         : nothing;
     };
     const blinds = entities.filter(moves);
-    const move = (open: boolean) => this.runAll(moveBlinds(hass, blinds, open, inverted), open ? "card.menu_opened" : "card.menu_closed", open ? "card.menu_none_closed" : "card.summary_none_open");
+    const move = (open: boolean) => this.moveAll(blinds, open);
     const floors = this.floorsOf(this.house).filter((l) => l.kind !== "roof");
     return html`<div class="menu">
       <div class="tabs">${tab("light", "mdi:lightbulb-group")}${tab("cover", "mdi:window-shutter")}</div>
@@ -4522,7 +4546,7 @@ export class HomesliceCard extends LitElement {
     if (!this.house || level === false) return [];
     const own = (action: "tap" | "hold") => () => this.act(p, action);
     const actions = { ...(p.tap_action ? { pick: own("tap") } : {}), ...(p.hold_action ? { hold: own("hold") } : {}) };
-    if (p.room !== undefined) return this.roomChoices([p.room], p.show).slice(0, 1).map((c) => ({ ...c, ...(p.name ? { name: p.name, text: p.name } : {}), ...(p.icon ? { icon: p.icon, parts: roomParts(["icon", ...(p.show ?? ROOM_USUAL)], !!c.lights) } : {}), ...actions }));
+    if (p.room !== undefined) return this.roomChoices([p.room], p.show).slice(0, 1).map((c) => ({ ...c, ...(p.name ? { name: p.name, text: p.name } : {}), ...(p.icon ? { icon: p.icon, parts: roomParts(["icon", ...(p.show ?? ROOM_USUAL)], !!c.lights, !!c.blinds) } : {}), ...actions }));
     if (p.popup !== undefined) {
       const content = typeof p.popup === "string" ? this.config.popups?.[p.popup] : p.popup;
       if (!content) return [];
@@ -4561,6 +4585,7 @@ export class HomesliceCard extends LitElement {
       const name = this.roomName(r);
       const short = r.room.displayName;
       const lights = show.includes("light") ? this.roomLights(r.key) : [];
+      const blinds = show.includes("cover") ? this.roomCovers(r).filter(this.movesWithBlinds) : [];
       const heat = show.includes("heating") ? roomHeating(hass, r.room.areaId) : null;
       const warm = show.includes("temperature") ? roomValues(hass, r.room, ["temperature"])[0]?.text : undefined;
       const icons = { heating: "mdi:fire", cooling: "mdi:snowflake", idle: "mdi:radiator", unavailable: "mdi:radiator-disabled" };
@@ -4568,11 +4593,12 @@ export class HomesliceCard extends LitElement {
         id: `room:${r.key}`,
         name: short && !isIcon(short) ? short : name,
         text: short && !isIcon(short) ? short : name,
-        parts: roomParts(show, lights.length > 0),
+        parts: roomParts(show, lights.length > 0, blinds.length > 0),
         icon: short && isIcon(short) ? short : ((r.room.areaId && hass.areas?.[r.room.areaId]?.icon) || undefined),
         under: { name: this.levelName(r.levelId), active: this._level === r.levelId },
         ...(heat || warm ? { state: { text: warm, ...(heat ? { icon: icons[heat], kind: heat, title: this.t(`card.heat_${heat}`) } : {}) } } : {}),
         ...(lights.length ? { lights: { entities: lights, room: r.key } } : {}),
+        ...(blinds.length ? { blinds } : {}),
         pick: () => this.openPopup(r.key),
       };
     });
@@ -4639,7 +4665,7 @@ export class HomesliceCard extends LitElement {
     // (a list lines its icons and names up, whatever order the buttons have)
     const content =
       parts && !listed
-        ? parts.map((x) => ({ icon, name: text, heating: small(state?.icon), temperature: small(undefined, state?.text), light: nothing })[x])
+        ? parts.map((x) => ({ icon, name: c.says ? html`<span class="says">${text}<small>${c.says}</small></span>` : text, heating: small(state?.icon), temperature: small(undefined, state?.text), cover: nothing, light: nothing })[x])
         : html`${icon}${text}${small(state?.icon, state?.text)}`;
     // (what stands on the other side of the lamp belongs to the room's button: a second one, for the pointer only)
     const aside = !!parts && !listed && !parts.includes("name");
@@ -4672,7 +4698,33 @@ export class HomesliceCard extends LitElement {
     </button>`;
   }
 
-  /** The buttons of a group; a room's lights have one of their own, where its `show` has them. */
+  /** A tile: icon, name and what there is to read in one row, which is one button; below it a button for what a room's `show` lists to switch, or for a light. */
+  private tile(c: Choice) {
+    const parts = c.parts ?? ["icon", "name", "light"];
+    const says = parts.includes("temperature") ? c.state?.text : c.says;
+    const top = this.choiceButton({ ...c, text: c.text ?? c.name, title: c.title ?? c.name, says }, "button", (["icon", "name", "heating"] as const).filter((x) => parts.includes(x)));
+    const below = parts.flatMap((x) => (x === "light" && c.lights ? this.lightsButton(c.name, c.lights, c.hold, true) : x === "cover" && c.blinds ? this.blindsButton(c.name, c.blinds, c.pick) : []));
+    return below.length ? html`<div class="pair">${top}<div class="below-name">${below}</div></div>` : top;
+  }
+
+  /** The blinds of a room: open, a tap closes them, else it opens them; a long press opens the room. */
+  private blindsButton(name: string, blinds: string[], details: () => void) {
+    const open = blinds.some((e) => (coverOpen(this.hass!, e, this.house?.invertedCovers?.includes(e)) ?? 0) > 0);
+    const label = this.t(open ? "card.blinds_close" : "card.blinds_open", { room: name });
+    return html`<button
+      class="blinds ${open ? "on" : ""}"
+      title=${label}
+      aria-label=${label}
+      @pointerdown=${() => this.pressDown(details)}
+      @pointerup=${() => clearTimeout(this.shortcutHold)}
+      @pointerleave=${() => clearTimeout(this.shortcutHold)}
+      @click=${() => this.shortcutHeld || this.moveAll(blinds, !open)}
+    >
+      <ha-icon icon=${open ? "mdi:window-shutter-open" : "mdi:window-shutter"}></ha-icon>
+    </button>`;
+  }
+
+  /** The buttons of a group; a room's lights and blinds have one of their own, where its `show` has them. */
   private choiceButtons(choices: Choice[], group: ControlGroup): unknown[] {
     // those of which one is chosen: a bar
     const first = choices.findIndex((c, i) => c.oneOf && choices[i + 1]?.oneOf === c.oneOf && isJoined(group, c.oneOf));
@@ -4682,10 +4734,19 @@ export class HomesliceCard extends LitElement {
       return [...this.choiceButtons(choices.slice(0, first), group), html`<div class="joined">${choices.slice(first, end).map((c) => this.choiceButton(c))}</div>`, ...this.choiceButtons(choices.slice(end), group)];
     }
     return choices.map((c) => {
-      if (!c.lights || !c.parts) return this.choiceButton(c);
-      const at = c.parts.indexOf("light");
-      const beside = (parts: NonNullable<Choice["parts"]>) => (parts.some((x) => x === "name" || (x === "heating" && c.state?.icon) || (x === "temperature" && c.state?.text)) ? this.choiceButton(c, "button", parts) : nothing);
-      return html`<div class="pair">${beside(c.parts.slice(0, at))}${this.lightsButton(c.name, c.lights)}${beside(c.parts.slice(at + 1))}</div>`;
+      if (isTiles(group)) return this.tile(c);
+      const { parts, lights, blinds } = c;
+      if (!parts || (!lights && !blinds)) return this.choiceButton(c);
+      const beside = (some: typeof parts) => (some.some((x) => x === "name" || (x === "heating" && c.state?.icon) || (x === "temperature" && c.state?.text)) ? this.choiceButton(c, "button", some) : nothing);
+      // what stands between the lamp and the blinds is one button
+      const out: unknown[] = [];
+      let from = 0;
+      parts.forEach((x, i) => {
+        if (x !== "light" && x !== "cover") return;
+        out.push(beside(parts.slice(from, i)), x === "light" ? this.lightsButton(c.name, lights!) : this.blindsButton(c.name, blinds!, c.pick));
+        from = i + 1;
+      });
+      return html`<div class="pair">${out}${beside(parts.slice(from))}</div>`;
     });
   }
 
@@ -4702,16 +4763,21 @@ export class HomesliceCard extends LitElement {
     </div>`;
   }
 
-  /** A room's lights beside its name: a tap switches, a drag dims, a long press opens the room. */
-  private lightsButton(name: string, { entities, room }: NonNullable<Choice["lights"]>) {
+  /** A room's lights beside its name, or on a tile (`wide`) as a slider: a tap switches, a drag dims, a long press opens the room, or the light's details. */
+  private lightsButton(name: string, { entities, room }: NonNullable<Choice["lights"]>, held?: () => void, wide = false) {
     const active = entities.some((e) => this.hass?.states[e]?.state === "on");
-    const details = () => this.openPopup(room);
-    const label = this.t(active ? "card.lights_off" : "card.lights_on", { room: name });
+    const details = () => (room ? this.openPopup(room) : held?.());
+    const label = room ? this.t(active ? "card.lights_off" : "card.lights_on", { room: name }) : name;
+    const g = this.gesture;
+    const bright = wide && (g?.dimming && g.entities.join() === entities.join() ? g.pct : this.brightnessOf(entities));
+    // in the colour it glows, where it has one (never quite black or white)
+    const rgb = wide && entities.some((e) => this.hass?.states[e]?.attributes.rgb_color) && lightsLook(this.hass!, entities)?.rgb;
     return html`<button
       class="lights ${active ? "on" : ""}"
+      style=${wide ? `--bright:${bright}%${rgb ? `;color:color-mix(in srgb, rgb(${rgb.map(Math.round).join()}) 80%, var(--primary-text-color, #ddd))` : ""}` : nothing}
       title=${label}
       aria-label=${label}
-      @pointerdown=${(e: PointerEvent) => this.lampDown(e, entities, details)}
+      @pointerdown=${(e: PointerEvent) => this.lampDown(e, entities, details, wide)}
       @pointermove=${this.lampMove}
       @pointerup=${this.lampUp}
       @pointercancel=${this.lampUp}
@@ -4750,7 +4816,7 @@ export class HomesliceCard extends LitElement {
   private renderGroup(group: ControlGroup, index: number, choices: Choice[], position: Position) {
     const layout = layoutOf(group);
     const layers = group.items.includes("layers") ? this.renderLayers() : nothing;
-    if (layout !== "dropdown") return html`<div class="group ${layout}" role="group" data-group=${index}>${position === "below" && layout === "row" ? this.renderLines(choices, group) : this.choiceButtons(choices, group)}${layers}</div>`;
+    if (layout !== "dropdown") return html`<div class="group ${layout} ${isTiles(group) ? "tiles" : ""}" role="group" data-group=${index}>${position === "below" && layout === "row" ? this.renderLines(choices, group) : this.choiceButtons(choices, group)}${layers}</div>`;
     // its button says what is shown now, else what the card calls it
     const now = choices.find((c) => c.active && !c.toggle);
     const own = group.name || group.icon;
@@ -5723,6 +5789,14 @@ export class HomesliceCard extends LitElement {
       .line {
         gap: 6px;
       }
+      /* (two beside each other) */
+      .groups.below :is(.group.tiles, .tiles :is(.lines, .floor, .line)) {
+        width: 100%;
+      }
+      .groups.below :is(.group.tiles, .tiles .line) > :is(button, .pair):nth-child(n) {
+        box-sizing: border-box;
+        width: calc(50% - 4px);
+      }
     }
     /* a room: the lamp switches, the name opens */
     .pair {
@@ -5749,15 +5823,99 @@ export class HomesliceCard extends LitElement {
       padding-inline-end: 12px;
     }
     /* (:nth-child: no such edges for the lamp, wherever it is) */
-    .group .pair .lights:nth-child(n) {
+    .group .pair :is(.lights, .blinds):nth-child(n) {
       flex: none;
       width: 36px;
       padding: 0;
       color: var(--secondary-text-color, #9b9b9b);
+    }
+    .group .pair .lights {
       touch-action: none;
     }
-    .group .pair .lights.on {
+    .group .pair .blinds.on:nth-child(n) {
+      color: var(--state-cover-active-color, #926bc7);
+    }
+    .group .pair .lights.on:nth-child(n) {
       color: var(--state-light-active-color, var(--amber-color, #ffc107));
+    }
+    /* tiles: one width, the name above, a room's lights as a slider below it */
+    .groups :is(.group.tiles, .tiles .line) > :is(button, .pair) {
+      flex: none;
+      width: 160px;
+      height: auto;
+      padding: 8px;
+      border-radius: var(--ha-card-border-radius, 12px);
+    }
+    .groups :is(.group.tiles, .tiles .line, .tiles .pair) > button {
+      justify-content: flex-start;
+      gap: 10px;
+      min-height: 0;
+      font-size: 14px;
+      --mdc-icon-size: 24px;
+    }
+    .groups .group.tiles .pair {
+      flex-direction: column;
+      gap: 8px;
+    }
+    .groups .group.tiles .pair > button {
+      min-height: 32px;
+      padding: 0;
+    }
+    .groups .group.tiles :is(.group.tiles, .tiles .line) > button {
+      min-height: 50px;
+    }
+    .says {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      text-align: start;
+    }
+    .groups .group.tiles .says > * {
+      display: block;
+      overflow-x: clip;
+      text-overflow: ellipsis;
+    }
+    /* (a long name ends in dots; only across, or its letters lose their feet) */
+    .groups .group.tiles .pair > button > .text,
+    .groups :is(.group.tiles, .tiles .line) > button > .text {
+      min-width: 0;
+      overflow-x: clip;
+      text-overflow: ellipsis;
+    }
+    .groups .group.tiles .joined {
+      align-self: center;
+    }
+    /* at the end of its row: whether the room is heating */
+    .groups .group.tiles button > small {
+      margin-inline-start: auto;
+      --mdc-icon-size: 20px;
+    }
+    /* what there is to switch, side by side: as large as a finger */
+    .below-name {
+      display: flex;
+      gap: 8px;
+    }
+    .groups .group.tiles .below-name > button:nth-child(n) {
+      flex: 1 1 0;
+      width: auto;
+      min-height: 40px;
+      border-radius: 10px;
+      background: color-mix(in srgb, currentColor 14%, transparent);
+      --mdc-icon-size: 20px;
+    }
+    /* (as bright as the room, from the left) */
+    .groups .group.tiles .below-name > .lights:nth-child(n) {
+      background: linear-gradient(to right, color-mix(in srgb, currentColor 30%, transparent) var(--bright), color-mix(in srgb, currentColor 14%, transparent) 0);
+      touch-action: pan-y;
+    }
+    .groups .group.tiles .lines {
+      row-gap: 14px;
+    }
+    .groups .group.tiles .floor {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
     }
     .group small {
       display: inline-flex;

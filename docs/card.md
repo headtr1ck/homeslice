@@ -387,6 +387,10 @@ controls:
   summaries and cards there; or `below` the house.
 - `layout`: `row`, `column` or `dropdown`. Without it, floors in a corner are a column and the rest a row; floors alone in the
   top left become a row above the house on phones. A dropdown shows the floor on its button, or your `name` and `icon`.
+- `style`: `badges` (default) or `tiles`: larger, all of one width, two beside each other on a phone. Its first row has
+  the icon and the name, with the temperature or an entity's state below it and whether the room is heating at the end;
+  below that are buttons for the blinds and the lights, as a room's `show` lists them. The light is
+  a slider: a tap switches, a drag sideways dims. Bars and dropdowns stay as they are.
 - `own_line: true`: the group has its line in the corner to itself, the others above or below it.
 - `joined`: modes and looks are a bar each, with the one chosen filled in; `false` gives them a button each, `true`
   joins floors too.
@@ -412,15 +416,17 @@ controls:
   out). The name opens the room's panel;
   the lamp switches the room's lights, a drag on it dims them. A small sign says whether the room is heating, idle or
   unavailable, and the icon is the area's in Home Assistant. `show` says what the buttons have, from left to right: the
-  name follows the icon, or a lamp in front (`[light, heating]`). A room without lights always has its icon.
+  name follows the icon, or a lamp in front (`[light, heating]`). A room without lights always has its icon. `cover` opens
+  and closes the room's blinds (never an awning or a garage door).
 
   ```yaml
   - position: below
     items: [rooms]
   - position: below
+    style: tiles
     items:
       - rooms: [kitchen, living, first/bath]   # only these, in this order (or: all)
-        show: [light, temperature]             # of icon, heating, temperature, light (default: icon, heating, light)
+        show: [light, temperature]             # of icon, heating, temperature, cover, light (default: icon, heating, light)
       - { room: hall, name: Entrance, icon: mdi:door }   # one room, named as you like
       - { name: Clean, icon: mdi:robot-vacuum, tap_action: { action: perform-action, perform_action: script.clean } }
   ```

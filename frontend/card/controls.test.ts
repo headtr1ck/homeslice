@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asControls, isJoined, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, ROOM_USUAL, shownOf, unknownControls, usualFloors, withControls } from "./controls";
+import { asControls, isJoined, isTiles, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, ROOM_USUAL, shownOf, unknownControls, usualFloors, withControls } from "./controls";
 import type { HomesliceCardConfig } from "./homeslice-card";
 
 const card = (c: Partial<HomesliceCardConfig>): HomesliceCardConfig => ({ type: "custom:homeslice-card", ...c });
@@ -96,6 +96,14 @@ describe("the card's controls", () => {
     expect(parts(["light", "heating"], false)).toBe("icon name heating");
     expect(parts(["heating", "icon"], false)).toBe("heating icon name");
     expect(parts(["icon", "icon", "colour", "light"])).toBe("icon name light");
+    // blinds where it has some
+    expect([true, false].map((blinds) => roomParts(["icon", "cover", "light"], true, blinds).join(" "))).toEqual(["icon name cover light", "icon name light"]);
+  });
+
+  it("makes tiles of rows and columns, not of a list that opens; floors as tiles aren't the usual ones", () => {
+    const tiles = (g: object) => isTiles({ items: ["floors"], ...g });
+    expect([tiles({}), tiles({ style: "badges" }), tiles({ style: "tiles" }), tiles({ style: "tiles", layout: "dropdown" })]).toEqual([false, false, true, false]);
+    expect(usualFloors({ items: ["floors"], style: "tiles" })).toBe(false);
   });
 
   it("puts a corner's groups on one line, one with a line of its own alone; bars for modes and looks", () => {
