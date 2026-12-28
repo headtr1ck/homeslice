@@ -18,6 +18,16 @@ export const ROOM_SHOWS = ["icon", "heating", "temperature", "cover", "light"] a
 export type RoomShow = (typeof ROOM_SHOWS)[number];
 export const ROOM_USUAL: readonly RoomShow[] = ["icon", "heating", "light"];
 
+/** What a room's tile can switch. */
+export const ROOM_SWITCHES = ["heating", "cover", "light"] as const;
+export type RoomSwitch = (typeof ROOM_SWITCHES)[number];
+/** A button on another one (`buttons:`): what a room has to switch, an entity, or one's own with any action. */
+export type SmallButton = RoomSwitch | ShortcutButton | Preset;
+
+/** What a room's button shows: as `show` says, else the usual; with `buttons:` that is to read only, so what is a button there isn't shown twice. */
+export const showOf = (show: readonly RoomShow[] | undefined, buttons: readonly SmallButton[] | undefined): readonly RoomShow[] =>
+  show ?? (buttons ? (["icon", "heating"] as const).filter((x) => x === "icon" || !buttons.includes(x)) : ROOM_USUAL);
+
 /**
  * A room's button from left to right, as `show` lists it: the name follows the icon, else a lamp in
  * front, else it comes first. A room without a lamp has its icon even where only the light is asked for; blinds only where it has some.
@@ -51,6 +61,8 @@ export interface Preset extends Shown {
   popup?: string | PopupOverride;
   /** With `room`: what its button shows. */
   show?: RoomShow[];
+  /** Buttons on this one: below its name on a tile, at its end on a badge. For a room, `show` then says only what there is to read. */
+  buttons?: SmallButton[];
   tap_action?: Record<string, unknown>;
   hold_action?: Record<string, unknown>;
 }
@@ -60,6 +72,8 @@ export interface Rooms {
   rooms: "all" | string[];
   /** What their buttons show, where a room has it and in which order (default: its icon, whether it is heating, its lights). */
   show?: RoomShow[];
+  /** Buttons on each of them, instead of the lights and blinds in `show`. */
+  buttons?: SmallButton[];
 }
 
 /**
@@ -95,7 +109,13 @@ const has = (c: Control, key: string) => typeof c === "object" && c !== null && 
 export const isEntity = (c: Control): c is ShortcutButton => has(c, "entity");
 export const isFloors = (c: Control): c is "floors" | { floors: string[] } => c === "floors" || has(c, "floors");
 export const isRooms = (c: Control): c is "rooms" | Rooms => c === "rooms" || has(c, "rooms");
-export const isPreset = (c: Control): c is Preset => !isEntity(c) && ["room", "popup", "level", "tap_action", ...SETTABLE].some((k) => has(c, k));
+export const isPreset = (c: Control): c is Preset => !isEntity(c) && !isRooms(c) && ["room", "popup", "level", "tap_action", "buttons", ...SETTABLE].some((k) => has(c, k));
+
+/** The buttons on this one, if it says which. */
+export const buttonsOf = (c: Control): SmallButton[] | undefined => (typeof c === "object" && c !== null && "buttons" in c && Array.isArray(c.buttons) ? c.buttons : undefined);
+/** Everything `controls:` lists, and the buttons on it. */
+const itemsOf = (config: HomesliceCardConfig): Control[] =>
+  (config.controls ?? []).flatMap((g) => (g?.items ?? []).flatMap((c) => [c, ...(buttonsOf(c) ?? []).filter((b): b is ShortcutButton | Preset => typeof b === "object" && b !== null)]));
 
 /** The modes this item offers (`modes` alone: the house, tilted, the plan, and what the card has itself); null: it's something else. */
 export const modesOf = (c: Control, own: Mode = "3d"): Mode[] | null =>
@@ -109,7 +129,7 @@ export const shownOf = (p: Shown): Shown =>
 
 /** Which of a device's own choices the card still offers: the others don't count, the card's options do. */
 export function offeredChoices(config: HomesliceCardConfig, saved: Shown): Shown {
-  const items = (config.controls ?? []).flatMap((g) => g?.items ?? []);
+  const items = itemsOf(config);
   const presets = items.filter(isPreset);
   const offers = (key: keyof Shown, value: unknown) =>
     presets.some((p) => p[key] === value) || (key === "mode" && items.some((c) => modesOf(c, config.mode)?.includes(value as Mode))) || (key === "look" && items.some((c) => looksOf(c)?.includes(value as Look)));
@@ -162,18 +182,18 @@ export function withControls(config: HomesliceCardConfig): HomesliceCardConfig {
 
 /** What in `controls:` names nothing there is. */
 export const unknownControls = (config: HomesliceCardConfig): string[] =>
-  (config.controls ?? []).flatMap((g) =>
-    (g?.items ?? []).flatMap((c): string[] => {
-      if (typeof c === "object" && c !== null && "modes" in c) return [c.modes].flat().filter((m) => !MODES.includes(m));
-      if (typeof c === "object" && c !== null && "looks" in c) return [c.looks].flat().filter((l) => !LOOKS.includes(l));
-      if (isPreset(c) && typeof c.popup === "string" && !config.popups?.[c.popup]) return [`popup: ${c.popup}`];
-      return isFloors(c) || isRooms(c) || isTool(c) || isEntity(c) || isPreset(c) || c === "modes" || c === "looks" ? [] : [typeof c === "string" ? c : JSON.stringify(c)];
-    }),
-  );
+  itemsOf(config).flatMap((c): string[] => {
+    const buttons = (buttonsOf(c) ?? []).filter((b): b is RoomSwitch => typeof b !== "object").filter((b) => !ROOM_SWITCHES.includes(b));
+    if (buttons.length) return buttons.map((b) => `buttons: ${b}`);
+    if (typeof c === "object" && c !== null && "modes" in c) return [c.modes].flat().filter((m) => !MODES.includes(m));
+    if (typeof c === "object" && c !== null && "looks" in c) return [c.looks].flat().filter((l) => !LOOKS.includes(l));
+    if (isPreset(c) && typeof c.popup === "string" && !config.popups?.[c.popup]) return [`popup: ${c.popup}`];
+    return isFloors(c) || isRooms(c) || isTool(c) || isEntity(c) || isPreset(c) || c === "modes" || c === "looks" ? [] : [typeof c === "string" ? c : JSON.stringify(c)];
+  });
 
 /** The rooms `controls:` name. */
 export const roomsNamed = (config: HomesliceCardConfig): string[] =>
-  (config.controls ?? []).flatMap((g) => (g?.items ?? []).flatMap((c) => (isRooms(c) ? (c !== "rooms" && Array.isArray(c.rooms) ? c.rooms : []) : isPreset(c) && c.room ? [c.room] : [])));
+  itemsOf(config).flatMap((c) => (isRooms(c) ? (c !== "rooms" && Array.isArray(c.rooms) ? c.rooms : []) : isPreset(c) && c.room ? [c.room] : []));
 
 /** The card's options written as `controls:`, everything where it was (a change for the card's editor). */
 export function asControls(config: HomesliceCardConfig): Partial<HomesliceCardConfig> {

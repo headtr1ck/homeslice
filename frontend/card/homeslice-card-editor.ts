@@ -3,7 +3,7 @@
 
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { HEATMAPS, VALUE_KINDS, entityName, measures, type Hass } from "../ha/hass";
-import { asControls, isEntity, isFloors, isJoined, isPreset, isRooms, LAYOUTS, STYLES, looksOf, modesOf, planTurn, layoutOf, positionOf, POSITIONS, ROOM_SHOWS, ROOM_USUAL, TOOLS, type Control, type ControlGroup, type PlanTurn, type Tool } from "./controls";
+import { asControls, isEntity, isFloors, isJoined, isPreset, isRooms, LAYOUTS, STYLES, looksOf, modesOf, planTurn, layoutOf, positionOf, POSITIONS, ROOM_SHOWS, ROOM_SWITCHES, buttonsOf, isTiles, showOf, TOOLS, type Control, type ControlGroup, type PlanTurn, type RoomShow, type Rooms, type RoomSwitch, type SmallButton, type Tool } from "./controls";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { cardRoom, cardRooms, clearedOutdoors, names, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
@@ -503,7 +503,25 @@ export class HomesliceCardEditor extends LitElement {
         );
         const rooms = g.items.find(isRooms);
         const of = (["modes", "looks"] as const).filter((x) => g.items.some(is(x)));
-        const shows = typeof rooms === "object" && rooms.show ? rooms.show : ROOM_USUAL;
+        // a tile has what there is to read, and buttons below it; written as one list where that says it all
+        const ofRooms = typeof rooms === "object" ? rooms : { rooms: "all" as const };
+        const given = rooms && buttonsOf(rooms);
+        const apart = isTiles(g) || !!given;
+        const shows = showOf(ofRooms.show, given);
+        const below = (x: unknown) => x === "cover" || x === "light";
+        const reads: readonly RoomShow[] = apart && !given ? shows.filter((x) => !below(x)) : shows;
+        const presses: readonly SmallButton[] = given ?? shows.filter((x): x is "cover" | "light" => below(x));
+        const setRooms = (read: readonly RoomShow[], press: readonly SmallButton[]) => {
+          const written = apart && (read.some(below) || !press.every(below));
+          const show = written ? read : [...read, ...(apart ? (press as RoomShow[]) : [])];
+          const next: Rooms = { rooms: ofRooms.rooms, ...(show.join() !== showOf(undefined, written ? press : undefined).join() ? { show: [...show] } : {}), ...(written ? { buttons: [...press] } : {}) };
+          patch(i, { items: g.items.map((c) => (c === rooms ? (next.rooms === "all" && !next.show && !next.buttons ? "rooms" : next) : c)) });
+        };
+        // (what is added goes where it usually is, in an order of one's own to the end)
+        const switched = <T,>(list: readonly T[], all: readonly T[], x: T, on: boolean) => {
+          const usual = (some: readonly T[]) => all.filter((y) => some.includes(y));
+          return !on ? list.filter((y) => y !== x) : list.join() === usual(list).join() ? usual([...list, x]) : [...list, x];
+        };
         const chosen = [...offered.filter((x) => g.items.some(is(x))).map((x) => names[x]), ...entities.map((x) => x.name)];
         return html`<details class="one-room" data-control-group=${i}>
           <summary><span>${place(positionOf(g))}</span><span class="chosen">${chosen.join(", ") || "—"}</span></summary>
@@ -517,18 +535,18 @@ export class HomesliceCardEditor extends LitElement {
             ${rooms && g.layout !== "dropdown"
               ? html`<p class="hint">${this.t("cardeditor.rooms_show")}</p>
                   ${chips(
-                    ROOM_SHOWS.map((x) => ({ id: `shows:${x}`, name: this.t(`cardeditor.room_${x}`), on: shows.includes(x) })),
-                    (id, on) => {
-                      // (what is added goes where it usually is, in an order of one's own to the end)
-                      const x = id.slice(6) as (typeof ROOM_SHOWS)[number];
-                      const usual = (list: readonly string[]) => ROOM_SHOWS.filter((y) => list.includes(y));
-                      const show = !on ? shows.filter((y) => y !== x) : shows.join() === usual(shows).join() ? usual([...shows, x]) : [...shows, x];
-                      const named = typeof rooms === "object" ? rooms.rooms : "all";
-                      const next: Control = show.join() !== ROOM_USUAL.join() ? { rooms: named, show } : named === "all" ? "rooms" : { rooms: named };
-                      patch(i, { items: g.items.map((c) => (c === rooms ? next : c)) });
-                    },
+                    ROOM_SHOWS.map((x) => ({ id: `shows:${x}`, name: this.t(`cardeditor.room_${x}`), on: reads.includes(x) })),
+                    (id, on) => setRooms(switched<RoomShow>(reads, ROOM_SHOWS, id.slice(6) as RoomShow, on), presses),
                     this.t("cardeditor.rooms_show"),
-                  )}`
+                  )}
+                  ${apart
+                    ? html`<p class="hint">${this.t("cardeditor.rooms_buttons")}</p>
+                        ${chips(
+                          ROOM_SWITCHES.map((x) => ({ id: `buttons:${x}`, name: this.t(`cardeditor.room_${x}`), on: presses.includes(x) })),
+                          (id, on) => setRooms(reads, switched<SmallButton>(presses, ROOM_SWITCHES, id.slice(8) as RoomSwitch, on)),
+                          this.t("cardeditor.rooms_buttons"),
+                        )}`
+                    : nothing}`
               : nothing}
             ${g.layout !== "dropdown" && (of.length || g.items.some(isFloors))
               ? row(this.t("cardeditor.controls_joined"), toggle(isJoined(g, of[0] ?? "floors"), (on) => patch(i, { joined: on === !!of.length ? undefined : on }), { id: "joined" }))
