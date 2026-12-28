@@ -390,8 +390,8 @@ controls:
   top left become a row above the house on phones. A dropdown shows the floor on its button, or your `name` and `icon`.
 - `style`: `badges` (default) or `tiles`: larger, all of one width, two beside each other on a phone. Its first row has
   the icon and the name, with the temperature or an entity's state below it and whether the room is heating at the end;
-  below that are buttons for the blinds and the lights, as a room's `show` lists them. The light is
-  a slider: a tap switches, a drag sideways dims. Bars and dropdowns stay as they are.
+  below that are buttons for the blinds and the lights, as a room's `show` lists them, or those of your choice
+  ([`buttons`](#buttons-on-a-tile)). The light is a slider: a tap switches, a drag sideways dims. Bars and dropdowns stay as they are.
 - `own_line: true`: the group has its line in the corner to itself, the others above or below it.
 - `joined`: modes and looks are a bar each, with the one chosen filled in; `false` gives them a button each, `true`
   joins floors too.
@@ -436,6 +436,32 @@ Other options are what the card starts with: `look: night` with `looks` starts a
 button without the roof. A mode or a look chosen on the card lasts until the page reloads, or until `idle_return`
 goes back to the start view; with `remember: true`, each device keeps the last one. (Layers, roof and labels are
 always kept on the device.)
+
+### Buttons on a tile
+
+`buttons` on an item of `controls:` says which buttons are on its tile, in a row below the name (with `style: badges`, small
+ones at its end):
+
+```yaml
+controls:
+  - position: below
+    style: tiles
+    items:
+      - name: Music                            # two buttons for two songs; the name does nothing here
+        icon: mdi:speaker
+        buttons:
+          - { name: Song A, icon: mdi:guitar-electric, tap_action: { action: perform-action, perform_action: script.song_a } }
+          - { name: Song B, icon: mdi:piano, tap_action: { action: perform-action, perform_action: script.song_b } }
+      - rooms: [living, kitchen]
+        show: [icon, temperature]              # to read
+        buttons: [heating, cover, light]       # to switch
+```
+
+- Buttons of your own and entities, as in `items`: with an `icon` only that shows, else the name. An entity that is a light is a slider.
+- For rooms also `heating` (what it is set to; a tap opens the thermostat, or the room if it has several), `cover` and
+  `light`, where the room has them.
+- With `buttons`, a room's `show` is only what there is to read: `light` and `cover` there are small signs (on or off, open or
+  closed) that switch nothing. Without `show`: the icon, and the heating unless it is a button. `buttons: []`: none.
 
 ## Signal map
 

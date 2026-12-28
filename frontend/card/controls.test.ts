@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asControls, isJoined, isTiles, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, ROOM_USUAL, shownOf, unknownControls, usualFloors, withControls } from "./controls";
+import { asControls, isJoined, isTiles, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, ROOM_USUAL, showOf, shownOf, unknownControls, usualFloors, withControls } from "./controls";
 import type { HomesliceCardConfig } from "./homeslice-card";
 
 const card = (c: Partial<HomesliceCardConfig>): HomesliceCardConfig => ({ type: "custom:homeslice-card", ...c });
@@ -98,6 +98,16 @@ describe("the card's controls", () => {
     expect(parts(["icon", "icon", "colour", "light"])).toBe("icon name light");
     // blinds where it has some
     expect([true, false].map((blinds) => roomParts(["icon", "cover", "light"], true, blinds).join(" "))).toEqual(["icon name cover light", "icon name light"]);
+  });
+
+  it("takes buttons on a button: what is one isn't shown twice, and what they name counts like the rest", () => {
+    expect([showOf(undefined, undefined), showOf(undefined, ["light"]), showOf(undefined, ["heating", "light"]), showOf(["light"], ["light"])].map((l) => l.join(" "))).toEqual(["icon heating light", "icon heating", "icon", "light"]);
+    const config = (...items: unknown[]) => ({ type: "", controls: [{ items }] }) as never;
+    const songs = [{ icon: "mdi:music", tap_action: { action: "none" } }, { entity: "switch.radio" }];
+    expect(unknownControls(config({ name: "Music", buttons: songs }, { rooms: "all", buttons: ["heating", "cover", "light"] }))).toEqual([]);
+    expect(unknownControls(config({ room: "living", buttons: ["windows", { popup: "songs" }, { name: "Nothing" }] }))).toEqual(["buttons: windows", "popup: songs", '{"name":"Nothing"}']);
+    expect(roomsNamed(config({ name: "Rooms", buttons: [{ room: "kitchen" }, { room: "hall" }] }))).toEqual(["kitchen", "hall"]);
+    expect(offeredChoices(config({ name: "Views", buttons: [{ icon: "mdi:floor-plan", mode: "plan" }] }), { mode: "plan", look: "night" })).toEqual({ mode: "plan" });
   });
 
   it("makes tiles of rows and columns, not of a list that opens; floors as tiles aren't the usual ones", () => {
