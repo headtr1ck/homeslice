@@ -5,13 +5,21 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
-**What needs your attention:**
+## [0.8.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.0) – 2026-12-28
 
-- Cards in a room's panel and in popups look the same on every view now: several have the theme's borders and round corners and
-  stand on the dashboard's background, a single one has no border. A theme can set another background for popups with
-  `homeslice-popup-background`. On a view of one card (*Panel*, as on many wall tablets) none of them had any, so that they
-  blended into each other; cards on the house (`overlays:`) have theirs again there, too
+Large tiles for a wall tablet, and popups you put together by hand. The buttons on the card can be tiles in an even grid,
+with a room's temperature and warnings to read and its lights, blinds and heating to switch, or with any buttons of your own.
+The card's editor makes rooms' panels and popups without YAML: pick the cards and drag them into place. Other cards on the
+dashboard can open rooms on the house, and automations can reach one card alone.
+
+**What needs your attention:** popups look different after the update.
+
+- Several cards in a room's panel or a popup have your theme's borders and round corners and stand on the dashboard's
+  background; a single card has no border. That is now the same on every view. Before, cards had no borders on a view of one
+  card (*Panel*, as on many wall tablets) and blended into each other. For the background as it was, set
+  `homeslice-popup-background: var(--card-background-color)` in your theme
   ([#145](https://github.com/headtr1ck/homeslice/issues/145)).
+- On such a view, cards on the house (`overlays:`) have their borders and corners again, too.
 
 **What's new:**
 
@@ -19,29 +27,30 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   fingers on a wall tablet: the icon, the name, the temperature or an entity's state and whether the room is heating in
   one row, and below it wide buttons for the blinds and the lights, which you dim by dragging sideways.
   Without it, buttons stay as they are ([#148](https://github.com/headtr1ck/homeslice/issues/148)).
-- **Buttons in a grid:** `layout: grid` (*Shown as* in the card's editor) gives the buttons of a group one width, below the house
-  over the whole card, with the rooms of all floors in the same columns; `columns` says how many. For badges and tiles ([#148](https://github.com/headtr1ck/homeslice/issues/148)).
+- **Buttons in a grid:** `layout: grid` (*Shown as* in the card's editor) gives the buttons of a group one width, below the
+  house over the whole card, with the rooms of all floors in the same columns; `columns` says how many at most. For badges
+  and tiles ([#148](https://github.com/headtr1ck/homeslice/issues/148)).
 - **Your own buttons on a tile:** `buttons` says what is in the row below the name: two songs on one *Music* tile, any action
   or entity, and for rooms `heating` (a tap opens the thermostat), `cover` and `light`. `show` is then only what there is to
   read, a light as a sign that switches nothing, too. The card's editor has the rooms' ones as *Buttons below*.
-- **Leave rooms out of the room buttons:** `exclude: [garden_2, driveway]` beside `rooms: all`, or *Which rooms* in the card's
-  editor. Rooms you add to the house later still get their button ([#147](https://github.com/headtr1ck/homeslice/issues/147)).
+- **Popups in the card's editor:** a *Popups* section changes what a room's panel shows and makes popups of your own, without
+  YAML. Pick and edit their cards in Home Assistant's own editor, and place them right in the preview: drag a card to move
+  it, its right edge to make it wider, tap it to edit it. *Controls and buttons* then offers a button for each popup of your
+  own ([#149](https://github.com/headtr1ck/homeslice/issues/149)).
 - **Warnings on the room buttons:** `alerts` in `show` puts on them what the room's label warns of: a leak, smoke or a window
   open in the rain, and a dot for a reading out of its range, such as too much CO₂. You see it on another floor, too, or
   with the labels hidden ([#146](https://github.com/headtr1ck/homeslice/issues/146)).
 - **Blinds on the room buttons:** `cover` in `show` opens and closes a room's blinds, on badges and tiles.
+- **Leave rooms out of the room buttons:** `exclude: [garden_2, driveway]` beside `rooms: all`, or *Which rooms* in the card's
+  editor. Rooms you add to the house later still get their button ([#147](https://github.com/headtr1ck/homeslice/issues/147)).
 - **Cards beside the house can steer it:** `fire-dom-event` with `homeslice: { room: kitchen }` now works from any card on the
-  same dashboard page, not only from those on the house (`overlays:`). So Home Assistant's area cards below the house make
-  large room tiles that open the room's panel, on the screen that was tapped
-  ([#148](https://github.com/headtr1ck/homeslice/issues/148)).
+  same dashboard page, not only from those on the house (`overlays:`): a tap on one of Home Assistant's area cards opens the
+  room's panel, on the screen that was tapped.
 - **Actions for one card:** give a card a name (`name: hall_tablet`; *Wall tablet → Name for actions* in its editor), and
   `homeslice.show`, `homeslice.home` and `homeslice.announce` with `card: hall_tablet` reach that card only: the doorbell
   shows the hall on the tablet by the door, and not on every phone. Without `card`, every open card follows, as before.
-- **Popups in the card's editor:** a *Popups* section changes what a room's panel shows and makes popups of your own, with
-  Home Assistant's own editor for the cards: pick, edit, move and delete them without YAML, while the preview shows the popup. Place the
-  cards right there: drag one to move it, its right edge to make it wider, tap it to edit it.
-  *Controls and buttons* then offers a button for each of your own ([#149](https://github.com/headtr1ck/homeslice/issues/149)).
 - `homeslice.announce` takes a single `media_player` that isn't written as a list, too.
+- Text fields in the card's editor, such as the hours of *Dim at night*, are no longer white on dark themes.
 
 ## [0.7.3](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.3) – 2026-12-28
 
