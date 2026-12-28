@@ -5,6 +5,13 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+**What's new:**
+
+- **Cards beside the house can steer it:** `fire-dom-event` with `homeslice: { room: kitchen }` now works from any card on the
+  same dashboard page, not only from those on the house (`overlays:`). So Home Assistant's area cards below the house make
+  large room tiles that open the room's panel, on the screen that was tapped
+  ([#148](https://github.com/headtr1ck/homeslice/issues/148)).
+
 ## [0.7.3](https://github.com/headtr1ck/homeslice/releases/tag/v0.7.3) – 2026-12-28
 
 A tidier card that leaves the house more room: modes and looks are compact bars, controls and room buttons share lines
