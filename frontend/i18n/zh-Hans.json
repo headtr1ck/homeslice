@@ -2026,6 +2026,8 @@
   "cardeditor.section_controls": "控件与按钮",
   "cardeditor.section_kiosk": "壁挂平板",
   "cardeditor.idle_return": "无操作后回到起始视角（秒）",
+  "cardeditor.name": "用于动作的名称",
+  "cardeditor.name_hint": "这样自动化只会控制这张卡片：Homeslice 动作中的“card”。",
   "cardeditor.night": "夜间变暗",
   "cardeditor.night_off": "从不",
   "cardeditor.night_sun": "日落后",

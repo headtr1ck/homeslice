@@ -2026,6 +2026,8 @@
   "cardeditor.section_controls": "Bediening en knoppen",
   "cardeditor.section_kiosk": "Wandtablet",
   "cardeditor.idle_return": "Terug naar het startbeeld na (seconden zonder aanraking)",
+  "cardeditor.name": "Naam voor acties",
+  "cardeditor.name_hint": "Zo bereiken automatiseringen alleen deze kaart: \"card\" in de acties van Homeslice.",
   "cardeditor.night": "'s Nachts dimmen",
   "cardeditor.night_off": "Nooit",
   "cardeditor.night_sun": "Na zonsondergang",

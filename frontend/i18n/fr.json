@@ -2026,6 +2026,8 @@
   "cardeditor.section_controls": "Commandes et boutons",
   "cardeditor.section_kiosk": "Tablette murale",
   "cardeditor.idle_return": "Retour à la vue de départ après (secondes sans contact)",
+  "cardeditor.name": "Nom pour les actions",
+  "cardeditor.name_hint": "Les automatisations peuvent ainsi viser cette carte seule : « card » dans les actions de Homeslice.",
   "cardeditor.night": "Assombrir la nuit",
   "cardeditor.night_off": "Jamais",
   "cardeditor.night_sun": "Après le coucher du soleil",

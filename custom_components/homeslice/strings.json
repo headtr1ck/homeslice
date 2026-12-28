@@ -78,12 +78,22 @@
         "seconds": {
           "name": "Seconds",
           "description": "How long to stay there (default: the card's follow time)."
+        },
+        "card": {
+          "name": "Card",
+          "description": "Only the cards of this name (the name in the card's settings), instead of every open one."
         }
       }
     },
     "home": {
       "name": "Back to the start view",
-      "description": "Open Homeslice cards go back to their start view: panels closed, what \"Show on the house\" or a button changed undone."
+      "description": "Open Homeslice cards go back to their start view: panels closed, what \"Show on the house\" or a button changed undone.",
+      "fields": {
+        "card": {
+          "name": "Card",
+          "description": "Only the cards of this name (the name in the card's settings), instead of every open one."
+        }
+      }
     },
     "announce": {
       "name": "Announce",
@@ -116,6 +126,10 @@
         "seconds": {
           "name": "Seconds",
           "description": "How long cards show it (default: the card's follow time)."
+        },
+        "card": {
+          "name": "Card",
+          "description": "Only the cards of this name (the name in the card's settings), instead of every open one."
         }
       }
     }

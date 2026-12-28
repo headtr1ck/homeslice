@@ -24,7 +24,7 @@ def _norm(text: str) -> str:
 
 
 def resolve_show(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
-    """The event's data: area_id, floor_id or entity_id, from ids or names, popup, mode and look (and panel, seconds)."""
+    """The event's data: area_id, floor_id or entity_id, from ids or names, popup, mode and look (and panel, seconds, card)."""
     out: dict[str, Any] = {}
     if area := data.get("area"):
         areas = ar.async_get(hass)
@@ -49,8 +49,7 @@ def resolve_show(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, Any]:
     out.update({k: data[k] for k in ("popup", "mode", "look") if k in data})
     if not out:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="show_nothing")
-    if "seconds" in data:
-        out["seconds"] = data["seconds"]
+    out.update({k: data[k] for k in ("seconds", "card") if k in data})
     return out
 
 
@@ -69,12 +68,11 @@ def area_speakers(hass: HomeAssistant, area_id: str) -> list[str]:
 
 
 async def announce(hass: HomeAssistant, data: dict[str, Any], show_event: str) -> None:
-    """Show a message on every open card (at its area, if one is named) and speak it there."""
+    """Show a message on every open card, or those named (at its area, if one is named), and speak it there."""
     message = data["message"]
     place = {k: data[k] for k in ("area", "floor", "entity_id") if data.get(k)}
-    event: dict[str, Any] = resolve_show(hass, {**place, **({"seconds": data["seconds"]} if "seconds" in data else {})}) if place else {}
-    if "seconds" in data:
-        event["seconds"] = data["seconds"]
+    event: dict[str, Any] = resolve_show(hass, place) if place else {}
+    event.update({k: data[k] for k in ("seconds", "card") if k in data})
     event["message"] = message
     hass.bus.async_fire(show_event, event)
     players = data.get("media_player") or (area_speakers(hass, event["area_id"]) if "area_id" in event else [])

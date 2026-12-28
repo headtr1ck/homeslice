@@ -782,6 +782,13 @@ async def test_show_action_reaches_cards_by_name_or_id(hass: HomeAssistant, setu
     assert (await client.receive_json())["event"] == {"popup": "cameras", "seconds": 60}
     await hass.services.async_call(DOMAIN, "home", {}, blocking=True)
     assert (await client.receive_json())["event"] == {"home": True}
+    # for one card, or some
+    await hass.services.async_call(DOMAIN, "show", {"area": "snug", "card": "hall_tablet"}, blocking=True)
+    assert (await client.receive_json())["event"] == {"area_id": area.id, "card": ["hall_tablet"]}
+    await hass.services.async_call(DOMAIN, "home", {"card": ["hall_tablet", "kitchen"]}, blocking=True)
+    assert (await client.receive_json())["event"] == {"home": True, "card": ["hall_tablet", "kitchen"]}
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, "show", {"card": "hall_tablet"}, blocking=True)
     with pytest.raises(ServiceValidationError):
         await hass.services.async_call(DOMAIN, "show", {"panel": True}, blocking=True)
     with pytest.raises(vol.Invalid):
@@ -825,6 +832,12 @@ async def test_announce_shows_on_cards_and_speaks_in_the_area(hass: HomeAssistan
     assert (await client.receive_json())["event"] == {"message": "Storm coming", "seconds": 60}
     await hass.async_block_till_done()
     assert len(spoken) == 1
+
+    # on one card, on a speaker named as it is
+    await hass.services.async_call(DOMAIN, "announce", {"message": "Hello", "area": "kitchen", "card": "hall_tablet", "media_player": "media_player.test_living_tv"}, blocking=True)
+    assert (await client.receive_json())["event"] == {"area_id": kitchen.id, "card": ["hall_tablet"], "message": "Hello"}
+    await hass.async_block_till_done()
+    assert spoken[1].data["media_player_entity_id"] == ["media_player.test_living_tv"]
 
 
 async def test_backup_round_trip_keeps_ids(hass: HomeAssistant, setup, hass_ws_client, tmp_path: Path) -> None:

@@ -168,6 +168,7 @@ tooltips: true                 # desktop: hovering a linked piece shows its name
 feedback: true                 # a short note of what a tap or a drag did ("Kitchen: lights off"); false hides it
 sensor_timeout: 24             # hours: a door or window contact that sent nothing that long is marked silent
                                #   (default: only when unavailable)
+name: hall_tablet              # what actions call this card, to reach it alone (card: hall_tablet; see below)
 idle_return: 120               # wall tablets: back to the start view after 2 minutes without a touch
 night: "22:00-06:00"           # dim the card at night (or: sun), night_brightness: 0.4
 idle_orbit: true               # turn the house slowly while nobody uses it
@@ -596,6 +597,16 @@ has none of that name leaves it out.
 `homeslice.home` brings every open card back to its start view at once: panels closed, the card's own mode and look
 (or the ones it remembers), e.g. when the alarm is over.
 
+To reach one card only, give it a name (`name: hall_tablet`; *Wall tablet → Name for actions* in its editor) and say it
+in the action. `homeslice.show`, `homeslice.home` and `homeslice.announce` take it, also a list of names:
+
+```yaml
+action: homeslice.show
+data: { area: hall, panel: true, card: hall_tablet }
+```
+
+It is the card that has the name, not the device: a tablet and a phone with the same dashboard open both follow.
+
 
 For Assist, import the blueprint
 [`show_by_voice.yaml`](../blueprints/automation/homeslice/show_by_voice.yaml) ("Show the
@@ -606,7 +617,7 @@ kitchen", "Zeig die Küche"):
 ## Actions in other cards
 
 Any card on the same dashboard page can open a room or change what the house shows, with Home Assistant's
-`fire-dom-event`. It stays on the screen that was tapped (`homeslice.show` reaches every open card). Tiles for the rooms, for
+`fire-dom-event`. It stays on the screen that was tapped (`homeslice.show` reaches every open card, or those you name). Tiles for the rooms, for
 example, as cards of their own below the house:
 
 ```yaml

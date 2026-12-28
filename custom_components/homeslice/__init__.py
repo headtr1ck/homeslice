@@ -13,7 +13,7 @@ from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
-from homeassistant.helpers import area_registry as ar, entity_registry as er, floor_registry as fr
+from homeassistant.helpers import area_registry as ar, config_validation as cv, entity_registry as er, floor_registry as fr
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.start import async_at_started
@@ -110,15 +110,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                     vol.Optional("popup"): str,
                     vol.Optional("mode"): vol.In(["3d", "tilted", "plan", "side"]),
                     vol.Optional("look"): vol.In(["day", "night", "auto", "white", "blueprint"]),
+                    vol.Optional("card"): vol.All(cv.ensure_list, [cv.string]),
                     vol.Optional("seconds"): vol.All(vol.Coerce(int), vol.Range(min=5, max=3600)),
                 }
             ),
         )
 
         async def home(call: ServiceCall) -> None:
-            hass.bus.async_fire(SHOW_EVENT, {"home": True})
+            hass.bus.async_fire(SHOW_EVENT, {"home": True, **call.data})
 
-        hass.services.async_register(DOMAIN, "home", home, schema=vol.Schema({}))
+        hass.services.async_register(DOMAIN, "home", home, schema=vol.Schema({vol.Optional("card"): vol.All(cv.ensure_list, [cv.string])}))
 
         async def announce_action(call: ServiceCall) -> None:
             await announce(hass, dict(call.data), SHOW_EVENT)
@@ -133,8 +134,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                     vol.Optional("area"): str,
                     vol.Optional("floor"): str,
                     vol.Optional("entity_id"): str,
-                    vol.Optional("media_player"): vol.All(vol.Coerce(list), [str]),
+                    vol.Optional("media_player"): vol.All(cv.ensure_list, [str]),
                     vol.Optional("tts"): str,
+                    vol.Optional("card"): vol.All(cv.ensure_list, [cv.string]),
                     vol.Optional("seconds"): vol.All(vol.Coerce(int), vol.Range(min=5, max=3600)),
                 }
             ),

@@ -78,12 +78,22 @@
         "seconds": {
           "name": "Secondes",
           "description": "Combien de temps (par défaut : la durée de suivi de la carte)."
+        },
+        "card": {
+          "name": "Carte",
+          "description": "Seulement les cartes de ce nom (le nom dans la configuration de la carte), au lieu de toutes celles ouvertes."
         }
       }
     },
     "home": {
       "name": "Retour à la vue de départ",
-      "description": "Les cartes Homeslice ouvertes reviennent à leur vue de départ : panneaux fermés, changements de « Montrer dans la maison » ou d'un bouton annulés."
+      "description": "Les cartes Homeslice ouvertes reviennent à leur vue de départ : panneaux fermés, changements de « Montrer dans la maison » ou d'un bouton annulés.",
+      "fields": {
+        "card": {
+          "name": "Carte",
+          "description": "Seulement les cartes de ce nom (le nom dans la configuration de la carte), au lieu de toutes celles ouvertes."
+        }
+      }
     },
     "announce": {
       "name": "Annonce",
@@ -116,6 +126,10 @@
         "seconds": {
           "name": "Secondes",
           "description": "Durée d'affichage (par défaut : le temps de suivi de la carte)."
+        },
+        "card": {
+          "name": "Carte",
+          "description": "Seulement les cartes de ce nom (le nom dans la configuration de la carte), au lieu de toutes celles ouvertes."
         }
       }
     }

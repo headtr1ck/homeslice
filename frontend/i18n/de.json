@@ -2026,6 +2026,8 @@
   "cardeditor.section_controls": "Bedienung und Knöpfe",
   "cardeditor.section_kiosk": "Wandtablet",
   "cardeditor.idle_return": "Zurück zur Startansicht nach (Sekunden ohne Berührung)",
+  "cardeditor.name": "Name für Aktionen",
+  "cardeditor.name_hint": "So erreichen Automatisierungen nur diese Karte: „card“ in den Aktionen von Homeslice.",
   "cardeditor.night": "Nachts abdunkeln",
   "cardeditor.night_off": "Nie",
   "cardeditor.night_sun": "Nach Sonnenuntergang",
