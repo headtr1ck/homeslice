@@ -16,6 +16,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Your own buttons on a tile:** `buttons` says what is in the row below the name: two songs on one *Music* tile, any action
   or entity, and for rooms `heating` (a tap opens the thermostat), `cover` and `light`. `show` is then only what there is to
   read, a light as a sign that switches nothing, too. The card's editor has the rooms' ones as *Buttons below*.
+- **Leave rooms out of the room buttons:** `exclude: [garden_2, driveway]` beside `rooms: all`, or *Which rooms* in the card's
+  editor. Rooms you add to the house later still get their button ([#147](https://github.com/headtr1ck/homeslice/issues/147)).
 - **Blinds on the room buttons:** `cover` in `show` opens and closes a room's blinds, on badges and tiles.
 - **Cards beside the house can steer it:** `fire-dom-event` with `homeslice: { room: kitchen }` now works from any card on the
   same dashboard page, not only from those on the house (`overlays:`). So Home Assistant's area cards below the house make

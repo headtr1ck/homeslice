@@ -70,6 +70,8 @@ export interface Preset extends Shown {
 /** Every room (`all`), or these in this order (ids, `level/room` where two floors use one id, or area ids). */
 export interface Rooms {
   rooms: "all" | string[];
+  /** Every room but these (ids as in `rooms`). */
+  exclude?: string[];
   /** What their buttons show, where a room has it and in which order (default: its icon, whether it is heating, its lights). */
   show?: RoomShow[];
   /** Buttons on each of them, instead of the lights and blinds in `show`. */
@@ -197,9 +199,12 @@ export const unknownControls = (config: HomesliceCardConfig): string[] =>
     return isFloors(c) || isRooms(c) || isTool(c) || isEntity(c) || isPreset(c) || c === "modes" || c === "looks" ? [] : [typeof c === "string" ? c : JSON.stringify(c)];
   });
 
+/** The rooms it leaves out. */
+export const excluded = (c: Control): string[] => (isRooms(c) && c !== "rooms" && Array.isArray(c.exclude) ? c.exclude : []);
+
 /** The rooms `controls:` name. */
 export const roomsNamed = (config: HomesliceCardConfig): string[] =>
-  itemsOf(config).flatMap((c) => (isRooms(c) ? (c !== "rooms" && Array.isArray(c.rooms) ? c.rooms : []) : isPreset(c) && c.room ? [c.room] : []));
+  itemsOf(config).flatMap((c) => (isRooms(c) ? (c !== "rooms" ? [...(Array.isArray(c.rooms) ? c.rooms : []), ...excluded(c)] : []) : isPreset(c) && c.room ? [c.room] : []));
 
 /** The card's options written as `controls:`, everything where it was (a change for the card's editor). */
 export function asControls(config: HomesliceCardConfig): Partial<HomesliceCardConfig> {

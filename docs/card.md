@@ -425,7 +425,7 @@ controls:
 
   ```yaml
   - position: below
-    items: [rooms]
+    items: [{ rooms: all, exclude: [garden_2, driveway] }]   # every room but these; just `rooms` for all of them
   - position: below
     style: tiles
     items:

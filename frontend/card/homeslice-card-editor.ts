@@ -3,7 +3,7 @@
 
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { HEATMAPS, VALUE_KINDS, entityName, measures, type Hass } from "../ha/hass";
-import { asControls, isEntity, isFloors, isJoined, isPreset, isRooms, LAYOUTS, STYLES, looksOf, modesOf, planTurn, layoutOf, positionOf, POSITIONS, ROOM_SHOWS, ROOM_SWITCHES, buttonsOf, isTiles, showOf, TOOLS, type Control, type ControlGroup, type PlanTurn, type RoomShow, type Rooms, type RoomSwitch, type SmallButton, type Tool } from "./controls";
+import { asControls, isEntity, isFloors, isJoined, isPreset, isRooms, LAYOUTS, STYLES, looksOf, modesOf, planTurn, layoutOf, positionOf, POSITIONS, ROOM_SHOWS, ROOM_SWITCHES, buttonsOf, excluded, isTiles, showOf, TOOLS, type Control, type ControlGroup, type PlanTurn, type RoomShow, type Rooms, type RoomSwitch, type SmallButton, type Tool } from "./controls";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { cardRoom, cardRooms, clearedOutdoors, names, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
@@ -504,18 +504,19 @@ export class HomesliceCardEditor extends LitElement {
         const rooms = g.items.find(isRooms);
         const of = (["modes", "looks"] as const).filter((x) => g.items.some(is(x)));
         // a tile has what there is to read, and buttons below it; written as one list where that says it all
-        const ofRooms = typeof rooms === "object" ? rooms : { rooms: "all" as const };
+        const ofRooms: Rooms = typeof rooms === "object" ? rooms : { rooms: "all" };
+        const without = rooms ? excluded(rooms) : [];
         const given = rooms && buttonsOf(rooms);
         const apart = isTiles(g) || !!given;
         const shows = showOf(ofRooms.show, given);
         const below = (x: unknown) => x === "cover" || x === "light";
         const reads: readonly RoomShow[] = apart && !given ? shows.filter((x) => !below(x)) : shows;
         const presses: readonly SmallButton[] = given ?? shows.filter((x): x is "cover" | "light" => below(x));
-        const setRooms = (read: readonly RoomShow[], press: readonly SmallButton[]) => {
+        const setRooms = (read: readonly RoomShow[], press: readonly SmallButton[], named = ofRooms.rooms, but = without) => {
           const written = apart && (read.some(below) || !press.every(below));
           const show = written ? read : [...read, ...(apart ? (press as RoomShow[]) : [])];
-          const next: Rooms = { rooms: ofRooms.rooms, ...(show.join() !== showOf(undefined, written ? press : undefined).join() ? { show: [...show] } : {}), ...(written ? { buttons: [...press] } : {}) };
-          patch(i, { items: g.items.map((c) => (c === rooms ? (next.rooms === "all" && !next.show && !next.buttons ? "rooms" : next) : c)) });
+          const next: Rooms = { rooms: named, ...(but.length ? { exclude: but } : {}), ...(show.join() !== showOf(undefined, written ? press : undefined).join() ? { show: [...show] } : {}), ...(written ? { buttons: [...press] } : {}) };
+          patch(i, { items: g.items.map((c) => (c === rooms ? (next.rooms === "all" && Object.keys(next).length === 1 ? "rooms" : next) : c)) });
         };
         // (what is added goes where it usually is, in an order of one's own to the end)
         const switched = <T,>(list: readonly T[], all: readonly T[], x: T, on: boolean) => {
@@ -546,6 +547,20 @@ export class HomesliceCardEditor extends LitElement {
               ? select(this.t("cardeditor.summary_style"), "style", g.style ?? "badges", STYLES.map((v) => [v, this.t(`cardeditor.controls_style_${v}`)]), (v) => patch(i, { style: v === "badges" ? undefined : (v as ControlGroup["style"]) }))
               : nothing}
             ${chips([...offered.map((x) => ({ id: x as string, name: names[x], on: g.items.some(is(x)) })), ...entities], (id, on) => patch(i, { items: on ? [...g.items, id as Tool] : g.items.filter((c) => !is(id)(c)) }), this.t("cardeditor.controls_corner"))}
+            ${rooms
+              ? html`<p class="hint">${this.t("cardeditor.rooms_which")}</p>
+                  ${chips(
+                    this._floors.flatMap((f) => f.rooms).map((r) => ({ id: `room:${r.id}`, name: r.name, on: (!Array.isArray(ofRooms.rooms) || ofRooms.rooms.some(r.named)) && !without.some(r.named) })),
+                    (id, on) => {
+                      const r = this._floors.flatMap((f) => f.rooms).find((x) => `room:${x.id}` === id)!;
+                      const rest = (ids: string[]) => ids.filter((x) => !r.named(x));
+                      // (all of them, but some: a room that comes later is there; a list of one's own stays one)
+                      if (Array.isArray(ofRooms.rooms)) setRooms(reads, presses, on ? [...rest(ofRooms.rooms), r.id] : rest(ofRooms.rooms), rest(without));
+                      else setRooms(reads, presses, "all", on ? rest(without) : [...without, r.id]);
+                    },
+                    this.t("cardeditor.rooms_which"),
+                  )}`
+              : nothing}
             ${rooms && g.layout !== "dropdown"
               ? html`<p class="hint">${this.t("cardeditor.rooms_show")}</p>
                   ${chips(
