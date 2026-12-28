@@ -5202,7 +5202,7 @@ export class HomesliceCard extends LitElement {
     const temperature = room && this.hass && p.layout?.temperature !== false ? roomValues(this.hass, room, ["temperature"])[0]?.text : undefined;
     return html`<div class="backdrop" @click=${() => this.closePopup()}>
       <span class="turn-back" tabindex="0" @focus=${this.focusPopup}></span>
-      <div class="popup ${p.menu || p.signal ? "with-menu" : ""}" style=${popupStyle(p.layout) || nothing} role="dialog" aria-modal="true" aria-label=${p.name} tabindex="-1" @click=${(e: Event) => e.stopPropagation()}>
+      <div class="popup ${p.menu || p.signal ? "with-menu" : ""} ${p.menu ? "more-cards" : (["", "one-card"][p.sections.flatMap((s) => s.cards).length] ?? "more-cards")}" style=${popupStyle(p.layout) || nothing} role="dialog" aria-modal="true" aria-label=${p.name} tabindex="-1" @click=${(e: Event) => e.stopPropagation()}>
         <div
           class="grabber"
           @pointerdown=${this.onSheetDown}
@@ -5524,6 +5524,11 @@ export class HomesliceCard extends LitElement {
       --ha-card-border-radius: var(--homeslice-card-radius);
       --ha-card-border-width: var(--homeslice-card-border);
       --ha-card-box-shadow: var(--homeslice-card-shadow);
+    }
+    /* one card is all of the popup: it needs no edge (several do) */
+    .popup.one-card .cards {
+      --ha-card-border-width: 0;
+      --ha-card-box-shadow: none;
     }
     ha-card {
       overflow: hidden;
@@ -7267,6 +7272,10 @@ export class HomesliceCard extends LitElement {
       .popup.with-menu > .menu-body {
         overflow: visible;
       }
+    }
+    /* several cards stand out from it as on the dashboard (or a colour of the theme's) */
+    .popup.more-cards {
+      background: var(--homeslice-popup-background, var(--primary-background-color, #111));
     }
     .popup:focus {
       outline: none;
