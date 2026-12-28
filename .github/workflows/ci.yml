@@ -41,7 +41,8 @@ jobs:
           path: test-results/
 
   # the browser tests (Playwright, tests/browser) in groups of spec files, each its own job; the
-  # last one runs every file the others don't name
+  # last one runs every file the others don't name (about ten minutes of tests each, two at a time: when
+  # new files make that one the slowest, give them a group)
   browser:
     name: Browser – ${{ matrix.name }}
     runs-on: ubuntu-24.04
@@ -53,10 +54,12 @@ jobs:
           - { shard: 0, name: "roofs (1, 4)", files: "demo-house-roof", only: "roof [(][14]" }
           - { shard: 7, name: "roofs (2, 3)", files: "demo-house-roof", only: "roof [(][23]" }
           - { shard: 1, name: editor, files: "tests/browser/editor.spec" }
-          - { shard: 2, name: "card: camera, energy, looks", files: "tests/browser/demo-house.spec demo-house-camera demo-house-energy demo-house-looks demo-house-white" }
+          - { shard: 2, name: "card: camera, energy, looks", files: "tests/browser/demo-house.spec demo-house-camera demo-house-energy demo-house-looks demo-house-white card-cut-walls card-power-readings" }
           - { shard: 3, name: "card: views, modes, rooms", files: "card-floor card-room-names card-rooms card-summar demo-house-following demo-house-low demo-house-heatmap demo-house-all demo-house-lux demo-house-tilted demo-house-floor demo-house-german demo-house-phone demo-house-outdoor demo-house-per-level demo-house-narrow" }
           - { shard: 4, name: "editor: everything else", files: "editor-" }
-          - { shard: 5, name: "card: controls and panels", files: "card-actions card-controls card-plan-turn card-popup card-room-buttons card-switch card-tilt card-touch-turn" }
+          - { shard: 5, name: "card: controls and panels", files: "card-actions card-button-middle card-controls card-joined" }
+          - { shard: 8, name: "card: room buttons, tiles, grid", files: "card-grid card-room-buttons card-tiles" }
+          - { shard: 9, name: "card: popups, turning, switching", files: "tests/browser/card-popup card-panel-view card-plan-turn card-switch card-tilt card-touch-turn" }
           - { shard: 6, name: everything else }
     steps:
       - uses: actions/checkout@v7
