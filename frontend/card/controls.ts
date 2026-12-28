@@ -14,7 +14,7 @@ export type Position = (typeof POSITIONS)[number];
 export const LAYOUTS = ["auto", "column", "row", "grid", "dropdown"] as const;
 export const STYLES = ["badges", "tiles"] as const;
 /** What a room's button can show besides its name, in the order it usually does, and what it shows unless told. */
-export const ROOM_SHOWS = ["icon", "heating", "temperature", "cover", "light"] as const;
+export const ROOM_SHOWS = ["icon", "alerts", "heating", "temperature", "cover", "light"] as const;
 export type RoomShow = (typeof ROOM_SHOWS)[number];
 export const ROOM_USUAL: readonly RoomShow[] = ["icon", "heating", "light"];
 

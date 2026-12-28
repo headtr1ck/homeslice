@@ -190,6 +190,30 @@ test.describe.serial("room buttons", () => {
     }
   });
 
+  test("alerts: a leak and a reading out of its range, where asked for; with the labels hidden and another floor shown (#146)", async () => {
+    const wrong = (f) => {
+      heated(f);
+      const add = (id, area, state, attributes) => {
+        f.states[id] = { entity_id: id, state, attributes };
+        f.entities[id] = { entity_id: id, area_id: area };
+      };
+      add("sensor.kitchen_co2", "kitchen", "1700", { device_class: "carbon_dioxide", unit_of_measurement: "ppm" });
+      add("sensor.hall_co2", "hall", "600", { device_class: "carbon_dioxide", unit_of_measurement: "ppm" });
+      add("binary_sensor.bathroom_leak", "bathroom", "on", { device_class: "moisture" });
+      return f;
+    };
+    for (const [style, show] of [["badges", ["icon", "alerts", "light"]], ["tiles", ["icon", "alerts", "light"]], ["badges", undefined]]) {
+      const { page, errors } = await open(fixture, { hide: ["light"], level: "first", room_labels: "hide", values: ["carbon_dioxide"], controls: [{ position: "below", style, items: [{ rooms: "all", ...(show ? { show } : {}) }] }] }, { width: 1000, height: 900 }, wrong, { icons: true });
+      const alerts = (name) => room(page, name).locator(".alerts > *").evaluateAll((l) => l.map((x) => `${x.localName}${x.classList.contains("hard") ? "!" : ""} ${x.title}`).join());
+      const all = `${style} ${show}: ${await alerts("Kitchen")} | ${await alerts("Bathroom")} | ${await alerts("Hall")}`;
+      if (!show) assert(all.endsWith(":  |  | "), all);
+      else assert(/: i 1.?700 ppm \| ha-icon! Leak \| $/.test(all), all);
+      if (show) await shot(page, `card-room-buttons-alerts-${style}`);
+      assert(!errors.length, errors.join("\n"));
+      await page.close();
+    }
+  });
+
   test("a room that isn't there is told", async () => {
     const { page } = await open(fixture, { controls: [{ position: "below", items: [{ rooms: ["sauna", "hall"] }] }] }, { width: 900, height: 900 });
     await page.locator("homeslice-card .issues", { hasText: 'no room "sauna"' }).waitFor({ timeout: 5000 });
