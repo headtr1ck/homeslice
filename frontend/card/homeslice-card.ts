@@ -2,6 +2,7 @@ import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } f
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon, roomHeating } from "../ha/hass";
 import { CORNERS, positionOf, isEntity, isFloors, isPreset, isJoined, isTiles, isRooms, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, buttonsOf, columnsOf, excluded, showOf, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type SmallButton, type Tool } from "./controls";
 import type { Rect } from "../render/fit";
+import { placeCards, type Placing } from "./placing";
 import { popupStyle, spanClasses, type PopupLayout, type PopupOverride } from "./popup";
 import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, type Signal, type SignalKind } from "../ha/signal";
 import { allOff, isBlind, moveBlinds, type AllOff } from "../ha/alloff";
@@ -3499,9 +3500,16 @@ export class HomesliceCard extends LitElement {
   private previewed: string | null = null;
   /** …and what it shows of it. */
   private previewOf = "";
+  /** Its cards are placed by hand here: whom to tell, the one worked on, and what ends it. */
+  private placing: Placing | null = null;
+  private picked = -1;
+  private stopPlacing: (() => void) | null = null;
 
-  /** For the card's editor: shows this popup on the card beside it, null: the house again. */
-  previewPopup(id: string | null) {
+  /** For the card's editor: shows this popup on the card beside it, null: the house again. `placing`: its cards can be moved there. */
+  previewPopup(id: string | null, placing: Placing | null = null, picked = -1) {
+    this.placing = placing;
+    this.picked = picked;
+    this.markPicked();
     // (told again after each change: only what is new)
     const of = id === null ? "" : JSON.stringify([id, this.baseConfig.popups?.[id]]);
     if (this.previewed === id && this.previewOf === of) return;
@@ -3510,6 +3518,18 @@ export class HomesliceCard extends LitElement {
     this.previewOf = of;
     this.closePopup();
     if (id !== null) this.openCards(id);
+  }
+
+  /** The popup's cards that are its own (a room's come before them): the last of the popup. */
+  private get ownCards() {
+    const cards = this.previewed !== null ? this.baseConfig.popups?.[this.previewed]?.cards : undefined;
+    const grid = [...this.renderRoot.querySelectorAll<HTMLElement>(".popup .cards")].at(-1);
+    return cards?.length && grid ? { cards, grid } : null;
+  }
+
+  private markPicked() {
+    const own = this.ownCards;
+    if (own) [...own.grid.children].forEach((x, i) => x.classList.toggle("picked", i === this.picked));
   }
 
   private openPopup(key: string) {
@@ -4088,6 +4108,12 @@ export class HomesliceCard extends LitElement {
         }),
       );
     }
+    this.stopPlacing?.();
+    this.stopPlacing = null;
+    const own = this.placing && this.ownCards;
+    if (!own) return;
+    this.stopPlacing = placeCards(own.grid, own.cards, (card) => spanClasses(card, popup.layout), { change: (cards) => this.placing?.change(cards), pick: (i, tapped) => this.placing?.pick(i, tapped) });
+    this.markPicked();
   }
 
   private hoverLevel(index: number | null) {
@@ -7245,6 +7271,65 @@ export class HomesliceCard extends LitElement {
       gap: 8px;
     }
     /* a card over several columns: the whole row where the screen hasn't as many (see spanClasses) */
+    /* beside the editor: moved by hand, wider at the right edge */
+    .cards.placing {
+      touch-action: pan-y;
+      user-select: none;
+    }
+    .cards.placing > * {
+      position: relative;
+      border-radius: var(--ha-card-border-radius, 12px);
+      outline: 2px dashed transparent;
+      outline-offset: 1px;
+    }
+    .cards.placing > .over {
+      outline-color: color-mix(in srgb, var(--primary-color, #03a9f4) 60%, transparent);
+    }
+    .cards.placing > .picked {
+      outline: 2px solid var(--primary-color, #03a9f4);
+    }
+    .cards.placing > .moving {
+      opacity: 0.4;
+    }
+    /* (its right edge, and where a card is dropped) */
+    .cards.placing > :is(.over, .picked)::after,
+    .cards.placing > [data-drop]::before {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      border-radius: 4px;
+      background: var(--primary-color, #03a9f4);
+    }
+    .cards.placing > :is(.over, .picked)::after {
+      right: 5px;
+      top: calc(50% - 16px);
+      width: 6px;
+      height: 32px;
+    }
+    .cards.placing > [data-drop="left"]::before,
+    .cards.placing > [data-drop="right"]::before {
+      top: 0;
+      bottom: 0;
+      width: 6px;
+    }
+    .cards.placing > [data-drop="left"]::before {
+      left: -7px;
+    }
+    .cards.placing > [data-drop="right"]::before {
+      right: -7px;
+    }
+    .cards.placing > [data-drop="top"]::before,
+    .cards.placing > [data-drop="bottom"]::before {
+      left: 0;
+      right: 0;
+      height: 6px;
+    }
+    .cards.placing > [data-drop="top"]::before {
+      top: -7px;
+    }
+    .cards.placing > [data-drop="bottom"]::before {
+      bottom: -7px;
+    }
     .popup .cards > .wide {
       grid-column: 1 / -1;
     }

@@ -2040,6 +2040,7 @@
   "cardeditor.popup_open": "由按钮打开：在“控件与按钮”中选择它，或在动作中填写“{id}”。",
   "cardeditor.popup_width": "宽度（像素）",
   "cardeditor.popup_yaml": "此处无法使用 Home Assistant 的卡片编辑器：请在 YAML 中编写卡片（popups）。",
+  "cardeditor.popup_place": "在预览中：拖动卡片可移动它，拖动右边缘可加宽，点按可编辑。",
   "cardeditor.popup_add_room": "修改房间的面板",
   "cardeditor.popup_choose": "选择房间…",
   "cardeditor.popup_add_own": "新建自己的弹出窗口",

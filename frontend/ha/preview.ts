@@ -1,6 +1,8 @@
 // The card that shows beside its editor, in Home Assistant's dialog.
 
-export type PreviewCard = HTMLElement & { previewPopup?: (id: string | null) => void };
+import type { Placing } from "../card/placing";
+
+export type PreviewCard = HTMLElement & { previewPopup?: (id: string | null, placing?: Placing, picked?: number) => void };
 
 /** The Homeslice card nearest to its editor: up from it, in everything around it, never as far as the dashboard behind the dialog. */
 export function previewCard(editor: HTMLElement): PreviewCard | null {
