@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon, roomHeating } from "../ha/hass";
-import { CORNERS, positionOf, isEntity, isFloors, isPreset, isJoined, isTiles, isRooms, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, buttonsOf, showOf, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type SmallButton, type Tool } from "./controls";
+import { CORNERS, positionOf, isEntity, isFloors, isPreset, isJoined, isTiles, isRooms, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, buttonsOf, columnsOf, showOf, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type SmallButton, type Tool } from "./controls";
 import type { Rect } from "../render/fit";
 import { popupStyle, spanClasses, type PopupLayout, type PopupOverride } from "./popup";
 import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQuality, RADIOS, sameDevice, signalIcon, signals, type Signal, type SignalKind } from "../ha/signal";
@@ -4877,7 +4877,10 @@ export class HomesliceCard extends LitElement {
   private renderGroup(group: ControlGroup, index: number, choices: Choice[], position: Position) {
     const layout = layoutOf(group);
     const layers = group.items.includes("layers") ? this.renderLayers() : nothing;
-    if (layout !== "dropdown") return html`<div class="group ${layout} ${isTiles(group) ? "tiles" : ""}" role="group" data-group=${index}>${position === "below" && layout === "row" ? this.renderLines(choices, group) : this.choiceButtons(choices, group)}${layers}</div>`;
+    const floors = choices.map((c) => c.under?.name);
+    const lined = position === "below" && layout !== "column";
+    const longest = Math.max(...floors.map((f) => (lined ? floors.filter((x) => x === f) : floors).length));
+    if (layout !== "dropdown") return html`<div class="group ${layout} ${isTiles(group) ? "tiles" : ""}" style=${layout === "grid" ? `--columns:${Math.max(1, columnsOf(group, longest))}` : nothing} role="group" data-group=${index}>${lined ? this.renderLines(choices, group) : this.choiceButtons(choices, group)}${layers}</div>`;
     // its button says what is shown now, else what the card calls it
     const now = choices.find((c) => c.active && !c.toggle);
     const own = group.name || group.icon;
@@ -5854,7 +5857,7 @@ export class HomesliceCard extends LitElement {
       .groups.below :is(.group.tiles, .tiles :is(.lines, .floor, .line)) {
         width: 100%;
       }
-      .groups.below :is(.group.tiles, .tiles .line) > :is(button, .pair):nth-child(n) {
+      .groups.below :is(.group.tiles:not(.grid), .tiles:not(.grid) .line) > :is(button, .pair):nth-child(n) {
         box-sizing: border-box;
         width: calc(50% - 4px);
       }
@@ -5930,10 +5933,12 @@ export class HomesliceCard extends LitElement {
     /* tiles: one width, the name above, a room's lights as a slider below it */
     .groups :is(.group.tiles, .tiles .line) > :is(button, .pair) {
       flex: none;
-      width: 176px;
       height: auto;
       padding: 8px;
       border-radius: var(--ha-card-border-radius, 12px);
+    }
+    .groups :is(.group.tiles:not(.grid), .tiles:not(.grid) .line) > :is(button, .pair) {
+      width: 176px;
     }
     .groups :is(.group.tiles, .tiles .line, .tiles .pair) > button {
       justify-content: flex-start;
@@ -6008,14 +6013,61 @@ export class HomesliceCard extends LitElement {
       background: linear-gradient(to right, color-mix(in srgb, currentColor 30%, transparent) var(--bright), color-mix(in srgb, currentColor 14%, transparent) 0);
       touch-action: pan-y;
     }
-    .groups .group.tiles .lines {
+    .groups .group.tiles:not(.grid) .lines {
       align-items: flex-end;
       row-gap: 14px;
     }
-    .groups .group.tiles .floor {
+    .groups .group.tiles:not(.grid) .floor {
       flex-direction: column;
       align-items: flex-start;
       gap: 6px;
+    }
+    /* a grid: all of one width; below the house over the whole card, as many columns as wanted where they fit (--least: one is never narrower) */
+    .groups .group.grid,
+    .groups .grid .line {
+      display: grid;
+      grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+      max-width: 100%;
+    }
+    .groups.below .group.grid,
+    .groups.below .grid .line {
+      --least: 130px;
+      width: 100%;
+      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--least), (100% - (var(--columns) - 1) * 8px) / var(--columns) - 0.1px)), 1fr));
+    }
+    .groups.below .group.grid.tiles,
+    .groups.below .grid.tiles .line {
+      --least: 150px;
+    }
+    .groups .grid > :is(.lines, .joined) {
+      grid-column: 1 / -1;
+    }
+    .groups .grid .lines {
+      flex-flow: column;
+      align-items: stretch;
+      gap: 14px;
+    }
+    .groups .grid .floor {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .grid .joined button {
+      flex: 1;
+    }
+    /* (the names one below the other; the room left goes to the name's button) */
+    .groups .grid :not(.joined) > button:has(> ha-icon + :is(.text, .says)),
+    .groups .group.grid > button:has(> ha-icon + :is(.text, .says)) {
+      justify-content: flex-start;
+    }
+    .groups .grid .pair > button:has(> :is(.text, .says)):not(.small) {
+      flex: 1;
+    }
+    .groups .grid button > .text {
+      min-width: 0;
+      overflow-x: clip;
+      text-overflow: ellipsis;
     }
     .group small {
       display: inline-flex;

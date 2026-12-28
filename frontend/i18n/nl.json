@@ -1991,6 +1991,8 @@
   "cardeditor.controls_layout_auto": "Automatisch",
   "cardeditor.controls_layout_column": "Kolom",
   "cardeditor.controls_layout_row": "Rij",
+  "cardeditor.controls_layout_grid": "Raster",
+  "cardeditor.controls_columns": "Kolommen",
   "cardeditor.controls_layout_dropdown": "Keuzelijst",
   "cardeditor.controls_style_badges": "Badges",
   "cardeditor.controls_style_tiles": "Tegels",

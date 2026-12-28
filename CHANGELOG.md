@@ -11,6 +11,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   fingers on a wall tablet: the icon, the name, the temperature or an entity's state and whether the room is heating in
   one row, and below it wide buttons for the blinds and the lights, which you dim by dragging sideways.
   Without it, buttons stay as they are ([#148](https://github.com/headtr1ck/homeslice/issues/148)).
+- **Buttons in a grid:** `layout: grid` (*Shown as* in the card's editor) gives the buttons of a group one width, below the house
+  over the whole card, with the rooms of all floors in the same columns; `columns` says how many. For badges and tiles ([#148](https://github.com/headtr1ck/homeslice/issues/148)).
 - **Your own buttons on a tile:** `buttons` says what is in the row below the name: two songs on one *Music* tile, any action
   or entity, and for rooms `heating` (a tap opens the thermostat), `cover` and `light`. `show` is then only what there is to
   read, a light as a sign that switches nothing, too. The card's editor has the rooms' ones as *Buttons below*.

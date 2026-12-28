@@ -1991,6 +1991,8 @@
   "cardeditor.controls_layout_auto": "Automatisch",
   "cardeditor.controls_layout_column": "Spalte",
   "cardeditor.controls_layout_row": "Zeile",
+  "cardeditor.controls_layout_grid": "Raster",
+  "cardeditor.controls_columns": "Spalten",
   "cardeditor.controls_layout_dropdown": "Auswahlliste",
   "cardeditor.controls_style_badges": "Plaketten",
   "cardeditor.controls_style_tiles": "Kacheln",
