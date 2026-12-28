@@ -388,8 +388,9 @@ controls:
   summaries and cards there; or `below` the house.
 - `layout`: `row`, `column`, `grid` or `dropdown`. Without it, floors in a corner are a column and the rest a row; floors alone in the
   top left become a row above the house on phones. A dropdown shows the floor on its button, or your `name` and `icon`.
-  In a grid all buttons have one width, in `columns: 4` (fewer where they don't fit): below the house over the whole card,
-  each floor's name above its rooms; without `columns`, as many as the floor with the most rooms has, in a corner 2.
+  In a grid all buttons have one width. Below the house they share the whole card, each floor's name above its rooms, with at
+  most `columns: 4` beside each other (fewer where they don't fit; without it, as many as the floor with the most rooms
+  has). In a corner `columns` is how many there are (2 without it), and the buttons get narrower on a phone.
 - `style`: `badges` (default) or `tiles`: larger, all of one width, two beside each other on a phone. Its first row has
   the icon and the name, with the temperature or an entity's state below it and whether the room is heating at the end;
   below that are buttons for the blinds and the lights, as a room's `show` lists them, or those of your choice
