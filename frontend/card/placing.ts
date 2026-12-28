@@ -47,7 +47,7 @@ export function placeCards(grid: HTMLElement, cards: Card[], classes: (card: Car
   // (one column: nothing to make wider)
   const columns = () => getComputedStyle(grid).gridTemplateColumns.split(" ").length;
   const atEdge = (e: PointerEvent, i: number) => columns() > 1 && boxes()[i].right - e.clientX < EDGE;
-  let drag: { id: number; from: number; x: number; y: number; wide: boolean; moved: boolean; held: boolean; card?: Card; to?: number } | null = null;
+  let drag: { id: number; from: number; x: number; y: number; wide: boolean; moved: boolean; held: boolean; at: number; finger: boolean; card?: Card; to?: number } | null = null;
   let hold = 0;
   const unmark = () => items().forEach((x) => (delete x.dataset.drop, x.classList.remove("moving")));
 
@@ -61,7 +61,7 @@ export function placeCards(grid: HTMLElement, cards: Card[], classes: (card: Car
     e.preventDefault();
     grid.setPointerCapture(e.pointerId);
     const wide = atEdge(e, from);
-    drag = { id: e.pointerId, from, x: e.clientX, y: e.clientY, wide, moved: false, held: wide || e.pointerType !== "touch" };
+    drag = { id: e.pointerId, from, x: e.clientX, y: e.clientY, wide, moved: false, held: wide || e.pointerType !== "touch", at: e.timeStamp, finger: !wide && e.pointerType === "touch" };
     clearTimeout(hold);
     if (!drag.held)
       hold = window.setTimeout(() => {
@@ -76,6 +76,16 @@ export function placeCards(grid: HTMLElement, cards: Card[], classes: (card: Car
       items().forEach((x, j) => x.classList.toggle("over", i === j));
       grid.style.cursor = i < 0 ? "" : atEdge(e, i) ? "ew-resize" : "grab";
       return;
+    }
+    if (drag.finger && !drag.moved && e.pointerId === drag.id && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 5) {
+      // a swipe or a card held, as the finger did it: on a slow tablet the timer may be up before the page hears of its first move
+      if (e.timeStamp - drag.at < HOLD) {
+        clearTimeout(hold);
+        drag = null;
+        unmark();
+        return;
+      }
+      drag.held = true;
     }
     if (e.pointerId !== drag.id || !drag.held || (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5)) return;
     drag.moved = true;

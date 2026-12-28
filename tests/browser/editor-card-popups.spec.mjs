@@ -8,6 +8,8 @@ const start = async (config = {}, stack = true) => {
   await page.evaluate(
     async ([f, c, stack]) => {
       window.stacks = [];
+      // (loaded, as beside HA's editor: a popup waits for card types that aren't, and would be made anew in the middle of a drag)
+      for (const type of ["tile", "gauge", "thermostat", "media-control"]) customElements.define(`hui-${type}-card`, class extends HTMLElement {});
       // what HA's vertical stack brings: its editor, made once the card is loaded
       if (stack) {
         customElements.define("fake-stack-editor", class extends HTMLElement {
@@ -187,17 +189,23 @@ test.describe.serial("popups in the card's editor", () => {
     assert((await order("kitchen")) === "kids,hall", await order("kitchen"));
     // a finger: a swipe scrolls, a card held first moves
     const touch = await page.context().newCDPSession(page);
-    const finger = async (from, to, held) => {
-      const say = (type, at) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
-      await say("touchStart", from);
-      if (held) await page.waitForTimeout(400);
-      for (let i = 1; i <= 6; i++) await say("touchMove", [0, 1].map((k) => from[k] + ((to[k] - from[k]) * i) / 6));
-      await say("touchEnd");
+    const finger = async (from, to, held, busy = 0) => {
+      // (when the finger did it, however long the page takes to hear of it)
+      const began = Date.now() / 1000;
+      const say = (type, ms, at) => touch.send("Input.dispatchTouchEvent", { type, timestamp: began + ms / 1000, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
+      await say("touchStart", 0, from);
+      await page.waitForTimeout(held ? 400 : busy);
+      for (let i = 1; i <= 6; i++) await say("touchMove", (held ? 400 : 0) + i * 16, [0, 1].map((k) => from[k] + ((to[k] - from[k]) * i) / 6));
+      await say("touchEnd", (held ? 400 : 0) + 120);
       await page.waitForTimeout(500);
     };
     await up();
     await finger(await at(1), await at(0, 0.1), false);
     assert((await order("kitchen")) === "kids,hall", `a swipe moved it: ${await order("kitchen")}`);
+    // on a slow tablet, busy while it began
+    await up();
+    await finger(await at(1), await at(0, 0.1), false, 400);
+    assert((await order("kitchen")) === "kids,hall", `a swipe moved it while the page was busy: ${await order("kitchen")}`);
     await up();
     await finger(await at(1), await at(0, 0.1), true);
     assert((await order("kitchen")) === "hall,kids", `held: ${await order("kitchen")}`);
