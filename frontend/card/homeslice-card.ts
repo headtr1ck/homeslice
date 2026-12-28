@@ -1213,11 +1213,12 @@ export class HomesliceCard extends LitElement {
     if (changed.has("_popup")) {
       void this.fillPopup();
       // the keyboard goes into the panel, and back to where it was
-      const was = changed.get("_popup") as Popup | null | undefined;
+      const was = this.previewed === null ? (changed.get("_popup") as Popup | null | undefined) : null;
       const active = (this.renderRoot as ShadowRoot).activeElement as HTMLElement | null;
       if (this._popup && !was) this.focusBefore = active;
       // (also when one panel follows another and what had the focus is gone with the first)
-      if (this._popup && !active?.closest(".popup")) this.focusPopup();
+      // (not beside its editor: someone types there)
+      if (this._popup && this.previewed === null && !active?.closest(".popup")) this.focusPopup();
       // (opened from the search, which has closed: its button)
       else if (!this._popup && was) (this.focusBefore?.isConnected ? this.focusBefore : this.renderRoot.querySelector<HTMLElement>(".search-open"))?.focus();
     }
@@ -3494,6 +3495,23 @@ export class HomesliceCard extends LitElement {
     this._popup = { key: `own:${named ? popup : title}`, name: title, layout: p, sections: [{ title: "", cards: p.cards }] };
   }
 
+  /** The popup its editor is working on (an entry of `popups:`). */
+  private previewed: string | null = null;
+  /** …and what it shows of it. */
+  private previewOf = "";
+
+  /** For the card's editor: shows this popup on the card beside it, null: the house again. */
+  previewPopup(id: string | null) {
+    // (told again after each change: only what is new)
+    const of = id === null ? "" : JSON.stringify([id, this.baseConfig.popups?.[id]]);
+    if (this.previewed === id && this.previewOf === of) return;
+    if (!this.house) return;
+    this.previewed = id;
+    this.previewOf = of;
+    this.closePopup();
+    if (id !== null) this.openCards(id);
+  }
+
   private openPopup(key: string) {
     if (this.config.room_panel === false) return;
     const r = this.rooms.find((x) => x.key === key);
@@ -5200,9 +5218,12 @@ export class HomesliceCard extends LitElement {
   private renderPopup(p: Popup) {
     const room = this.rooms.find((r) => r.key === p.key)?.room;
     const temperature = room && this.hass && p.layout?.temperature !== false ? roomValues(this.hass, room, ["temperature"])[0]?.text : undefined;
-    return html`<div class="backdrop" @click=${() => this.closePopup()}>
+    // beside its editor: on the card, as wide as it will be, made smaller
+    const wide = Math.min(p.layout?.width ?? 1100, window.innerWidth - 48);
+    const zoom = this.previewed !== null && window.innerWidth > 600 ? Math.min(1, (this.clientWidth - 24) / wide) : 1;
+    return html`<div class="backdrop ${this.previewed !== null ? "previewed" : ""}" @click=${() => this.closePopup()}>
       <span class="turn-back" tabindex="0" @focus=${this.focusPopup}></span>
-      <div class="popup ${p.menu || p.signal ? "with-menu" : ""} ${p.menu ? "more-cards" : (["", "one-card"][p.sections.flatMap((s) => s.cards).length] ?? "more-cards")}" style=${popupStyle(p.layout) || nothing} role="dialog" aria-modal="true" aria-label=${p.name} tabindex="-1" @click=${(e: Event) => e.stopPropagation()}>
+      <div class="popup ${p.menu || p.signal ? "with-menu" : ""} ${p.menu ? "more-cards" : (["", "one-card"][p.sections.flatMap((s) => s.cards).length] ?? "more-cards")}" style=${[popupStyle(p.layout), zoom < 1 ? `zoom:${zoom.toFixed(3)}` : ""].filter(Boolean).join(";") || nothing} role="dialog" aria-modal="true" aria-label=${p.name} tabindex="-1" @click=${(e: Event) => e.stopPropagation()}>
         <div
           class="grabber"
           @pointerdown=${this.onSheetDown}
@@ -7189,6 +7210,17 @@ export class HomesliceCard extends LitElement {
       display: grid;
       place-items: center;
       animation: fade 0.18s ease-out;
+    }
+    .backdrop.previewed {
+      position: absolute;
+      place-items: start center;
+      padding: 12px 0;
+      overflow: auto;
+      animation: none;
+    }
+    .previewed .popup {
+      max-height: none;
+      animation: none;
     }
     .popup {
       width: min(var(--popup-width, 1100px), calc(100vw - 48px));
