@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Renders assets/thumbs/<type>.png (the editor's furniture library) and assets/plan/<type>.png
+// Renders assets/thumbs/<type>.webp (the editor's furniture library) and assets/plan/<type>.webp
 // (the pieces seen from above, drawn on the plan at their size).
 // Run after adding a furniture type or changing its model: node scripts/thumbnails.mjs
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from "node:fs";
@@ -42,7 +42,7 @@ rmSync(out, { recursive: true });
 for (const [folder, set] of [["thumbs", images.thumbs], ["plan", images.plans]]) {
   const target = join(root, "assets", folder);
   for (const [key, url] of Object.entries(set)) {
-    const file = join(target, `${key}.png`);
+    const file = join(target, `${key}.webp`);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, Buffer.from(url.split(",")[1], "base64"));
   }

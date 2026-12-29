@@ -172,7 +172,7 @@ export function builtinGroups(): LibraryGroup[] {
     if (!missing.length) continue;
     let group = groups.find((x) => x.id === g.id);
     if (!group) groups.push((group = { id: g.id, items: [] }));
-    group.items.push(...missing.map((type) => ({ key: `builtin:${type}`, type, model: "builtin", thumb: asset(`thumbs/builtin/${type}.png`) })));
+    group.items.push(...missing.map((type) => ({ key: `builtin:${type}`, type, model: "builtin", thumb: asset(`thumbs/builtin/${type}.webp`) })));
   }
   return groups;
 }
@@ -185,7 +185,7 @@ export function modernGroups(): LibraryGroup[] {
       type: k.type,
       model: `modern:${k.id}`,
       nameKey: `modern.${k.id}`,
-      thumb: asset(`thumbs/modern/${k.id}.png`),
+      thumb: asset(`thumbs/modern/${k.id}.webp`),
       size: [k.size[0], k.size[1]] as [number, number],
       height: k.size[2],
       tags: [k.id.replace(/_/g, " ")],
@@ -372,20 +372,20 @@ export function filterGroups(groups: LibraryGroup[], query: string, typeName: (t
 }
 
 /** The inspector's small picture of one of a built-in piece's choices (a tree's species). */
-export const choicePicture = (id: string, value: string) => asset(`thumbs/modern/${id}${picturedAlready(MODERN[id], value) ? "" : `-${value}`}.png`);
+export const choicePicture = (id: string, value: string) => asset(`thumbs/modern/${id}${picturedAlready(MODERN[id], value) ? "" : `-${value}`}.webp`);
 
 /** A placed piece seen from straight above (assets/plan): its own piece's, else its type's. */
 export function planPicture(f: { type: FurnitureType; model?: string; mount?: FurnitureMount; options?: Record<string, string | number> }): string {
-  if (f.model === "builtin") return asset(`plan/builtin/${f.type}.png`);
+  if (f.model === "builtin") return asset(`plan/builtin/${f.type}.webp`);
   if (f.model?.startsWith("modern:")) {
     const { id, options } = resolveKind(f.model.slice(7), f.options);
     // a piece that looks different from above per choice (a sink or a hob in a base unit)
     const by = MODERN[id]?.planBy;
     const value = by && options[by];
-    return asset(`plan/modern/${id}${value && MODERN[id].options?.[by!]?.includes(value) && value !== MODERN[id].options![by!][0] ? `-${value}` : ""}.png`);
+    return asset(`plan/modern/${id}${value && MODERN[id].options?.[by!]?.includes(value) && value !== MODERN[id].options![by!][0] ? `-${value}` : ""}.webp`);
   }
   // no model or a Kenney one (no longer bundled): the type's own piece
   const kind = !f.model || f.model.startsWith("kenney:") ? defaultKind(f.type, f.mount) : undefined;
-  if (kind) return asset(`plan/modern/${kind}.png`);
-  return asset(`plan/${FURNITURE[f.type] ? f.type : "item"}.png`);
+  if (kind) return asset(`plan/modern/${kind}.webp`);
+  return asset(`plan/${FURNITURE[f.type] ? f.type : "item"}.webp`);
 }

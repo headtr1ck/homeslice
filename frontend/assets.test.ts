@@ -27,7 +27,7 @@ const hasNaN = (o: THREE.Object3D) => {
   });
   return bad;
 };
-const picture = (path: string) => existsSync(`assets/${path}.png`);
+const picture = (path: string) => existsSync(`assets/${path}.webp`);
 
 describe("Modern pieces", () => {
   const kinds = MODERN_GROUPS.flatMap((g) => g.kinds);
@@ -141,10 +141,10 @@ describe("Modern pieces", () => {
     for (const k of kinds) {
       expect((en as Record<string, string>)[`modern.${k.id}`], k.id).toBeTruthy();
       expect((de as Record<string, string>)[`modern.${k.id}`], k.id).toBeTruthy();
-      expect(picture(`thumbs/modern/${k.id}`), `thumbs/modern/${k.id}.png: run node scripts/thumbnails.mjs`).toBe(true);
-      expect(picture(`plan/modern/${k.id}`), `plan/modern/${k.id}.png`).toBe(true);
+      expect(picture(`thumbs/modern/${k.id}`), `thumbs/modern/${k.id}.webp: run node scripts/thumbnails.mjs`).toBe(true);
+      expect(picture(`plan/modern/${k.id}`), `plan/modern/${k.id}.webp`).toBe(true);
       // the inspector's picture of each choice
-      for (const value of (k.pictures && k.options?.[k.pictures]) || []) expect(picture(`thumbs/modern/${k.id}-${value}`), `thumbs/modern/${k.id}-${value}.png`).toBe(!picturedAlready(k, value));
+      for (const value of (k.pictures && k.options?.[k.pictures]) || []) expect(picture(`thumbs/modern/${k.id}-${value}`), `thumbs/modern/${k.id}-${value}.webp`).toBe(!picturedAlready(k, value));
     }
     for (const f of Object.keys(FINISHES)) expect((en as Record<string, string>)[`finish.${f}`], f).toBeTruthy();
   });

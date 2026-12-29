@@ -1467,7 +1467,7 @@ test.describe.serial("editor", () => {
       const img = window.panel.shadowRoot.querySelector('.inspector [data-option="species"] button img');
       return img?.complete && img.naturalWidth > 0;
     });
-    assert((await pictures.first().getAttribute("src")).includes("tree_deciduous-oak.png"), "the oak's picture");
+    assert((await pictures.first().getAttribute("src")).includes("tree_deciduous-oak.webp"), "the oak's picture");
     await page.locator('homeslice-panel .inspector [data-option="species"]').screenshot({ path: join(out, "editor-tree-species.png") });
     await page.locator('homeslice-panel .inspector [data-option="species"] button[data-value="cherry"]').click();
     await page.locator('homeslice-panel .inspector [data-option="season"] button[data-value="blossom"]').click();
@@ -1575,7 +1575,7 @@ test.describe.serial("editor", () => {
 
   test("furniture: a picture frame shows a picture of one's own, framed as chosen", async () => {
     await page.keyboard.press("Escape");
-    await page.route("**/api/homeslice/photos/*?authSig=fake", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
+    await page.route("**/api/homeslice/photos/*?authSig=fake", (route) => route.fulfill({ path: "dev/fixtures/picture.png", contentType: "image/png" }));
     await page.evaluate(() => {
       const m = structuredClone(window.panel._model);
       const kitchen = m.levels.find((l) => l.id === window.panel._level).rooms.find((r) => r.id === "kitchen");
@@ -1584,7 +1584,7 @@ test.describe.serial("editor", () => {
       window.panel._furn = { room: "kitchen", index: 0 };
     });
     const frame = page.locator("homeslice-panel .inspector [data-frame-picture]");
-    await frame.locator("input[type=file]").setInputFiles({ name: "Holiday.png", mimeType: "image/png", buffer: readFileSync("assets/thumbs/sofa.png") });
+    await frame.locator("input[type=file]").setInputFiles({ name: "Holiday.png", mimeType: "image/png", buffer: readFileSync("dev/fixtures/picture.png") });
     await page.waitForFunction(() => window.panel._model.levels.flatMap((l) => l.rooms).find((r) => r.id === "kitchen").furniture[0].picture);
     const piece = (await room("kitchen")).furniture[0];
     assert(/^holiday-\d+\.jpg$/.test(piece.picture), `picture: ${piece.picture}`);
@@ -1639,7 +1639,7 @@ test.describe.serial("editor", () => {
     await page.locator('homeslice-panel .inspector [data-option="top"] button[data-value="sink"]').click();
     assert((await room("kitchen")).furniture[0].options?.top === "sink", "no sink");
     const picture = await page.locator("homeslice-panel svg.plan g.furniture.selected image").getAttribute("href");
-    assert(picture.endsWith("plan/modern/kitchen_base-sink.png"), `plan picture: ${picture}`);
+    assert(picture.endsWith("plan/modern/kitchen_base-sink.webp"), `plan picture: ${picture}`);
     await page.evaluate(() => (window.panel._furn = { room: "kitchen", index: 1 }));
     await page.locator("homeslice-panel .inspector button[data-finish]").nth(1).click();
     assert((await room("kitchen")).furniture[1].finish, "no colour for a piece without a model");

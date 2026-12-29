@@ -28,7 +28,7 @@ test.describe.serial("card, the house book", () => {
     setBrowser(b);
     ({ page, errors } = await open("dev/fixtures/demo-hass.json", { feedback: false }, undefined, undefined, { icons: true }));
     // the house book's photos as Home Assistant would serve them: a picture for any name
-    await page.route("**/api/homeslice/photos/*?authSig=fake", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
+    await page.route("**/api/homeslice/photos/*?authSig=fake", (route) => route.fulfill({ path: "dev/fixtures/picture.png", contentType: "image/png" }));
     await act(page, async () => {
       await page.evaluate(() => {
         const m = structuredClone(window.__demoModel);

@@ -24,7 +24,7 @@ test.describe.serial("editor, the house book", () => {
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("dialog", (d) => d.accept());
     // the house book's photos as Home Assistant would serve them: a picture for any name
-    await page.route("**/api/homeslice/photos/*?authSig=fake", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
+    await page.route("**/api/homeslice/photos/*?authSig=fake", (route) => route.fulfill({ path: "dev/fixtures/picture.png", contentType: "image/png" }));
     await page.goto(`${base}/dev/harness.html`);
     await page.waitForFunction(() => window.ready);
     await page.evaluate((f) => window.setupPanel(f), loadFixture("dev/fixtures/demo-hass.json"));
@@ -197,7 +197,7 @@ test.describe.serial("editor, the house book", () => {
     });
     await page.locator("homeslice-panel header button[aria-label='House settings']").click();
     // (photos as Home Assistant would serve them, for the book's page too)
-    await page.context().route("**/api/homeslice/photos/*?authSig=fake", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
+    await page.context().route("**/api/homeslice/photos/*?authSig=fake", (route) => route.fulfill({ path: "dev/fixtures/picture.png", contentType: "image/png" }));
     const open = async () => {
       const [book] = await Promise.all([page.waitForEvent("popup"), page.locator("homeslice-panel button[data-book-open]").click()]);
       // (the plans are drawn first: the page says so meanwhile)

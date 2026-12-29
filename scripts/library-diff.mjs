@@ -5,7 +5,7 @@
 // Writes <out>/summary.json and the pictures (<out>/after/…, <out>/before/…) for the
 // "Library preview" comment. PR and SHA come from the environment (PR_NUMBER, HEAD_SHA).
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { extname, join, relative } from "node:path";
 
 const [base, head, out] = process.argv.slice(2);
 if (!base || !head || !out) {
@@ -22,7 +22,7 @@ function pictures(dir) {
     for (const name of readdirSync(d)) {
       const p = join(d, name);
       if (statSync(p).isDirectory()) walk(p);
-      else if (name.endsWith(".png")) found.set(relative(root, p).slice(0, -4), p);
+      else if (/\.(webp|png)$/.test(name)) found.set(relative(root, p).replace(/\.\w+$/, ""), p);
     }
   };
   walk(root);
@@ -31,12 +31,13 @@ function pictures(dir) {
 
 const before = pictures(base);
 const after = pictures(head);
-const same = (a, b) => readFileSync(a).equals(readFileSync(b));
+// (a base from before 0.8.3 has PNGs: another format can't be compared, so only what is new or gone counts)
+const same = (a, b) => extname(a) !== extname(b) || readFileSync(a).equals(readFileSync(b));
 const added = [...after.keys()].filter((k) => !before.has(k)).sort();
 const removed = [...before.keys()].filter((k) => !after.has(k)).sort();
 const changed = [...after.keys()].filter((k) => before.has(k) && !same(before.get(k), after.get(k))).sort();
 
-const file = (k) => `${k.replace(/\//g, "__")}.png`;
+const file = (k) => `${k.replace(/\//g, "__")}.webp`;
 mkdirSync(join(out, "after"), { recursive: true });
 mkdirSync(join(out, "before"), { recursive: true });
 for (const k of [...added, ...changed]) copyFileSync(after.get(k), join(out, "after", file(k)));
