@@ -21,6 +21,25 @@ describe("a card's rooms", () => {
     expect(onlyRooms(detached.house, detached.walls, [area]).house.levels[0].rooms.map((r) => r.id)).toEqual(["living"]);
   });
 
+  it("keeps a whole floor, by its id or Home Assistant's; a room called the same comes first, level/* is the floor", () => {
+    const { house, walls } = detached;
+    const ids = (...rooms: string[]) => onlyRooms(house, walls, rooms).house.levels.map((l) => l.rooms.map((r) => r.id));
+    const all = house.levels.map((l) => l.rooms.map((r) => r.id));
+    expect(ids("first")).toEqual([[], all[1], []]);
+    expect(ids(house.levels[1].floorId!)).toEqual(ids("first"));
+    // as it is in the house: its outline and walls, the hole of the stairs up to it
+    const alone = onlyRooms(house, walls, ["first"]);
+    expect(alone.house.levels[1]).toBe(house.levels[1]);
+    expect(alone.walls.get("first")).toBe(walls.get("first"));
+    expect(alone.house.vertical).toMatchObject([{ part: "hole", from: 0, to: 1 }]);
+    expect(ids("first", "kitchen")).toEqual([["kitchen"], all[1], []]);
+    const same = { ...house, levels: house.levels.map((l, i) => (i ? l : { ...l, rooms: l.rooms.map((r) => (r.id === "kitchen" ? { ...r, id: "first" } : r)) })) };
+    expect(onlyRooms(same, walls, ["first"]).house.levels.map((l) => l.rooms.length)).toEqual([1, 0, 0]);
+    expect(onlyRooms(same, walls, ["first/*"]).house.levels.map((l) => l.rooms.length)).toEqual([0, all[1].length, 0]);
+    // (a floor without rooms is no floor to show)
+    expect(onlyRooms(house, walls, ["first", house.levels[2].id, "cellar/*"]).missing).toEqual([house.levels[2].id, "cellar/*"]);
+  });
+
   it("keeps only their walls; those to a room left out face it", () => {
     const { house, walls } = onlyRooms(detached.house, detached.walls, ["kitchen"]);
     const kitchen = house.levels[0].rooms[0];

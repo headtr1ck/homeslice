@@ -101,8 +101,8 @@ interactive: false             # true: drag to turn, scroll/pinch to zoom, two f
                                #   buttons turn, show from above or tilted, and keep a start view on this device
 reverse_touch: false           # true: dragging sideways with one finger turns the house the other way round (a mouse as before)
 energy: false                  # true: energy overlay (shows the roof unless view.roof: false)
-rooms: [kitchen, dining]       # only these rooms (ids; level/id where two floors use one; or area ids): a card for one
-                               #   room or a few, only they are drawn, listed and switched (see below)
+rooms: [kitchen, dining]       # only these rooms (ids; level/id where two floors use one; or area ids) or floors (ground): a card
+                               #   for one room, a few or a floor; only they are drawn, listed and switched (see below)
 mode: 3d                       # or plan: a drawn floor plan from above (dark walls, door swings),
                                #   or tilted: a plan at an angle with low walls; both one floor at a time
                                #   or side: a plain 2D side view of every room at once (each floor's
@@ -348,6 +348,15 @@ card is also much lighter for an old tablet. Everything on the card is about the
 buttons, summaries, warnings, *Everything off* and the lights and covers list. Walls to rooms left
 out are lowered towards you like outside walls. The roof, sections and the energy flows belong to the
 whole house and don't show. It works in every mode; the start view kept on a device is the card's own.
+
+A floor (its id, or Home Assistant's) is all of its rooms, also those you add later, as it is in the house. In the
+card's editor: *Only this floor*. The card then has no buttons for the other floors (with `level: ground` it only starts there):
+
+```yaml
+rooms: [ground]                         # or a floor and a room of another: [ground, first/bath]
+```
+
+If a room is called the same as the floor, the name means the room; `ground/*` is always the floor.
 
 ### What a room's label shows
 

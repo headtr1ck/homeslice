@@ -10,12 +10,17 @@ import { outerFace, type Wall, type WallOpening } from "./walls";
 /** Whether a card's `rooms:` entry names this room: its id, `level/room` where two floors use one id, or its HA area. */
 export const names = (level: Pick<Level, "id">, room: Pick<Room, "id" | "areaId">, id: string) => id === room.id || id === `${level.id}/${room.id}` || id === room.areaId;
 
+/** Whether it names this whole floor: its id or its HA floor, unless a room is called that; `level/*` is always the floor. */
+export const namesFloor = (house: House, level: Level, id: string) =>
+  level.rooms.some((r) => r.kind !== "void") &&
+  (id === `${level.id}/*` || ((id === level.id || id === level.floorId) && !house.levels.some((l) => l.rooms.some((r) => names(l, r, id)))));
+
 /** What a card shows of one room: its label without the name, or with other readings than the card's `values`. */
 export interface CardRoom {
   name?: boolean;
   values?: string[];
 }
-/** A card's `rooms:`: a list shows only these rooms, a map all of them; both can say what a room's label shows. */
+/** A card's `rooms:`: a list shows only these rooms (or floors), a map all of them; both can say what a room's label shows. */
 export type CardRooms = string | (string | Record<string, CardRoom>)[] | Record<string, CardRoom>;
 
 /** A card's `rooms:` taken apart: the only rooms it shows (undefined: all), and what it says about single ones. */
@@ -43,15 +48,22 @@ export const clearedOutdoors = (house: House): House => ({
 });
 
 /**
- * The house reduced to the rooms named (all levels stay, so their order and heights do; the
- * other levels are empty). `missing`: the entries that name no room.
+ * The house reduced to the rooms and floors named (all levels stay, so their order and heights do; the
+ * other levels are empty). `missing`: the entries that name neither.
  */
 export function onlyRooms(house: House, walls: Map<string, Wall[]>, ids: string[]): { house: House; walls: Map<string, Wall[]>; missing: string[] } {
-  const missing = ids.filter((id) => !house.levels.some((l) => l.rooms.some((r) => names(l, r, id))));
+  const missing = ids.filter((id) => !house.levels.some((l) => namesFloor(house, l, id) || l.rooms.some((r) => names(l, r, id))));
   const outWalls = new Map<string, Wall[]>();
+  const whole = new Set<number>();
   const levels = house.levels.map((level): Level => {
     // (a roof level stays: the rooms under it keep their slopes; the card doesn't draw it)
     if (level.kind === "roof") return level;
+    // (a whole floor is as it is in the house, a landing that is no room of its own included)
+    if (ids.some((id) => namesFloor(house, level, id))) {
+      whole.add(level.index);
+      outWalls.set(level.id, walls.get(level.id) ?? []);
+      return level;
+    }
     const named = level.rooms.filter((r) => r.kind !== "void" && ids.some((id) => names(level, r, id)));
     // (shafts and closets drawn as holes in a room's floor stay holes)
     const rooms = level.rooms.filter((r) => named.includes(r) || (r.kind === "void" && named.some((n) => within(r.polygon, n.polygon))));
@@ -82,7 +94,7 @@ export function onlyRooms(house: House, walls: Map<string, Wall[]>, ids: string[
     };
   });
   // a room that shows on a level: at a plan point
-  const over = (index: number, v: Vertical) => levels[index]?.rooms.some((r) => r.kind !== "void" && pointInPolygon(labelPoint(v.polygon), r.polygon)) ?? false;
+  const over = (index: number, v: Vertical) => whole.has(index) || (levels[index]?.rooms.some((r) => r.kind !== "void" && pointInPolygon(labelPoint(v.polygon), r.polygon)) ?? false);
   return {
     house: {
       ...house,
