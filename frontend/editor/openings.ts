@@ -98,25 +98,21 @@ export const OPENING_PRESETS: OpeningPreset[] = [
   { id: "opening_round", type: "opening", style: "round", width: 2, sill: 0.05, height: 2, icon: `${floor}<circle cx="32" cy="35" r="23" class="frame"/>` },
   ...(
     [
-      // modern
       { id: "window_panorama", type: "window", style: "fixed", design: "slim", width: 2.4, sill: 0, height: 2.4 },
       { id: "window_slim", type: "window", style: "slider", design: "slim", width: 2.6, sill: 0.3, height: 2 },
       { id: "window_steel", type: "window", style: "double", design: "bands", width: 1.4, sill: 0.4, height: 1.9 },
       { id: "window_ribbon", type: "window", style: "fixed", design: "slim", width: 2.4, sill: 1.6, height: 0.5 },
       { id: "window_reeded", type: "window", style: "single", design: "fluted", width: 0.8, sill: 1, height: 1.2 },
-      // American
       { id: "window_colonial", type: "window", style: "hung", design: "grid", width: 0.95, sill: 0.8, height: 1.4 },
       { id: "window_farmhouse", type: "window", style: "double", design: "grid", color: "black", width: 1.6, sill: 0.7, height: 1.5 },
       { id: "window_craftsman", type: "window", style: "hung", design: "craftsman", width: 0.95, sill: 0.8, height: 1.4 },
       { id: "window_prairie", type: "window", style: "single", design: "prairie", color: "walnut", width: 0.9, sill: 0.7, height: 1.5 },
-      // European
       { id: "window_bars", type: "window", style: "double", design: "cross", width: 1.2 },
       { id: "window_shutters", type: "window", style: "double", design: "cross", shutters: "green", width: 1.1 },
       { id: "window_french", type: "window", style: "double", design: "cross", head: "transom", shutters: "grey", width: 1.1, sill: 0.2, height: 2.2 },
       { id: "window_arched", type: "window", style: "double", design: "cross", head: "arch", width: 1.2, sill: 0.8, height: 1.7 },
       { id: "window_mediterranean", type: "window", style: "double", head: "arch", color: "blue", shutters: "blue", width: 1, height: 1.4 },
       { id: "window_leaded", type: "window", style: "double", design: "diamond", width: 1.2 },
-      // Asian
       { id: "window_shoji", type: "window", style: "slider", design: "shoji", width: 1.6 },
       { id: "window_shoji_round", type: "window", style: "round", design: "shoji", width: 1.2, sill: 0.8, height: 1.2 },
       { id: "window_koshi", type: "window", style: "fixed", design: "koshi", width: 1.4 },
@@ -124,7 +120,6 @@ export const OPENING_PRESETS: OpeningPreset[] = [
       { id: "window_lattice", type: "window", style: "fixed", design: "lattice", width: 1.2, sill: 0.9, height: 1.2 },
       { id: "window_ice", type: "window", style: "fixed", design: "ice", width: 1.2, sill: 0.9, height: 1.2 },
       { id: "window_jali", type: "window", style: "fixed", design: "jali", head: "arch", width: 0.9, sill: 0.8, height: 1.5 },
-      // modern
       { id: "door_flush", type: "door", style: "single", design: "flush", width: 0.9 },
       { id: "door_bar", type: "door", style: "single", design: "bar", width: 1.05, height: 2.2 },
       { id: "door_grooves", type: "door", style: "single", design: "grooves", color: "black", width: 1.05, height: 2.2 },
@@ -136,7 +131,6 @@ export const OPENING_PRESETS: OpeningPreset[] = [
       { id: "door_sliding_triple", type: "door", style: "sliding_triple", design: "fluted", width: 1.6, height: 2.3 },
       { id: "door_folding", type: "door", style: "folding", design: "slim", width: 3, height: 2.3 },
       { id: "door_genkan", type: "door", style: "sliding_glass", design: "koshi", color: "anthracite", width: 1.8, height: 2.2 },
-      // American
       { id: "door_colonial", type: "door", style: "single", design: "panels_6", width: 0.9 },
       { id: "door_shaker", type: "door", style: "single", design: "shaker", width: 0.9 },
       { id: "door_craftsman", type: "door", style: "sidelights", design: "craftsman", width: 1.6 },
@@ -146,13 +140,11 @@ export const OPENING_PRESETS: OpeningPreset[] = [
       { id: "door_barn", type: "door", style: "barn", design: "braced", width: 1 },
       { id: "door_dutch", type: "door", style: "dutch", design: "panels_4", color: "yellow", width: 0.9 },
       { id: "door_louvered", type: "door", style: "folding", design: "louvers", width: 1.4 },
-      // European
       { id: "door_panelled", type: "door", style: "single", design: "panels_4", width: 0.9 },
       { id: "door_georgian", type: "door", style: "single", design: "panels_6", head: "fanlight", color: "black", width: 1.05, height: 2.6 },
       { id: "door_townhouse", type: "door", style: "double", design: "panels_4", head: "transom", color: "green", width: 1.5, height: 2.6 },
       { id: "door_cottage", type: "door", style: "single", design: "boards", head: "arch", width: 0.95, height: 2.2 },
       { id: "door_stable", type: "door", style: "dutch", design: "boards", color: "green", width: 1 },
-      // Asian
       { id: "door_shoji", type: "door", style: "sliding_glass", design: "shoji", width: 1.8 },
       { id: "door_fusuma", type: "door", style: "sliding_glass", design: "fusuma", width: 1.8 },
       { id: "door_hanok", type: "door", style: "double", design: "hanok", width: 1.4 },
@@ -194,26 +186,10 @@ export function kindOf(o: Pick<OpeningInput, "type" | "style" | "width">): strin
   return style === "single" ? type : `${type}_${style}`;
 }
 
-/** The library's groups: the plain kinds, modern ones, those of a part of the world; openings (no door) and garage doors. */
-export type OpeningGroup = "windows" | "windows_modern" | "windows_american" | "windows_european" | "windows_asian" | "doors" | "doors_modern" | "doors_american" | "doors_european" | "doors_asian" | "openings" | "other";
-const IN: Partial<Record<OpeningGroup, string[]>> = {
-  windows_modern: ["window_panorama", "window_slim", "window_steel", "window_ribbon", "window_reeded"],
-  windows_american: ["window_colonial", "window_farmhouse", "window_craftsman", "window_prairie"],
-  windows_european: ["window_bars", "window_shutters", "window_french", "window_arched", "window_mediterranean", "window_leaded"],
-  windows_asian: ["window_shoji", "window_shoji_round", "window_koshi", "window_hanok", "window_lattice", "window_ice", "window_jali"],
-  doors_modern: ["door_flush", "door_bar", "door_grooves", "door_slats", "door_pivot", "door_steel", "door_loft", "door_reeded", "door_sliding_triple", "door_folding", "door_genkan"],
-  doors_american: ["door_colonial", "door_shaker", "door_craftsman", "door_farmhouse", "door_midcentury", "door_french", "door_barn", "door_dutch", "door_louvered"],
-  doors_european: ["door_panelled", "door_georgian", "door_townhouse", "door_cottage", "door_stable"],
-  doors_asian: ["door_shoji", "door_fusuma", "door_hanok", "door_lattice", "door_gate", "door_carved"],
-};
-const styled = new Set(Object.values(IN).flat());
-const plain = (type: OpeningType) => OPENING_PRESETS.filter((p) => p.type === type && !styled.has(p.id));
-const named = (id: OpeningGroup) => ({ id, presets: IN[id]!.map((x) => OPENING_PRESETS.find((p) => p.id === x)!) });
-export const OPENING_GROUPS: { id: OpeningGroup; presets: OpeningPreset[] }[] = [
-  { id: "windows", presets: plain("window") },
-  ...(["windows_modern", "windows_american", "windows_european", "windows_asian"] as const).map(named),
-  { id: "doors", presets: plain("door") },
-  ...(["doors_modern", "doors_american", "doors_european", "doors_asian"] as const).map(named),
-  { id: "openings", presets: plain("opening") },
-  { id: "other", presets: plain("garage_door") },
+/** The library's groups: windows, doors, openings (no door), and other (garage doors). */
+export const OPENING_GROUPS: { id: "windows" | "doors" | "openings" | "other"; presets: OpeningPreset[] }[] = [
+  { id: "windows", presets: OPENING_PRESETS.filter((p) => p.type === "window") },
+  { id: "doors", presets: OPENING_PRESETS.filter((p) => p.type === "door") },
+  { id: "openings", presets: OPENING_PRESETS.filter((p) => p.type === "opening") },
+  { id: "other", presets: OPENING_PRESETS.filter((p) => p.type === "garage_door") },
 ];

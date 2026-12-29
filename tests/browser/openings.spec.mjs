@@ -55,7 +55,7 @@ test.describe.serial("doors and windows", () => {
     }
   });
 
-  test("the editor: a door from another part of the world, its design, top, colour and side; a window's shutters", async () => {
+  test("the editor: a door from the library, its design, top, colour and side; a window's shutters", async () => {
     const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -66,7 +66,7 @@ test.describe.serial("doors and windows", () => {
     await page.evaluate((f) => window.setupPanel(f), f);
     await page.waitForTimeout(600);
     await page.locator("homeslice-panel .hint-bar .close").click().catch(() => {});
-    // the library: groups by where they are from, each preset with its picture
+    // the library: each preset with its picture
     await page.locator('homeslice-panel aside.tools button[data-group="openings"]').click();
     await page.locator('homeslice-panel .sub-tools button[data-sub-tool="opening"]').click();
     const pictures = await page.locator("homeslice-panel .library.openings .opening-icon").evaluateAll((l) => l.map((x) => x.children.length));
@@ -76,9 +76,8 @@ test.describe.serial("doors and windows", () => {
     const door = () => page.evaluate((i) => window.panel._model.levels[0].openings[i], index);
     await page.evaluate((index) => (window.panel._opening = { src: { kind: "level", index }, room: "living" }), index);
     const inspector = page.locator("homeslice-panel .inspector");
-    // the group it is in is open, the others one click away
+    // the doors are open, the windows one click away
     assert(await inspector.locator('.opening-kinds button[data-preset="door"]').isVisible(), "its own group is folded");
-    await inspector.locator("details", { has: page.locator('button[data-preset="door_georgian"]') }).locator("summary").click();
     await inspector.locator('button[data-preset="door_georgian"]').click();
     let o = await door();
     assert(o.design === "panels_6" && o.head === "fanlight" && o.color === "black" && o.width === 1.05, `georgian: ${JSON.stringify(o)}`);
@@ -96,7 +95,6 @@ test.describe.serial("doors and windows", () => {
     await inspector.locator('button[data-color="oak"]').click();
     assert((await door()).color === undefined, `oak slats: ${JSON.stringify(await door())}`);
     // a sliding one says which way
-    await inspector.locator("details", { has: page.locator('button[data-preset="door_barn"]') }).locator("summary").click();
     await inspector.locator('button[data-preset="door_barn"]').click();
     assert(/Slides to the left/.test(await inspector.locator("button[data-side]").textContent()), "which way it slides");
     // a window's shutters

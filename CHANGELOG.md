@@ -10,11 +10,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Light tiles, laid out like yours.** Triangles, hexagons, squares or lines on the wall: tap them on and off in the editor
   until they look as they hang at home. Linked to their lamp, they glow in its colour and brightness and shine on the wall round
   them; at night an accent, not a room lamp. So does the new neon sign: a heart, lightning, a star, a cactus, or a text of your own.
-- **Doors and windows from around the world, and modern ones:** over 60 new ones in the library, in groups. Modern: flush, slatted
-  and pivot doors, long bar handles, steel-look and reeded glass, slim folding and three-panel sliding doors, panorama and ribbon
-  windows. American: sash windows, farmhouse, Craftsman and mid-century doors, French, barn and Dutch doors. European: glazing bars,
-  folding shutters, leaded and arched windows, a Georgian door with its fanlight, cottage and stable doors. Asian: shoji, fusuma,
-  hanok and Chinese lattices, a studded gate, a carved door, a moon gate. And five garage doors.
+- **Over 60 new doors and windows** in the library: flush, slatted and pivot doors, long bar handles, steel-look and reeded glass,
+  folding, barn, Dutch and three-panel sliding doors, panelled, mid-century, cottage and French ones, a front door under its
+  fanlight, shoji, fusuma and lattices, a studded gate; panorama, ribbon, sash, arched, round and leaded windows, glazing bars and
+  folding shutters; a moon gate and five garage doors.
 - **Make a door or window your own:** its design (each shown on that very door), colour, a round top, fanlight or pane above, and
   shutters beside a window. All of them open with their contact sensor: folding doors fold, barn doors roll along their rail, sashes
   slide up.
