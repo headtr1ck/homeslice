@@ -1022,7 +1022,7 @@ export function setOpeningLevels(model: HouseInput, levelId: string, src: Openin
     const f = m.facade_openings?.[src.index];
     if (!f) return { model: m, source: src };
     f.levels = order(levels);
-    for (const key of ["covers", "contacts", "tilts"] as const) {
+    for (const key of ["covers", "contacts", "tilts", "locks", "blinds"] as const) {
       const map = f[key];
       if (!map) continue;
       for (const id of Object.keys(map)) if (!f.levels.includes(id)) delete map[id];
@@ -1037,18 +1037,17 @@ export function setOpeningLevels(model: HouseInput, levelId: string, src: Openin
   const along = o.side === "north" || o.side === "south" ? 0 : 1;
   const house = houseOutlinePolygon(m);
   const base = bbox(house.length ? house : outlineScope(m, levelId).poly).min[along];
+  // (how it looks and opens goes with it; blinds, sensors and locks are this level's)
+  const { room: _room, cover: _cover, contact: _contact, tilt: _tilt, lock: _lock, blind: _blind, ...same } = o;
   const f: FacadeOpeningInput = {
-    side: o.side,
+    ...same,
     at: round(bbox(roomPolygon(m, room)).min[along] + o.at - base),
-    width: o.width,
     levels: order(levels),
-    ...(o.type ? { type: o.type } : {}),
-    ...(o.sill !== undefined ? { sill: o.sill } : {}),
-    ...(o.height !== undefined ? { height: o.height } : {}),
     ...(o.cover ? { covers: { [levelId]: o.cover } } : {}),
     ...(o.contact ? { contacts: { [levelId]: o.contact } } : {}),
     ...(o.tilt ? { tilts: { [levelId]: o.tilt } } : {}),
-    ...(o.cover_style ? { cover_style: o.cover_style } : {}),
+    ...(o.lock ? { locks: { [levelId]: o.lock } } : {}),
+    ...(o.blind ? { blinds: { [levelId]: o.blind } } : {}),
   };
   l.openings = l.openings!.filter((_, i) => i !== src.index);
   if (!l.openings.length) delete l.openings;

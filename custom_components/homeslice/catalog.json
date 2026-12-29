@@ -120,7 +120,10 @@
    "split",
    "split_single",
    "top_hung",
-   "triangle"
+   "triangle",
+   "hung",
+   "slider",
+   "round"
   ],
   "door": [
    "single",
@@ -132,16 +135,131 @@
    "glass_double",
    "entrance_strip",
    "entrance_panes",
-   "entrance_sidelight"
+   "entrance_sidelight",
+   "dutch",
+   "barn",
+   "folding",
+   "sidelights",
+   "sliding_triple",
+   "pivot"
   ],
   "garage_door": [
    "single"
   ],
   "opening": [
    "square",
-   "arch"
+   "arch",
+   "round"
   ]
  },
+ "opening_designs": {
+  "glass": [
+   "slim",
+   "bands",
+   "fluted",
+   "cross",
+   "grid",
+   "craftsman",
+   "prairie",
+   "diamond",
+   "shoji",
+   "koshi",
+   "hanok",
+   "lattice",
+   "ice",
+   "jali"
+  ],
+  "door": [
+   "flush",
+   "bar",
+   "grooves",
+   "lites",
+   "slats",
+   "slim",
+   "bands",
+   "fluted",
+   "panels_6",
+   "panels_4",
+   "shaker",
+   "craftsman",
+   "half_glass",
+   "boards",
+   "braced",
+   "louvers",
+   "grid",
+   "fusuma",
+   "shoji",
+   "hanok",
+   "lattice",
+   "studded",
+   "carved"
+  ],
+  "garage": [
+   "raised",
+   "carriage",
+   "glass",
+   "slats",
+   "boards"
+  ]
+ },
+ "opening_design_names": [
+  "slim",
+  "bands",
+  "fluted",
+  "cross",
+  "grid",
+  "craftsman",
+  "prairie",
+  "diamond",
+  "shoji",
+  "koshi",
+  "hanok",
+  "lattice",
+  "ice",
+  "jali",
+  "flush",
+  "bar",
+  "grooves",
+  "lites",
+  "slats",
+  "panels_6",
+  "panels_4",
+  "shaker",
+  "half_glass",
+  "boards",
+  "braced",
+  "louvers",
+  "fusuma",
+  "studded",
+  "carved",
+  "raised",
+  "carriage",
+  "glass"
+ ],
+ "opening_heads": [
+  "arch",
+  "fanlight",
+  "transom"
+ ],
+ "opening_colors": [
+  "white",
+  "beige",
+  "grey",
+  "anthracite",
+  "black",
+  "silver",
+  "oak",
+  "pine",
+  "walnut",
+  "teak",
+  "oak_dark",
+  "brown",
+  "red",
+  "terracotta",
+  "yellow",
+  "green",
+  "blue"
+ ],
  "furniture_types": {
   "sofa": {
    "name": "Sofa",

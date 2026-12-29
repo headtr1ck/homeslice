@@ -913,10 +913,12 @@ test.describe.serial("editor", () => {
     await shot(page, "editor-door-double");
     await page.locator("homeslice-panel .inspector button", { hasText: "Opens inwards" }).click();
     assert((await added()).swing === "out", "swing not changed");
+    await page.locator("homeslice-panel .inspector details", { has: page.locator('button[data-preset="opening_arch"]') }).locator("summary").click();
     await page.locator('homeslice-panel .inspector .opening-kinds button[data-preset="opening_arch"]').click();
     o = await added();
     assert(o.type === "opening" && o.style === "arch" && o.width === 1.2, `arch: ${JSON.stringify(o)}`);
     // a gable's triangle window, its tip moved towards the left
+    await page.locator("homeslice-panel .inspector details", { has: page.locator('button[data-preset="window_triangle"]') }).locator("summary").click();
     await page.locator('homeslice-panel .inspector .opening-kinds button[data-preset="window_triangle"]').click();
     await page.locator("homeslice-panel .inspector [data-opening-tip]").evaluate((el) => {
       el.value = "0.25";

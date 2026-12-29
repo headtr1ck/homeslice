@@ -6,7 +6,8 @@ import { LitElement, css, html, nothing, render, svg, unsafeCSS, type PropertyVa
 import { unsafeSVG } from "lit/directives/unsafe-svg.js";
 import { ref } from "lit/directives/ref.js";
 import { type Command, searchCommands } from "./commands";
-import { OPENING_GROUPS, OPENING_PRESETS, applyPreset, kindOf, presetOf, type OpeningPreset } from "./openings";
+import { OPENING_GROUPS, OPENING_PRESETS, applyPreset, frontIcon, kindOf, presetOf, type OpeningPreset } from "./openings";
+import { OPENING_COLORS, colorOf, designsFor, foldingLeaves, headsFor, sidedness } from "../model/opening-design";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { toStl } from "../render/stl";
 import { parse as parseYaml, stringify as toYaml } from "yaml";
@@ -5375,7 +5376,8 @@ export class HomeslicePanel extends LitElement {
    * windows; two of them for double ones; two offset panels for sliding doors.
    */
   private openingSymbol(w: Wall, o: WallOpening) {
-    const fixed = o.style === "fixed" || o.type === "garage_door" || o.type === "opening";
+    // (nor does a sash that goes up, or a round window)
+    const fixed = ["fixed", "hung", "round"].includes(o.style) || o.type === "garage_door" || o.type === "opening";
     if (fixed) return nothing;
     const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
     const u: Vec2 = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
@@ -5388,25 +5390,36 @@ export class HomeslicePanel extends LitElement {
     const swing: Vec2 = o.swing === "out" ? [-inward[0], -inward[1]] : inward;
     const face = (p: Vec2): Vec2 => [p[0] + (swing[0] * w.thickness) / 2, p[1] + (swing[1] * w.thickness) / 2];
     const cls = o.type === "window" ? "swing window" : "swing";
-    if (o.style === "sliding") {
-      // one leaf, slid along the wall
-      const off = w.thickness / 5;
+    const span = o.end - o.start;
+    // hinges: seen from the room (facing the wall), on its left or right end (the card's rule too)
+    const leftEnd = leftIsStart(w, o, room) ? 0 : 1;
+    if (o.style === "sliding" || o.style === "barn") {
+      // one leaf, slid along the wall (a barn door before it, on the side it opens to)
+      const off = o.style === "sliding" ? w.thickness / 5 : (w.thickness / 2 + 0.05) * (o.swing === "out" ? -1 : 1);
       const [a, b] = [at(o.start), at(o.end)].map((p) => this.toScreen([p[0] + inward[0] * off, p[1] + inward[1] * off]));
       return svg`<line class="sliding solid" x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]}></line>`;
     }
-    if (o.style === "sliding_glass" || o.style === "lift_slide") {
+    if (["sliding_glass", "lift_slide", "slider", "sliding_triple"].includes(o.style)) {
       // two panels, overlapping in the middle
       const off = w.thickness / 5;
       const panel = (t0: number, t1: number, side: number) => {
         const [a, b] = [at(t0), at(t1)].map((p) => this.toScreen([p[0] + inward[0] * off * side, p[1] + inward[1] * off * side]));
         return svg`<line class="sliding" x1=${a[0]} y1=${a[1]} x2=${b[0]} y2=${b[1]}></line>`;
       };
-      const span = o.end - o.start;
-      return svg`${panel(o.start, o.start + span * 0.55, 1)}${panel(o.end - span * 0.55, o.end, -1)}`;
+      const first = (o.hinge === "right" ? 1 - leftEnd : leftEnd) === 0;
+      // (the one in front is the one that slides)
+      if (o.style === "sliding_triple") return svg`${[0, 1, 2].map((i) => panel(o.start + (span * i) / 3, o.start + (span * (i + 1)) / 3 + (i < 2 ? span * 0.05 : 0), first ? 1 - i : i - 1))}`;
+      return svg`${panel(o.start, o.start + span * 0.55, first ? 1 : -1)}${panel(o.end - span * 0.55, o.end, first ? -1 : 1)}`;
     }
-    // hinges: seen from the room (facing the wall), on its left or right end (the card's rule too)
-    const [s0, s1] = [at(o.start), at(o.end)];
-    const leftEnd = leftIsStart(w, o, room) ? 0 : 1;
+    if (o.style === "folding") {
+      // a zigzag of leaves
+      const n = foldingLeaves(span);
+      const pts = Array.from({ length: n + 1 }, (_, i) => {
+        const [p, out] = [face(at(o.start + (span * i) / n)), i % 2 ? span / n / 2 : 0];
+        return this.toScreen([p[0] + swing[0] * out, p[1] + swing[1] * out]).join(",");
+      });
+      return svg`<polyline class="swing leaf" points=${pts.join(" ")}></polyline>`;
+    }
     const leaf = (hinge: Vec2, other: Vec2) => {
       const r = Math.hypot(other[0] - hinge[0], other[1] - hinge[1]);
       const tip: Vec2 = [hinge[0] + swing[0] * r, hinge[1] + swing[1] * r];
@@ -5418,8 +5431,11 @@ export class HomeslicePanel extends LitElement {
       return svg`<line class="${cls} leaf" x1=${h[0]} y1=${h[1]} x2=${e[0]} y2=${e[1]}></line><polyline class=${cls} points=${arc.map((p) => p.join(",")).join(" ")}></polyline>`;
     };
     // an entrance door with a side panel: the leaf takes about three quarters of the width
-    const leafEnd = o.style === "entrance_sidelight" ? at(o.start + (o.end - o.start) * 0.72) : s1;
-    const ends = [face(s0), face(leafEnd)];
+    // (one between two side panels in the middle)
+    const beside = o.style === "sidelights" ? Math.min(0.35, span * 0.22) : 0;
+    const hinge = o.hinge === "right" ? 1 - leftEnd : leftEnd;
+    const panel = o.style === "entrance_sidelight" ? span * 0.28 : 0;
+    const ends = [face(at(o.start + (beside || (hinge ? panel : 0)))), face(at(o.end - (beside || (hinge ? 0 : panel))))];
     if (o.style === "double" || o.style === "glass_double" || o.style === "split") {
       const middle = face(at((o.start + o.end) / 2));
       return svg`${leaf(ends[0], middle)}${leaf(ends[1], middle)}`;
@@ -5428,10 +5444,8 @@ export class HomeslicePanel extends LitElement {
       // three sashes: the outer ones hinged at the ends, the middle one like a single window
       const [t1, t2] = [face(at(o.start + (o.end - o.start) / 3)), face(at(o.end - (o.end - o.start) / 3))];
       const mids = [t1, t2];
-      const h = o.hinge === "right" ? 1 - leftEnd : leftEnd;
-      return svg`${leaf(ends[0], t1)}${leaf(mids[h], mids[1 - h])}${leaf(ends[1], t2)}`;
+      return svg`${leaf(ends[0], t1)}${leaf(mids[hinge], mids[1 - hinge])}${leaf(ends[1], t2)}`;
     }
-    const hinge = o.hinge === "right" ? 1 - leftEnd : leftEnd;
     return leaf(ends[hinge], ends[1 - hinge]);
   }
 
@@ -6378,21 +6392,27 @@ export class HomeslicePanel extends LitElement {
     const areaId = roomInput?.area_id;
     const states = this._hass?.states ?? {};
     const shared = sel.src.kind === "facade" ? m.facade_openings?.[sel.src.index]?.levels ?? [] : [];
+    // left or right, in or out: only where it makes a difference
+    const type = o.type ?? "window";
+    const style = o.style ?? presetOf(o)?.style ?? "single";
+    const [side, right] = [sidedness(type, style), o.hinge === "right"];
+    const swings = (type === "door" || type === "window") && (style === "barn" || side !== "slide") && !["fixed", "triangle", "hung", "round"].includes(style);
     // its kind (e.g. "Double window"); the tiles below change it, also into a door
     return html`<h2>${this.t(`editor.opening_${kindOf(o)}` as StringKey)}</h2>
       <p class="muted">${roomInput ? this.roomName(roomInput) : ""} · ${this.t(`editor.side_${o.side}` as StringKey)}</p>
       ${shared.length ? html`<p class="muted">${this.t("editor.opening_shared", { levels: shared.join(", ") })}</p>` : nothing}
       <p class="muted">${this.t("editor.opening_change_kind")}</p>
-      ${OPENING_GROUPS.map(
-        (g) => html`<h4>${this.t(`editor.opening_group_${g.id}` as StringKey)}</h4>
+      <div>${OPENING_GROUPS.map(
+        (g) => html`<details class="opening-group" ?open=${g.presets.some((p) => p.id === presetOf(o)?.id)}><summary>${this.t(`editor.opening_group_${g.id}` as StringKey)}</summary>
           <div class="opening-kinds" role="radiogroup" aria-label=${this.t(`editor.opening_group_${g.id}` as StringKey)}>
             ${g.presets.map((p) => {
               const current = presetOf(o)?.id === p.id;
               return html`<button class="kind ${current ? "active" : ""}" role="radio" aria-checked=${current} data-preset=${p.id} title=${this.t(`editor.opening_${p.id}` as StringKey)}
                 @click=${() => set(applyPreset(p))}>${this.openingIcon(p)}</button>`;
             })}
-          </div>`,
-      )}
+          </div></details>`,
+      )}</div>
+      ${this.renderOpeningLook(o, set)}
       ${o.style === "split" || o.style === "split_single"
         ? html`<label>${this.t("editor.opening_split")}
             <input type="number" min="0.1" step="0.05" placeholder=${String(((o.height ?? 1.3) / 2).toFixed(2))} .value=${o.split === undefined ? "" : String(o.split)}
@@ -6409,13 +6429,13 @@ export class HomeslicePanel extends LitElement {
                 set({ tip: Math.abs(v - 0.5) < 0.001 ? undefined : Math.round(v * 100) / 100 });
               }} />`)
         : nothing}
-      ${(o.type ?? "window") === "door" || (o.type ?? "window") === "window"
-        ? o.style === "fixed" || o.style === "triangle" || o.style === "sliding" || o.style === "sliding_glass" || o.style === "lift_slide"
-          ? nothing
-          : html`<div class="row">
-              <button @click=${() => set({ hinge: o.hinge === "right" ? undefined : "right" })}>⇄ ${this.t(o.hinge === "right" ? "editor.hinge_right" : "editor.hinge_left")}</button>
-              <button @click=${() => set({ swing: o.swing === "out" ? undefined : "out" })}>⇅ ${this.t(o.swing === "out" ? "editor.swing_out" : "editor.swing_in")}</button>
-            </div>`
+      ${side || swings
+        ? html`<div class="row">
+            ${side
+              ? html`<button data-side @click=${() => set({ hinge: right ? undefined : "right" })}>⇄ ${this.t(side === "slide" ? (right ? "editor.slides_left" : "editor.slides_right") : right ? "editor.hinge_right" : "editor.hinge_left")}</button>`
+              : nothing}
+            ${swings ? html`<button @click=${() => set({ swing: o.swing === "out" ? undefined : "out" })}>⇅ ${this.t(o.swing === "out" ? "editor.swing_out" : "editor.swing_in")}</button>` : nothing}
+          </div>`
         : nothing}
       <div class="row">
         <label>${this.t("editor.opening_at_label")}<input type="number" step="0.05" .value=${String(o.at)} @change=${num("at")} /></label>
@@ -6545,6 +6565,56 @@ export class HomeslicePanel extends LitElement {
           </li>`,
         )}
       </ul>`;
+  }
+
+  /** How a door or window looks: its design (each shown on this very one), top, colour and shutters. */
+  private renderOpeningLook(o: OpeningInput, set: (patch: Partial<OpeningInput>) => void) {
+    const type = o.type ?? "window";
+    const m = this._model!;
+    // (as expanded: its own style or the one its width gives)
+    const style = o.style ?? presetOf(o)?.style ?? "single";
+    const [designs, heads] = [designsFor(type, style), headsFor(type, style)];
+    if (!designs.length) return nothing;
+    const height = o.height ?? m.opening_defaults?.[type]?.height ?? DEFAULTS.opening[type].height;
+    const look = { ...o, type, style, split: undefined, shutters: undefined };
+    // without a design or colour it looks as doors and windows always did
+    const standard = o.design || o.head || o.shutters ? colorOf({ design: o.design }) : undefined;
+    const current = o.color ?? standard;
+    const shown = this._swatchHover?.part === "finish" ? this._swatchHover.id : current;
+    const name = (id: string) => this.t(`finish.${id}` as StringKey);
+    const choice = (label: string, attr: "head" | "shutters", list: readonly string[], text: (id: string) => string) => html`<label>${label}
+      <select data-opening=${attr} @change=${(e: Event) => set({ [attr]: (e.target as HTMLSelectElement).value || undefined })}>
+        <option value="" ?selected=${!o[attr]}>${this.t("editor.opening_plain")}</option>
+        ${list.map((x) => html`<option value=${x} ?selected=${o[attr] === x}>${text(x)}</option>`)}
+      </select></label>`;
+    const title = (d?: string) => (d ? this.t(`opening.design_${d}` as StringKey) : this.t("editor.opening_plain"));
+    return html`<h4>${this.t("editor.opening_design")}: <span data-design-name>${title(o.design)}</span></h4>
+      <div class="opening-kinds designs" role="radiogroup" aria-label=${this.t("editor.opening_design")}>
+        ${[undefined, ...designs].map((d) => {
+          return html`<button class="kind ${o.design === d ? "active" : ""}" role="radio" aria-checked=${o.design === d} data-design=${d ?? "plain"} title=${title(d)} aria-label=${title(d)}
+            @click=${() => set({ design: d })}>${this.frontOf({ ...look, design: d }, o.width, height)}</button>`;
+        })}
+      </div>
+      ${heads.length ? choice(this.t("editor.opening_head"), "head", heads, (x) => this.t(`opening.head_${x}` as StringKey)) : nothing}
+      <div class="finishes" role="radiogroup" aria-label=${this.t("editor.opening_color")}>
+        <span class="muted">${this.t("editor.opening_color")}</span>
+        <span class="finish-name" data-finish-name="opening">${shown ? name(shown) : this.t("editor.default")}</span>
+        ${OPENING_COLORS.map(
+          (id) => html`<button role="radio" class="swatch ${current === id ? "active" : ""}" aria-checked=${current === id} aria-label=${name(id)} data-color=${id} style=${this.swatch(id)}
+            @pointerenter=${(e: PointerEvent) => e.pointerType === "mouse" && (this._swatchHover = { part: "finish", id })} @pointerleave=${() => (this._swatchHover = null)}
+            @click=${() => set({ color: id === standard || id === o.color ? undefined : id })}></button>`,
+        )}
+      </div>
+      ${type === "window" && style !== "round" ? choice(this.t("editor.opening_shutters"), "shutters", OPENING_COLORS, name) : nothing}`;
+  }
+
+  private frontIcons = new Map<string, string>();
+  /** An opening's front as a small picture, no wider than it is (kept: drawn once for each look). */
+  private frontOf(look: Parameters<typeof frontIcon>[0], w: number, h: number) {
+    const key = JSON.stringify([look.type, look.style, look.design, look.color, look.head, look.hinge, w, h]);
+    if (!this.frontIcons.has(key)) this.frontIcons.set(key, frontIcon(look, w, h));
+    const wide = Math.min(64, (w / h) * 52 + 8);
+    return html`<svg class="opening-icon" viewBox="${32 - wide / 2} 4 ${wide} 58" aria-hidden="true">${unsafeSVG(this.frontIcons.get(key)!)}</svg>`;
   }
 
   private openingIcon(p: OpeningPreset) {
@@ -10303,6 +10373,19 @@ export class HomeslicePanel extends LitElement {
       stroke: #b8c4cc;
       stroke-width: 0.6;
     }
+    .opening-icon .edge {
+      fill: none;
+      stroke: currentColor;
+      stroke-opacity: 0.45;
+      stroke-width: 0.7;
+    }
+    .opening-group {
+      margin: 4px 0;
+    }
+    .opening-group summary {
+      cursor: pointer;
+      padding: 2px 0;
+    }
     .opening-icon .handle {
       fill: #555;
       stroke: #555;
@@ -10326,6 +10409,12 @@ export class HomeslicePanel extends LitElement {
     .opening-kinds .kind .opening-icon {
       width: 36px;
       height: 36px;
+    }
+    /* large enough to tell panels from boards */
+    .opening-kinds.designs .kind .opening-icon {
+      width: auto;
+      height: 64px;
+      max-width: 72px;
     }
     .opening-kinds .kind.active {
       border-color: var(--accent);

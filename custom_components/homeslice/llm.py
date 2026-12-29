@@ -140,6 +140,8 @@ def catalog_text() -> str:
         f"Floor finishes (room floor): {', '.join(c['floor_finishes'])}.",
         f"Wall finishes (room wall and wall_sides, house facade): {', '.join(c['wall_finishes'])}.",
         "Opening styles: " + "; ".join(f"{t}: {', '.join(s)}" for t, s in c["opening_styles"].items()) + ".",
+        "Opening designs (design; a glass door takes the glass ones): " + "; ".join(f"{t}: {', '.join(s)}" for t, s in c["opening_designs"].items()) + ".",
+        f"Opening colours (color, shutters): {', '.join(c['opening_colors'])}; heads (head): {', '.join(c['opening_heads'])}.",
         "",
         "Furniture types (default width × depth × height in metres, mount if not the floor):",
     ]
