@@ -49,6 +49,7 @@ describe("searching the library", () => {
 
   it("finds a piece by what its choices are called", () => {
     const found = (q: string, words = t) => filterGroups(modernGroups().map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, name: words[i.nameKey!], tags: [kindWords(i.key.slice(7), words)] })) })), q, typeName)[0]?.items[0].key;
+    expect(found("quadrant")).toBe("modern:shower_glass");
     // and by the names people know them by
     for (const [q, key] of [["billy", "bookshelf"], ["kallax", "cube_shelf"], ["poäng", "armchair_bentwood"], ["ivar", "shelving_wood"], ["trofast", "toy_shelf"]]) expect([q, found(q)]).toEqual([q, `modern:${key}`]);
     expect(found("cargo bike")).toBe("modern:bicycle");
@@ -79,13 +80,18 @@ describe("the library's groups", () => {
   const groupOf = (kind: string) => modernGroups().find((g) => g.items.some((i) => i.key === `modern:${kind}`))?.id;
 
   it("keeps kitchen things in the kitchen, TV and sound, pets and the garden apart", () => {
-    for (const k of ["stand_mixer", "air_fryer", "knife_block", "dish_rack", "kettle", "microwave"]) expect(groupOf(k), k).toBe("kitchen");
+    for (const k of ["kitchen_base", "fridge_freestanding"]) expect(groupOf(k), k).toBe("kitchen");
+    for (const k of ["stand_mixer", "air_fryer", "knife_block", "dish_rack", "kettle", "microwave"]) expect(groupOf(k), k).toBe("worktop");
     for (const k of ["tv_wall", "soundbar", "projector_screen", "game_console"]) expect(groupOf(k), k).toBe("media");
     for (const k of ["cat_tree", "aquarium", "dog_house"]) expect(groupOf(k), k).toBe("pets");
     for (const k of ["bbq_gas", "pizza_oven", "sun_lounger"]) expect(groupOf(k), k).toBe("patio");
-    for (const k of ["hedge_trimmed", "path_paving", "tree_deciduous", "tree_conifer"]) expect(groupOf(k), k).toBe("landscape");
-    for (const k of ["robot_mower", "robot_mower_dock", "pool"]) expect(groupOf(k), k).toBe("garden");
-    expect(groupOf("floor_lamp_arc")).toBe("lighting");
+    for (const k of ["hedge_trimmed", "tree_deciduous", "tree_conifer"]) expect(groupOf(k), k).toBe("landscape");
+    for (const k of ["path_paving", "fence_slats", "pergola"]) expect(groupOf(k), k).toBe("grounds");
+    for (const k of ["robot_mower", "robot_mower_dock", "wheelbarrow"]) expect(groupOf(k), k).toBe("garden");
+    for (const k of ["pool", "trampoline"]) expect(groupOf(k), k).toBe("play");
+    // no group so long that one has to search in it
+    for (const g of modernGroups()) expect(g.items.length, g.id).toBeLessThan(30);
+    expect(groupOf("floor_lamp_arc")).toBe("lamps");
     expect(groupOf("rug")).toBe("decor");
     expect(groupOf("ceiling_fan")).toBe("climate");
   });

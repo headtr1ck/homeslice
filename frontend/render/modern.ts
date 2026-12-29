@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { FABRIC, FINISHES, MODERN, resolveKind, type Measure } from "../model/modern";
+import { FABRIC, FINISHES, MERGED, MODERN, finishOf, resolveKind, type Measure } from "../model/modern";
 import type { PieceShape } from "../model/lines";
 import { fabricTexture, finishLook } from "./finishes";
 import { BUILDERS as CAR_HATCHBACK } from "./modern/car-hatchback";
@@ -1536,6 +1536,11 @@ for (const [kind, [option, looks]] of Object.entries({ ...HOME_LOOKS, ...TECH_LO
   const first = BUILDERS[kind];
   BUILDERS[kind] = (b, ...rest) => (looks[b.options[option]] ?? first)(b, ...rest);
 }
+// and looks that once were pieces of their own, drawn as they were
+for (const [kind, { option, was }] of Object.entries(MERGED)) {
+  const first = BUILDERS[kind];
+  BUILDERS[kind] = (b, ...rest) => (BUILDERS[was[b.options[option]]] ?? first)(b, ...rest);
+}
 
 export function buildModern(name: string, size: [number, number], height: number, finish?: string, accent?: string, chosen: Record<string, string> = {}, shape?: PieceShape): THREE.Group | null {
   // an older name stands for a piece with options
@@ -1544,7 +1549,7 @@ export function buildModern(name: string, size: [number, number], height: number
   const def = Object.hasOwn(MODERN, kind) ? MODERN[kind] : undefined;
   const build = Object.hasOwn(BUILDERS, kind) ? BUILDERS[kind] : undefined;
   if (!def || !build) return null;
-  const color = finish && FINISHES[finish] ? finish : def.finishes[0];
+  const color = finish && FINISHES[finish] ? finish : finishOf(def, options);
   const accentColor = accent && FINISHES[accent] && def.accents ? accent : (def.accents?.[0] ?? "black");
   // only the options the piece offers, with values it knows (and its own measures)
   const b = new Builder(Object.fromEntries(Object.entries(options).filter(([k, val]) => def.options?.[k]?.includes(val) || def.measures?.includes(k as Measure))));

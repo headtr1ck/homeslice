@@ -7,7 +7,7 @@
 //    (the smoothest sheet through them all: hills, no cones);
 //  - a point with a reach: lifts the ground round it only that far, fading out smoothly.
 import { insideRing, smoothRing } from "./lines";
-import { DEFAULT_KIND } from "./modern";
+import { DEFAULT_KIND, resolveKind } from "./modern";
 import type { FurnitureType, Ground, Vec2 } from "./types";
 
 /** The ground's height at a point of the garden, in metres above (−: below) the house's ground. */
@@ -228,11 +228,13 @@ export interface GroundPiece {
   line?: Vec2[];
   size: [number, number];
   rotation: number;
+  options?: Record<string, string>;
 }
 
-/** The built-in piece a garden piece is drawn as (its own, or its type's). */
-function kindOf(f: GroundPiece): string | undefined {
-  return f.model?.startsWith("modern:") ? f.model.slice(7) : f.model ? undefined : DEFAULT_KIND[f.type as FurnitureType];
+/** The built-in piece a garden piece is drawn as (its own, or its type's) and its options, older names as they are now. */
+function kindOf(f: GroundPiece): { id?: string; options: Record<string, string> } {
+  const named = f.model?.startsWith("modern:") ? f.model.slice(7) : f.model ? undefined : DEFAULT_KIND[f.type as FurnitureType];
+  return named ? resolveKind(named, f.options) : { options: {} };
 }
 
 /**
@@ -240,15 +242,15 @@ function kindOf(f: GroundPiece): string | undefined {
  * lies level), a paved terrace or a deck of its own shape.
  */
 export function levelsGround(f: GroundPiece): boolean {
-  const kind = kindOf(f);
-  if (f.type === "water") return kind !== "stream";
-  return f.type === "garden_path" && !!f.area && (kind === "path_paving" || kind === "path_boardwalk");
+  const { id, options } = kindOf(f);
+  if (f.type === "water") return id !== "stream";
+  return f.type === "garden_path" && !!f.area && id === "path_paving" && ["paving", "boardwalk"].includes(options.surface ?? "paving");
 }
 
 /** Pieces that lie along the slope, bent with the ground: paths, beds, gravel, streams. */
 export function followsGround(f: GroundPiece): boolean {
   if (levelsGround(f)) return false;
-  const kind = kindOf(f);
+  const kind = kindOf(f).id;
   return f.type === "garden_path" || (f.type === "flower_bed" && kind === "flower_bed") || (f.type === "water" && kind === "stream");
 }
 

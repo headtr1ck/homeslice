@@ -9,10 +9,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 // the furniture types of the pieces used (the editor sets them from the library)
 const MODERN_TYPES = {
-  tv_board: "shelf", tv_wall: "tv", rug_berber: "rug", rug_runner: "rug", rug_shaggy: "rug", rug_round: "rug", sofa_corner: "sofa_corner", coffee_table_round: "coffee_table",
+  tv_board: "shelf", tv_wall: "tv", rug_runner: "rug", rug: "rug", rug_round: "rug", sofa_corner: "sofa_corner", coffee_table_round: "coffee_table",
   floor_lamp_arc: "floor_lamp", monstera: "plant", fiddle_fig: "plant", olive_tree: "plant", dining_table_oval: "table", chair_wishbone: "chair", kitchen: "kitchen",
   fridge_freestanding: "fridge", kitchen_island: "kitchen", bar_stool_back: "stool", pendant_globe: "ceiling_lamp", hall_wardrobe: "wardrobe", bed_upholstered: "bed",
-  nightstand: "nightstand", wardrobe_sliding: "wardrobe", armchair_wingback: "armchair", vanity: "sink", toilet_wall: "toilet", shower_walk_in: "shower",
+  nightstand: "nightstand", wardrobe_sliding: "wardrobe", armchair_wingback: "armchair", vanity: "sink", toilet_wall: "toilet", shower_glass: "shower",
   bunk_bed: "bed_single", car_hatchback: "car", wallbox: "item", bike_rack: "item", garden_light: "floor_lamp", ac_split: "item", desk: "desk", chair_office: "chair", kids_table: "table", towel_ladder: "item", teepee: "item", toy_box: "item", umbrella_stand: "item",
 };
 
@@ -54,7 +54,7 @@ export function showcase(f) {
   furnish("living", [
     d("tv_board", [2.5, 0.27], { size: [1.8, 0.4], height: 0.45 }),
     d("tv_wall", [2.5, 0.1], { mount: "wall", elevation: 1.0, entity: "media_player.living_room_tv" }),
-    d("rug_berber", [2.5, 2.4], { size: [2.6, 1.9] }),
+    d("rug", [2.5, 2.4], { options: { pattern: "berber" }, size: [2.6, 1.9] }),
     d("sofa_corner", [2.4, 3.6], { rotation: 180, size: [2.8, 1.9] }),
     d("coffee_table_round", [2.6, 2.1]),
     d("floor_lamp_arc", [1.0, 2.6], { entity: "light.reading_lamp" }),
@@ -79,14 +79,14 @@ export function showcase(f) {
     d("nightstand", [0.67, 0.4]),
     d("nightstand", [3.27, 0.4]),
     d("wardrobe_sliding", [1.97, 5.42], { rotation: 180, size: [2.4, 0.65] }),
-    d("rug_shaggy", [1.97, 2.92], { size: [2.4, 1.6] }),
+    d("rug", [1.97, 2.92], { options: { pattern: "shaggy" }, size: [2.4, 1.6] }),
     d("armchair_wingback", [3.1, 3.45], { rotation: 225 }),
     d("olive_tree", [0.5, 5.12]),
     // cooling the bedroom: a split unit high on the west wall
     d("ac_split", [0.32, 3.02], { mount: "wall", elevation: 2.05, rotation: 270, entity: "climate.bedroom_ac" }),
   ]);
   // the bathroom door is in its south-west corner: the shower in the south-east one
-  furnish("bath", [d("vanity", [1.6, 0.42], { size: [1.0, 0.47] }), d("toilet_wall", [3.48, 1.42], { rotation: 90 }), d("shower_walk_in", [2.95, 3.31], { rotation: 180, size: [1.6, 0.9] }), d("towel_ladder", [0.26, 1.82], { rotation: 270 })]);
+  furnish("bath", [d("vanity", [1.6, 0.42], { size: [1.0, 0.47] }), d("toilet_wall", [3.48, 1.42], { rotation: 90 }), d("shower_glass", [2.95, 3.31], { options: { style: "walk_in" }, rotation: 180, size: [1.6, 0.9] }), d("towel_ladder", [0.26, 1.82], { rotation: 270 })]);
   // the garage: the car (there while it is home) behind its door, its wallbox
   furnish("garage", [
     d("car_hatchback", [1.57, 2.82], { finish: "blue", entity: "device_tracker.car", readings: ["sensor.car_battery"] }),
@@ -126,7 +126,9 @@ export function sized(model) {
   const fill = (f) => {
     const k = f.model && CATALOG.find((x) => x.model === f.model);
     if (!k) return f;
-    return { size: [k.size[0], k.size[1]], height: k.size[2], ...(k.mount ? { mount: k.mount, ...(k.elevation !== undefined ? { elevation: k.elevation } : {}) } : {}), ...f };
+    // (a look with a size of its own: a double vanity)
+    const [w, d, h] = Object.values(f.options ?? {}).map((o) => k.sizes?.[o]).find(Boolean) ?? k.size;
+    return { size: [w, d], height: h, ...(k.mount ? { mount: k.mount, ...(k.elevation !== undefined ? { elevation: k.elevation } : {}) } : {}), ...f };
   };
   for (const l of model.levels) {
     for (const r of l.rooms ?? []) if (r.furniture) r.furniture = r.furniture.map(fill);

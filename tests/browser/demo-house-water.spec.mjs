@@ -22,7 +22,7 @@ test.describe.serial("demo house, water of its own shape", () => {
           { type: "water", model: "modern:pond", at: [2, 2], area: [[0.6, 1.2], [2.4, 0.8], [3.4, 1.8], [2.6, 3.2], [1, 2.8]], smooth: true, options: { edge: "reeds" } },
           { type: "water", model: "modern:stream", at: [5, 1.5], line: [[3.2, 1.8], [5, 0.8], [7, 1.6]], smooth: true, size: [1, 0.7], options: { style: "brook" } },
           { type: "water", model: "modern:pool_inground", at: [6, 4], area: [[4.5, 3], [7.5, 3], [7.8, 4.2], [6.5, 5], [4.5, 5]], smooth: true, height: 0.05 },
-          { type: "garden_path", model: "modern:path_gravel", at: [1.8, 4.5], area: [[0.6, 3.8], [3, 3.9], [2.8, 5.2], [0.8, 5.1]] },
+          { type: "garden_path", model: "modern:path_paving", options: { surface: "gravel" }, at: [1.8, 4.5], area: [[0.6, 3.8], [3, 3.9], [2.8, 5.2], [0.8, 5.1]] },
         ];
         window.card.hass.pushModel(m);
       }),

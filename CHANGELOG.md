@@ -18,6 +18,12 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **More looks for almost 40 pieces you know**, each with its picture and size: the sofa as a Chesterfield, the bicycle as an
   e-bike, a cargo bike or a child's, the van as a panel van or a camper, the sports car open, two, three or an ultrawide
   monitor, the pergola with louvres, the 3D printer enclosed, four switches in a frame. Your pieces look as before.
+- **One shower, not six.** Pieces that differed only in shape are one piece with several looks: showers, bathtubs, toilets,
+  bidets, basins, letterboxes, chests of drawers, radiators, wall air conditioners, built-in speakers, robot docks and mowers,
+  wall mirrors, rugs, pools, fences and garden paths. Those in your house stay as they are and show as a look of the new piece.
+- **A small icon in the library** marks the pieces with options, to choose once they are placed, and the long groups are split:
+  seating, things for the worktop, large and small houseplants, ceiling and table lamps, laundry, workshop, technical room, sport,
+  games and music, fences and paths, pools and play.
 - **Shelves, wardrobes, desks and more in the sizes shops sell them**, one tap each, and the library finds them by the names
   many know them by ("Billy", "Kallax", "Pax", "Poäng"…). It also finds a piece by its looks ("cargo bike").
 

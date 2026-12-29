@@ -84,6 +84,8 @@ describe("what lies on the slope and what is level", () => {
     expect(levelsGround(piece("garden_path", undefined, area))).toBe(true);
     expect(levelsGround(piece("garden_path", "modern:path_boardwalk", area))).toBe(true);
     expect(followsGround(piece("garden_path", "modern:path_gravel", area))).toBe(true);
+    expect(levelsGround(piece("garden_path", "modern:path_paving", { ...area, options: { surface: "boardwalk" } }))).toBe(true);
+    expect(followsGround(piece("garden_path", "modern:path_paving", { ...area, options: { surface: "stepping" } }))).toBe(true);
     expect(followsGround(piece("garden_path", "modern:path_paving"))).toBe(true);
     expect(followsGround(piece("flower_bed"))).toBe(true);
     // a raised bed, a bench, a tree stand upright where they are

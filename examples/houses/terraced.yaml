@@ -26,7 +26,7 @@ levels:
           - { type: sofa, model: "modern:sofa_midcentury", at: [0.55, 3.02], rotation: 270 }
           - { type: shelf, model: "modern:tv_board", at: [3.22, 3.22], rotation: 90 }
           - { type: tv, model: "modern:tv_wall", at: [3.39, 3.22], rotation: 90, entity: media_player.living_room_tv }
-          - { type: rug, model: "modern:rug_persian", at: [1.78, 3.02], rotation: 90, size: [2.2, 1.6] }
+          - { type: rug, model: "modern:rug", options: { pattern: persian }, at: [1.78, 3.02], rotation: 90, size: [2.2, 1.6] }
           - { type: coffee_table, model: "modern:coffee_table", at: [1.83, 3.02], rotation: 90 }
           - { type: armchair, model: "modern:lounge_chair", at: [0.88, 0.87], rotation: 150 }
           - { type: floor_lamp, model: "modern:floor_lamp_drum", at: [0.38, 4.47], entity: light.floor_lamp }
@@ -69,15 +69,15 @@ levels:
         kind: outdoor
         rect: [0, 13, 5.5, 7]
         furniture:
-          - { type: garden_path, model: "modern:path_stepping", at: [2.75, 1.4], size: [0.6, 2.4] }
+          - { type: garden_path, model: "modern:path_paving", options: { surface: stepping }, at: [2.75, 1.4], size: [0.6, 2.4] }
           - { type: tree_small, model: "modern:tree_fruit", at: [1.6, 3.4] }
           - { type: flower_bed, model: "modern:raised_bed", at: [4.3, 3.2], rotation: 90 }
           - { type: item, model: "modern:garden_shed", at: [3.9, 5.8], size: [2.2, 1.8] }
           - { type: item, model: "modern:compost_bin", at: [0.7, 6.3] }
           - { type: item, model: "modern:sprinkler", at: [3.4, 1.2], entity: switch.sprinkler }
-          - { type: fence, model: "modern:fence_planks", at: [0.05, 3.5], rotation: 90, size: [7, 0.1] }
-          - { type: fence, model: "modern:fence_planks", at: [5.45, 3.5], rotation: 90, size: [7, 0.1] }
-          - { type: fence, model: "modern:fence_planks", at: [2.75, 6.95], size: [5.5, 0.1] }
+          - { type: fence, model: "modern:fence_slats", options: { style: planks }, at: [0.05, 3.5], rotation: 90, size: [7, 0.1] }
+          - { type: fence, model: "modern:fence_slats", options: { style: planks }, at: [5.45, 3.5], rotation: 90, size: [7, 0.1] }
+          - { type: fence, model: "modern:fence_slats", options: { style: planks }, at: [2.75, 6.95], size: [5.5, 0.1] }
       # the front yard on the street: the bins, a low hedge, the path to the door
       - id: front
         area_id: front_yard
@@ -167,7 +167,7 @@ levels:
         rect: [0.12, 6.6, 2.48, 3.22]
         floor: tile_hex
         furniture:
-          - { type: shower, model: "modern:shower_corner", at: [0.57, 0.51] }
+          - { type: shower, model: "modern:shower_glass", options: { style: corner }, at: [0.57, 0.51] }
           - { type: toilet, model: "modern:toilet_wall", at: [1.68, 2.765], rotation: 180 }
           - { type: sink, model: "modern:sink_wall", at: [0.35, 1.8], rotation: 270 }
     openings:
