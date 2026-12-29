@@ -5,11 +5,23 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.8.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.2) – 2026-12-29
+
+Much more to furnish with: over 125 new pieces, more looks for the ones you know, six more woods, and any texture on your
+furniture, from Poly Haven or a photo of your own. The library is tidier, and asking for a room brings the camera to it.
+
+**What needs your attention:**
+
 - **"Show the kitchen" goes to the kitchen.** `homeslice.show` with an area or an entity (an automation, Assist), an
   announcement for a room and the card's `follow` now move the camera close to the room, not only to its floor, and back when
   the time is up. The floor's button or a double tap shows all of the floor
   ([#162](https://github.com/headtr1ck/homeslice/issues/162)). This changes what automations you already have show; for all of
   a floor, give the action a `floor`.
+- **Finishes you already use look a little different.** Boards, bricks and marble veins lie differently than before, because
+  their patterns now repeat without a seam, and white marble no longer has a thin line every two metres.
+
+**What's new:**
+
 - **More than 125 new furniture pieces.** Among them a U-shaped sofa, a corner wardrobe, a bentwood armchair, open wooden
   shelving, toy shelves, a ball pit, a blender and other kitchen machines, houseplants (bonsai, orchid, weeping fig…), a living
   wall, light panels, a server rack, an electricity meter, a radiator thermostat, an infrared heating panel, tanks, workshop
@@ -30,8 +42,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   each with its own grain; worktops in granite and black marble, too. New for floors: pine boards, dark and whitewashed oak, teak,
   bamboo, cork, granite and black marble; for walls: pine panelling, birch and dark oak veneer, cork and natural stone. The dots
   to pick a finish show the grain.
-- **Floors, walls and roofs repeat without a seam.** Where a pattern repeated, every metre or two, marble veins, terrazzo chips
-  and boards were cut off; now they run on. Boards, bricks and veins of the existing finishes lie a little differently than before.
+- **Floors, walls and roofs repeat without a seam.** Where a pattern repeated, every metre or two, marble veins, terrazzo
+  chips and boards were cut off; now they run on.
 - **Any texture on your furniture.** The dashed "+" beside a piece's finishes opens Poly Haven's photo textures (wood, fabric,
   leather, stone…) and pictures of your own: photograph your rug, your sofa's fabric or your worktop, upload it and say how wide
   the picture is in reality. If its edges don't meet, it is mirrored, so no seam shows. Floors, walls and roofs take your own
