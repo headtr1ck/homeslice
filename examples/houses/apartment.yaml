@@ -24,7 +24,7 @@ levels:
           - { type: nightstand, model: "modern:nightstand", at: [0.31, 3.42], rotation: 270 }
           - { type: table_lamp, model: "modern:table_lamp_mushroom", at: [0.31, 0.82], rotation: 270, mount: wall, elevation: 0.5, entity: light.bedside }
           - { type: wardrobe, model: "modern:wardrobe_sliding", at: [3.495, 1.27], rotation: 90 }
-          - { type: rug, model: "modern:rug_shaggy", at: [2.08, 2.12], size: [1.4, 2.2] }
+          - { type: rug, model: "modern:rug", options: { pattern: shaggy }, at: [2.08, 2.12], size: [1.4, 2.2] }
           - { type: plant, model: "modern:snake_plant", at: [3.48, 3.97] }
       - id: bath
         area_id: bathroom
@@ -65,7 +65,7 @@ levels:
           # the TV on the neighbour's wall, the sofa facing it
           - { type: shelf, model: "modern:tv_board", at: [0.32, 1.75], rotation: 270 }
           - { type: tv, model: "modern:tv_wall", at: [0.15, 1.75], rotation: 270, entity: media_player.living_room_tv }
-          - { type: rug, model: "modern:rug_berber", at: [1.88, 1.75], rotation: 90, size: [2.4, 1.8] }
+          - { type: rug, model: "modern:rug", options: { pattern: berber }, at: [1.88, 1.75], rotation: 90, size: [2.4, 1.8] }
           - { type: coffee_table, model: "modern:coffee_table", at: [1.88, 1.75], rotation: 90 }
           - { type: sofa, model: "modern:sofa", at: [3.28, 1.8], rotation: 90 }
           - { type: floor_lamp, model: "modern:floor_lamp_tripod", at: [3.58, 0.38], entity: light.floor_lamp }

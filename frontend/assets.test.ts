@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import en from "./i18n/en.json";
 import de from "./i18n/de.json";
 import { FURNITURE, FURNITURE_TYPES } from "./model/furniture";
-import { FINISHES, FOLDED, MODERN, MODERN_GROUPS, defaultKind, picturedAlready, resolveKind, sizeOf } from "./model/modern";
+import { FINISHES, FOLDED, MERGED, MODERN, MODERN_GROUPS, defaultKind, finishOf, picturedAlready, resolveKind, sizeOf } from "./model/modern";
 import { buildModern } from "./render/modern";
 
 /** Triangles a single piece may have (a garden of trees must still run on a tablet). */
@@ -78,6 +78,23 @@ describe("Modern pieces", () => {
       expect(MODERN[old], `${old} is no longer in the library`).toBeUndefined();
       for (const [key, value] of Object.entries(options)) expect(MODERN[kind].options?.[key], `${old}: ${key}`).toContain(value);
       expect(buildModern(old, [0.6, 0.62], 0.91), old).not.toBeNull();
+    }
+  });
+
+  it("a piece that became a look of another keeps its drawing and its colour", () => {
+    expect(resolveKind("shower_quadrant")).toEqual({ id: "shower_glass", options: { style: "quadrant" } });
+    expect(finishOf(MODERN.shower_glass, { style: "quadrant" })).toBe("chrome");
+    expect(finishOf(MODERN.shower_glass)).toBe("black");
+    for (const [kind, { option, was }] of Object.entries(MERGED)) {
+      const drawing = (name: string, o: Record<string, string> = {}) => {
+        const at: number[] = [];
+        buildModern(name, [1, 0.8], 1, undefined, undefined, o)!.traverse((x) => x instanceof THREE.Mesh && at.push(...x.geometry.attributes.position.array.slice(0, 900)));
+        return at.map((v) => v.toFixed(3)).join();
+      };
+      for (const [look, old] of Object.entries(was)) {
+        expect(drawing(kind, { [option]: look }) !== drawing(kind), `${kind}: ${look} is drawn as itself`).toBe(true);
+        expect(drawing(old) === drawing(kind, { [option]: look }), `${old}: as it was`).toBe(true);
+      }
     }
   });
 

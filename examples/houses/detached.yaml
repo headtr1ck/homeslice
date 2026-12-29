@@ -44,7 +44,7 @@ levels:
         floor: tile_white
         furniture:
           - { type: toilet, model: "modern:toilet_wall", at: [3.165, 0.87], rotation: 90 }
-          - { type: sink, model: "modern:sink_wall_small", at: [1.6, 0.34] }
+          - { type: sink, model: "modern:sink_wall", options: { style: cloakroom }, at: [1.6, 0.34] }
       - id: utility
         area_id: utility
         rect: [7.5, 1.8, 3.5, 2.2]
@@ -69,7 +69,7 @@ levels:
           # the sofa facing the TV on the north wall, the stove in the corner
           - { type: shelf, model: "modern:tv_board", at: [8.82, 0.26], size: [1.8, 0.4], height: 0.45 }
           - { type: tv, model: "modern:tv_wall", at: [8.82, 0.1], entity: media_player.living_room_tv }
-          - { type: rug, model: "modern:rug_berber", at: [8.62, 1.6], size: [2.6, 1.9] }
+          - { type: rug, model: "modern:rug", options: { pattern: berber }, at: [8.62, 1.6], size: [2.6, 1.9] }
           - { type: sofa_corner, model: "modern:sofa_corner", at: [8.62, 2.9], rotation: 180 }
           - { type: coffee_table, model: "modern:coffee_table_round", at: [8.62, 1.45] }
           - { type: floor_lamp, model: "modern:floor_lamp_globe", at: [6.92, 3.6], entity: light.reading_lamp }
@@ -174,7 +174,7 @@ levels:
         furniture:
           - { type: bathtub, model: "modern:bathtub", at: [1.08, 0.58] }
           - { type: shower, model: "modern:shower_glass", at: [3.16, 0.63] }
-          - { type: sink, model: "modern:vanity_double", at: [0.415, 2.02], rotation: 270 }
+          - { type: sink, model: "modern:vanity", options: { style: double }, at: [0.415, 2.02], rotation: 270 }
           - { type: toilet, model: "modern:toilet_wall", at: [3.485, 1.72], rotation: 90 }
       - id: bedroom
         area_id: bedroom
@@ -186,7 +186,7 @@ levels:
           - { type: nightstand, model: "modern:nightstand", at: [0.37, 1.75], rotation: 270 }
           - { type: nightstand, model: "modern:nightstand", at: [0.37, 4.05], rotation: 270 }
           - { type: wardrobe, model: "modern:wardrobe_sliding", at: [3.435, 2.6], rotation: 90 }
-          - { type: rug, model: "modern:rug_shaggy", at: [2.12, 2.9], size: [1.6, 2.4] }
+          - { type: rug, model: "modern:rug", options: { pattern: shaggy }, at: [2.12, 2.9], size: [1.6, 2.4] }
           - { type: item, model: "modern:ac_split", at: [1.32, 0.19], elevation: 2.05, entity: climate.bedroom_ac }
       - id: landing
         area_id: landing
@@ -207,7 +207,7 @@ levels:
         rect: [7.5, 0.18, 3.32, 2.62]
         floor: tile_white
         furniture:
-          - { type: bathtub, model: "modern:bathtub_built_in", at: [2.24, 0.58] }
+          - { type: bathtub, model: "modern:bathtub", options: { style: built_in }, at: [2.24, 0.58] }
           - { type: sink, model: "modern:vanity", at: [1.6, 2.325], rotation: 180 }
           - { type: toilet, model: "modern:toilet_wall", at: [2.865, 1.82], rotation: 90 }
       - id: kids

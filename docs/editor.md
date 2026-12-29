@@ -179,7 +179,7 @@ Press `?` in the editor for this overview.
 
 ## Furniture library
 
-650 pieces drawn to their size, with nothing to download. Sofas get more seats as they
+600 pieces, many in several looks (marked with a small icon), drawn to their size, with nothing to download. Sofas get more seats as they
 get wider, kitchens more units, wardrobes more doors — in your finishes, and they react:
 screens show what plays, fans turn, radiators glow, cars come and go.
 

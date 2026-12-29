@@ -31,7 +31,7 @@ test.describe.serial("editor, a piece's choices", () => {
     const choices = page.locator('homeslice-panel .inspector [data-option="pattern"]');
     await choices.waitFor({ timeout: 30000 });
     const pictures = await choices.locator("img").evaluateAll((all) => Promise.all(all.map((i) => (i.loading = "eager", i.decode().then(() => i.naturalWidth, () => 0)))));
-    assert(pictures.length === 8 && pictures.every((w) => w > 0), `pictures: ${pictures}`);
+    assert(pictures.length === 11 && pictures.every((w) => w > 0), `pictures: ${pictures}`);
     await choices.locator('button[data-value="check"]').click();
     const rug = () => page.evaluate(() => window.panel._model.levels[0].rooms.find((r) => r.id === "living").furniture[0]);
     assert((await rug()).options?.pattern === "check", `rug: ${JSON.stringify(await rug())}`);
@@ -60,6 +60,11 @@ test.describe.serial("editor, a piece's choices", () => {
     await page.locator('homeslice-panel aside.tools button[data-tool="furniture"]').click();
     await page.locator("homeslice-panel .inspector input.library-search").fill("cargo bike");
     await page.locator('homeslice-panel .inspector img[src*="bicycle"]').first().waitFor({ timeout: 10000 });
+    // marked as a piece with options; one without isn't
+    assert((await page.locator('homeslice-panel .inspector button[data-key="modern:bicycle"] .has-options').count()) === 1, "no mark on the bicycle");
+    await page.locator("homeslice-panel .inspector input.library-search").fill("yoga mat");
+    await page.locator('homeslice-panel .inspector button[data-key="modern:yoga_mat"]').waitFor({ timeout: 10000 });
+    assert(!(await page.locator('homeslice-panel .inspector button[data-key="modern:yoga_mat"] .has-options').count()), "a mark on the yoga mat");
     await shot(page, "editor-choice-search");
     assert(errors.length === 0, errors.join(" | "));
   });

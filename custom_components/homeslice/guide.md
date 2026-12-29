@@ -244,10 +244,10 @@ accent, options, entity, readings}]`.
   of their own: `area: [[x, y], …]` (its corners, three or more, room coordinates),
   `smooth: true` for round shapes (a kidney-shaped pond or pool); `at` stays its handle (its
   middle). Water is `type: water`: `modern:pond` (`options.edge`: `stones`, `coping`, `reeds`),
-  `modern:stream`, and the pools `pool_inground`, `pool_frame`, `pool_steel_wall`,
-  `pool_quickup`, `paddling_pool`, `pool`. A path of its own shape is a terrace
-  (`path_paving`), a deck (`path_boardwalk`), crazy paving (`path_stepping`) or gravel
-  (`path_gravel`).
+  `modern:stream`, and the pools `pool_inground`, `pool` (above ground, `options.style`:
+  `rectangular`, `frame_pool`, `steel_wall`, `inflatable`) and `paddling_pool`. A path is
+  `modern:path_paving` with `options.surface` `paving`, `stepping`, `boardwalk` or `gravel`; of its own
+  shape it is a terrace, crazy paving, a deck or a gravel garden.
 - `mount`: `floor`, `wall` (back against a wall, `elevation` above the floor) or `ceiling`.
   A floor piece with an `elevation` stands that high: the editor writes it for small
   things put on a worktop, table, desk or shelf (a toaster at `elevation: 0.91`).

@@ -1657,7 +1657,7 @@ test.describe.serial("editor", () => {
     await page.locator('homeslice-panel aside.tools button.tool[data-tool="furniture"]').click();
     await librarySource(page, "builtin");
     const groups = await page.locator("homeslice-panel .inspector h4").allTextContents();
-    assert(groups[0] === "Living" && groups.includes("Bathroom") && groups.includes("Lighting") && groups.includes("Cars & bikes"), `groups: ${groups.join(", ")}`);
+    assert(groups[0] === "Seating" && groups.includes("Living") && groups.includes("Bathroom") && groups.includes("Table & floor lamps") && groups.includes("Cars & bikes"), `groups: ${groups.join(", ")}`);
     // searching narrows the library down
     await page.locator("homeslice-panel .inspector input.library-search").fill("birch");
     const found = await page.locator("homeslice-panel .inspector .library button").evaluateAll((b) => b.map((x) => x.dataset.key));
@@ -1668,7 +1668,7 @@ test.describe.serial("editor", () => {
     assert(JSON.stringify(dishwasher) === '["modern:kitchen_base"]', `alias search: ${dishwasher}`);
     await page.locator("homeslice-panel .inspector input.library-search").fill("shower glass");
     const showers = await page.locator("homeslice-panel .inspector .library button").evaluateAll((b) => b.map((x) => x.dataset.key));
-    assert(showers.includes("modern:shower_walk_in") && !showers.includes("modern:bathtub"), `two words: ${showers}`);
+    assert(showers.includes("modern:shower_glass") && !showers.includes("modern:bathtub"), `two words: ${showers}`);
     await page.locator("homeslice-panel .inspector input.library-search").fill("");
     // the pictures load (lazily, as they scroll into view) and none is missing
     for (const lib of await page.locator("homeslice-panel .inspector .library").all()) await lib.scrollIntoViewIfNeeded();
@@ -1708,7 +1708,7 @@ test.describe.serial("editor", () => {
     // a mirror dropped near the hall's west wall hangs on it, facing east
     await page.keyboard.press("Escape");
     const hall = await page.locator('homeslice-panel svg.plan g[data-room="hall"] polygon').boundingBox();
-    await dropPiece("modern:mirror_round", hall.x + 12, hall.y + hall.height * 0.6);
+    await dropPiece("modern:mirror_wall", hall.x + 12, hall.y + hall.height * 0.6);
     const mirror = (await room("hall")).furniture?.find((f) => f.type === "mirror");
     // the hall's inside face of the west wall is 0.18 m from the room's corner; a 3 cm mirror sits 1.5 cm in front
     assert(mirror && mirror.rotation === 270 && Math.abs(mirror.at[0] - 0.2) < 0.011, `mirror: ${JSON.stringify(mirror)}`);

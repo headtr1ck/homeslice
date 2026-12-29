@@ -52,6 +52,8 @@ export interface LibraryItem {
   height?: number;
   /** What it is in Home Assistant (a device placed from a room's list). */
   entity?: string;
+  /** Whether it has choices to make once it is placed (its looks, its handles): marked in the library. */
+  options?: boolean;
   /** Words to search for besides the name. */
   tags?: string[];
 }
@@ -190,6 +192,7 @@ export function modernGroups(): LibraryGroup[] {
       ...(k.mount ? { mount: k.mount } : {}),
       ...(k.elevation !== undefined ? { elevation: k.elevation } : {}),
       ...(k.season ? { season: k.season } : {}),
+      ...(k.options ? { options: true } : {}),
     })),
   }));
 }

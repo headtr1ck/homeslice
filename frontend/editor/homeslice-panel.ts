@@ -40,7 +40,7 @@ import { misalignedWalls } from "../model/checks";
 import { FURNITURE, mountOf } from "../model/furniture";
 import { loadModel } from "../render/models";
 import { ModelCompare } from "./modelview";
-import { FINISHES, MODERN, defaultKind, growthOf, resolveKind, sizeOf, type Measure, type ModernKind } from "../model/modern";
+import { FINISHES, MODERN, defaultKind, finishOf, growthOf, resolveKind, sizeOf, type Measure, type ModernKind } from "../model/modern";
 import { FINISHES_BY_ID, FINISH_GROUPS, FINISH_LIST, type Surface } from "../model/finishes";
 import { finishPreview } from "../render/finishes";
 import {
@@ -4772,6 +4772,7 @@ export class HomeslicePanel extends LitElement {
     const resolved = named ? resolveKind(named, f.options) : undefined;
     const kindId = resolved?.id;
     const kind = kindId ? MODERN[kindId] : undefined;
+    const ownFinish = kind && finishOf(kind, resolved!.options);
     const size = (axis: 0 | 1) => (e: Event) => {
       const v = Number((e.target as HTMLInputElement).value);
       if (!(v > 0.005)) return;
@@ -4886,8 +4887,8 @@ export class HomeslicePanel extends LitElement {
         ? html`<div class="finishes" role="radiogroup" aria-label=${this.t("editor.furniture_finish")}>
             <span class="muted">${this.t("editor.furniture_finish")}</span>
             ${kind.finishes.map(
-              (x, i) => html`<button role="radio" class="swatch ${(f.finish ?? kind.finishes[0]) === x ? "active" : ""}" aria-checked=${(f.finish ?? kind.finishes[0]) === x}
-                title=${this.t(`finish.${x}` as StringKey)} data-finish=${x} style="--swatch:${FINISHES[x]}" @click=${() => set({ finish: i === 0 ? undefined : x })}></button>`,
+              (x) => html`<button role="radio" class="swatch ${(f.finish ?? ownFinish) === x ? "active" : ""}" aria-checked=${(f.finish ?? ownFinish) === x}
+                title=${this.t(`finish.${x}` as StringKey)} data-finish=${x} style="--swatch:${FINISHES[x]}" @click=${() => set({ finish: x === ownFinish ? undefined : x })}></button>`,
             )}
           </div>`
         : nothing}
@@ -7699,6 +7700,7 @@ export class HomeslicePanel extends LitElement {
                   @dragend=${() => (this.libraryDrag = null)}
                   @click=${() => room && this.addFurnitureAt(item, labelPoint(this.inner(room)), room.id, true)}>
                   ${item.thumb ? html`<img src=${item.thumb} alt="" loading="lazy" draggable="false" />` : html`<span class="no-thumb"><ha-icon icon="mdi:cube-outline"></ha-icon></span>`}
+                  ${item.options ? html`<ha-icon class="has-options" icon="mdi:tune-variant" title=${this.t("editor.library_options")}></ha-icon>` : nothing}
                   <span>${name}</span>
                 </button>
                 ${source === "custom"
@@ -7738,7 +7740,7 @@ export class HomeslicePanel extends LitElement {
     const [source, id] = model.includes(":") ? model.split(":", 2) : [model, ""];
     if (source === "kenney") return this.t("editor.library_builtin");
     if (source === "builtin") return `${this.t("editor.library_builtin")} · ${this.t("editor.library_simple")}`;
-    if (source === "modern") return `${this.t("editor.library_builtin")} · ${this.t(`modern.${id}` as StringKey)}`;
+    if (source === "modern") return `${this.t("editor.library_builtin")} · ${this.t(`modern.${resolveKind(id).id}` as StringKey)}`;
     const own = source === "custom" ? this._customModels?.find((m) => m.id === id) : undefined;
     // a Sketchfab model: its author and licence go with its name (attribution)
     const custom = own ? [own.name, credit(own)].filter(Boolean).join(" — ") : undefined;
@@ -10445,6 +10447,13 @@ export class HomeslicePanel extends LitElement {
       padding: 0;
       line-height: 1;
       border-radius: 50%;
+    }
+    .library .has-options {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      --mdc-icon-size: 13px;
+      color: var(--secondary-text-color, #9aa0a6);
     }
     .library .piece img {
       width: 56px;

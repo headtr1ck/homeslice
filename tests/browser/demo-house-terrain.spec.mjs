@@ -45,7 +45,7 @@ test.describe.serial("demo house, a garden's terrain", () => {
         const n = g.rect ? 4 : g.polygon.length;
         g.ground = { corners: Array.from({ length: n }, (_, i) => (i === 1 || i === 2 ? -1.5 : 0)) };
         g.furniture = [
-          { type: "water", model: "modern:pool_frame", at: [5, 2.5], size: [2, 1.5] },
+          { type: "water", model: "modern:pool", options: { style: "frame_pool" }, at: [5, 2.5], size: [2, 1.5] },
           { type: "garden_path", model: "modern:path_paving", at: [3, 4], line: [[0.5, 4], [7.5, 4]], size: [1, 0.8] },
         ];
         window.card.hass.pushModel(m);
