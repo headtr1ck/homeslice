@@ -62,9 +62,13 @@ type Painter = (c: Ctx, px: (m: number) => number, base: THREE.Color, rnd: () =>
 const tone = (base: THREE.Color, k: number) => base.clone().lerp(new THREE.Color(k > 0 ? "#ffffff" : "#000000"), Math.min(1, Math.abs(k))).getStyle();
 
 function speckle(c: Ctx, base: THREE.Color, rnd: () => number, count: number, spread: number, size = 2) {
+  // (thousands of them: in the copies around the texture only those that reach into it)
+  const { e, f } = c.getTransform();
   for (let i = 0; i < count; i++) {
-    c.fillStyle = tone(base, (rnd() - 0.5) * spread);
-    c.fillRect(rnd() * SIZE, rnd() * SIZE, size * (0.5 + rnd()), size * (0.5 + rnd()));
+    const [k, x, y, w, h] = [(rnd() - 0.5) * spread, rnd() * SIZE, rnd() * SIZE, size * (0.5 + rnd()), size * (0.5 + rnd())];
+    if (x + e > SIZE || y + f > SIZE || x + e + w < 0 || y + f + h < 0) continue;
+    c.fillStyle = tone(base, k);
+    c.fillRect(x, y, w, h);
   }
 }
 
@@ -81,7 +85,7 @@ function grainLines(c: Ctx, base: THREE.Color, rnd: () => number, x: number, y: 
     const wave = rnd() * 3;
     for (let t = 0; t <= 1.001; t += 0.1) {
       const along = (horizontal ? x : y) + t * (horizontal ? w : h);
-      const across = (horizontal ? y : x) + off + Math.sin(t * 6 + i) * wave;
+      const across = (horizontal ? y : x) + off + Math.sin(t * Math.PI * 2 + i) * wave;
       if (horizontal) c.lineTo(along, across);
       else c.lineTo(across, along);
     }
@@ -90,9 +94,34 @@ function grainLines(c: Ctx, base: THREE.Color, rnd: () => number, x: number, y: 
   c.restore();
 }
 
+/** Lengths that fill a row and meet themselves where the texture repeats: [start, length]. */
+function row(px: (m: number) => number, rnd: () => number, min: number, more: number): [number, number][] {
+  const start = -rnd() * px(min + more / 2);
+  const out: [number, number][] = [];
+  for (let x = start; x < start + SIZE - 1; x += out.at(-1)![1]) {
+    const [len, left] = [px(min + rnd() * more), start + SIZE - x];
+    out.push([x, left - len < px(min / 2) ? left : len]);
+  }
+  return out;
+}
+
+/** A line wandering from one edge to the other, ending where it began: [across, along]. */
+function wander(rnd: () => number, from: number, sway: number, step: number, more: number): [number, number][] {
+  const at: [number, number][] = [[from, 0]];
+  for (let [x, y] = at[0]; y < SIZE; at.push([x, y])) {
+    const next = y + step + rnd() * more;
+    // (the last one never so short that it turns into a kink)
+    const to = next > SIZE - step ? SIZE : next;
+    x += (rnd() - 0.5) * sway;
+    y = to;
+  }
+  const drift = at.at(-1)![0] - from;
+  return at.map(([x, y]) => [x - (drift * y) / SIZE, y]);
+}
+
 /**
- * A wood's figure along x, drawn so that it runs on where the texture repeats: growth rings
- * as long lines, bent round knots and rising to points (cathedrals) here and there.
+ * A wood's figure along x: growth rings as long lines, bent round knots and rising to
+ * points (cathedrals) here and there.
  */
 interface Figure {
   /** How many lines cross the texture, how strong they are (0-1) and how much they wander (px). */
@@ -130,39 +159,34 @@ function figure(c: Ctx, b: THREE.Color, rnd: () => number, { lines, contrast, wa
     const own = rnd() * TAU;
     c.strokeStyle = tone(b, -contrast * (0.25 + rnd() * 0.75));
     c.lineWidth = 0.5 + rnd() * 1.1;
-    for (const shift of [-SIZE, 0, SIZE]) {
-      c.beginPath();
-      for (let x = 0; x <= SIZE; x += 8) {
-        let y = y0 + Math.sin((x / SIZE) * TAU + p1 + y0 * 0.02) * wave + Math.sin((x / SIZE) * TAU * k2 + p2) * wave * 0.4 + Math.sin((x / SIZE) * TAU * 3 + own) * 0.8;
-        for (const n of knot) {
-          const [dx, dy] = [around(x - n.x), around(y0 - n.y)];
-          y += Math.sign(dy || 1) * n.r * 1.5 * Math.exp(-((dx / (n.r * 3)) ** 2)) * Math.exp(-Math.abs(dy) / (n.r * 2.4));
-        }
-        c.lineTo(x, y + shift);
+    c.beginPath();
+    for (let x = 0; x <= SIZE; x += 8) {
+      let y = y0 + Math.sin((x / SIZE) * TAU + p1 + y0 * 0.02) * wave + Math.sin((x / SIZE) * TAU * k2 + p2) * wave * 0.4 + Math.sin((x / SIZE) * TAU * 3 + own) * 0.8;
+      for (const n of knot) {
+        const [dx, dy] = [around(x - n.x), around(y0 - n.y)];
+        y += Math.sign(dy || 1) * n.r * 1.5 * Math.exp(-((dx / (n.r * 3)) ** 2)) * Math.exp(-Math.abs(dy) / (n.r * 2.4));
       }
-      c.stroke();
+      c.lineTo(x, y);
     }
+    c.stroke();
   }
   for (const q of point)
     for (let r = 1; r <= 7; r++) {
       c.strokeStyle = tone(b, -contrast * (0.45 + rnd() * 0.4));
       c.lineWidth = 0.7 + rnd() * 0.8;
       const [half, len] = [(q.w * r) / 7, (q.l * r) / 7];
-      for (const sx of [-SIZE, 0, SIZE]) for (const sy of [-SIZE, 0, SIZE]) {
-        c.beginPath();
-        c.moveTo(q.x + sx + len * 1.6, q.y + sy - half);
-        c.quadraticCurveTo(q.x + sx - len * 0.9, q.y + sy, q.x + sx + len * 1.6, q.y + sy + half);
-        c.stroke();
-      }
+      c.beginPath();
+      c.moveTo(q.x + len * 1.6, q.y - half);
+      c.quadraticCurveTo(q.x - len * 0.9, q.y, q.x + len * 1.6, q.y + half);
+      c.stroke();
     }
   for (const n of knot)
-    for (const sx of [-SIZE, 0, SIZE]) for (const sy of [-SIZE, 0, SIZE])
-      for (const [k, t] of [[1, -0.42], [0.72, -0.28], [0.45, -0.55]]) {
-        c.fillStyle = tone(b, t);
-        c.beginPath();
-        c.ellipse(n.x + sx, n.y + sy, n.r * k * 1.25, n.r * k * 0.85, 0, 0, TAU);
-        c.fill();
-      }
+    for (const [k, t] of [[1, -0.42], [0.72, -0.28], [0.45, -0.55]]) {
+      c.fillStyle = tone(b, t);
+      c.beginPath();
+      c.ellipse(n.x, n.y, n.r * k * 1.25, n.r * k * 0.85, 0, 0, TAU);
+      c.fill();
+    }
   const dashes = (count: number, k: number, long: number) => {
     for (let i = 0; i < count; i++) {
       c.fillStyle = tone(b, k * (0.6 + rnd() * 0.4));
@@ -178,39 +202,31 @@ function planks(c: Ctx, px: (m: number) => number, base: THREE.Color, rnd: () =>
   const rows = Math.round(SIZE / px(width));
   const rh = SIZE / rows;
   for (let r = 0; r < rows; r++) {
-    let x = -rnd() * px(1.2);
-    while (x < SIZE) {
-      const len = px(0.8 + rnd() * 1.2);
+    for (const [x, len] of row(px, rnd, 0.8, 1.2)) {
       const t = base.clone().lerp(new THREE.Color(rnd() > 0.5 ? "#ffffff" : "#000000"), rnd() * 0.12);
       c.fillStyle = t.getStyle();
       c.fillRect(x, r * rh, len, rh);
       grainLines(c, t, rnd, x, r * rh, len, rh, true);
       c.fillStyle = tone(base, -0.45);
       c.fillRect(x, r * rh, gap, rh);
-      // both ends of the texture: boards wrap around
-      if (x + len > SIZE) {
-        c.fillStyle = t.getStyle();
-        c.fillRect(x - SIZE, r * rh, len, rh);
-        grainLines(c, t, rnd, x - SIZE, r * rh, len, rh, true);
-      }
-      x += len;
+      c.fillStyle = tone(base, -0.4);
+      c.fillRect(x, r * rh, len, gap);
     }
-    c.fillStyle = tone(base, -0.4);
-    c.fillRect(0, r * rh, SIZE, gap);
   }
 }
 
 /** A grid of tiles with grout, each tile a little different. */
 function tiles(c: Ctx, px: (m: number) => number, base: THREE.Color, rnd: () => number, w: number, h: number, grout: string, bond = 0, vary = 0.06, inner?: (x: number, y: number, tw: number, th: number) => void) {
   const cols = Math.max(1, Math.round(SIZE / px(w)));
-  const rows = Math.max(1, Math.round(SIZE / px(h)));
+  // (rows in a bond take turns: an even number of them)
+  const rows = bond ? 2 * Math.round(SIZE / px(h) / 2) : Math.max(1, Math.round(SIZE / px(h)));
   const tw = SIZE / cols;
   const th = SIZE / rows;
   c.fillStyle = grout;
   c.fillRect(0, 0, SIZE, SIZE);
   const g = Math.max(1.2, px(0.004));
   for (let r = 0; r < rows; r++)
-    for (let i = -1; i < cols; i++) {
+    for (let i = 0; i < cols; i++) {
       const x = i * tw + (r % 2 ? bond * tw : 0);
       const y = r * th;
       c.fillStyle = tone(base, (rnd() - 0.5) * vary * 2);
@@ -232,7 +248,7 @@ function roofRows(c: Ctx, px: (m: number) => number, b: THREE.Color, rnd: () => 
   c.fillRect(0, 0, SIZE, SIZE);
   for (let r = 0; r < rows; r++) {
     const shift = kind === "pantile" ? 0 : (r % 2) * tw * 0.5;
-    for (let i = -1; i < cols + 1; i++) {
+    for (let i = 0; i < cols; i++) {
       const x = i * tw + shift;
       const y = r * th;
       const v = (rnd() - 0.5) * (kind === "slate" ? 0.14 : 0.1);
@@ -261,7 +277,40 @@ function roofRows(c: Ctx, px: (m: number) => number, b: THREE.Color, rnd: () => 
   }
 }
 
-const PAINTERS: Record<string, Painter> = {
+const veneer: Painter = (c, _px, b, rnd) => {
+  c.fillStyle = b.getStyle();
+  c.fillRect(0, 0, SIZE, SIZE);
+  grainLines(c, b, rnd, 0, 0, SIZE, SIZE, true);
+  grainLines(c, b, rnd, 0, 0, SIZE, SIZE, true);
+};
+const carpet: Painter = (c, _px, b, rnd) => {
+  c.fillStyle = b.getStyle();
+  c.fillRect(0, 0, SIZE, SIZE);
+  speckle(c, b, rnd, 14000, 0.2, 1.2);
+};
+const render: Painter = (c, _px, b, rnd) => {
+  c.fillStyle = b.getStyle();
+  c.fillRect(0, 0, SIZE, SIZE);
+  speckle(c, b, rnd, 9000, 0.08, 1.2);
+};
+const CONCRETE: Painter[] = [
+  (c, px, b, rnd) => {
+    c.fillStyle = b.getStyle();
+    c.fillRect(0, 0, SIZE, SIZE);
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = tone(b, (rnd() - 0.5) * 0.12);
+      c.globalAlpha = 0.25;
+      c.beginPath();
+      c.arc(rnd() * SIZE, rnd() * SIZE, px(0.1 + rnd() * 0.3), 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  },
+  (c, _px, b, rnd) => speckle(c, b, rnd, 4000, 0.25, 1.5),
+];
+
+/** How each finish is painted; in layers where fine things lie on large soft ones. */
+const PAINTERS: Record<string, Painter | Painter[]> = {
   roof_clay: (c, px, b, rnd) => roofRows(c, px, b, rnd, 0.22, 0.32, "pantile"),
   roof_clay_dark: (c, px, b, rnd) => roofRows(c, px, b, rnd, 0.22, 0.32, "pantile"),
   roof_concrete: (c, px, b, rnd) => roofRows(c, px, b, rnd, 0.3, 0.33, "flat"),
@@ -357,8 +406,8 @@ const PAINTERS: Record<string, Painter> = {
     const rr = SIZE / (cols * 3);
     const hh = Math.sqrt(3) * rr;
     const rows = Math.round(SIZE / hh);
-    for (let i = -1; i <= cols * 2; i++)
-      for (let j = -1; j <= rows; j++) {
+    for (let i = 0; i < cols * 2; i++)
+      for (let j = 0; j < rows; j++) {
         const cx = i * rr * 1.5;
         const cy = j * (SIZE / rows) + (i % 2 ? SIZE / rows / 2 : 0);
         c.fillStyle = tone(b, (rnd() - 0.5) * 0.1);
@@ -389,59 +438,44 @@ const PAINTERS: Record<string, Painter> = {
         c.fill();
       }
     }),
-  terrazzo: (c, px, b, rnd) => {
-    c.fillStyle = b.getStyle();
-    c.fillRect(0, 0, SIZE, SIZE);
-    const chips = ["#8d8f92", "#b5683f", "#5d7a60", "#2b2c2e", "#f4f2ec", "#c9a47c"];
-    for (let i = 0; i < 900; i++) {
-      c.fillStyle = chips[Math.floor(rnd() * chips.length)];
-      c.beginPath();
-      const x = rnd() * SIZE;
-      const y = rnd() * SIZE;
-      const s = px(0.004 + rnd() * 0.014);
-      for (let k = 0; k < 5; k++) c.lineTo(x + Math.cos(k * 1.3 + rnd()) * s, y + Math.sin(k * 1.3 + rnd()) * s);
-      c.fill();
-    }
-  },
-  concrete: (c, px, b, rnd) => {
-    c.fillStyle = b.getStyle();
-    c.fillRect(0, 0, SIZE, SIZE);
-    for (let i = 0; i < 40; i++) {
-      c.fillStyle = tone(b, (rnd() - 0.5) * 0.12);
-      c.globalAlpha = 0.25;
-      c.beginPath();
-      c.arc(rnd() * SIZE, rnd() * SIZE, px(0.1 + rnd() * 0.3), 0, Math.PI * 2);
-      c.fill();
-    }
-    c.globalAlpha = 1;
-    speckle(c, b, rnd, 4000, 0.25, 1.5);
-  },
-  concrete_polished: (c, px, b, rnd) => {
-    PAINTERS.concrete(c, px, b, rnd);
-    c.strokeStyle = tone(b, -0.2);
-    c.lineWidth = 1;
-    c.strokeRect(0, 0, SIZE, SIZE);
-  },
+  // (a layer per colour: chips that overlap do so the same way on both sides of the edge)
+  terrazzo: [
+    (c, _px, b) => {
+      c.fillStyle = b.getStyle();
+      c.fillRect(0, 0, SIZE, SIZE);
+    },
+    ...["#8d8f92", "#b5683f", "#5d7a60", "#2b2c2e", "#f4f2ec", "#c9a47c"].map((chip): Painter => (c, px, _b, rnd) => {
+      c.fillStyle = chip;
+      for (let i = 0; i < 150; i++) {
+        c.beginPath();
+        const x = rnd() * SIZE;
+        const y = rnd() * SIZE;
+        const s = px(0.004 + rnd() * 0.014);
+        for (let k = 0; k < 5; k++) c.lineTo(x + Math.cos(k * 1.3 + rnd()) * s, y + Math.sin(k * 1.3 + rnd()) * s);
+        c.fill();
+      }
+    }),
+  ],
+  concrete: CONCRETE,
+  concrete_polished: [
+    ...CONCRETE,
+    (c, _px, b) => {
+      c.strokeStyle = tone(b, -0.2);
+      c.lineWidth = 1;
+      c.strokeRect(0, 0, SIZE, SIZE);
+    },
+  ],
   marble: (c, _px, b, rnd) => {
     c.fillStyle = b.getStyle();
     c.fillRect(0, 0, SIZE, SIZE);
     for (let i = 0; i < 14; i++) {
       c.strokeStyle = tone(b, -(0.15 + rnd() * 0.25));
       c.lineWidth = 0.6 + rnd() * 2;
+      c.lineCap = "round";
       c.beginPath();
-      let x = rnd() * SIZE;
-      let y = -10;
-      c.moveTo(x, y);
-      while (y < SIZE + 10) {
-        x += (rnd() - 0.5) * 50;
-        y += 15 + rnd() * 40;
-        c.lineTo(x, y);
-      }
+      for (const p of wander(rnd, ((i * 0.618 + rnd() * 0.05) % 1) * SIZE, 50, 15, 40)) c.lineTo(...p);
       c.stroke();
     }
-    c.strokeStyle = tone(b, -0.12);
-    c.lineWidth = 1;
-    c.strokeRect(0, 0, SIZE, SIZE);
   },
   slate: (c, px, b, rnd) => tiles(c, px, b, rnd, 0.4, 0.4, tone(b, -0.35), 0, 0.12, (x, y, w, h) => speckle2(c, b, rnd, x, y, w, h)),
   travertine: (c, px, b, rnd) =>
@@ -458,22 +492,15 @@ const PAINTERS: Record<string, Painter> = {
     let y = 0;
     while (y < SIZE) {
       const rh = px(0.25 + rnd() * 0.25);
-      let x = -rnd() * px(0.3);
-      while (x < SIZE) {
-        const w = px(0.3 + rnd() * 0.5);
+      for (const [x, w] of row(px, rnd, 0.3, 0.5)) {
         c.fillStyle = tone(b, (rnd() - 0.5) * 0.25);
         c.fillRect(x + 2, y + 2, w - 4, Math.min(rh, SIZE - y) - 4);
-        x += w;
       }
       y += rh;
     }
   },
-  carpet: (c, _px, b, rnd) => {
-    c.fillStyle = b.getStyle();
-    c.fillRect(0, 0, SIZE, SIZE);
-    speckle(c, b, rnd, 14000, 0.2, 1.2);
-  },
-  carpet_grey: (c, px, b, rnd) => PAINTERS.carpet(c, px, b, rnd),
+  carpet,
+  carpet_grey: carpet,
   sisal: (c, _px, b, rnd) => {
     const n = 32;
     const s = SIZE / n;
@@ -532,13 +559,8 @@ const PAINTERS: Record<string, Painter> = {
   acoustic_walnut: (c, px, b, rnd) => slats(c, px, b, rnd, "#1d1d1f"),
   acoustic_black: (c, px, b, rnd) => slats(c, px, b, rnd, "#47494d"),
   // veneer: a fine continuous grain (also the furniture's oak and walnut)
-  veneer_oak: (c, _px, b, rnd) => {
-    c.fillStyle = b.getStyle();
-    c.fillRect(0, 0, SIZE, SIZE);
-    grainLines(c, b, rnd, 0, 0, SIZE, SIZE, true);
-    grainLines(c, b, rnd, 0, 0, SIZE, SIZE, true);
-  },
-  veneer_walnut: (c, px, b, rnd) => PAINTERS.veneer_oak(c, px, b, rnd),
+  veneer_oak: veneer,
+  veneer_walnut: veneer,
   veneer_birch: (c, _px, b, rnd) => figure(c, b, rnd, { lines: 44, contrast: 0.2, wave: 13, cathedrals: 4 }),
   veneer_pine: (c, _px, b, rnd) => figure(c, b, rnd, { lines: 50, contrast: 0.32, wave: 8, cathedrals: 4, knots: 5 }),
   veneer_beech: (c, _px, b, rnd) => figure(c, b, rnd, { lines: 40, contrast: 0.16, wave: 5, flecks: 5200 }),
@@ -603,7 +625,7 @@ const PAINTERS: Record<string, Painter> = {
         x += Math.cos(dir) * 16;
         y += Math.sin(dir) * 16;
         c.lineTo(x, y);
-        if (w > 0.8 && rnd() < 0.12) {
+        if (w > 0.8 && rnd() < 0.08) {
           c.stroke();
           vein(x, y, dir + (rnd() - 0.5) * 1.6, w * 0.45, 9);
           c.strokeStyle = tone(b, 0.5);
@@ -614,7 +636,7 @@ const PAINTERS: Record<string, Painter> = {
       }
       c.stroke();
     };
-    for (let i = 0; i < 9; i++) vein(((i * 0.618) % 1) * SIZE, ((i * 0.31) % 1) * SIZE - 60, 0.6 + rnd() * 0.6, 0.7 + rnd() * 1.3, 30);
+    for (let i = 0; i < 5; i++) vein(((i * 0.618) % 1) * SIZE, ((i * 0.38) % 1) * SIZE, 0.7 + rnd() * 0.5, 0.7 + rnd() * 1.3, 24);
   },
   granite: (c, px, b, rnd) => {
     c.fillStyle = b.getStyle();
@@ -644,23 +666,21 @@ const PAINTERS: Record<string, Painter> = {
         const w = (w0 / sum) * SIZE;
         const t = b.clone().lerp(new THREE.Color(rnd() > 0.5 ? "#c9b89c" : "#5f6468"), rnd() * 0.45);
         const jag = Array.from({ length: 12 }, () => (rnd() - 0.5) * 7);
-        for (const s of [0, -SIZE]) {
-          const [l, r, top, bot] = [x + s + 3, x + s + w - 3, y + 3, y + rh - 3];
-          const at: [number, number][] = [[l + 6, top], [l + w / 3, top + jag[0]], [l + w / 1.7, top + jag[1]], [r - 6, top], [r, top + 6], [r + jag[2] * 0.4, top + rh / 2], [r, bot - 6], [r - 6, bot], [l + w / 1.8, bot + jag[3]], [l + w / 3, bot + jag[4]], [l + 6, bot], [l, bot - 6], [l + jag[5] * 0.4, top + rh / 2], [l, top + 6]];
-          c.fillStyle = t.getStyle();
-          c.beginPath();
-          for (const p of at) c.lineTo(...p);
-          c.fill();
-          c.save();
-          c.clip();
-          for (let i = 0; i < (w * rh) / 55; i++) {
-            c.fillStyle = tone(t, (rnd() - 0.55) * 0.35);
-            c.fillRect(l + rnd() * w, top + rnd() * rh, 1 + rnd() * 5, 1 + rnd() * 2.5);
-          }
-          c.fillStyle = tone(t, 0.18);
-          c.fillRect(l, top, w, 2);
-          c.restore();
+        const [l, r, top, bot] = [x + 3, x + w - 3, y + 3, y + rh - 3];
+        const at: [number, number][] = [[l + 6, top], [l + w / 3, top + jag[0]], [l + w / 1.7, top + jag[1]], [r - 6, top], [r, top + 6], [r + jag[2] * 0.4, top + rh / 2], [r, bot - 6], [r - 6, bot], [l + w / 1.8, bot + jag[3]], [l + w / 3, bot + jag[4]], [l + 6, bot], [l, bot - 6], [l + jag[5] * 0.4, top + rh / 2], [l, top + 6]];
+        c.fillStyle = t.getStyle();
+        c.beginPath();
+        for (const p of at) c.lineTo(...p);
+        c.fill();
+        c.save();
+        c.clip();
+        for (let i = 0; i < (w * rh) / 55; i++) {
+          c.fillStyle = tone(t, (rnd() - 0.55) * 0.35);
+          c.fillRect(l + rnd() * w, top + rnd() * rh, 1 + rnd() * 5, 1 + rnd() * 2.5);
         }
+        c.fillStyle = tone(t, 0.18);
+        c.fillRect(l, top, w, 2);
+        c.restore();
         x += w;
       }
       y += rh;
@@ -690,7 +710,7 @@ const PAINTERS: Record<string, Painter> = {
   brick_red: (c, px, b, rnd) => tiles(c, px, b, rnd, 0.225, 0.075, "#cfc8bc", 0.5, 0.14),
   brick_white: (c, px, b, rnd) => tiles(c, px, b, rnd, 0.225, 0.075, "#bdb8ae", 0.5, 0.05),
   brick_grey: (c, px, b, rnd) => tiles(c, px, b, rnd, 0.225, 0.075, "#a9a49c", 0.5, 0.12),
-  lawn: (c, px, b, rnd) => {
+  lawn: [(c, px, b, rnd) => {
     // a mown lawn: soft lighter and darker patches, faint mowing stripes, dense blades
     c.fillStyle = b.getStyle();
     c.fillRect(0, 0, SIZE, SIZE);
@@ -708,6 +728,7 @@ const PAINTERS: Record<string, Painter> = {
       c.fillRect(k * stripe, 0, stripe, SIZE);
     }
     c.globalAlpha = 1;
+  }, (c, _px, b, rnd) => {
     const blades = [tone(b, -0.28), tone(b, -0.12), tone(b, 0.1), tone(b, 0.25), "#9aa85a"];
     for (let i = 0; i < 22000; i++) {
       const x = rnd() * SIZE;
@@ -728,7 +749,7 @@ const PAINTERS: Record<string, Painter> = {
       c.arc(rnd() * SIZE, rnd() * SIZE, 1 + rnd() * 1.5, 0, Math.PI * 2);
       c.fill();
     }
-  },
+  }],
   paving: (c, px, b, rnd) => tiles(c, px, b, rnd, 0.4, 0.4, tone(b, -0.3), 0, 0.1, (x, y, w, h) => speckle2(c, b, rnd, x, y, w, h)),
   gravel: (c, px, b, rnd) => {
     c.fillStyle = tone(b, -0.3);
@@ -749,19 +770,15 @@ const PAINTERS: Record<string, Painter> = {
     const n = Math.round(SIZE / px(0.1));
     const s = SIZE / n;
     for (let i = 0; i < n; i++)
-      for (let j = -1; j <= n; j++) {
+      for (let j = 0; j < n; j++) {
         c.fillStyle = tone(b, (rnd() - 0.5) * 0.3);
         c.beginPath();
         c.ellipse(j * s + (i % 2 ? s / 2 : 0) + s / 2, i * s + s / 2, s * 0.44, s * 0.42, 0, 0, Math.PI * 2);
         c.fill();
       }
   },
-  render_white: (c, _px, b, rnd) => {
-    c.fillStyle = b.getStyle();
-    c.fillRect(0, 0, SIZE, SIZE);
-    speckle(c, b, rnd, 9000, 0.08, 1.2);
-  },
-  render_grey: (c, px, b, rnd) => PAINTERS.render_white(c, px, b, rnd),
+  render_white: render,
+  render_grey: render,
   bark: (c, _px, b, rnd) => {
     // furrows running up the trunk (v), ridges between them
     c.fillStyle = b.getStyle();
@@ -770,15 +787,9 @@ const PAINTERS: Record<string, Painter> = {
       const x = rnd() * SIZE;
       c.strokeStyle = tone(b, rnd() > 0.5 ? -0.4 : 0.12);
       c.lineWidth = 2 + rnd() * 5;
+      c.lineCap = "round";
       c.beginPath();
-      let y = 0;
-      let xx = x;
-      c.moveTo(xx, y);
-      while (y < SIZE) {
-        y += 12 + rnd() * 20;
-        xx += (rnd() - 0.5) * 10;
-        c.lineTo(xx, y);
-      }
+      for (const p of wander(rnd, x, 10, 12, 20)) c.lineTo(...p);
       c.stroke();
     }
   },
@@ -802,9 +813,7 @@ function speckle2(c: Ctx, b: THREE.Color, rnd: () => number, x: number, y: numbe
 
 /** Boards along x cut from one of the furniture's woods, each from another place in it. */
 function boards(c: Ctx, px: (m: number) => number, b: THREE.Color, rnd: () => number, width: number, wood: string, endless = false) {
-  const sheet = document.createElement("canvas");
-  sheet.width = sheet.height = SIZE;
-  PAINTERS[wood](sheet.getContext("2d")!, px, b, rnd);
+  const sheet = finishLook(wood).map!.image as HTMLCanvasElement;
   const rows = Math.round(SIZE / px(width));
   const rh = SIZE / rows;
   for (let r = 0; r < rows; r++) {
@@ -812,16 +821,14 @@ function boards(c: Ctx, px: (m: number) => number, b: THREE.Color, rnd: () => nu
     const start = endless ? 0 : rnd() * SIZE;
     for (let i = 0; i + 1 < ends.length; i++) {
       const [x, len, from, shade] = [start + ends[i], ends[i + 1] - ends[i], rnd() * (SIZE - rh), (rnd() - 0.5) * 0.3];
-      for (const s of [0, -SIZE]) {
-        c.drawImage(sheet, 0, from, len, rh, x + s, r * rh, len, rh);
-        c.fillStyle = shade > 0 ? `rgba(255,232,200,${shade * 0.5})` : `rgba(0,0,0,${-shade})`;
-        c.fillRect(x + s, r * rh, len, rh);
-        c.fillStyle = tone(b, -0.5);
-        if (!endless) c.fillRect(x + s, r * rh, 1.2, rh);
-      }
+      c.drawImage(sheet, 0, from, len, rh, x, r * rh, len, rh);
+      c.fillStyle = shade > 0 ? `rgba(255,232,200,${shade * 0.5})` : `rgba(0,0,0,${-shade})`;
+      c.fillRect(x, r * rh, len, rh);
+      c.fillStyle = tone(b, -0.5);
+      if (!endless) c.fillRect(x, r * rh, 1.2, rh);
+      c.fillStyle = tone(b, -0.45);
+      c.fillRect(x, r * rh, len, 1.3);
     }
-    c.fillStyle = tone(b, -0.45);
-    c.fillRect(0, r * rh, SIZE, 1.3);
   }
 }
 
@@ -830,12 +837,12 @@ function blocks(c: Ctx, px: (m: number) => number, b: THREE.Color, rnd: () => nu
   const cols = Math.round(SIZE / px(0.3));
   const cw = SIZE / cols;
   const rh = px(0.08);
-  const rows = Math.ceil(SIZE / rh) + 4;
+  const rows = Math.round(SIZE / rh);
   const rise = cw / 2;
   c.fillStyle = tone(b, -0.4);
   c.fillRect(0, 0, SIZE, SIZE);
   for (let i = 0; i < cols; i++)
-    for (let j = -4; j < rows; j++)
+    for (let j = 0; j < rows; j++)
       for (const half of [0, 1]) {
         const x0 = i * cw + half * (cw / 2);
         const x1 = x0 + cw / 2;
@@ -940,7 +947,16 @@ export function finishLook(id: string): { map: THREE.Texture | null; color: stri
     canvas.width = canvas.height = SIZE;
     const c = canvas.getContext("2d")!;
     const span = SPAN[id] ?? 2;
-    paint(c, (m) => (m / span) * SIZE, new THREE.Color(color), random(id.length * 7919 + id.charCodeAt(0)));
+    // each layer, then the same eight times around it: what sticks out on one side comes in
+    // on the other, so the texture repeats without a seam
+    const seed = id.length * 7919 + id.charCodeAt(0);
+    for (const [i, layer] of [paint].flat().entries())
+      for (const [x, y] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        c.save();
+        c.translate(x * SIZE, y * SIZE);
+        layer(c, (m) => (m / span) * SIZE, new THREE.Color(color), random(seed + i * 104729));
+        c.restore();
+      }
     const map = new THREE.CanvasTexture(canvas);
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
     // texture coordinates are metres

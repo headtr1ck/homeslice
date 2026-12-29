@@ -29,7 +29,7 @@ export const FINISH_LIST: Finish[] = [
   f("oak_grey", "wood", FLOOR, "#a39a8e"),
   f("parquet_squares", "wood", FLOOR, "#b8895a"),
   f("pine", "wood", FLOOR, "#d9b070"),
-  f("oak_dark", "wood", FLOOR, "#57402f"),
+  f("oak_dark", "wood", FLOOR, "#4f3a2b"),
   f("oak_white", "wood", FLOOR, "#d8d0c2"),
   f("teak", "wood", FLOOR, "#9a6a3c"),
   f("bamboo", "wood", FLOOR, "#d3b67a"),

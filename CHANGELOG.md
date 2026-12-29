@@ -31,6 +31,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   each with its own grain; worktops in granite and black marble, too. New for floors: pine boards, dark and whitewashed oak, teak,
   bamboo, cork, granite and black marble; for walls: pine panelling, birch and dark oak veneer, cork and natural stone. The dots
   to pick a finish show the grain.
+- **Floors, walls and roofs repeat without a seam.** Where a pattern repeated, every metre or two, marble veins, terrazzo chips
+  and boards were cut off; now they run on. Boards, bricks and veins of the existing finishes lie a little differently than before.
 
 ## [0.8.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.1) – 2026-12-29
 
