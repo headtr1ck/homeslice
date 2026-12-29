@@ -1,3 +1,4 @@
+import { isAccentLight } from "../model/tiles";
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon, roomHeating } from "../ha/hass";
 import { CORNERS, positionOf, isEntity, isFloors, isPreset, isJoined, isTiles, isRooms, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, buttonsOf, columnsOf, excluded, showOf, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type SmallButton, type Tool } from "./controls";
@@ -2788,7 +2789,9 @@ export class HomesliceCard extends LitElement {
     // (it keeps its own key: redrawn when the day, the sun's place or the house changes)
     this.updateSunPath(hass);
     this.syncLamps(hass);
-    const lights = this.rooms.map((r) => lightsLook(hass, this.roomLights(r.key)));
+    // (light tiles and neon signs shine on their wall: they don't light the room's floor)
+    const accents = new Set(this.rooms.flatMap((r) => r.room.furniture.flatMap((f) => (f.entity && isAccentLight(f.model) ? [f.entity] : []))));
+    const lights = this.rooms.map((r) => lightsLook(hass, this.roomLights(r.key).filter((e) => !accents.has(e))));
     const lamps = this.lamps.map((l) => lightsLook(hass, [l.entity]));
     const inverted = new Set(this.house.invertedCovers);
     const covers = this.openings.map((o) => (o.cover ? coverOpen(hass, o.cover, inverted.has(o.cover)) : null));

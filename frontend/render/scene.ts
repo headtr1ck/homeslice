@@ -607,6 +607,8 @@ export class HouseRenderer {
   private lamps = new Map<string, THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[]>();
   /** The glowing parts (bulbs, shades, opal glass) of pieces linked to a light, by light. */
   private pieceGlows = new Map<string, THREE.MeshLambertMaterial[]>();
+  /** What decorative lights (light tiles, a neon sign) throw on the wall behind them, by their lamp. */
+  private pieceShines = new Map<string, THREE.MeshBasicMaterial[]>();
   /**
    * Real light from the lamps that are on: a fixed pool (the shaders never change), given
    * to the brightest lamps on the levels in view. Where each lamp is: level and plan point.
@@ -1046,6 +1048,7 @@ if (snowCover > 0.05) {
     this.heatFields.clear();
     this.entityTints.clear();
     this.pieceGlows.clear();
+    this.pieceShines.clear();
     this.devices.clear();
     this.underfloors.clear();
     this.spills.clear();
@@ -2712,6 +2715,18 @@ if (snowCover > 0.05) {
     const list = this.pieceGlows.get(entity) ?? [];
     list.push(...own.values());
     this.pieceGlows.set(entity, list);
+    const spots: THREE.Object3D[] = [];
+    piece.traverse((o) => o.userData.shine && spots.push(o));
+    for (const o of spots) {
+      const m = new THREE.MeshBasicMaterial({ map: (this.glowTexture ??= glowTexture()), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, visible: false });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(...(o.userData.shine as [number, number])), m);
+      mesh.renderOrder = 2;
+      // (light is nothing to tap)
+      mesh.raycast = () => {};
+      o.add(mesh);
+      materials.add(m);
+      this.pieceShines.set(entity, [...(this.pieceShines.get(entity) ?? []), m]);
+    }
     if (this.lampLooks.has(entity)) this.setLamp(entity, this.lampLooks.get(entity)!);
   }
 
@@ -3038,13 +3053,19 @@ if (snowCover > 0.05) {
         m.emissiveIntensity = 0;
       }
     }
+    const rgb = this.lightRgb(light?.rgb ?? [0, 0, 0]);
+    const c = new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
+    const shines = this.pieceShines.get(entity);
+    for (const m of shines ?? []) {
+      m.visible = !!light;
+      if (light) m.color.copy(c).multiplyScalar((0.3 + 0.7 * light.brightness) * (0.3 + 0.6 * this.night));
+    }
     for (const glow of this.lamps.get(entity) ?? []) {
-      if (!light) {
+      // (a decorative light has its shine on the wall, no pool on the floor)
+      if (!light || shines) {
         glow.visible = false;
         continue;
       }
-      const rgb = this.lightRgb(light.rgb);
-      const c = new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
       // by day the room's real light does most of it: the pool on the floor stays soft
       glow.material.color.copy(c).multiplyScalar((0.35 + 0.65 * light.brightness) * (0.4 + 0.6 * this.night) * ((glow.userData.k as number | undefined) ?? 1));
       glow.visible = true;
@@ -5487,7 +5508,8 @@ if (snowCover > 0.05) {
     const groups = new Map<string, { level: number; score: number; pos: THREE.Vector3; rgb: [number, number, number]; weight: number; count: number }>();
     for (const [entity, places] of this.lampPlaces) {
       const base = this.lampLooks.get(entity);
-      if (!base) continue;
+      // (a decorative light is an accent: it lights no room)
+      if (!base || this.pieceShines.has(entity)) continue;
       const look = this.shownLook(base, entity);
       for (const p of places) {
         const level = this.levels[p.level];

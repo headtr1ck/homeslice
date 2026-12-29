@@ -536,6 +536,13 @@ def validate(house: Any) -> list[dict[str, str]]:
             if picture is not MISSING and not (isinstance(picture, str) and PHOTO.match(picture)):
                 err(fp, "picture must be a picture file name, e.g. holiday.jpg.")
                 continue
+            tiles = get(fi, "tiles")
+            if tiles is not MISSING and not (
+                isinstance(tiles, list) and 0 < len(tiles) <= 200
+                and all(isinstance(t, list) and len(t) == 2 and all(is_num(n) and n == int(n) and abs(n) <= 500 for n in t) for t in tiles)
+            ):
+                err(fp, "tiles must be a list of [column, row] in whole numbers (1–200 tiles), e.g. [[0, 0], [1, 0]].")
+                continue
             check_info(get(fi, "info"), fp)
 
     def check_dormers(list_in: Any, path: str) -> None:

@@ -1,5 +1,6 @@
 // Pieces and lights along a line (a hedge, a fence, a path, an LED strip): the line's points,
 // its corners rounded if it is smooth, and the straight stretches it is drawn in.
+import type { Tile } from "./tiles";
 import type { Vec2 } from "./types";
 
 /**
@@ -166,6 +167,8 @@ export function pointsBox(points: Vec2[]): { min: Vec2; max: Vec2 } {
 export interface PieceShape {
   area?: Vec2[];
   line?: Vec2[];
+  /** Light tiles as they are laid out (model/tiles.ts). */
+  tiles?: Tile[];
 }
 
 /**
@@ -174,7 +177,8 @@ export interface PieceShape {
  * as any other. Undefined for a piece of its plain rectangle (and for hedges, fences and
  * paths along a line: they are drawn stretch by stretch).
  */
-export function pieceShape(f: { type: string; at: Vec2; area?: Vec2[]; line?: Vec2[]; smooth?: boolean; rotation: number; mirror?: boolean }): PieceShape | undefined {
+export function pieceShape(f: { type: string; at: Vec2; area?: Vec2[]; line?: Vec2[]; smooth?: boolean; tiles?: Tile[]; rotation: number; mirror?: boolean }): PieceShape | undefined {
+  if (f.tiles) return { tiles: f.tiles };
   const pts = f.area ?? (f.type === "water" ? f.line : undefined);
   if (!pts) return undefined;
   const a = (-f.rotation * Math.PI) / 180;

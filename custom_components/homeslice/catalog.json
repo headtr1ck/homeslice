@@ -1824,6 +1824,68 @@
    }
   },
   {
+   "model": "modern:media_wall",
+   "name": "Media wall",
+   "group": "living",
+   "type": "tv",
+   "size": [
+    3,
+    0.42,
+    2.4
+   ],
+   "finishes": [
+    "oak",
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
+    "white",
+    "anthracite",
+    "black"
+   ],
+   "tags": [
+    "media_player",
+    "screen"
+   ]
+  },
+  {
+   "model": "modern:basket",
+   "name": "Woven basket",
+   "group": "living",
+   "type": "item",
+   "size": [
+    0.44,
+    0.44,
+    0.36
+   ],
+   "finishes": [
+    "sand",
+    "white",
+    "grey",
+    "brown",
+    "black"
+   ],
+   "options": {
+    "holds": [
+     "blankets",
+     "cushions",
+     "firewood",
+     "toys",
+     "empty"
+    ]
+   },
+   "sizes": {
+    "firewood": [
+     0.44,
+     0.44,
+     0.42
+    ]
+   }
+  },
+  {
    "model": "modern:fireplace_wall",
    "name": "Built-in fireplace",
    "group": "living",
@@ -3194,6 +3256,8 @@
      "dishwasher_integrated",
      "dishwasher_semi",
      "dishwasher_free",
+     "washer",
+     "dryer",
      "shelves"
     ],
     "handle": [
@@ -3539,6 +3603,101 @@
    "elevation": 1.55
   },
   {
+   "model": "modern:hood_island",
+   "name": "Island hood",
+   "group": "kitchen",
+   "type": "kitchen_upper",
+   "size": [
+    0.9,
+    0.6,
+    1
+   ],
+   "finishes": [
+    "silver",
+    "black",
+    "white",
+    "anthracite"
+   ],
+   "tags": [
+    "fan"
+   ],
+   "options": {
+    "style": [
+     "box",
+     "cylinder",
+     "glass"
+    ]
+   },
+   "sizes": {
+    "box": [
+     0.9,
+     0.6,
+     1
+    ],
+    "cylinder": [
+     0.4,
+     0.4,
+     1
+    ],
+    "glass": [
+     0.9,
+     0.6,
+     1
+    ]
+   },
+   "mount": "ceiling"
+  },
+  {
+   "model": "modern:kitchenette",
+   "name": "Kitchenette",
+   "group": "kitchen",
+   "type": "kitchen",
+   "size": [
+    1,
+    0.6,
+    0.91
+   ],
+   "finishes": [
+    "white",
+    "anthracite",
+    "oak",
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
+    "green",
+    "blue",
+    "black",
+    "grey",
+    "beige",
+    "concrete",
+    "marble",
+    "terrazzo"
+   ],
+   "tags": [
+    "appliance"
+   ],
+   "accents": [
+    "marble",
+    "marble_black",
+    "granite",
+    "concrete",
+    "terrazzo",
+    "white",
+    "oak",
+    "black",
+    "anthracite"
+   ],
+   "widths": [
+    1,
+    1.2,
+    1.5
+   ]
+  },
+  {
    "model": "modern:range_cooker",
    "name": "Range cooker",
    "group": "kitchen",
@@ -3590,7 +3749,9 @@
    "options": {
     "style": [
      "modern",
-     "retro"
+     "retro",
+     "freezer",
+     "drinks"
     ]
    },
    "sizes": {
@@ -3598,6 +3759,16 @@
      0.6,
      0.68,
      1.5
+    ],
+    "freezer": [
+     0.6,
+     0.65,
+     1.85
+    ],
+    "drinks": [
+     0.6,
+     0.6,
+     1.85
     ]
    }
   },
@@ -4937,7 +5108,8 @@
    "options": {
     "style": [
      "upholstered",
-     "chest"
+     "chest",
+     "window"
     ]
    },
    "sizes": {
@@ -4950,6 +5122,11 @@
      1,
      0.45,
      0.5
+    ],
+    "window": [
+     1.6,
+     0.5,
+     0.48
     ]
    }
   },
@@ -5283,7 +5460,15 @@
    "options": {
     "holds": [
      "bins",
-     "books"
+     "books",
+     "covers"
+    ]
+   },
+   "sizes": {
+    "covers": [
+     0.8,
+     0.35,
+     1.1
     ]
    }
   },
@@ -5325,7 +5510,25 @@
     "grey",
     "pink",
     "green"
-   ]
+   ],
+   "options": {
+    "style": [
+     "tent",
+     "canopy"
+    ]
+   },
+   "sizes": {
+    "tent": [
+     1.3,
+     1.3,
+     1.8
+    ],
+    "canopy": [
+     1.2,
+     1.2,
+     2.4
+    ]
+   }
   },
   {
    "model": "modern:play_kitchen",
@@ -5396,6 +5599,58 @@
     "blue",
     "green"
    ]
+  },
+  {
+   "model": "modern:high_chair",
+   "name": "High chair",
+   "group": "kids",
+   "type": "chair",
+   "size": [
+    0.46,
+    0.5,
+    0.8
+   ],
+   "finishes": [
+    "oak",
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
+    "white",
+    "black",
+    "grey",
+    "green",
+    "pink"
+   ],
+   "accents": [
+    "white",
+    "grey",
+    "beige",
+    "green",
+    "silver",
+    "oak"
+   ],
+   "options": {
+    "style": [
+     "wood",
+     "plastic"
+    ]
+   },
+   "sizes": {
+    "wood": [
+     0.46,
+     0.5,
+     0.8
+    ],
+    "plastic": [
+     0.58,
+     0.62,
+     0.9
+    ]
+   }
   },
   {
    "model": "modern:playpen",
@@ -6962,6 +7217,94 @@
     "black",
     "silver",
     "white"
+   ]
+  },
+  {
+   "model": "modern:meeting_table",
+   "name": "Meeting table",
+   "group": "office",
+   "type": "table",
+   "size": [
+    2.4,
+    1.1,
+    0.75
+   ],
+   "finishes": [
+    "oak",
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
+    "white",
+    "black",
+    "anthracite"
+   ],
+   "accents": [
+    "black",
+    "white",
+    "silver"
+   ],
+   "options": {
+    "shape": [
+     "boat",
+     "rect",
+     "round"
+    ]
+   },
+   "sizes": {
+    "boat": [
+     2.4,
+     1.1,
+     0.75
+    ],
+    "rect": [
+     2,
+     1,
+     0.75
+    ],
+    "round": [
+     1.3,
+     1.3,
+     0.75
+    ]
+   }
+  },
+  {
+   "model": "modern:whiteboard_mobile",
+   "name": "Whiteboard on wheels",
+   "group": "office",
+   "type": "item",
+   "size": [
+    1.3,
+    0.55,
+    1.85
+   ],
+   "finishes": [
+    "white"
+   ],
+   "accents": [
+    "silver",
+    "black",
+    "white"
+   ]
+  },
+  {
+   "model": "modern:docking_station",
+   "name": "Docking station",
+   "group": "office",
+   "type": "item",
+   "size": [
+    0.2,
+    0.08,
+    0.025
+   ],
+   "finishes": [
+    "anthracite",
+    "silver",
+    "black"
    ]
   },
   {
@@ -8745,6 +9088,120 @@
    ],
    "mount": "wall",
    "elevation": 1.95
+  },
+  {
+   "model": "modern:light_tiles",
+   "name": "Light tiles",
+   "group": "ceiling_lights",
+   "type": "wall_lamp",
+   "size": [
+    0.805,
+    0.03,
+    0.398
+   ],
+   "finishes": [
+    "white",
+    "black"
+   ],
+   "tags": [
+    "light"
+   ],
+   "options": {
+    "shape": [
+     "triangles",
+     "hexagons",
+     "squares",
+     "lines"
+    ],
+    "turn": [
+     "level",
+     "upright"
+    ]
+   },
+   "sizes": {
+    "triangles": [
+     0.805,
+     0.03,
+     0.398
+    ],
+    "hexagons": [
+     1.037,
+     0.03,
+     0.466
+    ],
+    "squares": [
+     0.6,
+     0.03,
+     0.45
+    ],
+    "lines": [
+     0.7,
+     0.03,
+     0.485
+    ]
+   },
+   "mount": "wall",
+   "elevation": 1.35
+  },
+  {
+   "model": "modern:neon_sign",
+   "name": "Neon sign",
+   "group": "ceiling_lights",
+   "type": "wall_lamp",
+   "size": [
+    0.55,
+    0.04,
+    0.5
+   ],
+   "finishes": [
+    "pink",
+    "blue",
+    "yellow",
+    "green",
+    "red",
+    "white"
+   ],
+   "tags": [
+    "light"
+   ],
+   "options": {
+    "sign": [
+     "heart",
+     "bolt",
+     "star",
+     "cactus",
+     "hello"
+    ]
+   },
+   "sizes": {
+    "heart": [
+     0.55,
+     0.04,
+     0.5
+    ],
+    "bolt": [
+     0.35,
+     0.04,
+     0.6
+    ],
+    "star": [
+     0.55,
+     0.04,
+     0.55
+    ],
+    "cactus": [
+     0.45,
+     0.04,
+     0.6
+    ],
+    "hello": [
+     0.8,
+     0.04,
+     0.4
+    ]
+   },
+   "mount": "wall",
+   "elevation": 1.5
   },
   {
    "model": "modern:wall_updown",
@@ -10601,6 +11058,52 @@
    ]
   },
   {
+   "model": "modern:washer_cabinet",
+   "name": "Washing machine cabinet",
+   "group": "laundry",
+   "type": "washer",
+   "size": [
+    0.7,
+    0.65,
+    2
+   ],
+   "finishes": [
+    "white",
+    "oak",
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
+    "anthracite",
+    "grey",
+    "black"
+   ],
+   "tags": [
+    "appliance"
+   ],
+   "options": {
+    "style": [
+     "tall",
+     "basin"
+    ]
+   },
+   "sizes": {
+    "tall": [
+     0.7,
+     0.65,
+     2
+    ],
+    "basin": [
+     1.2,
+     0.62,
+     0.9
+    ]
+   }
+  },
+  {
    "model": "modern:freezer_chest",
    "name": "Chest freezer",
    "group": "laundry",
@@ -10936,6 +11439,84 @@
      1.7
     ]
    }
+  },
+  {
+   "model": "modern:parts_cabinet",
+   "name": "Small-parts cabinet",
+   "group": "workshop",
+   "type": "item",
+   "size": [
+    0.5,
+    0.16,
+    0.6
+   ],
+   "finishes": [
+    "blue",
+    "anthracite",
+    "red",
+    "grey",
+    "black"
+   ],
+   "mount": "wall",
+   "elevation": 1.1
+  },
+  {
+   "model": "modern:tool_charger",
+   "name": "Cordless tool rack with chargers",
+   "group": "workshop",
+   "type": "item",
+   "size": [
+    0.8,
+    0.2,
+    0.55
+   ],
+   "finishes": [
+    "oak",
+    "anthracite",
+    "white",
+    "black"
+   ],
+   "tags": [
+    "charger"
+   ],
+   "mount": "wall",
+   "elevation": 1.2
+  },
+  {
+   "model": "modern:bike_charger",
+   "name": "E-bike charger",
+   "group": "workshop",
+   "type": "item",
+   "size": [
+    0.2,
+    0.09,
+    0.45
+   ],
+   "finishes": [
+    "black",
+    "anthracite",
+    "white"
+   ],
+   "tags": [
+    "charger"
+   ],
+   "mount": "wall",
+   "elevation": 1
+  },
+  {
+   "model": "modern:wheel_stop",
+   "name": "Wheel stop",
+   "group": "workshop",
+   "type": "item",
+   "size": [
+    0.55,
+    0.15,
+    0.1
+   ],
+   "finishes": [
+    "black",
+    "yellow"
+   ]
   },
   {
    "model": "modern:garage_door_opener",
@@ -11382,6 +11963,74 @@
    ],
    "mount": "wall",
    "elevation": 0.15
+  },
+  {
+   "model": "modern:pool_pump",
+   "name": "Pool pump",
+   "group": "technical",
+   "type": "item",
+   "size": [
+    0.65,
+    0.3,
+    0.38
+   ],
+   "finishes": [
+    "blue",
+    "anthracite",
+    "grey"
+   ],
+   "tags": [
+    "water"
+   ],
+   "accents": [
+    "black",
+    "anthracite",
+    "blue"
+   ]
+  },
+  {
+   "model": "modern:pool_filter",
+   "name": "Pool sand filter",
+   "group": "technical",
+   "type": "item",
+   "size": [
+    0.55,
+    0.6,
+    1
+   ],
+   "finishes": [
+    "blue",
+    "white",
+    "sand",
+    "grey"
+   ],
+   "tags": [
+    "water"
+   ]
+  },
+  {
+   "model": "modern:pool_doser",
+   "name": "Pool dosing unit",
+   "group": "technical",
+   "type": "item",
+   "size": [
+    0.5,
+    0.32,
+    1.3
+   ],
+   "finishes": [
+    "white",
+    "anthracite",
+    "grey"
+   ],
+   "tags": [
+    "water"
+   ],
+   "accents": [
+    "white",
+    "blue",
+    "grey"
+   ]
   },
   {
    "model": "modern:outdoor_spigot",
@@ -15304,6 +15953,42 @@
      0.5,
      1.2,
      0.75
+    ]
+   }
+  },
+  {
+   "model": "modern:car_bus_classic",
+   "name": "Classic camper bus",
+   "group": "vehicles",
+   "type": "car",
+   "size": [
+    2.05,
+    4.35,
+    1.94
+   ],
+   "finishes": [
+    "red",
+    "blue",
+    "green",
+    "yellow",
+    "terracotta",
+    "grey",
+    "black"
+   ],
+   "tags": [
+    "vehicle"
+   ],
+   "accents": [
+    "white",
+    "beige",
+    "silver",
+    "black"
+   ],
+   "options": {
+    "roof": [
+     "closed",
+     "pop_up",
+     "boards"
     ]
    }
   },

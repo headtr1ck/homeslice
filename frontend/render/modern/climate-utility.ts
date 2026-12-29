@@ -263,7 +263,7 @@ function topSlots(b: Builder, w: number, y: number, z: number, depth: number, pi
  * the detergent drawer, a display and a program dial, a round door (a ring in the accent,
  * a glass porthole) over the drum whose paddles turn while it runs.
  */
-function laundryUnit(b: Builder, w: number, d: number, h: number, f: THREE.Material, a: THREE.Material, kind: "washer" | "dryer") {
+export function laundryUnit(b: Builder, w: number, d: number, h: number, f: THREE.Material, a: THREE.Material, kind: "washer" | "dryer") {
   const dark = mat("#26282b");
   const fz = d / 2;
   b.box(w, h - 0.02, d - 0.01, 0, 0.02, -0.005, f, 0.012);

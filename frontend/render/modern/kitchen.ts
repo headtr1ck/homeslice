@@ -8,6 +8,7 @@
 // the appliances.
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { laundryBase } from "./home-more";
 import { C, back, glass, mat, part, random, roundedRect, surface, tapGooseneck, v, Builder, type Build, type Handle } from "../modern";
 
 // ----- geometry -----
@@ -681,6 +682,7 @@ export const BUILDERS: Record<string, Build> = {
     const layout = b.options.fronts ?? "drawer_door";
     const top = b.options.top ?? "none";
     const sink: Sink | undefined = top === "sink" ? { x: 0, bw: Math.min(w - 0.16, 0.7), bd: d - 0.26, z: 0.03, goose: true, above: true } : undefined;
+    if (layout === "washer" || layout === "dryer") return laundryBase(b, w, d, h, f, a, layout);
     if (layout === "shelves") {
       openBase(b, w, d, h, f, a, sink);
       TOPS[top]?.(b, w, d, h);
