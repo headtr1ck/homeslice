@@ -232,6 +232,79 @@ test.describe.serial("actions for the card", () => {
     await page.close();
   });
 
+  test("homeslice.show goes close to the room, then back; its floor button shows all of the floor", async () => {
+    /** How much of the card's width or height a room fills (its larger share), and whether all of it is on the card. */
+    const room = (page, level, id) =>
+      page.evaluate(([level, id]) => {
+        const c = window.card;
+        const at = c.rooms.find((x) => x.key === `${level}/${id}`).room.polygon.map((p) => c.renderer.project(level, p));
+        const [xs, ys] = [at.map((p) => p.x), at.map((p) => p.y)];
+        const { width, height } = c.renderer.size;
+        const share = Math.max((Math.max(...xs) - Math.min(...xs)) / width, (Math.max(...ys) - Math.min(...ys)) / height);
+        return { share, all: Math.min(...xs) >= 0 && Math.min(...ys) >= 0 && Math.max(...xs) <= width && Math.max(...ys) <= height };
+      }, [level, id]);
+    const close = async (page, id, what, level = "ground") => {
+      const r = await room(page, level, id);
+      assert(r.all && r.share > 0.5, `${what}: ${JSON.stringify(r)}`);
+    };
+    const { page, errors } = await open(fixture, {}, size, undefined, { icons: true });
+    const floorButton = async (text) => {
+      await page.locator("homeslice-card nav.levels button", { hasText: text }).click();
+      await settled(page);
+    };
+    await floorButton("Ground Floor");
+    const floor = await camera(page);
+    // (measured now: the models that loaded since the start count, too)
+    await floorButton("All floors");
+    const house = await camera(page);
+
+    await show(page, { area_id: "kitchen", seconds: 600 });
+    await is(page, "3d day ground -", "the kitchen");
+    await close(page, "kitchen", "the kitchen");
+    await shot(page, "card-actions-close");
+    // the house built again (an edit, a layer): still there
+    const there = await camera(page);
+    await page.evaluate(() => { const c = window.card; c.loadedFor = undefined; c.hass = c.hass; });
+    await settled(page);
+    assert((await camera(page)) === there, "built again, the camera left the kitchen");
+    // another room of the floor, then the first ends: back to the whole house
+    await show(page, { area_id: "living_room", seconds: 600 });
+    await close(page, "living", "the living room");
+    await over(page);
+    await is(page, "3d day all -", "over");
+    assert((await camera(page)) === house, "not back at the house");
+
+    // its floor's button: all of the floor, and only then the whole house
+    await show(page, { area_id: "kitchen", seconds: 600 });
+    await floorButton("Ground Floor");
+    await is(page, "3d day ground -", "the floor's button");
+    assert((await camera(page)) === floor, "not all of the floor");
+    // from the floor itself: back to it
+    await show(page, { area_id: "kitchen", seconds: 600 });
+    await close(page, "kitchen", "from its floor");
+    await show(page, { home: true });
+    await floorButton("Ground Floor");
+    await show(page, { area_id: "kitchen", seconds: 600 });
+    await over(page);
+    await is(page, "3d day ground -", "back to the floor");
+    assert((await camera(page)) === floor, "not back at all of the floor");
+    // a floor: all of it
+    await show(page, { area_id: "kitchen", seconds: 600 });
+    await show(page, { floor_id: "ground_floor", seconds: 600 });
+    assert((await camera(page)) === floor, "asked for the floor");
+    await show(page, { home: true });
+
+    // on the plan, and in the night look
+    await show(page, { area_id: "kids_room", mode: "plan", look: "night", seconds: 600 });
+    await close(page, "kids", "on the plan", "first");
+    await show(page, { area_id: "kitchen", look: "night", seconds: 600 });
+    await close(page, "kitchen", "at night");
+    await over(page);
+    assert((await camera(page)) === house, "not back from the night");
+    assert(!errors.length, errors.join("\n"));
+    await page.close();
+  });
+
   test("homeslice.show in a mode and a look, for a while", async () => {
     const { page, errors } = await open(fixture, {}, size);
     await show(page, { area_id: "kids_room", mode: "plan", look: "night", seconds: 600 });
