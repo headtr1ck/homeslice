@@ -865,6 +865,8 @@ export class HomesliceCard extends LitElement {
   private keptHere = new Map<string, string>();
   /** The floor a plan started on by itself: back in 3D, the whole house shows again. */
   private startedOn: string | null = null;
+  /** The room of the floor shown the camera is close to (homeslice.show, `follow`); null: all of the floor. */
+  private closeTo: string | null = null;
   /** The viewer asked for the whole house, over the card's `level`. */
   private wholeHouse = false;
 
@@ -924,8 +926,8 @@ export class HomesliceCard extends LitElement {
     return !!this.house && this.floorsOf(this.house).some((l) => l.id === id) && id;
   }
 
-  /** Draws the card as its options are now, at a floor (null: the whole house; undefined: the one shown). */
-  private reshape(level?: string | null) {
+  /** Draws the card as its options are now, at a floor (null: the whole house; undefined: the one shown), close to a room of it. */
+  private reshape(level?: string | null, room: string | null = null) {
     const before = this.config;
     this.setConfig(this.baseConfig);
     const mode = this.config.mode !== before.mode;
@@ -935,7 +937,7 @@ export class HomesliceCard extends LitElement {
       this.stateSignature = "";
       this.syncStates();
       this.scheduleDraw();
-      if (level !== undefined && (level !== this._level || this._section)) this.goToFloor(level);
+      if (level !== undefined && (level !== this._level || room !== this.closeTo || this._section)) this.goToFloor(level, room);
       return;
     }
     if (mode) {
@@ -953,6 +955,7 @@ export class HomesliceCard extends LitElement {
     if (level !== undefined) {
       this.startedOn = null;
       this._level = level;
+      this.closeTo = room;
       this.wholeHouse = level === null;
       if (level === null && this.config.mode === "plan") {
         this._planAll = true;
@@ -963,9 +966,9 @@ export class HomesliceCard extends LitElement {
   }
 
   /** The floor buttons' way: a plan shows one floor or all side by side, the house in 3D turns to it. */
-  private goToFloor(id: string | null) {
-    if (this.config.mode === "plan") this.planFloors(id);
-    else void this.selectLevel(id);
+  private goToFloor(id: string | null, room: string | null = null) {
+    if (this.config.mode === "plan") this.planFloors(id, room);
+    else void this.selectLevel(id, room);
   }
 
   private layerChoices(config: HomesliceCardConfig): Partial<HomesliceCardConfig> {
@@ -1444,7 +1447,8 @@ export class HomesliceCard extends LitElement {
     const focused = this._level ? house.levels.find((l) => l.id === this._level) : undefined;
     this._level = focused?.id ?? null;
     this._hover = null;
-    if (focused) await this.renderer.setFocus(focused.index, false);
+    if (!focused) this.closeTo = null;
+    if (focused) await this.renderer.setFocus(focused.index, false, this.closeTo);
     // the same house built again (a layer, the roof, an edit): seen from where the viewer turned it
     this.renderer.restoreCamera(left);
     this.stateSignature = "";
@@ -1725,7 +1729,7 @@ export class HomesliceCard extends LitElement {
     // back to what was shown before
     const back = this.walkReturn;
     if (back !== this._level) await this.selectLevel(back ?? this._level);
-    else await this.renderer?.resetView();
+    else await this.resetView();
     this.placeLabels();
   }
 
@@ -3018,7 +3022,7 @@ export class HomesliceCard extends LitElement {
     }
     const start = this.plan || this.config.level ? this.startLevel(this.house) : null;
     if (this._level !== start || this._section) await this.selectLevel(start);
-    else await this.renderer.resetView();
+    else await this.resetView();
     this.placeLabels();
   }
 
@@ -3119,8 +3123,8 @@ export class HomesliceCard extends LitElement {
     if (this.eventReturn === undefined) this.eventReturn = this._level;
     if (Object.keys({ ...shown, ...this.askedAwhile }).length) {
       this.askedAwhile = shown;
-      this.reshape(where.levelId);
-    } else if (this._level !== where.levelId) await this.selectLevel(where.levelId);
+      this.reshape(where.levelId, where.roomId);
+    } else if (this._level !== where.levelId || this.closeTo !== (where.roomId ?? null)) await this.selectLevel(where.levelId, where.roomId);
     clearTimeout(this.eventTimer);
     this.eventTimer = window.setTimeout(() => void this.endEvent(), (seconds ?? this.config.follow_seconds ?? 30) * 1000);
   }
@@ -3132,16 +3136,14 @@ export class HomesliceCard extends LitElement {
     // not if someone took over in the meantime
     if (this.eventPanel && this._popup?.key === this.eventPanel && Date.now() - this.lastTouch >= 20000) this.closePopup();
     this.eventPanel = null;
-    const stay = back === undefined || Date.now() - this.lastTouch < 20000 || this._level === back;
+    const stay = back === undefined || Date.now() - this.lastTouch < 20000 || (this._level === back && !this.closeTo);
     if (Object.keys(this.askedAwhile).length) {
       // (the mode and the look were for a while in any case)
       this.askedAwhile = {};
       return this.reshape(stay ? undefined : back);
     }
     if (stay) return;
-    if (back === null) {
-      if (this._level) await this.selectLevel(this._level);
-    } else await this.selectLevel(back);
+    await this.selectLevel(back);
   }
 
   /** The colour steps per reading: the card's own, else the defaults. */
@@ -3237,10 +3239,10 @@ export class HomesliceCard extends LitElement {
   private _planAll: boolean | null = null;
 
   /** A plan's floor buttons: one floor, or every floor side by side (the plan is built again). */
-  private planFloors(levelId: string | null) {
+  private planFloors(levelId: string | null, room: string | null = null) {
     const all = levelId === null;
     if (all === (this.config.floors === "all")) {
-      if (levelId) this.selectLevel(levelId);
+      if (levelId) this.selectLevel(levelId, room);
       return;
     }
     this._planAll = all;
@@ -3251,6 +3253,7 @@ export class HomesliceCard extends LitElement {
       void this.renderer?.setSection(null, false);
     }
     this._level = levelId;
+    this.closeTo = room;
     this.setConfig(this.baseConfig);
     this.hass = this.hass;
   }
@@ -3333,6 +3336,7 @@ export class HomesliceCard extends LitElement {
     // a plan goes back to the floor it showed
     if (section && !this._section) this.sectionFrom = this._level;
     this._section = section?.id ?? null;
+    this.closeTo = null;
     this.clearLabels();
     this.transitioning = true;
     if (section) {
@@ -3350,10 +3354,18 @@ export class HomesliceCard extends LitElement {
     this.dispatchEvent(new CustomEvent("homeslice-rendered"));
   }
 
-  private async selectLevel(id: string | null) {
+  /** The camera back where it starts: all of the floor (or house) shown. */
+  private async resetView() {
+    this.closeTo = null;
+    await this.renderer?.resetView();
+  }
+
+  /** Turns to a floor (the one shown: back to the whole house), close to one of its rooms; from there its floor is all of it again. */
+  private async selectLevel(id: string | null, room: string | null = null) {
     if (!this.renderer || !this.house) return;
+    const same = id === this._level && room === this.closeTo;
     // a plan shows one floor all the time
-    if (this.plan && (id === null || id === this._level)) return;
+    if (this.plan && (id === null || same)) return;
     // busy from the start: whoever waits for the floor change waits through the hover's end too
     this.transitioning = true;
     this.clearLabels();
@@ -3362,13 +3374,14 @@ export class HomesliceCard extends LitElement {
       this._section = null;
       await this.renderer.setSection(null);
     }
-    this._level = this._level === id ? null : id;
+    this._level = same ? null : id;
+    this.closeTo = this._level && room;
     this.wholeHouse = this._level === null;
     this.startedOn = null;
     const index = this._level ? this.house.levels.find((l) => l.id === this._level)?.index ?? null : null;
     this._hover = null;
     await this.renderer.setHover(null);
-    await this.renderer.setFocus(index);
+    await this.renderer.setFocus(index, true, this.closeTo);
     this.transitioning = false;
     this.placeLabels();
     this.dispatchEvent(new CustomEvent("homeslice-rendered"));
@@ -4348,7 +4361,7 @@ export class HomesliceCard extends LitElement {
     if (!this.interactive || !this.renderer || this.transitioning) return;
     this.transitioning = true;
     this.clearLabels();
-    await this.renderer.resetView();
+    await this.resetView();
     this.transitioning = false;
     this.placeLabels();
     this.dispatchEvent(new CustomEvent("homeslice-rendered"));

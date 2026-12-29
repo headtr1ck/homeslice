@@ -706,6 +706,8 @@ export class HouseRenderer {
   private facade?: string;
   private size = { width: 1, height: 1 };
   private focus: number | null = null;
+  /** The room of that floor the camera is close to (its id). */
+  private closeTo: string | null = null;
   private animation = 0;
   private hover: number | null = null;
   private hoverAnimation = 0;
@@ -1008,6 +1010,7 @@ if (snowCover > 0.05) {
     }
     this.sun.castShadow = !this.view.plan && this.quality !== "low";
     this.focus = null;
+    this.closeTo = null;
     this.hover = null;
     this.orientation = this.cameraFor(null);
     this.box = this.boxFor(null);
@@ -4692,10 +4695,12 @@ if (snowCover > 0.05) {
 
   /**
    * Shows the house up to `index` (null: everything). Levels above lift away and fade,
-   * and the camera moves to the focused level's camera. Resolves when the transition ends.
+   * and the camera moves to the focused level's camera, close to one of its rooms if `room`
+   * names it. Resolves when the transition ends.
    */
-  setFocus(index: number | null, animate = true): Promise<void> {
+  setFocus(index: number | null, animate = true, room: string | null = null): Promise<void> {
     this.focus = index;
+    this.closeTo = room;
     const from = {
       camera: { ...this.orientation },
       zoom: this.zoom,
@@ -5075,7 +5080,7 @@ if (snowCover > 0.05) {
     const level = this.focus === null ? null : this.levelIds[this.focus];
     return {
       // what is shown, and the view it starts from
-      shown: JSON.stringify([this.model?.id, level, this.section?.id, this.cameraFor(this.focus)]),
+      shown: JSON.stringify([this.model?.id, level, this.closeTo, this.section?.id, this.cameraFor(this.focus)]),
       moving: !!this.focusDone,
       camera: { orientation: this.orientation, zoom: this.zoom, pan: this.pan },
     };
@@ -5086,7 +5091,7 @@ if (snowCover > 0.05) {
     if (!left.moving && left.shown === this.cameraLeft.shown) Object.assign(this, left.camera);
   }
 
-  /** Animates back to the configured camera of the current focus. */
+  /** Animates back to the configured camera of the current focus (all of the floor, if it was close to a room). */
   resetView(): Promise<void> {
     // a section: back to looking across its cut
     if (this.section) return this.setFocus(this.focus).then(() => this.setSection(this.section));
@@ -5212,7 +5217,7 @@ if (snowCover > 0.05) {
 
   /** What the place depends on. */
   private fitKey(index: number | null) {
-    return JSON.stringify([this.size, this.taken, index, this.cameraFor(index), this.section?.id]);
+    return JSON.stringify([this.size, this.taken, index, index === this.focus && this.closeTo, this.cameraFor(index), this.section?.id]);
   }
 
   private findFit(index: number | null): Fit {
@@ -5235,6 +5240,8 @@ if (snowCover > 0.05) {
           const v = new THREE.Vector3(px + x, l.baseY + h, pz + z).project(this.camera);
           return [((v.x + 1) / 2) * width, ((1 - v.y) / 2) * height];
         })));
+      const close = this.closeRoom(i);
+      if (close) return void rooms.push(seen(close.polygon, [close.floorLevel ?? 0, level.height]));
       // (a card of some rooms has no outline)
       const walls = level.outer.length ? [level.outer, ...level.annexesOuter] : level.rooms.filter((r) => r.kind === "room").map((r) => r.polygon);
       rooms.push(...walls.map((p) => seen(p, [0, level.height])));
@@ -5362,13 +5369,25 @@ if (snowCover > 0.05) {
     s.updateProjectionMatrix();
   }
 
+  /** The room the camera is close to, if it is on this floor. */
+  private closeRoom(index: number) {
+    return this.closeTo !== null && index === this.focus ? this.model?.levels[index]?.rooms.find((r) => r.id === this.closeTo) : undefined;
+  }
+
   /**
    * World box of the whole house (index null) or of one level, levels at rest (or lifted
-   * by `lifts`). A focused level is framed on its rooms and the ground of its outdoor areas; what
+   * by `lifts`), or of the room the camera is close to. A focused level is framed on its rooms and the ground of its outdoor areas; what
    * stands there (a tree) may reach over the edge.
    */
   private boxFor(index: number | null, lifts?: number[]): THREE.Box3 {
     const box = new THREE.Box3();
+    const close = index === null ? undefined : this.closeRoom(index);
+    if (close) {
+      const { group, baseY } = this.levels[index!];
+      const { x, z } = group.position;
+      const height = this.levelHeights[index!];
+      return box.setFromPoints(close.polygon.flatMap(([px, pz]) => [close.floorLevel ?? 0, height].map((y) => new THREE.Vector3(px + x, baseY + y, pz + z))));
+    }
     this.levels.forEach((l, i) => {
       if (index !== null && i !== index) return;
       const y = l.group.position.y;

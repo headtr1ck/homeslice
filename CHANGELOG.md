@@ -5,6 +5,12 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **"Show the kitchen" goes to the kitchen.** `homeslice.show` with an area or an entity (an automation, Assist), an
+  announcement for a room and the card's `follow` now move the camera close to the room, not only to its floor, and back when
+  the time is up. The floor's button or a double tap shows all of the floor
+  ([#162](https://github.com/headtr1ck/homeslice/issues/162)). This changes what automations you already have show; for all of
+  a floor, give the action a `floor`.
+
 ## [0.8.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.1) – 2026-12-29
 
 Closes gaps in who can see private entries and photos of the house book, so please update soon. Large uploads and backups no

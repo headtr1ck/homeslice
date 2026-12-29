@@ -130,8 +130,8 @@ signal: zigbee                 # heatmap: signal of one radio only: wifi, zigbee
 values: [temperature, humidity, carbon_dioxide]   # readings on the room labels (default: temperature), a dot when out of range
 thresholds:                    # optional: own colour steps (labels and heatmap)
   carbon_dioxide: [{ value: 800, color: orange }, { value: 1200, color: red }]
-follow: [event.doorbell, binary_sensor.front_door]   # turn to where these go active (a note says what), then back
-follow_alarms: false           # true: also turn to leak, smoke and gas alarms
+follow: [event.doorbell, binary_sensor.front_door]   # go to the room where these go active (a note says what), then back
+follow_alarms: false           # true: also go to leak, smoke and gas alarms
 follow_seconds: 30             # how long to stay; nothing moves while someone uses the card
 level: ground                  # optional: the floor shown first (plan: default the entrance floor)
 view:                          # all optional
@@ -621,8 +621,8 @@ can show more readings in its callout (a heat pump's COP, hot water…).
 ## Show a room on request
 
 The action `homeslice.show` (area, floor or entity, by id or name; optional `seconds`)
-makes open cards fly there for a while, e.g. from an automation (the doorbell rings: show
-the front door) or by voice. With `mode` (`3d`, `tilted`, `plan`, `side`) and `look` (`day`, `night`,
+makes open cards fly there for a while, close to the room, then back, e.g. from an automation (the doorbell rings: show
+the front door) or by voice. The floor's button or a double tap shows all of its floor. With `mode` (`3d`, `tilted`, `plan`, `side`) and `look` (`day`, `night`,
 `auto`, `white`, `blueprint`) they show the house that way meanwhile, at the place or, without one, where they are:
 
 ```yaml
