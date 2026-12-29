@@ -6,7 +6,7 @@ import { HEATMAPS, VALUE_KINDS, entityName, measures, type Hass } from "../ha/ha
 import { asControls, isEntity, isFloors, isJoined, isPreset, isRooms, LAYOUTS, STYLES, looksOf, modesOf, planTurn, layoutOf, positionOf, POSITIONS, ROOM_SHOWS, ROOM_SWITCHES, buttonsOf, excluded, isTiles, showOf, TOOLS, type Control, type ControlGroup, type PlanTurn, type RoomShow, type Rooms, type RoomSwitch, type SmallButton, type Tool } from "./controls";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
-import { cardRoom, cardRooms, clearedOutdoors, names, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
+import { cardRoom, cardRooms, clearedOutdoors, names, namesFloor, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
 import type { House, Room } from "../model/types";
 import { deriveWalls, type Wall } from "../model/walls";
 import { chips, controls, pick, row, slider, toggle } from "../ui/controls";
@@ -50,6 +50,13 @@ const picked = <T,>(list: T[] = [], id: T, on: boolean) => {
   return next.length ? next : undefined;
 };
 
+/** A floor and its rooms to choose (`id`: how the card's `rooms:` names it). */
+interface EditorFloor {
+  id: string;
+  name: string;
+  rooms: EditorRoom[];
+  named: (entry: string) => boolean;
+}
 /** A room to choose (`id`: how the card's `rooms:` names it). */
 interface EditorRoom {
   id: string;
@@ -77,7 +84,7 @@ export class HomesliceCardEditor extends LitElement {
   private _houses: { id: string; name: string }[] = [];
   private _error = "";
   /** The house's rooms by floor, top floor first, to pick a card's rooms from (`id`: how `rooms:` names one). */
-  private _floors: { name: string; rooms: EditorRoom[] }[] = [];
+  private _floors: EditorFloor[] = [];
   private _cardEditorMissing = false;
   /** What the house names for its cards to show. */
   private _linked = { weather: false, snow_depth: false };
@@ -201,13 +208,13 @@ export class HomesliceCardEditor extends LitElement {
     this.draw();
   }
 
-  private roomsByFloor(house: House) {
+  private roomsByFloor(house: House): EditorFloor[] {
     const ids = house.levels.flatMap((l) => l.rooms.map((r) => r.id));
     return [...house.levels].reverse().flatMap((l) => {
       const rooms = l.rooms
         .filter((r) => r.kind !== "void")
         .map((r) => ({ id: ids.indexOf(r.id) === ids.lastIndexOf(r.id) ? r.id : `${l.id}/${r.id}`, name: (r.areaId && this._hass?.areas?.[r.areaId]?.name) || r.name || r.id, level: l.id, room: r, named: (entry: string) => names(l, r, entry) }));
-      return rooms.length ? [{ name: (l.floorId && this._hass?.floors?.[l.floorId]?.name) || l.name, rooms }] : [];
+      return rooms.length ? [{ name: (l.floorId && this._hass?.floors?.[l.floorId]?.name) || l.name, id: namesFloor(house, l, l.id) ? l.id : `${l.id}/*`, named: (entry: string) => namesFloor(house, l, entry), rooms }] : [];
     });
   }
 
@@ -215,11 +222,17 @@ export class HomesliceCardEditor extends LitElement {
   private renderRooms() {
     const { only, own } = cardRooms(this._config.rooms);
     const all = this._floors.flatMap((f) => f.rooms);
-    const chosen = only ? all.filter((r) => only.some(r.named)) : all;
+    const floors = this._floors.filter((f) => only?.some(f.named));
+    const chosen = only ? this._floors.flatMap((f) => (floors.includes(f) ? f.rooms : f.rooms.filter((r) => only.some(r.named)))) : all;
     // entries of rooms the house doesn't have (any more): shown, so they can go
-    const lost = (only ?? Object.keys(own)).filter((id) => !all.some((r) => r.named(id)));
-    const write = (rooms: EditorRoom[], next = own, keep = lost) => {
-      const ids = [...rooms.map((r) => r.id), ...keep];
+    const lost = (only ?? Object.keys(own)).filter((id) => !all.some((r) => r.named(id)) && !floors.some((f) => f.named(id)));
+    const write = (rooms: EditorRoom[], next = own, keep = lost, whole = floors) => {
+      // (a floor named stays one entry while all of it shows, beside its rooms with labels of their own)
+      const ids = this._floors.flatMap((f) => {
+        const on = f.rooms.filter((r) => rooms.includes(r));
+        return whole.includes(f) && on.length === f.rooms.length ? [f.id, ...on.filter((r) => Object.keys(next[r.id] ?? {}).length).map((r) => r.id)] : on.map((r) => r.id);
+      });
+      ids.push(...keep);
       this.change({ rooms: writeCardRooms(rooms.length < all.length || (only && keep.length) ? ids : undefined, next) });
     };
     const kinds = Object.keys(VALUE_KINDS);
@@ -263,7 +276,7 @@ export class HomesliceCardEditor extends LitElement {
       </details>`;
     };
     return html`<details class="section" data-section="rooms">
-      <summary><ha-icon icon="mdi:floor-plan"></ha-icon>${this.t("cardeditor.rooms")}<span class="chosen">${only ? [...chosen.map((r) => r.name), ...lost].join(", ") : this.t("cardeditor.rooms_all")}</span></summary>
+      <summary><ha-icon icon="mdi:floor-plan"></ha-icon>${this.t("cardeditor.rooms")}<span class="chosen">${only ? [...this._floors.flatMap((f) => (floors.includes(f) ? [f.name] : f.rooms.filter((r) => chosen.includes(r)).map((r) => r.name))), ...lost].join(", ") : this.t("cardeditor.rooms_all")}</span></summary>
       <div class="options">
         <p class="hint">${this.t("cardeditor.rooms_hint")}</p>
         <label
@@ -285,7 +298,11 @@ export class HomesliceCardEditor extends LitElement {
           this.t("cardeditor.values"),
         )}
         ${only ? html`<button type="button" class="link" data-whole @click=${() => write(all, own, [])}>${this.t("cardeditor.rooms_whole")}</button>` : nothing}
-        ${this._floors.map((f) => html`<div><p class="hint">${f.name}</p>${f.rooms.map(oneRoom)}</div>`)}
+        ${this._floors.map((f) => html`<div>
+            <p class="hint">${f.name}</p>
+            ${f.rooms.map(oneRoom)}
+            ${this._floors.length > 1 && !(floors.includes(f) && chosen.length === f.rooms.length) ? html`<button type="button" class="link" data-only-floor=${f.id} @click=${() => write(f.rooms, own, [], [f])}>${this.t("cardeditor.floor_only")}</button>` : nothing}
+          </div>`)}
         ${lost.length
           ? html`<div><p class="hint">${this.t("cardeditor.rooms_lost")}</p>
               ${lost.map((id) => {

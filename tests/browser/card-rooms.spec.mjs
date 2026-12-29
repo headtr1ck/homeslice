@@ -38,6 +38,16 @@ test.describe.serial("a card's rooms", () => {
     await page.close();
   });
 
+  test("one floor alone: all of its rooms, no way to the others", async () => {
+    const { page, errors } = await open("dev/fixtures/demo-hass.json", { rooms: ["first"], controls: [{ items: ["floors"] }] }, undefined, undefined, { icons: true });
+    const names = (await labelNames(page)).sort().join();
+    assert(names.includes("Bathroom") && names.includes("Bedroom") && !names.includes("Kitchen"), `labels: ${names}`);
+    assert(!(await page.locator("homeslice-card nav.levels button").count()), "floor buttons for one floor");
+    await shot(page, "card-one-floor");
+    assert(!errors.length, errors.join("\n"));
+    await page.close();
+  });
+
   test("every floor side by side, with nothing shown on the first one", async () => {
     // (one room, written without brackets)
     const { page, errors } = await open("dev/fixtures/demo-hass.json", { rooms: "kids", mode: "plan", floors: "all" });
@@ -86,6 +96,18 @@ test.describe.serial("a card's rooms", () => {
     assert((await last()) === undefined, `the whole house: ${await last()}`);
     await on("kids").uncheck();
     assert(!JSON.parse(await last()).includes("kids") && JSON.parse(await last()).length === 6, await last());
+    // a floor alone stays one entry while all of it shows, and keeps what its rooms' labels say
+    await rooms.locator('[data-only-floor="first"]').click();
+    assert((await last()) === '["first"]', await last());
+    assert(/^First Floor$/.test((await rooms.locator("summary .chosen").first().textContent()).trim()), await rooms.locator("summary .chosen").first().textContent());
+    assert(!(await rooms.locator('[data-only-floor="first"]').count()) && (await on("kids").isChecked()) && !(await on("kitchen").isChecked()), "the floor chosen");
+    await shot(page, "card-editor-floor");
+    await on("kitchen").check();
+    assert((await last()) === '["first","kitchen"]', await last());
+    await row("kids").locator('[data-chip="name"]').click();
+    assert((await last()) === '["first",{"kids":{"name":false}},"kitchen"]', await last());
+    await on("kids").uncheck();
+    assert(!JSON.parse(await last()).includes("first") && JSON.parse(await last()).includes("kitchen"), await last());
     // an area id is its room; a room that is gone can be taken off
     await page.evaluate(() => window.cardEditor.setConfig({ type: "custom:homeslice-card", house: "demo", rooms: ["kids_room", { kitchen: { name: false } }, "cellar", "sauna"] }));
     await page.waitForFunction(() => window.cardEditor.shadowRoot.querySelector('[data-one-room="kids"] [data-id="on"]').checked);
