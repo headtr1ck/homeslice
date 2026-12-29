@@ -5,6 +5,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **Private house-book entries are no longer in the diagnostics file.** Until now the file (*Download diagnostics* on the
+  integration's page) had the notes marked `private: true`, too, such as an alarm code. If you shared one, e.g. in an
+  issue, delete it there and change the codes in it.
+- **Only administrators can run `homeslice.import_files`**, as it can replace houses. Automations still can.
+
 ## [0.8.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.0) – 2026-12-28
 
 Large tiles for a wall tablet, and popups you put together by hand. The buttons on the card can be tiles in an even grid,

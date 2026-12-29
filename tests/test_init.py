@@ -192,6 +192,31 @@ async def test_import_files_service_overwrites(hass: HomeAssistant, setup, hass_
     assert (await client.receive_json())["result"]["name"] == "From file"
 
 
+async def test_only_admins_import_files(hass: HomeAssistant, setup, hass_admin_user, hass_read_only_user) -> None:
+    """It can replace houses; an automation (no user) may run it, too (above)."""
+    from homeassistant.core import Context
+    from homeassistant.exceptions import Unauthorized
+
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(DOMAIN, "import_files", {"force": True}, blocking=True, context=Context(user_id=hass_read_only_user.id))
+    await hass.services.async_call(DOMAIN, "import_files", {"force": True}, blocking=True, context=Context(user_id=hass_admin_user.id))
+
+
+async def test_diagnostics_leave_out_private_entries(hass: HomeAssistant, setup) -> None:
+    """The file is attached to public issues: no private entry or note, nor what one links to."""
+    from custom_components.homeslice.diagnostics import async_get_config_entry_diagnostics
+
+    store = hass.data[DOMAIN]["store"]
+    house = store.get("home")
+    room = house["levels"][0]["rooms"][0]
+    room["info"] = {"note": "Paint: white", "notes": [{"text": "Door code 4711", "private": True}]}
+    room.setdefault("furniture", []).append({"type": "shelf", "at": [1, 1], "info": {"name": "Alarm panel", "note": "Code 1234", "private": True}})
+    await store.async_save("home", house, "test")
+    data = await async_get_config_entry_diagnostics(hass, hass.config_entries.async_entries(DOMAIN)[0])
+    assert "Paint: white" in str(data) and data["houses"][0]["id"] == "home"
+    assert "4711" not in str(data) and "1234" not in str(data) and "Alarm panel" not in str(data)
+
+
 async def test_editor_panel_is_admin_only(hass: HomeAssistant, setup) -> None:
     panel = hass.data["frontend_panels"]["homeslice"]
     assert panel.require_admin

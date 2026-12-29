@@ -16,6 +16,7 @@ from homeassistant.core import Event, HomeAssistant, ServiceCall, callback
 from homeassistant.helpers import area_registry as ar, config_validation as cv, entity_registry as er, floor_registry as fr
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.start import async_at_started
 
 from .assets import ASSETS_URL, Assets
@@ -90,8 +91,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         async def import_files(call: ServiceCall) -> None:
             await hass.data[DOMAIN]["store"].async_import_files(force=call.data.get("force", False))
 
-        hass.services.async_register(
-            DOMAIN, "import_files", import_files, schema=vol.Schema({vol.Optional("force", default=False): bool})
+        # (it can replace houses, like the websocket command; automations may run it)
+        async_register_admin_service(
+            hass, DOMAIN, "import_files", import_files, schema=vol.Schema({vol.Optional("force", default=False): bool})
         )
 
         async def show(call: ServiceCall) -> None:
