@@ -186,10 +186,33 @@ export function kindOf(o: Pick<OpeningInput, "type" | "style" | "width">): strin
   return style === "single" ? type : `${type}_${style}`;
 }
 
-/** The library's groups: windows, doors, openings (no door), and other (garage doors). */
-export const OPENING_GROUPS: { id: "windows" | "doors" | "openings" | "other"; presets: OpeningPreset[] }[] = [
-  { id: "windows", presets: OPENING_PRESETS.filter((p) => p.type === "window") },
-  { id: "doors", presets: OPENING_PRESETS.filter((p) => p.type === "door") },
-  { id: "openings", presets: OPENING_PRESETS.filter((p) => p.type === "opening") },
-  { id: "other", presets: OPENING_PRESETS.filter((p) => p.type === "garage_door") },
-];
+/** The library's groups: windows, doors, openings (no door), and other (garage doors), those that look alike beside each other. */
+const ORDER = {
+  windows: [
+    // plain, then other shapes, and those that slide
+    ["window", "window_double", "window_triple", "window_fixed", "window_small", "window_floor", "window_split", "window_split_single", "window_triangle", "window_round", "window_hung", "window_slider"],
+    // slim frames
+    ["window_slim", "window_panorama", "window_ribbon", "window_reeded", "window_steel"],
+    // glazing bars, shutters and arches
+    ["window_farmhouse", "window_colonial", "window_craftsman", "window_prairie", "window_bars", "window_shutters", "window_french", "window_mediterranean", "window_arched", "window_leaded"],
+    // paper and lattices
+    ["window_shoji", "window_shoji_round", "window_hanok", "window_koshi", "window_lattice", "window_ice", "window_jali"],
+  ],
+  doors: [
+    // plain and panelled
+    ["door", "door_double", "door_flush", "door_panelled", "door_colonial", "door_shaker", "door_farmhouse", "door_dutch"],
+    // front doors, from sleek to stately
+    ["door_entrance_strip", "door_entrance_panes", "door_entrance_sidelight", "door_bar", "door_grooves", "door_slats", "door_pivot", "door_midcentury", "door_craftsman", "door_georgian", "door_townhouse"],
+    // boards
+    ["door_cottage", "door_stable", "door_barn"],
+    // glass
+    ["door_glass", "door_glass_double", "door_french", "door_loft", "door_steel"],
+    // sliding and folding
+    ["door_sliding", "door_reeded", "door_sliding_triple", "door_sliding_glass", "door_folding", "door_louvered"],
+    // paper, lattices and ornament
+    ["door_shoji", "door_fusuma", "door_genkan", "door_hanok", "door_lattice", "door_gate", "door_carved"],
+  ],
+  openings: [["opening", "opening_arch", "opening_round"]],
+  other: [["garage_door", "garage_raised", "garage_carriage", "garage_boards", "garage_slats", "garage_glass"]],
+};
+export const OPENING_GROUPS = (["windows", "doors", "openings", "other"] as const).map((id) => ({ id, presets: ORDER[id].flat().map((x) => OPENING_PRESETS.find((p) => p.id === x)!) }));
