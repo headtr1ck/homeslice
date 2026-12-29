@@ -1,7 +1,7 @@
 // For scripts/freeze.mjs: a house with every built-in piece and every choice, as this
 // release writes them, kept in tests/frozen/<version>/ so later releases must keep opening it.
 import { stringify } from "yaml";
-import { MODERN_GROUPS, type ModernKind } from "../frontend/model/modern";
+import { MODERN_GROUPS, sizeOf, type ModernKind } from "../frontend/model/modern";
 
 /** A piece as one line of YAML ("{ type: item, at: [2, 2], … }"). */
 const line = (piece: Record<string, unknown>) => `          - ${stringify(piece, { collectionStyle: "flow", lineWidth: 0 }).trim()}`;
@@ -13,8 +13,8 @@ function piece(k: ModernKind, at: [number, number], options?: Record<string, str
     type: k.type,
     at,
     model: `modern:${k.id}`,
-    size: [k.size[0], k.size[1]],
-    height: k.size[2],
+    size: sizeOf(k, options).slice(0, 2),
+    height: sizeOf(k, options)[2],
     ...(k.mount && k.mount !== "floor" ? { mount: k.mount } : {}),
     ...(options ? { options } : {}),
     ...(k.season ? { visible_during: k.season } : {}),

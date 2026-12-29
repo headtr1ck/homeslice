@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
+import de from "../i18n/de.json";
 import en from "../i18n/en.json";
 import type { FurnitureType } from "../model/types";
-import { builtinGroups, filterGroups, modernGroups, polyhavenGroups, polyhavenType, searchScore, type PolyhavenAsset } from "./library";
+import { builtinGroups, filterGroups, kindWords, modernGroups, polyhavenGroups, polyhavenType, searchScore, type PolyhavenAsset } from "./library";
 
 const t = en as Record<string, string>;
 const typeName = (type: FurnitureType) => t[`furniture.${type}`] ?? type;
 // the library as the editor shows it in English: names, aliases and the group's name to search
 const groups = builtinGroups().map((g) => ({
   ...g,
-  items: g.items.map((i) => (i.nameKey ? { ...i, name: t[i.nameKey], tags: [...(i.tags ?? []), t[`alias.${i.key.slice(7)}`] ?? "", t[`furniture.group_${g.id}`] ?? ""] } : i)),
+  items: g.items.map((i) => (i.nameKey ? { ...i, name: t[i.nameKey], tags: [...(i.tags ?? []), kindWords(i.key.slice(7), t), t[`furniture.group_${g.id}`] ?? ""] } : i)),
 }));
 const first = (q: string) => {
   const hit = filterGroups(groups, q, typeName)[0]?.items[0];
@@ -46,6 +47,15 @@ describe("searching the library", () => {
     for (const [q, types] of Object.entries(want)) expect([q, first(q)]).toEqual([q, expect.stringMatching(new RegExp(`\\((${types.join("|")})\\)$`))]);
   });
 
+  it("finds a piece by what its choices are called", () => {
+    const found = (q: string, words = t) => filterGroups(modernGroups().map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, name: words[i.nameKey!], tags: [kindWords(i.key.slice(7), words)] })) })), q, typeName)[0]?.items[0].key;
+    // and by the names people know them by
+    for (const [q, key] of [["billy", "bookshelf"], ["kallax", "cube_shelf"], ["poäng", "armchair_bentwood"], ["ivar", "shelving_wood"], ["trofast", "toy_shelf"]]) expect([q, found(q)]).toEqual([q, `modern:${key}`]);
+    expect(found("cargo bike")).toBe("modern:bicycle");
+    expect(found("ultrawide")).toBe("modern:monitor");
+    expect(found("Lastenrad", de as Record<string, string>)).toBe("modern:bicycle");
+  });
+
   it("scores its own name, then aliases, then words only somewhere", () => {
     const item = { key: "x", type: "kitchen" as FurnitureType, model: "x", thumb: "", name: "Tall unit", tags: ["pantry, integrated fridge"] };
     expect(searchScore(item, "tall", typeName)).toBeGreaterThan(searchScore(item, "pantry", typeName));
@@ -60,7 +70,7 @@ describe("searching the library", () => {
 });
 
 describe("search: the plain thing first", () => {
-  const items = modernGroups().flatMap((g) => g.items).map((i) => ({ ...i, name: (en as Record<string, string>)[i.nameKey!], tags: [...(i.tags ?? []), (en as Record<string, string>)[`alias.${i.key.slice(7)}`] ?? ""] }));
+  const items = modernGroups().flatMap((g) => g.items).map((i) => ({ ...i, name: (en as Record<string, string>)[i.nameKey!], tags: [...(i.tags ?? []), kindWords(i.key.slice(7), en as Record<string, string>)] }));
   const first = (q: string) => [...items].map((i) => [searchScore(i, q, (t) => (en as Record<string, string>)[`furniture.${t}`] ?? t), i.name] as const).sort((a, b) => b[0] - a[0])[0][1];
   it.each([["table", "Dining table"], ["bed", "Double bed"], ["fridge", "Fridge, free-standing"], ["sofa", "Sofa"]])("%s → %s", (q, name) => expect(first(q)).toBe(name));
 });

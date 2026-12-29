@@ -115,7 +115,7 @@ function feet(b: Builder, w: number, d: number, inset: number, r: number, t: num
 /** How many switches or sockets a wall plate has (options.gangs). */
 function gangs(b: Builder) {
   const g = Number(b.options.gangs ?? "1");
-  return g === 2 || g === 3 ? g : 1;
+  return g >= 1 && g <= 4 ? g : 1;
 }
 /** Switch and socket modules sit 71 mm apart on a plate 86 mm high (and 86 mm wide for one). */
 const MODULE = 0.071;

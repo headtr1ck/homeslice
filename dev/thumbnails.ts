@@ -6,7 +6,7 @@ import { FURNITURE, FURNITURE_TYPES } from "../frontend/model/furniture";
 import { modelColor } from "../frontend/render/models";
 import { simplePiece } from "../frontend/render/simple";
 import { buildModern } from "../frontend/render/modern";
-import { MODERN_GROUPS, defaultKind } from "../frontend/model/modern";
+import { MODERN_GROUPS, defaultKind, picturedAlready, sizeOf } from "../frontend/model/modern";
 import { TREE_YEAR } from "../frontend/model/seasons";
 
 const SIZE = 160;
@@ -110,15 +110,20 @@ async function render() {
       add(`modern/${k.id}`, shoot(modern(k.id, [k.size[0], k.size[1]], k.size[2]), [k.size[0], k.size[1]]));
       // pieces that look different from above per choice: a plan picture for each other choice
       const by = k.planBy;
-      for (const value of (by && k.options?.[by]?.slice(1)) || []) plans[`modern/${k.id}-${value}`] = shoot(modern(k.id, [k.size[0], k.size[1]], k.size[2], { [by!]: value }), [k.size[0], k.size[1]]).plan;
+      for (const value of (by && k.options?.[by]?.slice(1)) || []) {
+        const [w, d, h] = sizeOf(k, { [by!]: value });
+        plans[`modern/${k.id}-${value}`] = shoot(modern(k.id, [w, d], h, { [by!]: value }), [w, d]).plan;
+      }
       // a small picture of each choice for the inspector, a tree or bush at its showiest (in flower, in fruit)
       const pick = k.pictures;
       for (const value of (pick && k.options?.[pick]) || []) {
+        if (picturedAlready(k, value)) continue;
         const year = TREE_YEAR[value]?.map(([, , s]) => s) ?? [];
         const season = k.options?.season ? (["blossom", "fruit"] as const).find((s) => year.includes(s)) : undefined;
         // at its own height, where the choice has one (crocuses low, sunflowers tall)
-        const tall = k.heightBy?.option === pick ? (k.heightBy.heights[value] ?? k.size[2]) : k.size[2];
-        thumbs[`modern/${k.id}-${value}`] = shoot(modern(k.id, [k.size[0], k.size[1]], tall, { [pick!]: value, ...(season ? { season } : {}) }), [k.size[0], k.size[1]], CHOICE_SIZE).thumb;
+        const [w, d, h] = sizeOf(k, { [pick!]: value });
+        const tall = k.heightBy?.option === pick ? (k.heightBy.heights[value] ?? h) : h;
+        thumbs[`modern/${k.id}-${value}`] = shoot(modern(k.id, [w, d], tall, { [pick!]: value, ...(season ? { season } : {}) }), [w, d], CHOICE_SIZE).thumb;
       }
     }
   return { thumbs, plans };

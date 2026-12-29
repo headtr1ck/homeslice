@@ -1,4 +1,4 @@
-// the editor's choices for a piece: a rug's patterns with their pictures, saved with the piece
+// the editor's choices for a piece: a rug's patterns with their pictures, saved with the piece; a choice with a size of its own
 import { test } from "@playwright/test";
 import { assert, base, browser, loadFixture, setBrowser, shot } from "./helpers.mjs";
 
@@ -15,6 +15,8 @@ test.describe.serial("editor, a piece's choices", () => {
     fixture.model.levels[0].rooms.find((r) => r.id === "living").furniture = [
       { type: "rug", model: "modern:rug", at: [2.4, 4], size: [2.4, 1.7] },
       { type: "desk", model: "modern:desk", at: [6.4, 5.5], rotation: 180 },
+      // a high table, made a quarter wider
+      { type: "table", model: "modern:bar_table", at: [5, 3], size: [0.875, 0.7], height: 1.06 },
     ];
     await page.evaluate((f) => window.setupPanel(f), fixture);
     await page.waitForTimeout(600);
@@ -29,7 +31,7 @@ test.describe.serial("editor, a piece's choices", () => {
     const choices = page.locator('homeslice-panel .inspector [data-option="pattern"]');
     await choices.waitFor({ timeout: 30000 });
     const pictures = await choices.locator("img").evaluateAll((all) => Promise.all(all.map((i) => (i.loading = "eager", i.decode().then(() => i.naturalWidth, () => 0)))));
-    assert(pictures.length === 6 && pictures.every((w) => w > 0), `pictures: ${pictures}`);
+    assert(pictures.length === 8 && pictures.every((w) => w > 0), `pictures: ${pictures}`);
     await choices.locator('button[data-value="check"]').click();
     const rug = () => page.evaluate(() => window.panel._model.levels[0].rooms.find((r) => r.id === "living").furniture[0]);
     assert((await rug()).options?.pattern === "check", `rug: ${JSON.stringify(await rug())}`);
@@ -38,6 +40,27 @@ test.describe.serial("editor, a piece's choices", () => {
     // back to the first, which isn't written
     await choices.locator('button[data-value="border"]').click();
     assert(!(await rug()).options?.pattern, `the default is written: ${JSON.stringify(await rug())}`);
+    assert(errors.length === 0, errors.join(" | "));
+  });
+
+  test("a choice brings its own size, as much wider as the piece was made; the library finds a piece by its choices", async () => {
+    await page.evaluate(() => (window.panel._furn = { room: "living", index: 2 }));
+    const choices = page.locator('homeslice-panel .inspector [data-option="style"]');
+    await choices.waitFor({ timeout: 30000 });
+    const table = () => page.evaluate(() => window.panel._model.levels[0].rooms.find((r) => r.id === "living").furniture[2]);
+    await choices.locator('button[data-value="frame"]').click();
+    let t = await table();
+    assert(t.options.style === "frame" && t.size.join() === "1.75,0.7" && t.height === 1.06, `the long one: ${JSON.stringify(t)}`);
+    await page.waitForTimeout(500);
+    await shot(page, "editor-choice-size");
+    await choices.locator('button[data-value="pedestal"]').click();
+    t = await table();
+    assert(!t.options && t.size.join() === "0.875,0.7", `the round one again: ${JSON.stringify(t)}`);
+    await page.evaluate(() => (window.panel._furn = null));
+    await page.locator('homeslice-panel aside.tools button[data-tool="furniture"]').click();
+    await page.locator("homeslice-panel .inspector input.library-search").fill("cargo bike");
+    await page.locator('homeslice-panel .inspector img[src*="bicycle"]').first().waitFor({ timeout: 10000 });
+    await shot(page, "editor-choice-search");
     assert(errors.length === 0, errors.join(" | "));
   });
 });

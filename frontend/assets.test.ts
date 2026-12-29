@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import en from "./i18n/en.json";
 import de from "./i18n/de.json";
 import { FURNITURE, FURNITURE_TYPES } from "./model/furniture";
-import { FINISHES, FOLDED, MODERN, MODERN_GROUPS, defaultKind, resolveKind } from "./model/modern";
+import { FINISHES, FOLDED, MODERN, MODERN_GROUPS, defaultKind, picturedAlready, resolveKind, sizeOf } from "./model/modern";
 import { buildModern } from "./render/modern";
 
 /** Triangles a single piece may have (a garden of trees must still run on a tablet). */
@@ -51,7 +51,8 @@ describe("Modern pieces", () => {
             expect((en as Record<string, string>)[`option.${key}_${value}`], `option.${key}_${value}`).toBeDefined();
             expect((de as Record<string, string>)[`option.${key}_${value}`], `de option.${key}_${value}`).toBeDefined();
           }
-          const piece = buildModern(k.id, [k.size[0], k.size[1]], k.size[2], undefined, undefined, { [key]: value });
+          const [w, d, h] = sizeOf(k, { [key]: value });
+          const piece = buildModern(k.id, [w, d], h, undefined, undefined, { [key]: value });
           expect(piece, `${k.id} ${key}=${value}`).not.toBeNull();
           expect(hasNaN(piece!), `${k.id} ${key}=${value}: NaN`).toBe(false);
           // (a tree's leaves are painted cards in a browser, within a budget of their own; here they are leaf by leaf)
@@ -60,6 +61,15 @@ describe("Modern pieces", () => {
       }
     // hundreds of pieces (every tree, bush and flower species among them): slower CI machines need longer than 5 s
   }, 30_000);
+
+  it("a choice with a size of its own: every one named is a choice, the first as large as the piece comes", () => {
+    for (const k of kinds.filter((x) => x.sizeBy)) {
+      const { option, sizes } = k.sizeBy!;
+      for (const value of Object.keys(sizes)) expect(k.options![option], `${k.id}: ${value}`).toContain(value);
+      expect(sizeOf(k), `${k.id}: its size`).toEqual(k.size);
+    }
+    expect(sizeOf(MODERN.bar_table, { style: "frame" })).toEqual([1.4, 0.7, 1.06]);
+  });
 
   it("older names are a piece with options, and still draw", () => {
     expect(resolveKind("kitchen_drawers")).toEqual({ id: "kitchen_base", options: { fronts: "drawers_3" } });
@@ -108,7 +118,7 @@ describe("Modern pieces", () => {
       expect(picture(`thumbs/modern/${k.id}`), `thumbs/modern/${k.id}.png: run node scripts/thumbnails.mjs`).toBe(true);
       expect(picture(`plan/modern/${k.id}`), `plan/modern/${k.id}.png`).toBe(true);
       // the inspector's picture of each choice
-      for (const value of (k.pictures && k.options?.[k.pictures]) || []) expect(picture(`thumbs/modern/${k.id}-${value}`), `thumbs/modern/${k.id}-${value}.png`).toBe(true);
+      for (const value of (k.pictures && k.options?.[k.pictures]) || []) expect(picture(`thumbs/modern/${k.id}-${value}`), `thumbs/modern/${k.id}-${value}.png`).toBe(!picturedAlready(k, value));
     }
     for (const f of Object.keys(FINISHES)) expect((en as Record<string, string>)[`finish.${f}`], f).toBeTruthy();
   });

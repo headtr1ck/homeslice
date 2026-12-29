@@ -84,6 +84,8 @@ function lensGeo(r: number) {
  * taillights, bumpers, mirrors on arms, flared arches, alloy wheels and number plates.
  */
 function van(b: Builder, w: number, d: number, h: number, color: string) {
+  // for passengers (windows all round), for goods (none in the back) or to camp in (its roof up)
+  const use = b.options.use ?? "passenger";
   const paint = mat(FINISHES[color] ?? FINISHES.silver, { roughness: 0.32, metalness: 0.3 });
   const band = mat("#111214", { roughness: 0.35, metalness: 0.2 });
   const glassM = mat("#2b3944", { roughness: 0.06, metalness: 0.6 });
@@ -199,7 +201,8 @@ function van(b: Builder, w: number, d: number, h: number, color: string) {
     [[zS + gp, g0], [zS + gp, g1], [zB - gp, g1], [zB - gp, g0]],
     [[zBand + 0.03, g0], [zBand + 0.03, g1], [zS - gp, g1], [zS - gp, g0]],
   ];
-  for (const pane of panes) sidePanel(b, pane, [0.02, 0.03, 0.03, 0.02], hw + 0.008, 0.004, glassM);
+  if (use === "panel") sidePanel(b, [[zBand - 0.02, belt - 0.02], [zBand - 0.02, yWin + 0.02], [zB, yWin + 0.02], [zB, belt - 0.02]], [0, 0, 0, 0], hw + 0.001, 0.009, paint);
+  for (const pane of use === "panel" ? panes.slice(0, 1) : panes) sidePanel(b, pane, [0.02, 0.03, 0.03, 0.02], hw + 0.008, 0.004, glassM);
   // the sliding door's rail under the rear side window
   sidePanel(b, [[zBand + 0.02, belt - 0.05], [zBand + 0.02, belt - 0.022], [zS, belt - 0.022], [zS, belt - 0.05]], [0.012, 0.012, 0, 0], hw, 0.014, gloss);
   // a shoulder line along the side
@@ -309,8 +312,19 @@ function van(b: Builder, w: number, d: number, h: number, color: string) {
   box(b, BW - 0.04, h * 0.055, bd - 0.04, 0, h * 0.08, rb + bd / 2 + 0.01, trim, 0.025);
   for (const sx of [-1, 1]) box(b, BW * 0.1, 0.02, 0.012, sx * BW * 0.38, h * 0.2, rb + 0.006, tail, 0.004);
 
+  // the camper's roof: a lid hinged at the back, up in front, canvas between
+  if (use === "camper")
+    b.above(() => {
+      const [z0, z1, up] = [Z(0.06), Z(0.72), 0.62];
+      const rw = BW - 0.16;
+      const slope = Math.atan2(up, z1 - z0);
+      slanted(b, rw, 0.07, Math.hypot(up, z1 - z0), new THREE.Vector3(0, top + up / 2 + 0.05, (z0 + z1) / 2), [-Math.sin(slope), Math.cos(slope)], paint);
+      const canvas = mat("#a9a698", { roughness: 1, side: THREE.DoubleSide });
+      for (const sx of [-1, 1]) sidePanel(b, [[z0, top], [z1, top], [z1 - 0.01, top + up]], [0, 0, 0], (sx * (rw - 0.05)) / 2, 0.01, canvas);
+      box(b, rw - 0.04, up, 0.012, 0, top, z1 - 0.02, canvas);
+    });
   // ----- roof rails -----
-  for (const sx of [-1, 1]) {
+  for (const sx of use === "passenger" ? [-1, 1] : []) {
     const x = sx * (hw - Math.min(0.13, BW * 0.08));
     const z0 = Z(0.07);
     const z1 = Z(0.7);

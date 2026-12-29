@@ -7,7 +7,7 @@
 // a blue tint on the back of deliberately double-sided sheets, plain grey where all is right.
 import * as THREE from "three";
 import { buildModern } from "../frontend/render/modern";
-import { MODERN } from "../frontend/model/modern";
+import { MODERN, sizeOf } from "../frontend/model/modern";
 
 const SIZE = 480;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -88,7 +88,8 @@ function againstWinding(piece: THREE.Object3D): number {
 function shoot(kind: string, finish?: string, options: Record<string, string> = {}): Shot {
   const def = MODERN[kind];
   const { accent, ...chosen } = options;
-  const piece = buildModern(kind, [def.size[0], def.size[1]], def.size[2], finish, accent, chosen);
+  const [w, d, h] = sizeOf(def, chosen);
+  const piece = buildModern(kind, [w, d], h, finish, accent, chosen);
   if (!piece) throw new Error(`no built-in piece ${kind}`);
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x50555c, 1.2));

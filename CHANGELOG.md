@@ -10,6 +10,16 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   the time is up. The floor's button or a double tap shows all of the floor
   ([#162](https://github.com/headtr1ck/homeslice/issues/162)). This changes what automations you already have show; for all of
   a floor, give the action a `floor`.
+- **More than 125 new furniture pieces.** Among them a U-shaped sofa, a corner wardrobe, a bentwood armchair, open wooden
+  shelving, toy shelves, a ball pit, a blender and other kitchen machines, houseplants (bonsai, orchid, weeping fig…), a living
+  wall, light panels, a server rack, an electricity meter, a radiator thermostat, an infrared heating panel, tanks, workshop
+  machines (drill press, table saw, compressor…), training gear, homes for small animals, a play tower, a balcony solar panel, a
+  saloon, a motor scooter and a boat on its trailer.
+- **More looks for almost 40 pieces you know**, each with its picture and size: the sofa as a Chesterfield, the bicycle as an
+  e-bike, a cargo bike or a child's, the van as a panel van or a camper, the sports car open, two, three or an ultrawide
+  monitor, the pergola with louvres, the 3D printer enclosed, four switches in a frame. Your pieces look as before.
+- **Shelves, wardrobes, desks and more in the sizes shops sell them**, one tap each, and the library finds them by the names
+  many know them by ("Billy", "Kallax", "Pax", "Poäng"…). It also finds a piece by its looks ("cargo bike").
 
 ## [0.8.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.1) – 2026-12-29
 

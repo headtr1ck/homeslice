@@ -46,6 +46,9 @@ import { BUILDERS as AREAS } from "./modern/areas";
 import { BUILDERS as FESTIVE } from "./modern/festive";
 import { BUILDERS as UPKEEP } from "./modern/upkeep";
 import { BUILDERS as TEXTILES } from "./modern/textiles";
+import { BUILDERS as HOME_EXTRA, LOOKS as HOME_LOOKS } from "./modern/home-extra";
+import { BUILDERS as TECH_EXTRA, LOOKS as TECH_LOOKS } from "./modern/tech-extra";
+import { BUILDERS as OUTSIDE_EXTRA, LOOKS as OUTSIDE_LOOKS } from "./modern/outside-extra";
 
 // ----- materials (shared, so a card converts each once) -----
 
@@ -1524,7 +1527,15 @@ const BUILDERS: Record<string, Build> = {
   ...FESTIVE,
   ...UPKEEP,
   ...TEXTILES,
+  ...HOME_EXTRA,
+  ...TECH_EXTRA,
+  ...OUTSIDE_EXTRA,
 };
+// looks a piece can also have: another drawing for a value of one of its options
+for (const [kind, [option, looks]] of Object.entries({ ...HOME_LOOKS, ...TECH_LOOKS, ...OUTSIDE_LOOKS })) {
+  const first = BUILDERS[kind];
+  BUILDERS[kind] = (b, ...rest) => (looks[b.options[option]] ?? first)(b, ...rest);
+}
 
 export function buildModern(name: string, size: [number, number], height: number, finish?: string, accent?: string, chosen: Record<string, string> = {}, shape?: PieceShape): THREE.Group | null {
   // an older name stands for a piece with options

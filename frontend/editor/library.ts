@@ -4,7 +4,7 @@
 // lights and defaults) with the model that shows it.
 
 import { FURNITURE, FURNITURE_GROUPS } from "../model/furniture";
-import { MODERN, MODERN_GROUPS, defaultKind, resolveKind } from "../model/modern";
+import { MODERN, MODERN_GROUPS, defaultKind, picturedAlready, resolveKind } from "../model/modern";
 import type { FurnitureMount, FurnitureType, PieceInput } from "../model/types";
 
 export type LibrarySource = "builtin" | "polyhaven" | "sketchfab" | "custom";
@@ -313,6 +313,12 @@ export function customGroups(models: CustomAsset[], pieces: PieceInput[] = []): 
   ];
 }
 
+/** Other words for a built-in piece in a language: its aliases, and what its pictured choices are called (a bicycle is found as "cargo bike"). */
+export function kindWords(kind: string, t: Record<string, string>): string {
+  const by = MODERN[kind]?.pictures;
+  return [t[`alias.${kind}`], ...((by && MODERN[kind].options?.[by]) || []).map((v) => t[`option.${by}_${v}`]?.replace(/,/g, ""))].filter(Boolean).join(", ");
+}
+
 /** Lower case, letters and digits only, one space between words. */
 const plain = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
@@ -363,7 +369,7 @@ export function filterGroups(groups: LibraryGroup[], query: string, typeName: (t
 }
 
 /** The inspector's small picture of one of a built-in piece's choices (a tree's species). */
-export const choicePicture = (id: string, value: string) => asset(`thumbs/modern/${id}-${value}.png`);
+export const choicePicture = (id: string, value: string) => asset(`thumbs/modern/${id}${picturedAlready(MODERN[id], value) ? "" : `-${value}`}.png`);
 
 /** A placed piece seen from straight above (assets/plan): its own piece's, else its type's. */
 export function planPicture(f: { type: FurnitureType; model?: string; mount?: FurnitureMount; options?: Record<string, string | number> }): string {

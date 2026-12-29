@@ -94,8 +94,10 @@ class Mesher {
  * glasshouse with its tumblehome and the fastback flow into one another; wheel arches cut
  * out of it with flared lips; big multi-spoke wheels with brake discs; slim lights, a
  * rear light bar, intakes, splitter, diffuser, exhausts, spoiler, mirrors and plates.
+ * With its roof open: no glasshouse, the cabin with its seats behind the windscreen.
  */
 function sportsCar(b: Builder, w: number, d: number, h: number, color: string) {
+  const open = b.options.roof === "open";
   const paint = mat(FINISHES[color] ?? FINISHES.red, { roughness: 0.3, metalness: 0.35 });
   const glassM = mat("#1c242d", { roughness: 0.08, metalness: 0.7 });
   const black = mat("#17181b", { roughness: 0.55 });
@@ -126,8 +128,8 @@ function sportsCar(b: Builder, w: number, d: number, h: number, color: string) {
     ys: curve([[0, 0.4], [0.1, 0.4], [0.3, 0.37], [0.7, 0.35], [1, 0.3]]),
     yb: curve([[0, 0.17], [0.04, 0.12], [0.1, 0.105], [0.9, 0.1], [0.97, 0.11], [1, 0.13]]),
     belt: curve([[0, 0.53], [0.05, 0.575], [0.2, 0.628], [0.32, 0.615], [0.5, 0.6], [0.66, 0.596], [0.79, 0.605], [0.88, 0.58], [0.95, 0.5], [1, 0.41]]),
-    roof: curve([[0, 0.56], [0.04, 0.6], [0.12, 0.675], [0.22, 0.785], [0.32, 0.9], [0.42, 0.985], [0.47, 1], [0.52, 0.985], [0.6, 0.84], [0.685, 0.645], [0.75, 0.625], [0.88, 0.585], [0.95, 0.5], [1, 0.4]]),
-    cab: curve([[0, 0], [0.06, 0.05], [0.2, 0.75], [0.3, 1], [0.55, 1], [0.62, 0.6], [0.7, 0]]),
+    roof: curve(open ? [[0, 0.56], [0.04, 0.6], [0.12, 0.655], [0.3, 0.66], [0.36, 0.635], [0.66, 0.62], [0.75, 0.625], [0.88, 0.585], [0.95, 0.5], [1, 0.4]] : [[0, 0.56], [0.04, 0.6], [0.12, 0.675], [0.22, 0.785], [0.32, 0.9], [0.42, 0.985], [0.47, 1], [0.52, 0.985], [0.6, 0.84], [0.685, 0.645], [0.75, 0.625], [0.88, 0.585], [0.95, 0.5], [1, 0.4]]),
+    cab: open ? () => 0 : curve([[0, 0], [0.06, 0.05], [0.2, 0.75], [0.3, 1], [0.55, 1], [0.62, 0.6], [0.7, 0]]),
   };
 
   /** The right half of the cross-section at t, from the floor's centre round to the roof's. */
@@ -165,6 +167,7 @@ function sportsCar(b: Builder, w: number, d: number, h: number, color: string) {
   const material = (t: number, k: number): THREE.Material => {
     if (k === 0) return under;
     if (k <= 7) return paint;
+    if (open) return k >= 11 && inT(t, 0.355, 0.665) ? black : paint;
     if (k <= 10) {
       if (inT(t, 0.2, 0.665)) {
         if (inT(t, 0.2, 0.21) || inT(t, 0.655, 0.665) || inT(t, 0.355, 0.37)) return black;
@@ -328,6 +331,28 @@ function sportsCar(b: Builder, w: number, d: number, h: number, color: string) {
   for (let k = 0; k < 5; k++) {
     const t = 0.06 + k * 0.016;
     b.box(w * 0.36, 0.012, 0.03, 0, P.roof(t) * h - 0.004, zOf(t), black);
+  }
+
+  if (open) {
+    // the windscreen in its frame, two seats, the wheel, a hoop behind each head
+    const [foot, head2] = [new THREE.Vector3(0, P.roof(0.685) * h - 0.01, zOf(0.685)), new THREE.Vector3(0, 0.93 * h, zOf(0.575))];
+    const len = foot.distanceTo(head2);
+    const tilt = Math.atan2(head2.z - foot.z, head2.y - foot.y);
+    const pane = (pw: number, pl: number, t: number, x: number, m: THREE.Material) => (b.add(new THREE.BoxGeometry(pw, pl, t), m, x, (foot.y + head2.y) / 2, (foot.z + head2.z) / 2).rotation.x = tilt);
+    pane(w * 0.7, len, 0.012, 0, mat("#8fb0c0", { transparent: true, opacity: 0.45, roughness: 0.08 }));
+    for (const sx of [-1, 1]) pane(0.035, len, 0.04, sx * w * 0.355, black);
+    b.box(w * 0.73, 0.035, 0.045, 0, head2.y - 0.02, head2.z, black, 0.01);
+    const leather = mat("#a5764a", { roughness: 0.75 });
+    const yS = P.roof(0.5) * h;
+    for (const sx of [-1, 1]) {
+      const x = sx * w * 0.19;
+      b.box(w * 0.23, 0.07, 0.42, x, yS - 0.03, zOf(0.49), leather, 0.03);
+      b.box(w * 0.23, h * 0.2, 0.12, x, yS - 0.02, zOf(0.41), leather, 0.05)!.rotation.x = -0.22;
+      b.box(w * 0.12, h * 0.09, 0.08, x, yS + h * 0.16, zOf(0.4), leather, 0.03);
+      b.batch(new THREE.TorusGeometry(w * 0.085, 0.014, 6, 18, Math.PI), chrome, at(x, yS + h * 0.05, zOf(0.375)));
+    }
+    b.box(w * 0.66, 0.1, 0.2, 0, yS - 0.03, zOf(0.645), black, 0.04);
+    b.add(new THREE.TorusGeometry(0.15, 0.014, 6, 24), black, w * 0.19, yS + 0.09, zOf(0.6)).rotation.x = -0.4;
   }
 
   // ----- mirrors and door handles -----

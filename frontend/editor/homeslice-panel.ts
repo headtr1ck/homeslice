@@ -40,7 +40,7 @@ import { misalignedWalls } from "../model/checks";
 import { FURNITURE, mountOf } from "../model/furniture";
 import { loadModel } from "../render/models";
 import { ModelCompare } from "./modelview";
-import { FINISHES, MODERN, defaultKind, growthOf, resolveKind, type Measure, type ModernKind } from "../model/modern";
+import { FINISHES, MODERN, defaultKind, growthOf, resolveKind, sizeOf, type Measure, type ModernKind } from "../model/modern";
 import { FINISHES_BY_ID, FINISH_GROUPS, FINISH_LIST, type Surface } from "../model/finishes";
 import { finishPreview } from "../render/finishes";
 import {
@@ -64,6 +64,7 @@ import {
   type PolyhavenAsset,
   type PolyhavenTexture,
   modernGroups,
+  kindWords,
 } from "./library";
 import { areaLightRooms, listedLights, placeLights, type PlacedLight } from "../model/lights";
 import { prefsSensors, type EnergyPrefs } from "../ha/energy";
@@ -4790,6 +4791,12 @@ export class HomeslicePanel extends LitElement {
       const def = FURNITURE[f.type].size;
       return { size: wide === def[0] && wide === def[1] ? undefined : [wide, wide] };
     };
+    // a choice with a size of its own (one monitor, three): the piece takes it, as much larger or smaller as it was made
+    const sized = (before: Record<string, string>, after: Record<string, string>): Partial<FurnitureInput> => {
+      const [was, own, def] = [sizeOf(kind!, before), sizeOf(kind!, after), FURNITURE[f.type]];
+      const [nw, nd, nh] = [w, d, tall].map((x, i) => Math.round((own[i] * x * 1000) / was[i]) / 1000);
+      return { size: nw === def.size[0] && nd === def.size[1] ? undefined : [nw, nd], height: nh === def.height ? undefined : nh };
+    };
     return html`<h2>${this.t(`furniture.${f.type}` as StringKey)}</h2>
       <p class="muted">${this.roomName(r)} · ${this.t("editor.furniture_drag")}</p>
       <div class="row">
@@ -4846,7 +4853,7 @@ export class HomeslicePanel extends LitElement {
                 const grows = kind?.heightBy?.option === key ? kind.heightBy.heights[x] : undefined;
                 const height = grows === undefined ? {} : { height: grows === FURNITURE[f.type].height ? undefined : grows };
                 // a species that grows its own width (a stone pine wide, a cypress narrow): the tree takes it at its height
-                const size = kind?.growsBy?.option === key ? grown(tall, { ...next, [key]: x }) : {};
+                const size = kind?.growsBy?.option === key ? grown(tall, { ...next, [key]: x }) : kind?.sizeBy?.option === key ? sized(have, { ...have, [key]: x }) : {};
                 // an older name is written as the piece it is now
                 set({ options: Object.keys(next).length ? next : undefined, ...height, ...size, ...(named !== kindId && f.model ? { model: `modern:${kindId}` } : {}) });
               }}>${pictured ? html`<img src=${choicePicture(kindId!, x)} alt="" loading="lazy" />` : nothing}${/^\d+$/.test(x) ? x : this.t(`option.${key}_${x}` as StringKey)}</button>`,
@@ -7723,7 +7730,7 @@ export class HomeslicePanel extends LitElement {
 
   /** Other words for a piece in English, German and the user's language (people search in the words they think in). */
   private aliases(kind: string): string[] {
-    return [...new Set([en, de, texts(this._hass?.locale?.language)])].map((l) => (l as Record<string, string>)[`alias.${kind}`] ?? "").filter(Boolean);
+    return [...new Set([en, de, texts(this._hass?.locale?.language)])].map((l) => kindWords(kind, l as Record<string, string>)).filter(Boolean);
   }
 
   /** Where a piece's model is from and its name, e.g. "Poly Haven · Sofa 01". */
