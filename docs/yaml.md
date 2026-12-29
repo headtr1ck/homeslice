@@ -159,6 +159,9 @@ levels:
           # wardrobe frames (modern:wardrobe): fronts doors|drawer_doors|drawers_2_doors|drawers_3_doors|door_shelf_door|doors_top|glass|shelves|rail; mirror none|doors; hinge left|right (single doors, kitchen units too)
           # tall units (modern:kitchen_tall): fronts doors|drawers_doors|dishwasher|oven|oven_microwave|oven_steam|coffee|fridge|fridge_freezer|apothecary|niche
           - { type: car, at: [2, 3], model: modern:car_estate, entity: device_tracker.car, readings: [sensor.car_battery, sensor.car_range] }  # only while home
+          # finish and accent also take textures from outside: polyhaven:<texture>, or a picture uploaded in the editor and
+          # how many metres wide it is: photo:<file>@<metres> (default 1). Floors, walls and roofs take both, too
+          - { type: rug, at: [3, 6], size: [2.4, 1.7], finish: "photo:kilim-0123456789abcdef.jpg@2.4" }
           # model: modern:<kind> | polyhaven:<id> | custom:<id> | builtin (default: the card's style)
           - type: item                  # what to know about a piece: the house book (see below)
             model: modern:fuse_box

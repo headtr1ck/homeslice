@@ -14,7 +14,7 @@ import { climbOf, climbsTowards } from "./steps";
 import { bbox, bendEdges, edges, labelPoint, normalizeOrientation, offsetEdges, outwardNormal, pointInPolygon, rectPolygon, sideOf, signedArea } from "./geometry";
 import { facadeHalves } from "./walls";
 import { FURNITURE } from "./furniture";
-import { FLOOR_FINISHES, ROOF_FINISHES, WALL_FINISHES } from "./finishes";
+import { FLOOR_FINISHES, ROOF_FINISHES, TEXTURE_REF, WALL_FINISHES } from "./finishes";
 import { isSeasonSpec, SEASONS } from "./seasons";
 import { checkInfo, PHOTO } from "./info";
 
@@ -66,12 +66,11 @@ export const DEFAULTS = {
 };
 
 const SIDES = ["north", "south", "east", "west"];
-const TEXTURE_REF = /^polyhaven:[A-Za-z0-9_-]+$/;
-/** A built-in finish of the list, or a Poly Haven texture. */
+/** A built-in finish of the list, a Poly Haven texture or an uploaded picture. */
 const finishOk = (v: unknown, list: string[]) => typeof v === "string" && (list.includes(v) || TEXTURE_REF.test(v));
-const FLOOR_HINT = "a floor finish like wood, oak_herringbone or tile_white (see the catalogue) or polyhaven:<texture>";
-const ROOF_HINT = "a roof covering like roof_clay, roof_slate or roof_metal (see the catalogue) or polyhaven:<texture>";
-const WALL_HINT = "a wall finish like paint_white, acoustic_oak or brick_red (see the catalogue) or polyhaven:<texture>";
+const FLOOR_HINT = "a floor finish like wood, oak_herringbone or tile_white (see the catalogue), polyhaven:<texture> or photo:<file>@<metres>";
+const ROOF_HINT = "a roof covering like roof_clay, roof_slate or roof_metal (see the catalogue), polyhaven:<texture> or photo:<file>@<metres>";
+const WALL_HINT = "a wall finish like paint_white, acoustic_oak or brick_red (see the catalogue), polyhaven:<texture> or photo:<file>@<metres>";
 const OPENING_TYPES = Object.keys(DEFAULTS.opening);
 const BLIND_STYLES = ["roller", "venetian"];
 const COVER_STYLES = ["roller", "venetian"];

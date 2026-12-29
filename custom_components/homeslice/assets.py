@@ -62,10 +62,10 @@ POLYHAVEN_CATEGORIES = {
     "flowers", "appliances", "decorative", "vases", "wall decoration", "electronics", "office", "books",
     "props", "containers", "dishes", "food", "tools", "instrument", "rocks", "ground cover", "grass",
 }
-# textures for floors, walls and facades (not roads, terrain or aerial scans)
+# textures for floors, walls, facades and furniture (not roads, terrain or aerial scans)
 TEXTURE_CATEGORIES = {
     "floor", "wall", "wood", "brick", "plaster-concrete", "concrete", "tiles", "fabric", "cobblestone",
-    "gravel", "plaster", "raw wood", "roofing", "sandstone",
+    "gravel", "plaster", "raw wood", "roofing", "sandstone", "leather",
 }
 TEXTURE_EXCLUDE = {"aerial", "road", "asphalt", "terrain", "snow"}
 MAX_TEXTURE_BYTES = 5_000_000
@@ -373,7 +373,7 @@ class Assets:
                     "tags": a.get("tags", []),
                     # millimetres: what one copy of the texture covers
                     "size": [round(float(v) / 1000, 3) for v in dims[:2]] if len(dims) >= 2 else [2.0, 2.0],
-                    "on": ["floor", "wall"] if floor == wall else ["floor"] if floor else ["wall"],
+                    "on": [] if "leather" in categories else ["floor", "wall"] if floor == wall else ["floor"] if floor else ["wall"],
                     "thumbnail": a.get("thumbnail_url"),
                     "downloads": a.get("download_count", 0),
                 }

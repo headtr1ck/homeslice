@@ -6,7 +6,8 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { FABRIC, FINISHES, MERGED, MODERN, TEXTURED, WOODS, finishOf, resolveKind, type Measure } from "../model/modern";
+import { FABRIC, FINISHES, MERGED, MODERN, TEXTURED, WOODS, finishOf, resolveKind, sizeOf, type Measure } from "../model/modern";
+import { TEXTURE_COLOR, isTexture } from "../model/finishes";
 import type { PieceShape } from "../model/lines";
 import { fabricTexture, finishLook } from "./finishes";
 import { BUILDERS as CAR_HATCHBACK } from "./modern/car-hatchback";
@@ -154,6 +155,8 @@ export class Builder {
 
   /** The area a pond, a pool, a bed or a path fills, or the line a stream follows, in the piece's frame (see pieceShape); none: its rectangle. */
   shape: PieceShape = {};
+  /** Its finish is a texture from outside: a piece that draws its own cloth (a rug, curtains) shows that instead. */
+  textured = false;
 
   /** The piece's chosen options (e.g. handle: knob); see ModernKind.options. */
   constructor(readonly options: Record<string, string> = {}) {}
@@ -1458,7 +1461,7 @@ export function tree(b: Builder, w: number, d: number, h: number, seed: number, 
 export const surfaces = new Map<string, THREE.MeshStandardMaterial>();
 /** A finish as a material: textured where it is a material (wood, stone), else plain. */
 export function surface(color: string, roughness: number): THREE.MeshStandardMaterial {
-  const shared = TEXTURED[color];
+  const shared = isTexture(color) ? color : TEXTURED[color];
   if (!shared || typeof document === "undefined") return mat(FINISHES[color] ?? color, { roughness });
   const key = `${color}/${roughness}`;
   let m = surfaces.get(key);
@@ -1541,25 +1544,29 @@ for (const [kind, { option, was }] of Object.entries(MERGED)) {
   BUILDERS[kind] = (b, ...rest) => (BUILDERS[was[b.options[option]]] ?? first)(b, ...rest);
 }
 
-export function buildModern(name: string, size: [number, number], height: number, finish?: string, accent?: string, chosen: Record<string, string> = {}, shape?: PieceShape): THREE.Group | null {
+export function buildModern(name: string, size: [number, number], height: number, finish?: string, accent?: string, chosen: Record<string, string> = {}, shape?: PieceShape, probe?: Record<"finish" | "accent", THREE.MeshStandardMaterial>): THREE.Group | null {
   // an older name stands for a piece with options
   const { id: kind, options } = resolveKind(name, chosen);
   // (own keys only: a name like "constructor" is no piece)
   const def = Object.hasOwn(MODERN, kind) ? MODERN[kind] : undefined;
   const build = Object.hasOwn(BUILDERS, kind) ? BUILDERS[kind] : undefined;
   if (!def || !build) return null;
-  const color = finish && FINISHES[finish] ? finish : finishOf(def, options);
-  const accentColor = accent && FINISHES[accent] && def.accents ? accent : (def.accents?.[0] ?? "black");
+  const known = (x: string | undefined): x is string => !!x && (!!FINISHES[x] || isTexture(x));
+  const color = known(finish) ? finish : finishOf(def, options);
+  const accentColor = known(accent) && def.accents ? accent : (def.accents?.[0] ?? "black");
   // only the options the piece offers, with values it knows (and its own measures)
   const b = new Builder(Object.fromEntries(Object.entries(options).filter(([k, val]) => def.options?.[k]?.includes(val) || def.measures?.includes(k as Measure))));
   const fabricLike =
     ["sofa", "armchair", "bed", "rug"].includes(def.type) || kind.startsWith("sofa") || def.finishes === FABRIC || ["garden_sofa", "chair_office", "curtains", "dog_bed", "lounge_ottoman", "gaming_chair"].includes(kind);
-  const fabric = fabricLike && !TEXTURED[color] ? fabricTexture(FINISHES[color]) : null;
-  const finishMat = fabric ? fabricMat(color, fabric) : surface(color, fabricLike ? 1 : color.startsWith("marble") || color === "white" ? 0.5 : 0.75);
+  const fabric = fabricLike && !TEXTURED[color] && !isTexture(color) ? fabricTexture(FINISHES[color]) : null;
+  const finishMat = probe ? probe.finish : fabric ? fabricMat(color, fabric) : surface(color, fabricLike ? 1 : color.startsWith("marble") || color === "white" ? 0.5 : 0.75);
   const metal = ["brass", "chrome", "silver"].includes(accentColor);
-  const accentMat = metal ? mat(FINISHES[accentColor], { metalness: 0.7, roughness: 0.3 }) : surface(accentColor, 0.7);
+  const accentMat = probe ? probe.accent : metal ? mat(FINISHES[accentColor], { metalness: 0.7, roughness: 0.3 }) : surface(accentColor, 0.7);
   if (shape) b.shape = shape;
-  build(b, size[0], size[1], height, finishMat, color, accentMat, accentColor);
+  b.textured = isTexture(color);
+  // (a texture has no name the builders know: what they tone themselves gets a plain colour)
+  const named = (x: string) => (isTexture(x) ? TEXTURE_COLOR : x);
+  build(b, size[0], size[1], height, finishMat, named(color), accentMat, named(accentColor));
   const piece = b.done();
   // a piece of its own shape is drawn where its shape is: nothing to fit
   if (shape?.area || shape?.line) return piece;
@@ -1590,4 +1597,28 @@ export function buildModern(name: string, size: [number, number], height: number
   const outer = new THREE.Group();
   outer.add(inner);
   return outer;
+}
+
+const taking = new Map<string, Record<"finish" | "accent", boolean>>();
+/**
+ * Whether a texture would show on a piece, as its finish and as its accent: some mix their own
+ * paint from the finish's colour (a car's body), and only what is drawn in the finish itself
+ * takes one. Seen from the piece's own drawing, once per choice.
+ */
+export function takesTexture(name: string, chosen: Record<string, string> = {}): Record<"finish" | "accent", boolean> {
+  const { id, options } = resolveKind(name, chosen);
+  const key = JSON.stringify([id, options]);
+  let takes = taking.get(key);
+  if (!takes) {
+    const [finish, accent] = ["finish", "accent"].map((part) => Object.assign(new THREE.MeshStandardMaterial(), { userData: { probe: part } }));
+    const [w, d, h] = MODERN[id] ? sizeOf(MODERN[id], options) : [1, 1, 1];
+    const found = new Set<string>();
+    buildModern(id, [w, d], h, "photo:probe.jpg", "photo:probe.jpg", options, undefined, { finish, accent })?.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      for (const m of [o.material].flat() as THREE.Material[]) found.add(m.userData.probe);
+      o.geometry.dispose();
+    });
+    taking.set(key, (takes = { finish: found.has("finish"), accent: found.has("accent") }));
+  }
+  return takes;
 }

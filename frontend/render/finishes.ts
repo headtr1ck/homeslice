@@ -4,7 +4,9 @@
 // pattern runs on across rooms and wall pieces.
 
 import * as THREE from "three";
-import { FINISHES_BY_ID } from "../model/finishes";
+import { photoUrl } from "../ha/photos";
+import { FINISHES_BY_ID, TEXTURE_COLOR, isTexture, photoFinish } from "../model/finishes";
+import { seam } from "./seam";
 
 const SIZE = 512;
 
@@ -878,7 +880,7 @@ function slats(c: Ctx, px: (m: number) => number, b: THREE.Color, rnd: () => num
 
 const materials = new Map<string, { map: THREE.Texture | null; color: string }>();
 
-/** Poly Haven textures, downloaded into Home Assistant (see assets.py). */
+/** Poly Haven's textures, downloaded into Home Assistant (see assets.py). */
 const TEXTURES = "/homeslice_assets/textures";
 const loaded = new Set<() => void>();
 /** Called whenever a downloaded texture has arrived (cards redraw then). */
@@ -887,13 +889,41 @@ export function onFinishLoaded(callback: () => void): () => void {
   return () => loaded.delete(callback);
 }
 
-/** A Poly Haven texture: grey at first, its picture at its real size once loaded. */
-function polyhavenLook(id: string): { map: THREE.Texture | null; color: string } {
-  if (typeof document === "undefined") return { map: null, color: "#c8c8c8" };
+/** Where a texture's picture is, and the metres one copy covers (its height may follow from the picture's shape). */
+async function pictureOf(ref: string): Promise<{ url: string; width: number; height?: number }> {
+  const photo = photoFinish(ref);
+  if (photo) {
+    const url = await photoUrl(photo.file);
+    if (!url) throw new Error("not signed");
+    return { url, width: photo.width };
+  }
+  const id = ref.slice("polyhaven:".length);
+  const r = await fetch(`${TEXTURES}/${id}/info.json`);
+  if (!r.ok) throw new Error(`${r.status}`);
+  const [width, height] = ((await r.json()) as { size?: [number, number] }).size ?? [];
+  return { url: `${TEXTURES}/${id}/${id}_diff_1k.jpg`, width: width || 2, height: height || 2 };
+}
+
+/** Whether a picture's opposite edges meet, so copies of it can lie side by side (a photo's mostly don't). */
+function repeats(img: HTMLImageElement): boolean {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d")!;
+  g.drawImage(img, 0, 0, 256, 256);
+  const { data } = g.getImageData(0, 0, 256, 256);
+  return (["x", "y"] as const).every((along) => {
+    const { edge, most } = seam(data, 256, along);
+    return edge <= 1.5 * most + 4;
+  });
+}
+
+/** A texture from outside (Poly Haven's, an uploaded picture): plain at first, its picture at its real size once loaded. */
+function pictureLook(ref: string): { map: THREE.Texture | null; color: string } {
+  if (typeof document === "undefined") return { map: null, color: TEXTURE_COLOR };
   const placeholder = document.createElement("canvas");
   placeholder.width = placeholder.height = 2;
   const pc = placeholder.getContext("2d")!;
-  pc.fillStyle = "#c8c8c8";
+  pc.fillStyle = TEXTURE_COLOR;
   pc.fillRect(0, 0, 2, 2);
   const map = new THREE.Texture<HTMLCanvasElement | HTMLImageElement>(placeholder);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
@@ -901,28 +931,22 @@ function polyhavenLook(id: string): { map: THREE.Texture | null; color: string }
   map.anisotropy = 4;
   map.repeat.set(0.5, 0.5);
   map.needsUpdate = true;
-  const base = `${TEXTURES}/${id}`;
-  fetch(`${base}/info.json`)
-    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))
-    .then(
-      (info: { size?: [number, number] }) =>
-        new Promise<void>((resolve, reject) => {
-          const img = new Image();
-          img.onload = () => {
-            const [w, h] = info.size ?? [2, 2];
-            map.image = img;
-            map.repeat.set(1 / (w || 2), 1 / (h || 2));
-            map.needsUpdate = true;
-            for (const cb of loaded) cb();
-            resolve();
-          };
-          img.onerror = () => reject(new Error("image"));
-          img.src = `${base}/${id}_diff_1k.jpg`;
-        }),
-    )
-    .catch(() => {
-      // not downloaded (yet): it stays grey, the editor fetches it when it is picked
-    });
+  void (async () => {
+    const { url, width, height } = await pictureOf(ref);
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    // (another size than the placeholder's: the graphics card needs a new one)
+    map.dispose();
+    map.image = img;
+    // a photo whose edges don't meet is mirrored from copy to copy: no seam
+    if (ref.startsWith("photo:") && !repeats(img)) map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
+    map.repeat.set(1 / width, 1 / (height ?? (width * img.naturalHeight) / img.naturalWidth));
+    map.needsUpdate = true;
+    for (const cb of loaded) cb();
+  })().catch(() => {
+    // not there (yet): it stays plain
+  });
   return { map, color: "#ffffff" };
 }
 
@@ -933,8 +957,8 @@ function polyhavenLook(id: string): { map: THREE.Texture | null; color: string }
 export function finishLook(id: string): { map: THREE.Texture | null; color: string } {
   let look = materials.get(id);
   if (look) return look;
-  if (id.startsWith("polyhaven:")) {
-    look = polyhavenLook(id.slice(10));
+  if (isTexture(id)) {
+    look = pictureLook(id);
     materials.set(id, look);
     return look;
   }

@@ -16,7 +16,7 @@ import { simplePiece } from "./simple";
 import { detailFor, fitModel, loadModel, modelColor } from "./models";
 import { nearestCorner, offsetPolygon, perimeterPath } from "../model/route";
 import { finishLook, onFinishLoaded } from "./finishes";
-import { FINISHES_BY_ID } from "../model/finishes";
+import { FINISHES_BY_ID, TEXTURE_COLOR, isTexture } from "../model/finishes";
 import { Line2 } from "three/examples/jsm/lines/Line2.js";
 import { LineGeometry } from "three/examples/jsm/lines/LineGeometry.js";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
@@ -2673,7 +2673,7 @@ if (snowCover > 0.05) {
   /** A finish: its texture and colour, or at low quality only its colour (nothing downloaded). */
   private finish(id: string): { map: THREE.Texture | null; color: string } {
     if (this.quality !== "low") return finishLook(id);
-    return { map: null, color: FINISHES_BY_ID[id]?.color ?? (id.startsWith("polyhaven:") ? "#bdb6aa" : finishLook(id).color) };
+    return { map: null, color: FINISHES_BY_ID[id]?.color ?? (isTexture(id) ? TEXTURE_COLOR : finishLook(id).color) };
   }
 
   /** A plain white texture (parts glowing evenly in the light's colour). */

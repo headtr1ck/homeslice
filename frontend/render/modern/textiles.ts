@@ -2,7 +2,7 @@
 // over it once (modern.ts laidOver), so its border runs along its edge at any size.
 import * as THREE from "three";
 import { FINISHES } from "../../model/modern";
-import { mat, matrix, random, v } from "../modern";
+import { laidOver, mat, matrix, random, v } from "../modern";
 import type { Build, Builder } from "../modern";
 
 type Pattern = "border" | "plain" | "stripes" | "check" | "diamonds" | "arches" | "rings" | "persian" | "berber" | "shaggy" | "tatami" | "road";
@@ -298,7 +298,21 @@ function fringe(b: Builder, w: number, d: number, fl: number, h: number) {
 }
 
 const chosen = (b: Builder, first: Pattern) => (b.options.pattern as Pattern | undefined) ?? first;
-const flat = (first: Pattern): Build => (b, w, d, h, _f, color) => void b.box(w, h, d, 0, 0, 0, woven(chosen(b, first), color, w, d));
+/** A texture from outside over a rug, in metres from its corner: a photo of a rug, as wide as the rug, shows once. */
+const covered = (b: Builder, geo: THREE.BufferGeometry, w: number, d: number, h: number, f: THREE.Material) => {
+  // (a plain geometry: a box would get its coordinates anew)
+  const laid = new THREE.BufferGeometry().copy(laidOver(geo));
+  const uv = laid.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * d);
+  b.add(laid, f, 0, h / 2, 0);
+};
+const flat = (first: Pattern): Build => (b, w, d, h, f, color) => {
+  if (b.textured) covered(b, new THREE.BoxGeometry(w, h, d), w, d, h, f);
+  else b.box(w, h, d, 0, 0, 0, woven(chosen(b, first), color, w, d));
+};
+
+/** A rug with a pile or a fringe of its own: under a texture from outside, a plain one. */
+const piled = (draw: Build): Build => (b, ...rest) => (b.textured ? flat("plain") : draw)(b, ...rest);
 
 /** A hanging cloth, pleated at its head and falling in wider folds, its inner edge at x = 0 and `dir` the way it goes. */
 function hanging(width: number, height: number, dir: number, depth: number, folds: number): THREE.BufferGeometry {
@@ -309,6 +323,9 @@ function hanging(width: number, height: number, dir: number, depth: number, fold
     const x = p.getX(i) / width + 0.5;
     p.setZ(i, Math.sin(x * Math.PI * 2 * folds) * depth * (0.45 + 0.55 * t) + Math.sin(x * Math.PI * 5 + 1) * depth * 0.35 * t);
   }
+  // (a texture in metres)
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * width, uv.getY(i) * height);
   geo.translate(dir * (width / 2), 0, 0);
   geo.computeVertexNormals();
   return geo;
@@ -318,20 +335,22 @@ export const BUILDERS: Record<string, Build> = {
   rug: flat("border"),
   rug_runner: flat("stripes"),
   outdoor_rug: flat("stripes"),
-  rug_round: (b, w, d, h, _f, color) => {
-    b.add(new THREE.CylinderGeometry(0.5, 0.5, h, 56).scale(w, 1, d), woven(chosen(b, "rings"), color, w, d), 0, h / 2, 0);
+  rug_round: (b, w, d, h, f, color) => {
+    const disc = new THREE.CylinderGeometry(0.5, 0.5, h, 56).scale(w, 1, d);
+    if (b.textured) covered(b, disc, w, d, h, f);
+    else b.add(disc, woven(chosen(b, "rings"), color, w, d), 0, h / 2, 0);
   },
-  rug_persian: (b, w, d, h, _f, color) => {
+  rug_persian: piled((b, w, d, h, _f, color) => {
     const fl = Math.min(0.07, w * 0.04);
     b.box(w - 2 * fl, h, d, 0, 0, 0, woven("persian", color, w - 2 * fl, d));
     fringe(b, w, d, fl, h);
-  },
-  rug_berber: (b, w, d, h, _f, color) => {
+  }),
+  rug_berber: piled((b, w, d, h, _f, color) => {
     const fl = Math.min(0.06, w * 0.04);
     b.box(w - 2 * fl, h, d, 0, 0, 0, woven("berber", color, w - 2 * fl, d), Math.min(0.006, h / 2));
     fringe(b, w, d, fl, Math.min(h, 0.01));
-  },
-  rug_shaggy: (b, w, d, h, _f, color) => {
+  }),
+  rug_shaggy: piled((b, w, d, h, _f, color) => {
     // a thick pile: strands painted over it, tufts standing up all over and hanging out round its edge
     const m = woven("shaggy", color, w, d);
     b.box(w - 0.03, h * 0.7, d - 0.03, 0, 0, 0, m, Math.min(0.02, h * 0.3));
@@ -350,8 +369,8 @@ export const BUILDERS: Record<string, Build> = {
       else if ((t -= d) < w) tuft(iw / 2 - (t / w) * iw, -id / 2, 1.2, Math.PI);
       else tuft(-iw / 2, -id / 2 + ((t - w) / d) * id, 1.2, -Math.PI / 2);
     }
-  },
-  curtains: (b, w, _d, h, _f, color, a) => {
+  }),
+  curtains: (b, w, _d, h, f, color, a) => {
     // a rod with knobs and rings, the panels hanging from it (options.fabric: drapes, sheers or both;
     // options.side: a pair, or one panel to the left or right)
     const fabric = b.options.fabric ?? "drapes";
@@ -363,7 +382,8 @@ export const BUILDERS: Record<string, Build> = {
       b.sphere(0.024, sx * (w / 2 + 0.06), y, 0, a, 1, 1, 1, 12);
       b.box(0.02, 0.05, 0.05, sx * (w / 2 - 0.02), y - 0.025, -0.03, a, 0.004);
     }
-    const cloth = mat(FINISHES[color] ?? FINISHES.beige, { side: THREE.DoubleSide, roughness: 1 });
+    const cloth = b.textured ? f.clone() : mat(FINISHES[color] ?? FINISHES.beige, { side: THREE.DoubleSide, roughness: 1 });
+    cloth.side = THREE.DoubleSide;
     const sheer = mat("#f7f4ec", { side: THREE.DoubleSide, roughness: 1, transparent: true, opacity: 0.5, depthWrite: false });
     const ends = side === "both" ? [-1, 1] : side === "left" ? [-1] : [1];
     // pinned at the outer end, so a linked cover draws it closed by widening it
