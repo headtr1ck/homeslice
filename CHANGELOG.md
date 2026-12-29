@@ -5,11 +5,20 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
-- **A download of about half the size.** The furniture library's pictures take 8 MB instead of 18, and those on the plan and of
-  a piece's looks are sharper.
-- **Light tiles, laid out like yours.** Triangles, hexagons, squares or lines on the wall: tap them on and off in the editor
-  until they look as they hang at home. Linked to their lamp, they glow in its colour and brightness and shine on the wall round
-  them; at night an accent, not a room lamp. So does the new neon sign: a heart, lightning, a star, a cactus, or a text of your own.
+## [0.8.3](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.3) – 2026-12-30
+
+Doors and windows get their turn: over 60 new ones, with designs, colours and tops to choose, and shutters beside the windows.
+Light tiles hang on the wall as they do in your home and glow with their lamp, there is more for kitchen, office, garage and
+pool, and the download is about half the size.
+
+**What needs your attention:**
+
+- **A sliding door in an inner wall may change sides.** Glass sliding doors and entrance doors with a side panel now follow
+  their left or right (`hinge`), which only hinged doors did before. Those in outside walls stay as they are unless they say
+  `hinge: right`; if one in an inner wall opens to the wrong side, turn it round in the editor.
+
+**What's new:**
+
 - **Over 60 new doors and windows** in the library: flush, slatted and pivot doors, long bar handles, steel-look and reeded glass,
   folding, barn, Dutch and three-panel sliding doors, panelled, mid-century, cottage and French ones, a front door under its
   fanlight, shoji, fusuma and lattices, a studded gate; panorama, ribbon, sash, arched, round and leaded windows, glazing bars and
@@ -17,10 +26,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Make a door or window your own:** its design (each shown on that very door), colour, a round top, fanlight or pane above, and
   shutters beside a window. All of them open with their contact sensor: folding doors fold, barn doors roll along their rail, sashes
   slide up.
-- **Left or right for sliding doors too**, and for an entrance door's side panel; before, only hinged ones had the
-  choice. Those in outside walls stay as they are unless they say `hinge: right`; one in an inner wall may change sides (turn it
-  round in the editor).
+- **Left or right for sliding doors too**, and for an entrance door's side panel; before, only hinged ones had the choice.
 - Arched openings are smoothly round. A door or window put on other floors as well keeps its kind, hinges, lock and inside blind.
+- **Light tiles, laid out like yours.** Triangles, hexagons, squares or lines on the wall: tap them on and off in the editor
+  until they look as they hang at home. Linked to their lamp, they glow in its colour and brightness and shine on the wall round
+  them; at night an accent, not a room lamp. So does the new neon sign: a heart, lightning, a star, a cactus, or a text of your own.
 - **A classic camper bus**, with its roof closed, popped up or carrying surfboards.
 - **Washing machine and dryer in the kitchen**: two new fronts for the base unit, and a cabinet round a washing machine, up to
   over your head or with a basin on top.
@@ -28,6 +38,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   chair, a meeting table, a whiteboard on wheels, a docking station, a small-parts cabinet, a charging rack for cordless tools, an
   e-bike charger, wheel stops, and a pool's pump, sand filter and dosing unit. New looks: an upright freezer and a drinks fridge,
   a window seat, a shelf with books facing forward, a reading corner with a canopy.
+- **A download of about half the size.** The furniture library's pictures take 8 MB instead of 18, and those on the plan and of
+  a piece's looks are sharper.
 
 ## [0.8.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.2) – 2026-12-29
 

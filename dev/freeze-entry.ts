@@ -1,7 +1,10 @@
-// For scripts/freeze.mjs: a house with every built-in piece and every choice, as this
-// release writes them, kept in tests/frozen/<version>/ so later releases must keep opening it.
+// For scripts/freeze.mjs: a house with every built-in piece and every choice, and one with every
+// door and window, as this release writes them, kept in tests/frozen/<version>/ so later releases
+// must keep opening them.
 import { stringify } from "yaml";
 import { MODERN_GROUPS, sizeOf, type ModernKind } from "../frontend/model/modern";
+import { OPENING_COLORS, OPENING_STYLES, designsFor, headsFor } from "../frontend/model/opening-design";
+import type { OpeningType } from "../frontend/model/types";
 
 /** A piece as one line of YAML ("{ type: item, at: [2, 2], … }"). */
 const line = (piece: Record<string, unknown>) => `          - ${stringify(piece, { collectionStyle: "flow", lineWidth: 0 }).trim()}`;
@@ -58,5 +61,31 @@ levels:
   - id: ground
     rooms:
 ${rooms.join("\n")}
+`;
+}
+
+/** Every kind of door, window, garage door and opening: as it comes, in each design, under each top, in each colour. */
+export function openingsHouse(version: string): string {
+  const looks = (Object.keys(OPENING_STYLES) as OpeningType[]).flatMap((type) =>
+    OPENING_STYLES[type].flatMap((style) => [
+      { type, style },
+      ...designsFor(type, style).map((design) => ({ type, style, design })),
+      ...headsFor(type, style).map((head) => ({ type, style, head })),
+    ]),
+  );
+  const colors = OPENING_COLORS.flatMap((color) => [{ type: "door", style: "single", color }, { type: "window", style: "double", shutters: color }]);
+  const all = [...looks, ...colors].map((look, i) => `      - ${stringify({ room: "hall", side: "south", at: round(i * 1.5 + 0.2), width: 1.1, ...look }, { collectionStyle: "flow", lineWidth: 0 }).trim()}`);
+  const width = round(all.length * 1.5 + 0.2);
+  return `# Every door and window as ${version} writes them.
+schema: 2
+id: openings
+name: Doors and windows
+outline: { rect: [0, 0, ${width}, 4] }
+levels:
+  - id: ground
+    rooms:
+      - { id: hall, rect: [0, 0, ${width}, 4] }
+    openings:
+${all.join("\n")}
 `;
 }
