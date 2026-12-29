@@ -516,6 +516,11 @@
     "chrome"
    ],
    "options": {
+    "style": [
+     "modern",
+     "chesterfield",
+     "channel"
+    ],
     "cushions": [
      "scatter",
      "none",
@@ -564,6 +569,39 @@
    "size": [
     2.6,
     1.6,
+    0.8
+   ],
+   "finishes": [
+    "grey",
+    "beige",
+    "anthracite",
+    "green",
+    "blue",
+    "terracotta",
+    "pink"
+   ],
+   "accents": [
+    "black",
+    "oak",
+    "brass",
+    "chrome"
+   ],
+   "options": {
+    "cushions": [
+     "scatter",
+     "none",
+     "throw"
+    ]
+   }
+  },
+  {
+   "model": "modern:sofa_u",
+   "name": "U-shaped sofa",
+   "group": "living",
+   "type": "sofa_corner",
+   "size": [
+    3.4,
+    2.1,
     0.8
    ],
    "finishes": [
@@ -699,6 +737,45 @@
     "black",
     "white"
    ]
+  },
+  {
+   "model": "modern:chaise_longue",
+   "name": "Chaise longue",
+   "group": "living",
+   "type": "sofa",
+   "size": [
+    1.7,
+    0.72,
+    0.82
+   ],
+   "finishes": [
+    "grey",
+    "beige",
+    "anthracite",
+    "green",
+    "blue",
+    "terracotta",
+    "pink"
+   ],
+   "accents": [
+    "black",
+    "oak",
+    "brass",
+    "chrome"
+   ],
+   "options": {
+    "style": [
+     "classic",
+     "wave"
+    ]
+   },
+   "sizes": {
+    "wave": [
+     1.75,
+     0.6,
+     0.85
+    ]
+   }
   },
   {
    "model": "modern:armchair",
@@ -1083,7 +1160,31 @@
     "blue",
     "terracotta",
     "pink"
-   ]
+   ],
+   "options": {
+    "shape": [
+     "round",
+     "cube",
+     "cushion"
+    ]
+   },
+   "sizes": {
+    "round": [
+     0.5,
+     0.5,
+     0.4
+    ],
+    "cube": [
+     0.45,
+     0.45,
+     0.42
+    ],
+    "cushion": [
+     0.65,
+     0.65,
+     0.16
+    ]
+   }
   },
   {
    "model": "modern:coffee_table",
@@ -1456,7 +1557,13 @@
    ],
    "tags": [
     "fire"
-   ]
+   ],
+   "options": {
+    "fuel": [
+     "wood",
+     "pellet"
+    ]
+   }
   },
   {
    "model": "modern:fireplace_wall",
@@ -1617,6 +1724,44 @@
    "mount": "ceiling"
   },
   {
+   "model": "modern:projector_table",
+   "name": "Projector on a table",
+   "group": "media",
+   "type": "item",
+   "size": [
+    0.3,
+    0.24,
+    0.11
+   ],
+   "finishes": [
+    "white",
+    "black",
+    "silver"
+   ],
+   "tags": [
+    "media_player",
+    "screen"
+   ],
+   "options": {
+    "throw": [
+     "standard",
+     "ultra_short"
+    ]
+   },
+   "sizes": {
+    "standard": [
+     0.3,
+     0.24,
+     0.11
+    ],
+    "ultra_short": [
+     0.55,
+     0.35,
+     0.14
+    ]
+   }
+  },
+  {
    "model": "modern:projector_screen",
    "name": "Projector screen",
    "group": "media",
@@ -1696,7 +1841,31 @@
    "tags": [
     "media_player",
     "speaker"
-   ]
+   ],
+   "options": {
+    "placement": [
+     "shelf",
+     "stand",
+     "centre"
+    ]
+   },
+   "sizes": {
+    "shelf": [
+     0.18,
+     0.24,
+     0.3
+    ],
+    "stand": [
+     0.26,
+     0.3,
+     1
+    ],
+    "centre": [
+     0.5,
+     0.28,
+     0.17
+    ]
+   }
   },
   {
    "model": "modern:speaker_subwoofer",
@@ -1736,6 +1905,38 @@
     "media_player",
     "speaker"
    ]
+  },
+  {
+   "model": "modern:hifi_rack",
+   "name": "Hi-fi rack",
+   "group": "media",
+   "type": "shelf",
+   "size": [
+    0.6,
+    0.42,
+    0.9
+   ],
+   "finishes": [
+    "black",
+    "oak",
+    "walnut",
+    "white"
+   ],
+   "tags": [
+    "media_player"
+   ],
+   "accents": [
+    "black",
+    "chrome",
+    "brass"
+   ],
+   "options": {
+    "holds": [
+     "hifi",
+     "records",
+     "consoles"
+    ]
+   }
   },
   {
    "model": "modern:speaker_inwall_round",
@@ -2016,6 +2217,94 @@
    ]
   },
   {
+   "model": "modern:bar_table",
+   "name": "High table",
+   "group": "dining",
+   "type": "table",
+   "size": [
+    0.7,
+    0.7,
+    1.06
+   ],
+   "finishes": [
+    "oak",
+    "walnut",
+    "white",
+    "black",
+    "marble"
+   ],
+   "accents": [
+    "black",
+    "white",
+    "chrome",
+    "brass"
+   ],
+   "options": {
+    "style": [
+     "pedestal",
+     "frame",
+     "wall"
+    ]
+   },
+   "sizes": {
+    "pedestal": [
+     0.7,
+     0.7,
+     1.06
+    ],
+    "frame": [
+     1.4,
+     0.7,
+     1.06
+    ],
+    "wall": [
+     1.4,
+     0.4,
+     1.06
+    ]
+   }
+  },
+  {
+   "model": "modern:folding_table",
+   "name": "Folding wall table",
+   "group": "dining",
+   "type": "table",
+   "size": [
+    0.9,
+    0.55,
+    0.75
+   ],
+   "finishes": [
+    "white",
+    "oak",
+    "walnut",
+    "black"
+   ],
+   "accents": [
+    "black",
+    "white",
+    "silver"
+   ],
+   "options": {
+    "fold": [
+     "open",
+     "closed"
+    ]
+   },
+   "sizes": {
+    "open": [
+     0.9,
+     0.55,
+     0.75
+    ],
+    "closed": [
+     0.9,
+     0.08,
+     0.75
+    ]
+   }
+  },
+  {
    "model": "modern:chair_wood",
    "name": "Wooden chair",
    "group": "dining",
@@ -2229,7 +2518,31 @@
     "walnut",
     "black",
     "white"
-   ]
+   ],
+   "options": {
+    "shape": [
+     "straight",
+     "back",
+     "corner"
+    ]
+   },
+   "sizes": {
+    "straight": [
+     1.6,
+     0.38,
+     0.45
+    ],
+    "back": [
+     1.6,
+     0.55,
+     0.88
+    ],
+    "corner": [
+     1.9,
+     1.5,
+     0.88
+    ]
+   }
   },
   {
    "model": "modern:bar_stool",
@@ -2799,7 +3112,20 @@
    ],
    "tags": [
     "appliance"
-   ]
+   ],
+   "options": {
+    "style": [
+     "modern",
+     "retro"
+    ]
+   },
+   "sizes": {
+    "retro": [
+     0.6,
+     0.68,
+     1.5
+    ]
+   }
   },
   {
    "model": "modern:fridge_double",
@@ -2818,7 +3144,13 @@
    ],
    "tags": [
     "appliance"
-   ]
+   ],
+   "options": {
+    "doors": [
+     "side",
+     "french"
+    ]
+   }
   },
   {
    "model": "modern:wine_fridge",
@@ -3022,6 +3354,126 @@
    ]
   },
   {
+   "model": "modern:small_appliance",
+   "name": "Countertop appliance",
+   "group": "kitchen",
+   "type": "item",
+   "size": [
+    0.18,
+    0.18,
+    0.42
+   ],
+   "finishes": [
+    "black",
+    "white",
+    "silver",
+    "red",
+    "green"
+   ],
+   "options": {
+    "appliance": [
+     "blender",
+     "rice_cooker",
+     "soda_maker",
+     "popcorn"
+    ]
+   },
+   "sizes": {
+    "blender": [
+     0.18,
+     0.18,
+     0.42
+    ],
+    "rice_cooker": [
+     0.3,
+     0.3,
+     0.26
+    ],
+    "soda_maker": [
+     0.14,
+     0.24,
+     0.43
+    ],
+    "popcorn": [
+     0.3,
+     0.26,
+     0.42
+    ]
+   }
+  },
+  {
+   "model": "modern:water_cooler",
+   "name": "Water cooler",
+   "group": "kitchen",
+   "type": "item",
+   "size": [
+    0.32,
+    0.32,
+    1.3
+   ],
+   "finishes": [
+    "white",
+    "black",
+    "silver"
+   ]
+  },
+  {
+   "model": "modern:kitchen_rail",
+   "name": "Kitchen wall rail",
+   "group": "kitchen",
+   "type": "item",
+   "size": [
+    0.6,
+    0.1,
+    0.4
+   ],
+   "finishes": [
+    "black",
+    "silver",
+    "oak",
+    "white",
+    "brass"
+   ],
+   "accents": [
+    "silver",
+    "black",
+    "red",
+    "brass"
+   ],
+   "options": {
+    "holds": [
+     "utensils",
+     "pots",
+     "knives",
+     "spices"
+    ]
+   },
+   "sizes": {
+    "utensils": [
+     0.6,
+     0.1,
+     0.4
+    ],
+    "pots": [
+     0.9,
+     0.15,
+     0.55
+    ],
+    "knives": [
+     0.4,
+     0.05,
+     0.4
+    ],
+    "spices": [
+     0.45,
+     0.1,
+     0.45
+    ]
+   },
+   "mount": "wall",
+   "elevation": 1.35
+  },
+  {
    "model": "modern:knife_block",
    "name": "Knife block",
    "group": "kitchen",
@@ -3105,7 +3557,25 @@
    ],
    "tags": [
     "bin"
-   ]
+   ],
+   "options": {
+    "style": [
+     "pedal",
+     "sorting"
+    ]
+   },
+   "sizes": {
+    "pedal": [
+     0.3,
+     0.3,
+     0.65
+    ],
+    "sorting": [
+     0.66,
+     0.34,
+     0.6
+    ]
+   }
   },
   {
    "model": "modern:kitchen_trolley",
@@ -3617,6 +4087,72 @@
    ]
   },
   {
+   "model": "modern:wardrobe_corner",
+   "name": "Corner wardrobe",
+   "group": "bedroom",
+   "type": "wardrobe",
+   "size": [
+    1,
+    1,
+    2.2
+   ],
+   "finishes": [
+    "oak",
+    "white",
+    "walnut",
+    "black",
+    "anthracite"
+   ],
+   "accents": [
+    "black",
+    "chrome",
+    "brass",
+    "oak"
+   ],
+   "heights": [
+    2,
+    2.2,
+    2.4
+   ],
+   "options": {
+    "handle": [
+     "bar",
+     "knob",
+     "handleless",
+     "push"
+    ]
+   }
+  },
+  {
+   "model": "modern:clothes_rail",
+   "name": "Clothes rail",
+   "group": "bedroom",
+   "type": "wardrobe",
+   "size": [
+    1.1,
+    0.45,
+    1.65
+   ],
+   "finishes": [
+    "black",
+    "white",
+    "chrome",
+    "brass"
+   ],
+   "accents": [
+    "oak",
+    "walnut",
+    "white",
+    "black"
+   ],
+   "options": {
+    "holds": [
+     "clothes",
+     "nothing"
+    ]
+   }
+  },
+  {
    "model": "modern:chest_low",
    "name": "Chest of drawers",
    "group": "bedroom",
@@ -3723,6 +4259,109 @@
      "bar",
      "handleless",
      "push"
+    ]
+   }
+  },
+  {
+   "model": "modern:storage_bench",
+   "name": "Storage bench",
+   "group": "bedroom",
+   "type": "bench",
+   "size": [
+    1.2,
+    0.42,
+    0.46
+   ],
+   "finishes": [
+    "beige",
+    "grey",
+    "green",
+    "blue",
+    "pink",
+    "terracotta",
+    "oak",
+    "walnut",
+    "white",
+    "anthracite"
+   ],
+   "accents": [
+    "black",
+    "oak",
+    "brass",
+    "silver"
+   ],
+   "options": {
+    "style": [
+     "upholstered",
+     "chest",
+     "outdoor"
+    ]
+   },
+   "sizes": {
+    "upholstered": [
+     1.2,
+     0.42,
+     0.46
+    ],
+    "chest": [
+     1,
+     0.45,
+     0.5
+    ],
+    "outdoor": [
+     1.3,
+     0.65,
+     0.62
+    ]
+   }
+  },
+  {
+   "model": "modern:alarm_clock",
+   "name": "Alarm clock",
+   "group": "bedroom",
+   "type": "item",
+   "size": [
+    0.2,
+    0.08,
+    0.09
+   ],
+   "finishes": [
+    "white",
+    "black",
+    "red",
+    "green",
+    "oak"
+   ],
+   "tags": [
+    "light"
+   ],
+   "accents": [
+    "brass",
+    "chrome",
+    "black"
+   ],
+   "options": {
+    "style": [
+     "digital",
+     "bells",
+     "sunrise"
+    ]
+   },
+   "sizes": {
+    "digital": [
+     0.2,
+     0.08,
+     0.09
+    ],
+    "bells": [
+     0.13,
+     0.07,
+     0.17
+    ],
+    "sunrise": [
+     0.18,
+     0.12,
+     0.19
     ]
    }
   },
@@ -3975,6 +4614,30 @@
    ]
   },
   {
+   "model": "modern:toy_shelf",
+   "name": "Toy shelf",
+   "group": "kids",
+   "type": "shelf",
+   "size": [
+    1.1,
+    0.4,
+    0.95
+   ],
+   "finishes": [
+    "white",
+    "oak",
+    "grey",
+    "pink",
+    "green"
+   ],
+   "options": {
+    "holds": [
+     "bins",
+     "books"
+    ]
+   }
+  },
+  {
    "model": "modern:rocking_horse",
    "name": "Rocking horse",
    "group": "kids",
@@ -4029,6 +4692,110 @@
     "white",
     "silver"
    ]
+  },
+  {
+   "model": "modern:climbing_frame",
+   "name": "Climbing frame",
+   "group": "kids",
+   "type": "item",
+   "size": [
+    0.9,
+    1.1,
+    0.9
+   ],
+   "finishes": [
+    "oak",
+    "white"
+   ],
+   "options": {
+    "style": [
+     "triangle",
+     "climbing_wall"
+    ]
+   },
+   "sizes": {
+    "triangle": [
+     0.9,
+     1.1,
+     0.9
+    ],
+    "climbing_wall": [
+     1.6,
+     1.1,
+     2.1
+    ]
+   }
+  },
+  {
+   "model": "modern:ball_pit",
+   "name": "Ball pit",
+   "group": "kids",
+   "type": "item",
+   "size": [
+    1,
+    1,
+    0.35
+   ],
+   "finishes": [
+    "grey",
+    "beige",
+    "pink",
+    "blue",
+    "green"
+   ]
+  },
+  {
+   "model": "modern:playpen",
+   "name": "Playpen",
+   "group": "kids",
+   "type": "item",
+   "size": [
+    1.2,
+    1.2,
+    0.7
+   ],
+   "finishes": [
+    "white",
+    "oak",
+    "grey"
+   ]
+  },
+  {
+   "model": "modern:baby_monitor",
+   "name": "Baby monitor",
+   "group": "kids",
+   "type": "item",
+   "size": [
+    0.09,
+    0.09,
+    0.13
+   ],
+   "finishes": [
+    "white",
+    "grey",
+    "pink"
+   ],
+   "tags": [
+    "camera"
+   ],
+   "options": {
+    "unit": [
+     "camera",
+     "parent"
+    ]
+   },
+   "sizes": {
+    "camera": [
+     0.09,
+     0.09,
+     0.13
+    ],
+    "parent": [
+     0.09,
+     0.05,
+     0.16
+    ]
+   }
   },
   {
    "model": "modern:slide",
@@ -4211,6 +4978,28 @@
     "black",
     "brass"
    ]
+  },
+  {
+   "model": "modern:urinal",
+   "name": "Urinal",
+   "group": "bathroom",
+   "type": "toilet",
+   "size": [
+    0.36,
+    0.34,
+    0.65
+   ],
+   "finishes": [
+    "white",
+    "black"
+   ],
+   "accents": [
+    "chrome",
+    "black",
+    "brass"
+   ],
+   "mount": "wall",
+   "elevation": 0.55
   },
   {
    "model": "modern:sink_wall",
@@ -4824,6 +5613,74 @@
    ]
   },
   {
+   "model": "modern:bath_accessory",
+   "name": "Bathroom dispenser",
+   "group": "bathroom",
+   "type": "item",
+   "size": [
+    0.16,
+    0.12,
+    0.13
+   ],
+   "finishes": [
+    "chrome",
+    "black",
+    "white",
+    "brass"
+   ],
+   "options": {
+    "item": [
+     "paper_roll",
+     "soap",
+     "paper_towels",
+     "hair_dryer"
+    ]
+   },
+   "sizes": {
+    "paper_roll": [
+     0.16,
+     0.12,
+     0.13
+    ],
+    "soap": [
+     0.1,
+     0.11,
+     0.2
+    ],
+    "paper_towels": [
+     0.28,
+     0.12,
+     0.34
+    ],
+    "hair_dryer": [
+     0.12,
+     0.13,
+     0.32
+    ]
+   },
+   "mount": "wall",
+   "elevation": 0.7
+  },
+  {
+   "model": "modern:bathroom_scale",
+   "name": "Bathroom scale",
+   "group": "bathroom",
+   "type": "item",
+   "size": [
+    0.3,
+    0.3,
+    0.03
+   ],
+   "finishes": [
+    "white",
+    "black",
+    "silver"
+   ],
+   "tags": [
+    "sensor"
+   ]
+  },
+  {
    "model": "modern:laundry_hamper",
    "name": "Laundry hamper",
    "group": "bathroom",
@@ -4968,6 +5825,44 @@
     "white",
     "walnut"
    ]
+  },
+  {
+   "model": "modern:foot_mat",
+   "name": "Mat",
+   "group": "hall",
+   "type": "rug",
+   "size": [
+    0.7,
+    0.45,
+    0.018
+   ],
+   "finishes": [
+    "brown",
+    "anthracite",
+    "grey",
+    "beige",
+    "blue",
+    "green",
+    "white"
+   ],
+   "options": {
+    "use": [
+     "door",
+     "bath"
+    ]
+   },
+   "sizes": {
+    "door": [
+     0.7,
+     0.45,
+     0.018
+    ],
+    "bath": [
+     0.8,
+     0.5,
+     0.025
+    ]
+   }
   },
   {
    "model": "modern:console_table",
@@ -5118,6 +6013,32 @@
    ],
    "tags": [
     "mailbox"
+   ]
+  },
+  {
+   "model": "modern:parcel_box",
+   "name": "Parcel box",
+   "group": "hall",
+   "type": "item",
+   "size": [
+    0.5,
+    0.4,
+    1.1
+   ],
+   "finishes": [
+    "anthracite",
+    "white",
+    "silver",
+    "black"
+   ],
+   "tags": [
+    "mailbox"
+   ],
+   "accents": [
+    "yellow",
+    "silver",
+    "red",
+    "blue"
    ]
   },
   {
@@ -5382,7 +6303,37 @@
    "tags": [
     "media_player",
     "screen"
-   ]
+   ],
+   "options": {
+    "screens": [
+     "single",
+     "dual",
+     "triple",
+     "ultrawide"
+    ]
+   },
+   "sizes": {
+    "single": [
+     0.62,
+     0.2,
+     0.48
+    ],
+    "dual": [
+     1.24,
+     0.25,
+     0.5
+    ],
+    "triple": [
+     1.75,
+     0.4,
+     0.5
+    ],
+    "ultrawide": [
+     0.82,
+     0.25,
+     0.46
+    ]
+   }
   },
   {
    "model": "modern:laptop",
@@ -5413,6 +6364,73 @@
    "finishes": [
     "black",
     "white"
+   ]
+  },
+  {
+   "model": "modern:mini_server",
+   "name": "Mini server",
+   "group": "office",
+   "type": "item",
+   "size": [
+    0.13,
+    0.13,
+    0.05
+   ],
+   "finishes": [
+    "black",
+    "silver",
+    "white"
+   ],
+   "options": {
+    "device": [
+     "mini_pc",
+     "board",
+     "ups",
+     "stick"
+    ]
+   },
+   "sizes": {
+    "mini_pc": [
+     0.13,
+     0.13,
+     0.05
+    ],
+    "board": [
+     0.1,
+     0.08,
+     0.14
+    ],
+    "ups": [
+     0.13,
+     0.32,
+     0.28
+    ],
+    "stick": [
+     0.12,
+     0.06,
+     0.11
+    ]
+   }
+  },
+  {
+   "model": "modern:server_rack",
+   "name": "Server rack",
+   "group": "office",
+   "type": "item",
+   "size": [
+    0.6,
+    0.8,
+    2
+   ],
+   "finishes": [
+    "black",
+    "anthracite",
+    "white"
+   ],
+   "heights": [
+    0.6,
+    1.2,
+    2
    ]
   },
   {
@@ -5448,7 +6466,37 @@
    ],
    "tags": [
     "appliance"
-   ]
+   ],
+   "options": {
+    "style": [
+     "open",
+     "enclosed",
+     "multicolour",
+     "resin"
+    ]
+   },
+   "sizes": {
+    "open": [
+     0.42,
+     0.42,
+     0.48
+    ],
+    "enclosed": [
+     0.42,
+     0.42,
+     0.48
+    ],
+    "multicolour": [
+     0.42,
+     0.42,
+     0.72
+    ],
+    "resin": [
+     0.3,
+     0.3,
+     0.5
+    ]
+   }
   },
   {
    "model": "modern:vase_flowers",
@@ -5534,7 +6582,7 @@
   },
   {
    "model": "modern:candles",
-   "name": "Candles on a tray",
+   "name": "Candles",
    "group": "decor",
    "type": "item",
    "size": [
@@ -5551,7 +6599,31 @@
     "brass",
     "black",
     "marble"
-   ]
+   ],
+   "options": {
+    "style": [
+     "tray",
+     "candelabra",
+     "led"
+    ]
+   },
+   "sizes": {
+    "tray": [
+     0.3,
+     0.12,
+     0.25
+    ],
+    "candelabra": [
+     0.32,
+     0.14,
+     0.36
+    ],
+    "led": [
+     0.32,
+     0.1,
+     0.18
+    ]
+   }
   },
   {
    "model": "modern:tray_decor",
@@ -5656,7 +6728,37 @@
     "oak",
     "white",
     "brass"
-   ]
+   ],
+   "options": {
+    "style": [
+     "trio",
+     "single",
+     "digital",
+     "ledge"
+    ]
+   },
+   "sizes": {
+    "trio": [
+     0.5,
+     0.15,
+     0.2
+    ],
+    "single": [
+     0.18,
+     0.12,
+     0.24
+    ],
+    "digital": [
+     0.27,
+     0.1,
+     0.2
+    ],
+    "ledge": [
+     0.9,
+     0.1,
+     0.35
+    ]
+   }
   },
   {
    "model": "modern:picture_frame",
@@ -5833,7 +6935,9 @@
      "stripes",
      "check",
      "diamonds",
-     "arches"
+     "arches",
+     "tatami",
+     "road"
     ]
    }
   },
@@ -5999,7 +7103,13 @@
     "white",
     "black",
     "sand"
-   ]
+   ],
+   "options": {
+    "panels": [
+     "fabric",
+     "shoji"
+    ]
+   }
   },
   {
    "model": "modern:monstera",
@@ -6507,6 +7617,138 @@
    ]
   },
   {
+   "model": "modern:houseplant",
+   "name": "Houseplant",
+   "group": "plants",
+   "type": "plant",
+   "size": [
+    0.5,
+    0.35,
+    0.45
+   ],
+   "finishes": [
+    "white",
+    "terracotta",
+    "anthracite",
+    "concrete",
+    "sand",
+    "green",
+    "pink",
+    "black"
+   ],
+   "tags": [
+    "plant"
+   ],
+   "options": {
+    "species": [
+     "bonsai",
+     "orchid",
+     "weeping_fig",
+     "bamboo",
+     "poinsettia",
+     "herbs"
+    ]
+   },
+   "sizes": {
+    "bonsai": [
+     0.5,
+     0.35,
+     0.45
+    ],
+    "orchid": [
+     0.35,
+     0.3,
+     0.6
+    ],
+    "weeping_fig": [
+     0.8,
+     0.8,
+     1.7
+    ],
+    "bamboo": [
+     0.6,
+     0.6,
+     1.7
+    ],
+    "poinsettia": [
+     0.42,
+     0.42,
+     0.42
+    ],
+    "herbs": [
+     0.26,
+     0.26,
+     0.28
+    ]
+   }
+  },
+  {
+   "model": "modern:plant_shelf",
+   "name": "Plant shelf with grow light",
+   "group": "plants",
+   "type": "plant",
+   "size": [
+    0.8,
+    0.32,
+    1.4
+   ],
+   "finishes": [
+    "oak",
+    "white",
+    "black",
+    "walnut"
+   ],
+   "tags": [
+    "light",
+    "plant"
+   ],
+   "accents": [
+    "black",
+    "white",
+    "silver"
+   ],
+   "options": {
+    "style": [
+     "rack",
+     "countertop"
+    ]
+   },
+   "sizes": {
+    "rack": [
+     0.8,
+     0.32,
+     1.4
+    ],
+    "countertop": [
+     0.45,
+     0.2,
+     0.38
+    ]
+   }
+  },
+  {
+   "model": "modern:living_wall",
+   "name": "Living wall",
+   "group": "plants",
+   "type": "plant",
+   "size": [
+    1.2,
+    0.2,
+    1.8
+   ],
+   "finishes": [
+    "black",
+    "white",
+    "oak",
+    "anthracite"
+   ],
+   "tags": [
+    "plant"
+   ],
+   "mount": "wall",
+   "elevation": 0.3
+  },
+  {
    "model": "modern:pendant_dome",
    "name": "Pendant, dome",
    "group": "lighting",
@@ -6731,6 +7973,62 @@
    "mount": "ceiling"
   },
   {
+   "model": "modern:ceiling_panel",
+   "name": "Light panel",
+   "group": "lighting",
+   "type": "ceiling_lamp",
+   "size": [
+    0.6,
+    0.6,
+    0.04
+   ],
+   "finishes": [
+    "white",
+    "black",
+    "silver"
+   ],
+   "tags": [
+    "light"
+   ],
+   "options": {
+    "shape": [
+     "square",
+     "round",
+     "batten",
+     "hexagons",
+     "stars"
+    ]
+   },
+   "sizes": {
+    "square": [
+     0.6,
+     0.6,
+     0.04
+    ],
+    "round": [
+     0.45,
+     0.45,
+     0.05
+    ],
+    "batten": [
+     1.2,
+     0.09,
+     0.08
+    ],
+    "hexagons": [
+     1.7,
+     1.3,
+     0.06
+    ],
+    "stars": [
+     2,
+     2,
+     0.03
+    ]
+   },
+   "mount": "ceiling"
+  },
+  {
    "model": "modern:wall_sconce",
    "name": "Wall light, up and down",
    "group": "lighting",
@@ -6806,6 +8104,28 @@
    ],
    "mount": "wall",
    "elevation": 1.8
+  },
+  {
+   "model": "modern:picture_light",
+   "name": "Picture light",
+   "group": "lighting",
+   "type": "wall_lamp",
+   "size": [
+    0.4,
+    0.18,
+    0.12
+   ],
+   "finishes": [
+    "brass",
+    "black",
+    "white",
+    "chrome"
+   ],
+   "tags": [
+    "light"
+   ],
+   "mount": "wall",
+   "elevation": 1.95
   },
   {
    "model": "modern:wall_updown",
@@ -6950,7 +8270,25 @@
     "black",
     "chrome",
     "brass"
-   ]
+   ],
+   "options": {
+    "style": [
+     "arm",
+     "banker"
+    ]
+   },
+   "sizes": {
+    "arm": [
+     0.4,
+     0.25,
+     0.6
+    ],
+    "banker": [
+     0.3,
+     0.2,
+     0.38
+    ]
+   }
   },
   {
    "model": "modern:orb_lamp",
@@ -6968,7 +8306,31 @@
    ],
    "tags": [
     "light"
-   ]
+   ],
+   "options": {
+    "shape": [
+     "orb",
+     "cube",
+     "portable"
+    ]
+   },
+   "sizes": {
+    "orb": [
+     0.16,
+     0.16,
+     0.15
+    ],
+    "cube": [
+     0.16,
+     0.16,
+     0.16
+    ],
+    "portable": [
+     0.13,
+     0.13,
+     0.25
+    ]
+   }
   },
   {
    "model": "modern:light_bar",
@@ -6987,6 +8349,59 @@
    "tags": [
     "light"
    ]
+  },
+  {
+   "model": "modern:night_light",
+   "name": "Night light",
+   "group": "lighting",
+   "type": "table_lamp",
+   "size": [
+    0.18,
+    0.1,
+    0.2
+   ],
+   "finishes": [
+    "white"
+   ],
+   "tags": [
+    "light"
+   ],
+   "accents": [
+    "white",
+    "oak",
+    "pink",
+    "blue"
+   ],
+   "options": {
+    "shape": [
+     "moon",
+     "cloud",
+     "bunny",
+     "stars"
+    ]
+   },
+   "sizes": {
+    "moon": [
+     0.18,
+     0.1,
+     0.2
+    ],
+    "cloud": [
+     0.24,
+     0.12,
+     0.15
+    ],
+    "bunny": [
+     0.14,
+     0.12,
+     0.22
+    ],
+    "stars": [
+     0.16,
+     0.16,
+     0.17
+    ]
+   }
   },
   {
    "model": "modern:floor_lamp_arc",
@@ -7183,6 +8598,25 @@
    ]
   },
   {
+   "model": "modern:work_light",
+   "name": "Work light",
+   "group": "lighting",
+   "type": "floor_lamp",
+   "size": [
+    0.9,
+    0.8,
+    1.7
+   ],
+   "finishes": [
+    "yellow",
+    "black",
+    "red"
+   ],
+   "tags": [
+    "light"
+   ]
+  },
+  {
    "model": "modern:smoke_detector",
    "name": "Smoke detector",
    "group": "smart",
@@ -7276,6 +8710,12 @@
    "tags": [
     "detector"
    ],
+   "options": {
+    "style": [
+     "motion",
+     "presence"
+    ]
+   },
    "mount": "wall",
    "elevation": 2.1
   },
@@ -7398,13 +8838,37 @@
    "widths": [
     0.086,
     0.157,
-    0.228
+    0.228,
+    0.299
    ],
    "options": {
     "gangs": [
      "1",
      "2",
-     "3"
+     "3",
+     "4"
+    ]
+   },
+   "sizes": {
+    "1": [
+     0.086,
+     0.012,
+     0.086
+    ],
+    "2": [
+     0.157,
+     0.012,
+     0.086
+    ],
+    "3": [
+     0.228,
+     0.012,
+     0.086
+    ],
+    "4": [
+     0.299,
+     0.012,
+     0.086
     ]
    },
    "mount": "wall",
@@ -7432,13 +8896,41 @@
    "widths": [
     0.086,
     0.157,
-    0.228
+    0.228,
+    0.299
    ],
    "options": {
     "gangs": [
      "1",
      "2",
-     "3"
+     "3",
+     "4"
+    ],
+    "housing": [
+     "indoor",
+     "outdoor"
+    ]
+   },
+   "sizes": {
+    "1": [
+     0.086,
+     0.04,
+     0.086
+    ],
+    "2": [
+     0.157,
+     0.04,
+     0.086
+    ],
+    "3": [
+     0.228,
+     0.04,
+     0.086
+    ],
+    "4": [
+     0.299,
+     0.04,
+     0.086
     ]
    },
    "mount": "wall",
@@ -7463,6 +8955,24 @@
    ],
    "mount": "wall",
    "elevation": 0.3
+  },
+  {
+   "model": "modern:power_strip",
+   "name": "Power strip",
+   "group": "smart",
+   "type": "item",
+   "size": [
+    0.32,
+    0.055,
+    0.045
+   ],
+   "finishes": [
+    "white",
+    "black"
+   ],
+   "tags": [
+    "switch"
+   ]
   },
   {
    "model": "modern:doorbell_camera",
@@ -7502,6 +9012,30 @@
    "tags": [
     "camera"
    ],
+   "options": {
+    "style": [
+     "bullet",
+     "dome",
+     "pan_tilt"
+    ]
+   },
+   "sizes": {
+    "bullet": [
+     0.09,
+     0.14,
+     0.1
+    ],
+    "dome": [
+     0.12,
+     0.12,
+     0.09
+    ],
+    "pan_tilt": [
+     0.09,
+     0.09,
+     0.13
+    ]
+   },
    "mount": "wall",
    "elevation": 2.3
   },
@@ -7539,7 +9073,43 @@
    "tags": [
     "media_player",
     "speaker"
-   ]
+   ],
+   "options": {
+    "shape": [
+     "cylinder",
+     "ball",
+     "puck",
+     "pod",
+     "portable"
+    ]
+   },
+   "sizes": {
+    "cylinder": [
+     0.1,
+     0.1,
+     0.15
+    ],
+    "ball": [
+     0.14,
+     0.14,
+     0.13
+    ],
+    "puck": [
+     0.1,
+     0.1,
+     0.04
+    ],
+    "pod": [
+     0.13,
+     0.1,
+     0.22
+    ],
+    "portable": [
+     0.22,
+     0.1,
+     0.1
+    ]
+   }
   },
   {
    "model": "modern:smart_display",
@@ -7560,6 +9130,46 @@
     "media_player",
     "screen"
    ]
+  },
+  {
+   "model": "modern:wall_tablet",
+   "name": "Wall display",
+   "group": "smart",
+   "type": "tv",
+   "size": [
+    0.25,
+    0.02,
+    0.17
+   ],
+   "finishes": [
+    "black",
+    "white",
+    "silver"
+   ],
+   "tags": [
+    "media_player",
+    "screen"
+   ],
+   "options": {
+    "use": [
+     "tablet",
+     "intercom"
+    ]
+   },
+   "sizes": {
+    "tablet": [
+     0.25,
+     0.02,
+     0.17
+    ],
+    "intercom": [
+     0.21,
+     0.04,
+     0.19
+    ]
+   },
+   "mount": "wall",
+   "elevation": 1.35
   },
   {
    "model": "modern:wifi_router",
@@ -7794,6 +9404,50 @@
    ],
    "mount": "wall",
    "elevation": 0.1
+  },
+  {
+   "model": "modern:heating_panel",
+   "name": "Infrared heating panel",
+   "group": "climate",
+   "type": "item",
+   "size": [
+    1,
+    0.04,
+    0.6
+   ],
+   "finishes": [
+    "white",
+    "black",
+    "anthracite",
+    "marble"
+   ],
+   "tags": [
+    "climate",
+    "heating"
+   ],
+   "mount": "wall",
+   "elevation": 0.9
+  },
+  {
+   "model": "modern:radiator_thermostat",
+   "name": "Radiator thermostat",
+   "group": "climate",
+   "type": "item",
+   "size": [
+    0.055,
+    0.09,
+    0.055
+   ],
+   "finishes": [
+    "white",
+    "black"
+   ],
+   "tags": [
+    "climate",
+    "heating"
+   ],
+   "mount": "wall",
+   "elevation": 0.6
   },
   {
    "model": "modern:ac_split",
@@ -8064,6 +9718,27 @@
    "elevation": 1.2
   },
   {
+   "model": "modern:exhaust_fan",
+   "name": "Exhaust fan",
+   "group": "climate",
+   "type": "item",
+   "size": [
+    0.2,
+    0.09,
+    0.2
+   ],
+   "finishes": [
+    "white",
+    "silver",
+    "black"
+   ],
+   "tags": [
+    "fan"
+   ],
+   "mount": "wall",
+   "elevation": 2.1
+  },
+  {
    "model": "modern:ceiling_fan",
    "name": "Ceiling fan",
    "group": "climate",
@@ -8111,7 +9786,25 @@
     "white",
     "black",
     "silver"
-   ]
+   ],
+   "options": {
+    "style": [
+     "pedestal",
+     "tower"
+    ]
+   },
+   "sizes": {
+    "pedestal": [
+     0.45,
+     0.45,
+     1.3
+    ],
+    "tower": [
+     0.3,
+     0.3,
+     1.05
+    ]
+   }
   },
   {
    "model": "modern:air_purifier",
@@ -8148,7 +9841,20 @@
    ],
    "tags": [
     "humidifier"
-   ]
+   ],
+   "options": {
+    "style": [
+     "tower",
+     "diffuser"
+    ]
+   },
+   "sizes": {
+    "diffuser": [
+     0.13,
+     0.13,
+     0.17
+    ]
+   }
   },
   {
    "model": "modern:dehumidifier",
@@ -8419,6 +10125,169 @@
    ]
   },
   {
+   "model": "modern:power_tool",
+   "name": "Workshop machine",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    0.4,
+    0.6,
+    1
+   ],
+   "finishes": [
+    "green",
+    "blue",
+    "red",
+    "yellow",
+    "terracotta",
+    "anthracite"
+   ],
+   "options": {
+    "machine": [
+     "drill_press",
+     "table_saw",
+     "mitre_saw",
+     "compressor",
+     "welder",
+     "vacuum",
+     "pressure_washer",
+     "snow_blower"
+    ]
+   },
+   "sizes": {
+    "drill_press": [
+     0.4,
+     0.6,
+     1
+    ],
+    "table_saw": [
+     1.1,
+     0.75,
+     0.95
+    ],
+    "mitre_saw": [
+     1.3,
+     0.75,
+     1.15
+    ],
+    "compressor": [
+     0.75,
+     0.38,
+     0.65
+    ],
+    "welder": [
+     0.35,
+     0.7,
+     0.8
+    ],
+    "vacuum": [
+     0.42,
+     0.42,
+     0.62
+    ],
+    "pressure_washer": [
+     0.38,
+     0.4,
+     0.9
+    ],
+    "snow_blower": [
+     0.65,
+     1.3,
+     1
+    ]
+   }
+  },
+  {
+   "model": "modern:locker",
+   "name": "Metal lockers",
+   "group": "utility",
+   "type": "wardrobe",
+   "size": [
+    0.7,
+    0.5,
+    1.8
+   ],
+   "finishes": [
+    "grey",
+    "blue",
+    "green",
+    "anthracite",
+    "white"
+   ]
+  },
+  {
+   "model": "modern:storage_boxes",
+   "name": "Storage boxes",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    0.42,
+    0.55,
+    0.95
+   ],
+   "finishes": [
+    "blue",
+    "grey",
+    "white",
+    "green",
+    "red"
+   ]
+  },
+  {
+   "model": "modern:tyres",
+   "name": "Tyres",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    0.64,
+    0.64,
+    0.84
+   ],
+   "finishes": [
+    "anthracite",
+    "silver",
+    "black"
+   ],
+   "options": {
+    "storage": [
+     "stack",
+     "rack"
+    ]
+   },
+   "sizes": {
+    "stack": [
+     0.64,
+     0.64,
+     0.84
+    ],
+    "rack": [
+     1,
+     0.45,
+     1.7
+    ]
+   }
+  },
+  {
+   "model": "modern:garage_door_opener",
+   "name": "Garage door opener",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    0.26,
+    3,
+    0.16
+   ],
+   "finishes": [
+    "anthracite",
+    "white",
+    "black"
+   ],
+   "tags": [
+    "cover"
+   ],
+   "mount": "ceiling"
+  },
+  {
    "model": "modern:step_ladder",
    "name": "Step ladder",
    "group": "utility",
@@ -8458,6 +10327,27 @@
    ]
   },
   {
+   "model": "modern:water_heater_wall",
+   "name": "Wall-mounted water heater",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    0.45,
+    0.48,
+    0.85
+   ],
+   "finishes": [
+    "white",
+    "silver",
+    "anthracite"
+   ],
+   "tags": [
+    "appliance"
+   ],
+   "mount": "wall",
+   "elevation": 1.2
+  },
+  {
    "model": "modern:buffer_tank",
    "name": "Buffer tank",
    "group": "utility",
@@ -8472,6 +10362,84 @@
     "white",
     "red",
     "anthracite"
+   ],
+   "tags": [
+    "appliance"
+   ]
+  },
+  {
+   "model": "modern:storage_tank",
+   "name": "Storage tank",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    1.5,
+    0.75,
+    1.6
+   ],
+   "finishes": [
+    "white",
+    "green",
+    "anthracite",
+    "blue",
+    "red",
+    "grey"
+   ],
+   "tags": [
+    "sensor"
+   ],
+   "options": {
+    "contents": [
+     "oil",
+     "water",
+     "rain",
+     "gas",
+     "expansion"
+    ]
+   },
+   "sizes": {
+    "oil": [
+     1.5,
+     0.75,
+     1.6
+    ],
+    "water": [
+     1.2,
+     1.2,
+     1.6
+    ],
+    "rain": [
+     1.2,
+     0.4,
+     1.4
+    ],
+    "gas": [
+     2.5,
+     1.25,
+     1.5
+    ],
+    "expansion": [
+     0.4,
+     0.4,
+     0.75
+    ]
+   }
+  },
+  {
+   "model": "modern:water_pump",
+   "name": "Domestic water pump",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    0.5,
+    0.35,
+    0.55
+   ],
+   "finishes": [
+    "silver",
+    "blue",
+    "green",
+    "red"
    ],
    "tags": [
     "appliance"
@@ -8670,6 +10638,27 @@
    "elevation": 1.2
   },
   {
+   "model": "modern:electricity_meter",
+   "name": "Electricity meter",
+   "group": "utility",
+   "type": "item",
+   "size": [
+    0.18,
+    0.08,
+    0.26
+   ],
+   "finishes": [
+    "grey",
+    "white",
+    "black"
+   ],
+   "tags": [
+    "sensor"
+   ],
+   "mount": "wall",
+   "elevation": 1.5
+  },
+  {
    "model": "modern:water_filter",
    "name": "Water filter",
    "group": "utility",
@@ -8745,7 +10734,25 @@
    "accents": [
     "silver",
     "black"
-   ]
+   ],
+   "options": {
+    "style": [
+     "full",
+     "walking_pad"
+    ]
+   },
+   "sizes": {
+    "full": [
+     0.8,
+     1.9,
+     1.4
+    ],
+    "walking_pad": [
+     0.55,
+     1.4,
+     0.13
+    ]
+   }
   },
   {
    "model": "modern:exercise_bike",
@@ -8766,7 +10773,31 @@
     "anthracite",
     "white",
     "black"
-   ]
+   ],
+   "options": {
+    "style": [
+     "upright",
+     "spin",
+     "trainer"
+    ]
+   },
+   "sizes": {
+    "upright": [
+     0.55,
+     1.15,
+     1.25
+    ],
+    "spin": [
+     0.55,
+     1.15,
+     1.2
+    ],
+    "trainer": [
+     0.6,
+     1.7,
+     1.05
+    ]
+   }
   },
   {
    "model": "modern:elliptical",
@@ -8898,6 +10929,116 @@
    ]
   },
   {
+   "model": "modern:gym_gear",
+   "name": "Training gear",
+   "group": "hobby",
+   "type": "item",
+   "size": [
+    0.65,
+    0.65,
+    0.65
+   ],
+   "finishes": [
+    "blue",
+    "black",
+    "red",
+    "grey",
+    "green"
+   ],
+   "options": {
+    "gear": [
+     "ball",
+     "kettlebells",
+     "weights",
+     "step"
+    ]
+   },
+   "sizes": {
+    "ball": [
+     0.65,
+     0.65,
+     0.65
+    ],
+    "kettlebells": [
+     0.75,
+     0.24,
+     0.32
+    ],
+    "weights": [
+     1.5,
+     0.6,
+     0.95
+    ],
+    "step": [
+     1.1,
+     0.4,
+     0.2
+    ]
+   }
+  },
+  {
+   "model": "modern:wall_bars",
+   "name": "Wall bars",
+   "group": "hobby",
+   "type": "item",
+   "size": [
+    0.9,
+    0.16,
+    2.3
+   ],
+   "finishes": [
+    "oak",
+    "white",
+    "black"
+   ],
+   "mount": "wall",
+   "elevation": 0.05
+  },
+  {
+   "model": "modern:cable_machine",
+   "name": "Cable machine",
+   "group": "hobby",
+   "type": "item",
+   "size": [
+    1.1,
+    1.2,
+    2.1
+   ],
+   "finishes": [
+    "black",
+    "anthracite",
+    "white"
+   ],
+   "accents": [
+    "black",
+    "red",
+    "blue"
+   ]
+  },
+  {
+   "model": "modern:massage_chair",
+   "name": "Massage chair",
+   "group": "hobby",
+   "type": "armchair",
+   "size": [
+    0.8,
+    1.35,
+    1.15
+   ],
+   "finishes": [
+    "black",
+    "beige",
+    "brown",
+    "grey"
+   ],
+   "accents": [
+    "anthracite",
+    "white",
+    "brown",
+    "black"
+   ]
+  },
+  {
    "model": "modern:sauna_cabin",
    "name": "Sauna cabin",
    "group": "hobby",
@@ -8920,7 +11061,8 @@
    "options": {
     "heat": [
      "finnish",
-     "infrared"
+     "infrared",
+     "steam"
     ]
    }
   },
@@ -9015,6 +11157,31 @@
    ]
   },
   {
+   "model": "modern:sim_rig",
+   "name": "Racing simulator",
+   "group": "hobby",
+   "type": "item",
+   "size": [
+    0.75,
+    1.6,
+    1.3
+   ],
+   "finishes": [
+    "black",
+    "red",
+    "blue"
+   ],
+   "tags": [
+    "media_player"
+   ],
+   "accents": [
+    "red",
+    "black",
+    "blue",
+    "white"
+   ]
+  },
+  {
    "model": "modern:piano_upright",
    "name": "Upright piano",
    "group": "hobby",
@@ -9086,7 +11253,31 @@
    "accents": [
     "black",
     "silver"
-   ]
+   ],
+   "options": {
+    "instrument": [
+     "acoustic",
+     "electric",
+     "bass"
+    ]
+   },
+   "sizes": {
+    "acoustic": [
+     0.4,
+     0.35,
+     1.05
+    ],
+    "electric": [
+     0.4,
+     0.35,
+     1.05
+    ],
+    "bass": [
+     0.4,
+     0.35,
+     1.2
+    ]
+   }
   },
   {
    "model": "modern:drum_kit",
@@ -9111,6 +11302,69 @@
    ]
   },
   {
+   "model": "modern:stage_gear",
+   "name": "Music gear",
+   "group": "hobby",
+   "type": "item",
+   "size": [
+    0.55,
+    0.28,
+    0.5
+   ],
+   "finishes": [
+    "black",
+    "beige",
+    "red",
+    "walnut"
+   ],
+   "options": {
+    "gear": [
+     "amplifier",
+     "microphone",
+     "music_stand",
+     "mixer"
+    ]
+   },
+   "sizes": {
+    "amplifier": [
+     0.55,
+     0.28,
+     0.5
+    ],
+    "microphone": [
+     0.55,
+     0.55,
+     1.6
+    ],
+    "music_stand": [
+     0.5,
+     0.45,
+     1.25
+    ],
+    "mixer": [
+     0.6,
+     0.45,
+     0.14
+    ]
+   }
+  },
+  {
+   "model": "modern:easel",
+   "name": "Easel",
+   "group": "hobby",
+   "type": "item",
+   "size": [
+    0.7,
+    0.8,
+    1.65
+   ],
+   "finishes": [
+    "oak",
+    "walnut",
+    "white"
+   ]
+  },
+  {
    "model": "modern:dog_bed",
    "name": "Dog bed",
    "group": "pets",
@@ -9127,7 +11381,26 @@
     "green",
     "blue",
     "terracotta"
-   ]
+   ],
+   "options": {
+    "style": [
+     "cushion",
+     "basket",
+     "cave"
+    ]
+   },
+   "sizes": {
+    "basket": [
+     0.8,
+     0.6,
+     0.28
+    ],
+    "cave": [
+     0.5,
+     0.5,
+     0.42
+    ]
+   }
   },
   {
    "model": "modern:dog_house",
@@ -9164,8 +11437,98 @@
    ]
   },
   {
+   "model": "modern:scratching_post",
+   "name": "Scratching post",
+   "group": "pets",
+   "type": "item",
+   "size": [
+    0.45,
+    0.45,
+    0.8
+   ],
+   "finishes": [
+    "beige",
+    "grey",
+    "white",
+    "anthracite"
+   ],
+   "options": {
+    "style": [
+     "post",
+     "barrel"
+    ]
+   },
+   "sizes": {
+    "post": [
+     0.45,
+     0.45,
+     0.8
+    ],
+    "barrel": [
+     0.42,
+     0.42,
+     0.95
+    ]
+   }
+  },
+  {
+   "model": "modern:cat_shelf",
+   "name": "Cat wall furniture",
+   "group": "pets",
+   "type": "item",
+   "size": [
+    0.6,
+    0.28,
+    0.2
+   ],
+   "finishes": [
+    "oak",
+    "white",
+    "walnut",
+    "black"
+   ],
+   "accents": [
+    "grey",
+    "beige",
+    "anthracite",
+    "green"
+   ],
+   "options": {
+    "style": [
+     "shelf",
+     "steps",
+     "bridge",
+     "scratching"
+    ]
+   },
+   "sizes": {
+    "shelf": [
+     0.6,
+     0.28,
+     0.2
+    ],
+    "steps": [
+     1.2,
+     0.25,
+     0.95
+    ],
+    "bridge": [
+     1.3,
+     0.25,
+     0.35
+    ],
+    "scratching": [
+     0.4,
+     0.05,
+     0.7
+    ]
+   },
+   "mount": "wall",
+   "elevation": 1.1
+  },
+  {
    "model": "modern:litter_box",
-   "name": "Self-cleaning litter box",
+   "name": "Litter box",
    "group": "pets",
    "type": "item",
    "size": [
@@ -9180,7 +11543,31 @@
    ],
    "tags": [
     "appliance"
-   ]
+   ],
+   "options": {
+    "style": [
+     "self_cleaning",
+     "covered",
+     "open_tray"
+    ]
+   },
+   "sizes": {
+    "self_cleaning": [
+     0.6,
+     0.65,
+     0.62
+    ],
+    "covered": [
+     0.42,
+     0.55,
+     0.45
+    ],
+    "open_tray": [
+     0.4,
+     0.5,
+     0.14
+    ]
+   }
   },
   {
    "model": "modern:pet_bowls",
@@ -9254,6 +11641,102 @@
    ]
   },
   {
+   "model": "modern:pet_cage",
+   "name": "Small animal home",
+   "group": "pets",
+   "type": "item",
+   "size": [
+    0.8,
+    0.5,
+    0.5
+   ],
+   "finishes": [
+    "white",
+    "blue",
+    "green",
+    "grey",
+    "oak"
+   ],
+   "options": {
+    "style": [
+     "hamster",
+     "cage",
+     "hutch"
+    ]
+   },
+   "sizes": {
+    "hamster": [
+     0.8,
+     0.5,
+     0.5
+    ],
+    "cage": [
+     1,
+     0.55,
+     0.5
+    ],
+    "hutch": [
+     1.9,
+     0.7,
+     1
+    ]
+   }
+  },
+  {
+   "model": "modern:pet_stairs",
+   "name": "Pet steps",
+   "group": "pets",
+   "type": "item",
+   "size": [
+    0.4,
+    0.6,
+    0.45
+   ],
+   "finishes": [
+    "grey",
+    "beige",
+    "oak",
+    "white"
+   ],
+   "options": {
+    "style": [
+     "stairs",
+     "ramp"
+    ]
+   },
+   "sizes": {
+    "stairs": [
+     0.4,
+     0.6,
+     0.45
+    ],
+    "ramp": [
+     0.4,
+     1.1,
+     0.45
+    ]
+   }
+  },
+  {
+   "model": "modern:safety_gate",
+   "name": "Safety gate",
+   "group": "pets",
+   "type": "fence",
+   "size": [
+    0.85,
+    0.05,
+    0.78
+   ],
+   "finishes": [
+    "white",
+    "black",
+    "oak"
+   ],
+   "tags": [
+    "cover"
+   ]
+  },
+  {
    "model": "modern:aquarium",
    "name": "Aquarium",
    "group": "pets",
@@ -9272,7 +11755,13 @@
    ],
    "tags": [
     "light"
-   ]
+   ],
+   "options": {
+    "contents": [
+     "fish",
+     "reptile"
+    ]
+   }
   },
   {
    "model": "modern:garden_table",
@@ -9599,7 +12088,31 @@
     "silver",
     "black",
     "anthracite"
-   ]
+   ],
+   "options": {
+    "style": [
+     "mushroom",
+     "pyramid",
+     "electric"
+    ]
+   },
+   "sizes": {
+    "mushroom": [
+     0.8,
+     0.8,
+     2.25
+    ],
+    "pyramid": [
+     0.5,
+     0.5,
+     2.2
+    ],
+    "electric": [
+     0.75,
+     0.45,
+     1.9
+    ]
+   }
   },
   {
    "model": "modern:fire_pit",
@@ -9651,6 +12164,40 @@
     "silver",
     "anthracite"
    ]
+  },
+  {
+   "model": "modern:bbq_smoker",
+   "name": "Smoker",
+   "group": "patio",
+   "type": "item",
+   "size": [
+    1.3,
+    0.7,
+    1.35
+   ],
+   "finishes": [
+    "black",
+    "anthracite",
+    "red"
+   ],
+   "options": {
+    "style": [
+     "offset",
+     "pellet"
+    ]
+   },
+   "sizes": {
+    "offset": [
+     1.3,
+     0.7,
+     1.35
+    ],
+    "pellet": [
+     1.3,
+     0.7,
+     1.25
+    ]
+   }
   },
   {
    "model": "modern:kamado_grill",
@@ -9728,7 +12275,13 @@
    ],
    "tags": [
     "light"
-   ]
+   ],
+   "options": {
+    "bulbs": [
+     "warm",
+     "colourful"
+    ]
+   }
   },
   {
    "model": "modern:lantern",
@@ -9767,7 +12320,37 @@
    ],
    "tags": [
     "light"
-   ]
+   ],
+   "options": {
+    "style": [
+     "bollard",
+     "spike",
+     "torch",
+     "path"
+    ]
+   },
+   "sizes": {
+    "bollard": [
+     0.16,
+     0.16,
+     0.6
+    ],
+    "spike": [
+     0.14,
+     0.2,
+     0.32
+    ],
+    "torch": [
+     0.14,
+     0.14,
+     1.5
+    ],
+    "path": [
+     0.22,
+     0.22,
+     0.5
+    ]
+   }
   },
   {
    "model": "modern:tree_deciduous",
@@ -10195,6 +12778,25 @@
    ]
   },
   {
+   "model": "modern:railing_planter",
+   "name": "Railing planter",
+   "group": "landscape",
+   "type": "plant",
+   "size": [
+    0.8,
+    0.28,
+    0.42
+   ],
+   "finishes": [
+    "anthracite",
+    "white",
+    "terracotta",
+    "green"
+   ],
+   "mount": "wall",
+   "elevation": 0.75
+  },
+  {
    "model": "modern:boxwood_ball",
    "name": "Box ball in a pot",
    "group": "landscape",
@@ -10387,6 +12989,40 @@
     "anthracite",
     "grey"
    ]
+  },
+  {
+   "model": "modern:privacy_screen",
+   "name": "Privacy screen",
+   "group": "landscape",
+   "type": "fence",
+   "size": [
+    1.8,
+    0.05,
+    1.8
+   ],
+   "finishes": [
+    "sand",
+    "oak",
+    "anthracite",
+    "grey",
+    "white",
+    "green"
+   ],
+   "options": {
+    "material": [
+     "bamboo",
+     "wicker",
+     "glass",
+     "awning"
+    ]
+   },
+   "sizes": {
+    "awning": [
+     3,
+     0.12,
+     1.7
+    ]
+   }
   },
   {
    "model": "modern:garden_gate",
@@ -10640,7 +13276,14 @@
     "walnut",
     "anthracite",
     "white"
-   ]
+   ],
+   "options": {
+    "roof": [
+     "rafters",
+     "louvres",
+     "glass"
+    ]
+   }
   },
   {
    "model": "modern:greenhouse",
@@ -10857,6 +13500,24 @@
    "finishes": [
     "green",
     "anthracite",
+    "black"
+   ],
+   "tags": [
+    "water"
+   ]
+  },
+  {
+   "model": "modern:valve_box",
+   "name": "Irrigation valve box",
+   "group": "garden",
+   "type": "item",
+   "size": [
+    0.5,
+    0.36,
+    0.42
+   ],
+   "finishes": [
+    "green",
     "black"
    ],
    "tags": [
@@ -11186,6 +13847,44 @@
    ]
   },
   {
+   "model": "modern:ice_bath",
+   "name": "Ice bath",
+   "group": "garden",
+   "type": "item",
+   "size": [
+    0.95,
+    1.1,
+    1
+   ],
+   "finishes": [
+    "oak",
+    "walnut",
+    "anthracite",
+    "white"
+   ],
+   "tags": [
+    "climate"
+   ],
+   "options": {
+    "style": [
+     "barrel",
+     "insulated"
+    ]
+   },
+   "sizes": {
+    "barrel": [
+     0.95,
+     1.1,
+     1
+    ],
+    "insulated": [
+     1.9,
+     0.75,
+     0.7
+    ]
+   }
+  },
+  {
    "model": "modern:barrel_sauna",
    "name": "Barrel sauna",
    "group": "garden",
@@ -11258,6 +13957,28 @@
    ]
   },
   {
+   "model": "modern:play_tower",
+   "name": "Play tower with slide",
+   "group": "garden",
+   "type": "item",
+   "size": [
+    3.4,
+    1.4,
+    2.7
+   ],
+   "finishes": [
+    "oak",
+    "walnut",
+    "white"
+   ],
+   "accents": [
+    "green",
+    "red",
+    "blue",
+    "yellow"
+   ]
+  },
+  {
    "model": "modern:sandbox",
    "name": "Sandbox",
    "group": "garden",
@@ -11327,6 +14048,29 @@
    ]
   },
   {
+   "model": "modern:car_saloon",
+   "name": "Saloon",
+   "group": "vehicles",
+   "type": "car",
+   "size": [
+    1.85,
+    4.75,
+    1.44
+   ],
+   "finishes": [
+    "silver",
+    "white",
+    "black",
+    "anthracite",
+    "blue",
+    "red",
+    "green"
+   ],
+   "tags": [
+    "vehicle"
+   ]
+  },
+  {
    "model": "modern:car_suv",
    "name": "SUV",
    "group": "vehicles",
@@ -11370,7 +14114,13 @@
    ],
    "tags": [
     "vehicle"
-   ]
+   ],
+   "options": {
+    "roof": [
+     "closed",
+     "open"
+    ]
+   }
   },
   {
    "model": "modern:car_van",
@@ -11393,7 +14143,14 @@
    ],
    "tags": [
     "vehicle"
-   ]
+   ],
+   "options": {
+    "use": [
+     "passenger",
+     "panel",
+     "camper"
+    ]
+   }
   },
   {
    "model": "modern:car_pickup",
@@ -11473,7 +14230,31 @@
    ],
    "tags": [
     "vehicle"
-   ]
+   ],
+   "options": {
+    "load": [
+     "open",
+     "box",
+     "boat"
+    ]
+   },
+   "sizes": {
+    "open": [
+     1.5,
+     3,
+     0.9
+    ],
+    "box": [
+     1.6,
+     3.4,
+     1.7
+    ],
+    "boat": [
+     2,
+     5.6,
+     1.6
+    ]
+   }
   },
   {
    "model": "modern:motorcycle",
@@ -11483,6 +14264,47 @@
    "size": [
     0.8,
     2.15,
+    1.15
+   ],
+   "finishes": [
+    "silver",
+    "white",
+    "black",
+    "anthracite",
+    "blue",
+    "red",
+    "green"
+   ],
+   "tags": [
+    "vehicle"
+   ],
+   "options": {
+    "style": [
+     "naked",
+     "scooter"
+    ]
+   },
+   "sizes": {
+    "naked": [
+     0.8,
+     2.15,
+     1.15
+    ],
+    "scooter": [
+     0.7,
+     1.85,
+     1.15
+    ]
+   }
+  },
+  {
+   "model": "modern:quad_bike",
+   "name": "Quad bike",
+   "group": "vehicles",
+   "type": "car",
+   "size": [
+    1.1,
+    1.9,
     1.15
    ],
    "finishes": [
@@ -11537,7 +14359,37 @@
    ],
    "tags": [
     "vehicle"
-   ]
+   ],
+   "options": {
+    "style": [
+     "touring",
+     "electric",
+     "cargo",
+     "kids"
+    ]
+   },
+   "sizes": {
+    "touring": [
+     0.6,
+     1.75,
+     1.05
+    ],
+    "electric": [
+     0.62,
+     1.8,
+     1.1
+    ],
+    "cargo": [
+     0.7,
+     2.5,
+     1.1
+    ],
+    "kids": [
+     0.5,
+     1.2,
+     0.75
+    ]
+   }
   },
   {
    "model": "modern:bike_rack",
@@ -11552,7 +14404,25 @@
    "finishes": [
     "silver",
     "anthracite"
-   ]
+   ],
+   "options": {
+    "place": [
+     "ground",
+     "wall"
+    ]
+   },
+   "sizes": {
+    "ground": [
+     1.6,
+     0.5,
+     0.8
+    ],
+    "wall": [
+     1.2,
+     0.4,
+     1.5
+    ]
+   }
   },
   {
    "model": "modern:wallbox",
@@ -11572,8 +14442,39 @@
    "tags": [
     "charger"
    ],
+   "options": {
+    "style": [
+     "cable",
+     "socket"
+    ]
+   },
    "mount": "wall",
    "elevation": 1
+  },
+  {
+   "model": "modern:charging_pillar",
+   "name": "Charging station on a post",
+   "group": "vehicles",
+   "type": "item",
+   "size": [
+    0.24,
+    0.2,
+    1.3
+   ],
+   "finishes": [
+    "anthracite",
+    "white",
+    "black",
+    "silver"
+   ],
+   "tags": [
+    "charger"
+   ],
+   "accents": [
+    "black",
+    "blue",
+    "green"
+   ]
   },
   {
    "model": "modern:column",
@@ -11596,7 +14497,37 @@
    "options": {
     "shape": [
      "round",
-     "square"
+     "square",
+     "steel",
+     "classic",
+     "pilaster"
+    ]
+   },
+   "sizes": {
+    "round": [
+     0.3,
+     0.3,
+     2.5
+    ],
+    "square": [
+     0.3,
+     0.3,
+     2.5
+    ],
+    "steel": [
+     0.2,
+     0.2,
+     2.5
+    ],
+    "classic": [
+     0.42,
+     0.42,
+     2.5
+    ],
+    "pilaster": [
+     0.4,
+     0.14,
+     2.5
     ]
    }
   },
@@ -11618,6 +14549,30 @@
     "black",
     "anthracite"
    ],
+   "options": {
+    "style": [
+     "solid",
+     "steel",
+     "coffered"
+    ]
+   },
+   "sizes": {
+    "solid": [
+     3,
+     0.18,
+     0.24
+    ],
+    "steel": [
+     3,
+     0.15,
+     0.2
+    ],
+    "coffered": [
+     3.6,
+     2.7,
+     0.16
+    ]
+   },
    "mount": "ceiling"
   },
   {
@@ -11672,6 +14627,187 @@
    ]
   },
   {
+   "model": "modern:wall_panel",
+   "name": "Wall panelling",
+   "group": "building",
+   "type": "item",
+   "size": [
+    1.8,
+    0.045,
+    2.5
+   ],
+   "finishes": [
+    "oak",
+    "walnut",
+    "white",
+    "anthracite",
+    "black",
+    "green",
+    "blue",
+    "grey",
+    "beige"
+   ],
+   "accents": [
+    "walnut",
+    "black",
+    "beige",
+    "green",
+    "terracotta"
+   ],
+   "options": {
+    "style": [
+     "slats",
+     "wainscot",
+     "fabric",
+     "foam",
+     "hexagons"
+    ]
+   },
+   "sizes": {
+    "slats": [
+     1.8,
+     0.045,
+     2.5
+    ],
+    "wainscot": [
+     2.4,
+     0.04,
+     1
+    ],
+    "fabric": [
+     1.8,
+     0.05,
+     1.2
+    ],
+    "foam": [
+     1.2,
+     0.06,
+     1.2
+    ],
+    "hexagons": [
+     1.2,
+     0.05,
+     1
+    ]
+   },
+   "mount": "wall",
+   "elevation": 0
+  },
+  {
+   "model": "modern:half_wall",
+   "name": "Half-height wall",
+   "group": "building",
+   "type": "item",
+   "size": [
+    1.6,
+    0.14,
+    1.1
+   ],
+   "finishes": [
+    "white",
+    "concrete",
+    "beige",
+    "terracotta",
+    "anthracite"
+   ],
+   "accents": [
+    "oak",
+    "white",
+    "walnut",
+    "marble",
+    "black"
+   ]
+  },
+  {
+   "model": "modern:platform",
+   "name": "Raised platform",
+   "group": "building",
+   "type": "item",
+   "size": [
+    3,
+    1.8,
+    0.36
+   ],
+   "finishes": [
+    "oak",
+    "walnut",
+    "concrete",
+    "grey",
+    "white"
+   ],
+   "accents": [
+    "white",
+    "anthracite",
+    "oak",
+    "walnut"
+   ],
+   "heights": [
+    0.18,
+    0.36,
+    0.54
+   ],
+   "options": {
+    "edge": [
+     "plain",
+     "led"
+    ]
+   }
+  },
+  {
+   "model": "modern:handrail",
+   "name": "Handrail",
+   "group": "building",
+   "type": "item",
+   "size": [
+    2,
+    0.08,
+    0.09
+   ],
+   "finishes": [
+    "oak",
+    "walnut",
+    "silver",
+    "black",
+    "white"
+   ],
+   "accents": [
+    "silver",
+    "black",
+    "brass"
+   ],
+   "options": {
+    "edge": [
+     "plain",
+     "led"
+    ]
+   },
+   "mount": "wall",
+   "elevation": 0.85
+  },
+  {
+   "model": "modern:attic_ladder",
+   "name": "Attic ladder",
+   "group": "building",
+   "type": "item",
+   "size": [
+    0.7,
+    1.7,
+    2.5
+   ],
+   "finishes": [
+    "oak",
+    "silver",
+    "white"
+   ],
+   "options": {
+    "fold": [
+     "open",
+     "closed"
+    ]
+   },
+   "mount": "ceiling"
+  },
+  {
    "model": "modern:glass_partition",
    "name": "Glass partition",
    "group": "building",
@@ -11686,7 +14822,25 @@
     "anthracite",
     "white",
     "brass"
-   ]
+   ],
+   "options": {
+    "style": [
+     "framed",
+     "blocks"
+    ]
+   },
+   "sizes": {
+    "framed": [
+     2,
+     0.06,
+     2.5
+    ],
+    "blocks": [
+     1.6,
+     0.08,
+     2.4
+    ]
+   }
   },
   {
    "model": "modern:solar_panel",
@@ -11704,6 +14858,61 @@
    ],
    "tags": [
     "solar"
+   ]
+  },
+  {
+   "model": "modern:balcony_solar",
+   "name": "Balcony solar panel",
+   "group": "building",
+   "type": "item",
+   "size": [
+    1.75,
+    0.3,
+    1.1
+   ],
+   "finishes": [
+    "black"
+   ],
+   "tags": [
+    "solar"
+   ],
+   "options": {
+    "place": [
+     "railing",
+     "ground"
+    ]
+   },
+   "sizes": {
+    "railing": [
+     1.75,
+     0.3,
+     1.1
+    ],
+    "ground": [
+     1.15,
+     1,
+     1.5
+    ]
+   }
+  },
+  {
+   "model": "modern:power_station",
+   "name": "Portable power station",
+   "group": "building",
+   "type": "item",
+   "size": [
+    0.4,
+    0.28,
+    0.32
+   ],
+   "finishes": [
+    "anthracite",
+    "grey",
+    "yellow",
+    "white"
+   ],
+   "tags": [
+    "sensor"
    ]
   },
   {
@@ -11872,6 +15081,24 @@
    ],
    "mount": "wall",
    "elevation": 1.2,
+   "season": "halloween"
+  },
+  {
+   "model": "modern:halloween_bats",
+   "name": "Bat garland",
+   "group": "seasonal",
+   "type": "item",
+   "size": [
+    1.8,
+    0.05,
+    0.5
+   ],
+   "finishes": [
+    "black",
+    "anthracite"
+   ],
+   "mount": "wall",
+   "elevation": 1.7,
    "season": "halloween"
   },
   {

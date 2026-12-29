@@ -5,7 +5,7 @@ import { FINISHES } from "../../model/modern";
 import { mat, matrix, random, v } from "../modern";
 import type { Build, Builder } from "../modern";
 
-type Pattern = "border" | "plain" | "stripes" | "check" | "diamonds" | "arches" | "rings" | "persian" | "berber" | "shaggy";
+type Pattern = "border" | "plain" | "stripes" | "check" | "diamonds" | "arches" | "rings" | "persian" | "berber" | "shaggy" | "tatami" | "road";
 
 /** The colours a pattern is woven in: the rug's own, lighter and darker. */
 interface Yarn {
@@ -70,6 +70,56 @@ const PATTERNS: Record<Pattern, (c: CanvasRenderingContext2D, w: number, h: numb
           c.fill();
         }
       }
+  },
+  // straw mats laid side by side, their edges bound in cloth
+  tatami: (c, w, h, m, y) => {
+    const long = w > h;
+    const n = Math.max(1, Math.round((long ? w : h) / (0.9 * m)));
+    c.globalAlpha = 0.16;
+    for (let i = 0; i < (long ? h : w); i += 0.012 * m) {
+      c.fillStyle = y.dark;
+      if (long) c.fillRect(0, i, w, 0.004 * m);
+      else c.fillRect(i, 0, 0.004 * m, h);
+    }
+    c.globalAlpha = 1;
+    c.fillStyle = y.deep;
+    for (let i = 0; i <= n; i++) {
+      const at = (i * (long ? w : h)) / n - 0.025 * m;
+      if (long) c.fillRect(at, 0, 0.05 * m, h);
+      else c.fillRect(0, at, w, 0.05 * m);
+    }
+  },
+  // a town to play on: grass, streets with a dashed line, a crossing, houses, a pond
+  road: (c, w, h, m) => {
+    c.fillStyle = "#8fbf6a";
+    c.fillRect(0, 0, w, h);
+    const street = 0.17 * m;
+    const xs = [0.12, 0.5, 0.88].map((t) => t * w);
+    const ys = [0.16, 0.84].map((t) => t * h);
+    c.fillStyle = "#6d7278";
+    for (const x of xs) c.fillRect(x - street / 2, ys[0], street, ys[1] - ys[0]);
+    for (const yy of ys) c.fillRect(xs[0] - street / 2, yy - street / 2, xs[2] - xs[0] + street, street);
+    c.strokeStyle = "#f4f2ea";
+    c.lineWidth = 0.012 * m;
+    c.setLineDash([0.06 * m, 0.05 * m]);
+    c.beginPath();
+    for (const x of xs) (c.moveTo(x, ys[0]), c.lineTo(x, ys[1]));
+    for (const yy of ys) (c.moveTo(xs[0], yy), c.lineTo(xs[2], yy));
+    c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = "#f4f2ea";
+    for (let i = 0; i < 5; i++) c.fillRect(xs[1] - street * 0.42 + i * street * 0.19, h * 0.5, street * 0.1, 0.1 * m);
+    const roofs = ["#c8553d", "#3f78b5", "#e0b23a", "#8a5a9a"];
+    for (const [i, [x, yy]] of [[0.31, 0.36], [0.31, 0.64], [0.69, 0.36], [0.24, 0.5]].entries()) {
+      c.fillStyle = roofs[i];
+      c.fillRect(x * w - 0.08 * m, yy * h - 0.06 * m, 0.16 * m, 0.12 * m);
+      c.fillStyle = "rgba(0,0,0,0.2)";
+      c.fillRect(x * w - 0.08 * m, yy * h, 0.16 * m, 0.06 * m);
+    }
+    c.fillStyle = "#6fb0d8";
+    c.beginPath();
+    c.ellipse(0.7 * w, 0.62 * h, 0.13 * m, 0.09 * m, 0, 0, Math.PI * 2);
+    c.fill();
   },
   rings: (c, w, h, _m, y) => {
     for (const [r, t, col] of [[0.46, 0.024, y.light], [0.37, 0.012, y.dark], [0.235, 0.02, y.light], [0.1, 0.2, y.dark]] as const) {

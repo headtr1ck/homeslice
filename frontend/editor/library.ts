@@ -313,6 +313,12 @@ export function customGroups(models: CustomAsset[], pieces: PieceInput[] = []): 
   ];
 }
 
+/** Other words for a built-in piece in a language: its aliases, and what its pictured choices are called (a workshop machine is found as "drill press"). */
+export function kindWords(kind: string, t: Record<string, string>): string {
+  const by = MODERN[kind]?.pictures;
+  return [t[`alias.${kind}`], ...((by && MODERN[kind].options?.[by]) || []).map((v) => t[`option.${by}_${v}`]?.replace(/,/g, ""))].filter(Boolean).join(", ");
+}
+
 /** Lower case, letters and digits only, one space between words. */
 const plain = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 

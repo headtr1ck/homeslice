@@ -114,8 +114,9 @@ function strip(b: Builder, m: THREE.Material, x: number, a: P, c: P, tx: number,
  * A modern estate (VW Passat Variant, Volvo V60): a lofted body with curved panels and
  * wheel arches, a tapered glasshouse with black frames and three side windows a side,
  * the long roof with rails ending in an almost upright tailgate, lights, grille, plates.
+ * `saloon`: the roof falls to a boot instead.
  */
-function estate(b: Builder, w: number, d: number, h: number, color: string) {
+function estate(b: Builder, w: number, d: number, h: number, color: string, saloon = false) {
   const paint = mat(FINISHES[color] ?? FINISHES.silver, { roughness: 0.3, metalness: 0.35 });
   const glassM = mat("#34434e", { roughness: 0.08, metalness: 0.55 });
   const frame = mat("#0e0f11", { roughness: 0.45 });
@@ -259,16 +260,13 @@ function estate(b: Builder, w: number, d: number, h: number, color: string) {
   cap(tris, lowerRings[lowerRings.length - 1], paint, true);
 
   // ----- the glasshouse: windscreen, side windows, roof, tailgate window -----
-  const tG0 = 0.018;
+  const tG0 = saloon ? 0.15 : 0.018;
   const tG1 = 0.7;
   const roofH = 0.962 * h;
   const roofPts: P[] = [
-    [0.03, 0.75],
-    [0.05, 0.86],
-    [0.07, 0.925],
-    [0.09, 0.948],
-    [0.12, 0.957],
-    [0.3, 0.962],
+    ...((saloon
+      ? [[0.18, 0.69], [0.23, 0.79], [0.28, 0.877], [0.32, 0.925], [0.36, 0.95], [0.4, 0.958]]
+      : [[0.03, 0.75], [0.05, 0.86], [0.07, 0.925], [0.09, 0.948], [0.12, 0.957], [0.3, 0.962]]) as P[]),
     [0.45, 0.96],
     [0.505, 0.952],
     [0.53, 0.932],
@@ -306,7 +304,7 @@ function estate(b: Builder, w: number, d: number, h: number, color: string) {
     pts.push([0, yt + 0.014 * Math.min(1, span / 0.3)]);
     return pts;
   };
-  const tg = [
+  const tg = saloon ? [...Array.from({ length: 33 }, (_, i) => tG0 + ((0.505 - tG0) * i) / 32), 0.522, 0.54, 0.56, 0.585, 0.61, 0.635, 0.655, 0.67, 0.685, tG1] : [
     tG0, 0.022, 0.028, 0.036, 0.046, 0.058, 0.07, 0.08, 0.088, 0.096, 0.1, 0.13, 0.17, 0.21, 0.245, 0.265, 0.3, 0.34, 0.38, 0.42, 0.445, 0.47, 0.49, 0.505, 0.522, 0.54,
     0.56, 0.585, 0.61, 0.635, 0.655, 0.67, 0.685, tG1,
   ];
@@ -315,10 +313,10 @@ function estate(b: Builder, w: number, d: number, h: number, color: string) {
   const windows: P[] = [
     [0.47, 0.66],
     [0.265, 0.445],
-    [0.1, 0.245],
+    ...(saloon ? [] : [[0.1, 0.245] as P]),
   ];
   const inWin = (t: number) => windows.some(([a, c]) => t > a && t < c);
-  const inRoof = (t: number) => t > 0.096 && t < 0.505;
+  const inRoof = (t: number) => t > (saloon ? 0.325 : 0.096) && t < 0.505;
   const gHalf = gSection(0.3).length - 1;
   loft(tris, gRings, false, (i, j) => {
     const t = (tg[i] + tg[i + 1]) / 2;
@@ -328,7 +326,7 @@ function estate(b: Builder, w: number, d: number, h: number, color: string) {
     if (k === 3 || k === 4) return frame;
     if (k < 8) return inRoof(t) ? paint : frame;
     if (inRoof(t)) return paint;
-    if ((t > 0.522 && t < tG1) || t < 0.08) return glassM;
+    if ((t > 0.522 && t < tG1) || t < (saloon ? 0.31 : 0.08)) return glassM;
     return frame;
   });
 
@@ -393,6 +391,7 @@ function estate(b: Builder, w: number, d: number, h: number, color: string) {
     glassFace.translate(sx * (xOut - 0.12), ym + 0.02, zm - 0.075);
     b.batch(glassFace, frame);
     // roof rails on feet
+    if (saloon) continue;
     const xr = gSection(0.3)[6][0];
     const railPts: THREE.Vector3[] = [];
     // the tube's open ends go down into the feet
@@ -543,6 +542,7 @@ function estate(b: Builder, w: number, d: number, h: number, color: string) {
   b.box(pw * 0.9, 0.02, 0.012, 0, yBump + 0.18, zR - 0.004, chrome);
   b.box(rcap * 2.1, 0.1, 0.03, 0, ybRear, zR + 0.006, plastic, 0.012);
   for (const sx of [-1, 1]) b.box(0.08, 0.025, 0.012, sx * rcap * 0.75, ybRear + 0.04, zR - 0.006, frame);
+  if (saloon) return;
   // roof spoiler over the tailgate window, with the third brake light
   const ts = 0.09;
   const ysp = roof(ts) - 0.01;
@@ -558,4 +558,5 @@ function estate(b: Builder, w: number, d: number, h: number, color: string) {
 
 export const BUILDERS: Record<string, Build> = {
   car_estate: (b, w, d, h, _f, color) => estate(b, w, d, h, color),
+  car_saloon: (b, w, d, h, _f, color) => estate(b, w, d, h, color, true),
 };

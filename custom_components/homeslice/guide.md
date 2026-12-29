@@ -266,7 +266,9 @@ accent, options, entity, readings}]`.
   `modern:kitchen_tall`, `fronts` `doors`, `drawers_doors`, `dishwasher` (raised), `oven`,
   `oven_microwave`, `oven_steam`, `coffee`, `fridge`, `fridge_freezer`, `apothecary` (a pull-out
   larder) or `niche`. A kind's `widths` and `heights` are the
-  sizes it is made in; any size still works. `modern:kitchen_panel` is a side panel (2 cm)
+  sizes it is made in; any size still works. Related things are often one kind with a choice
+  (`modern:power_tool`, `machine`: `drill_press`, `table_saw`, `compressor`…); where its choices differ
+  in size, the catalogue gives each one's in `sizes`: write it as `size` and `height`. `modern:kitchen_panel` is a side panel (2 cm)
   for a unit's open side, in its own colour. Kitchen units with one door take `hinge` `left`
   (the default) or `right`. A wardrobe is a frame like a kitchen unit: `modern:wardrobe`, one
   door per half metre, `fronts` `doors`, `drawer_doors`, `drawers_2_doors`, `drawers_3_doors`,
