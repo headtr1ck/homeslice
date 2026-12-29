@@ -32,6 +32,7 @@ import { deriveWalls, innerPolygon, leftIsStart, sideOfRoom, type Wall, type Wal
 import { pieceReach } from "./reach";
 import { freeTiles, layTiles, tileCorners, tileLayout, tilesOf, type Tile } from "../model/tiles";
 import { takesTexture } from "../render/modern";
+import { neonWords } from "../render/modern/home-more";
 import { compareHouses, type Change } from "./compare";
 import { dayRange, SEASONS } from "../model/seasons";
 import { HouseRenderer } from "../render/scene";
@@ -4879,6 +4880,16 @@ export class HomeslicePanel extends LitElement {
         </div>`;
       })}
       ${kindId === "light_tiles" ? this.renderTiles(f, resolved!.options, set) : nothing}
+      ${kindId === "neon_sign" && resolved!.options.sign === "text"
+        ? html`<label>${this.t("editor.sign_text")}
+            <input type="text" maxlength="40" data-sign-text placeholder="hello" .value=${f.text ?? ""} @change=${(e: Event) => {
+              const text = (e.target as HTMLInputElement).value.trim() || undefined;
+              // as wide as the words are, the letters as tall as before
+              const [was, now] = [f.text ?? "hello", text ?? "hello"].map((x) => neonWords(x)?.aspect ?? 1);
+              set({ text, size: [Math.round(((w * now) / was) * 100) / 100, d] });
+            }} />
+          </label>`
+        : nothing}
       ${kindId === "picture_frame"
         ? html`<div class="frame-picture" data-frame-picture>
             <span class="muted">${this.t("editor.picture")}</span>

@@ -169,6 +169,8 @@ export interface PieceShape {
   line?: Vec2[];
   /** Light tiles as they are laid out (model/tiles.ts). */
   tiles?: Tile[];
+  /** What a neon sign says. */
+  text?: string;
 }
 
 /**
@@ -177,8 +179,9 @@ export interface PieceShape {
  * as any other. Undefined for a piece of its plain rectangle (and for hedges, fences and
  * paths along a line: they are drawn stretch by stretch).
  */
-export function pieceShape(f: { type: string; at: Vec2; area?: Vec2[]; line?: Vec2[]; smooth?: boolean; tiles?: Tile[]; rotation: number; mirror?: boolean }): PieceShape | undefined {
+export function pieceShape(f: { type: string; at: Vec2; area?: Vec2[]; line?: Vec2[]; smooth?: boolean; tiles?: Tile[]; text?: string; rotation: number; mirror?: boolean }): PieceShape | undefined {
   if (f.tiles) return { tiles: f.tiles };
+  if (f.text) return { text: f.text };
   const pts = f.area ?? (f.type === "water" ? f.line : undefined);
   if (!pts) return undefined;
   const a = (-f.rotation * Math.PI) / 180;

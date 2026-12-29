@@ -71,4 +71,30 @@ test.describe.serial("light tiles", () => {
     assert(errors.length === 0, errors.join(" | "));
     await page.close();
   });
+
+  test("a neon sign says what one types, as wide as the words", async () => {
+    const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(`${base}/dev/harness.html`);
+    await page.waitForFunction(() => window.ready);
+    const fixture = loadFixture("dev/fixtures/demo-hass.json");
+    fixture.model.levels[0].rooms.find((r) => r.id === "living").furniture = [{ type: "wall_lamp", model: "modern:neon_sign", mount: "wall", at: [3, 0.2], size: [0.8, 0.04], height: 0.36, elevation: 1.4, options: { sign: "text" } }];
+    await page.evaluate((f) => window.setupPanel(f), fixture);
+    await page.waitForTimeout(600);
+    await page.locator("homeslice-panel .hint-bar .close").click().catch(() => {});
+    await page.evaluate(() => (window.panel._furn = { room: "living", index: 0 }));
+    const field = page.locator("homeslice-panel .inspector [data-sign-text]");
+    const piece = () => page.evaluate(() => window.panel._model.levels[0].rooms.find((r) => r.id === "living").furniture[0]);
+    await field.fill("Game over, 你好");
+    await field.blur();
+    const long = await piece();
+    assert(long.text === "Game over, 你好" && long.size[0] > 1.2 && long.height === 0.36, JSON.stringify(long));
+    await field.fill("");
+    await field.blur();
+    const none = await piece();
+    assert(none.text === undefined && Math.abs(none.size[0] - 0.8) < 0.03, JSON.stringify(none));
+    assert(errors.length === 0, errors.join(" | "));
+    await page.close();
+  });
 });

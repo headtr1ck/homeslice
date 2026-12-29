@@ -543,6 +543,10 @@ def validate(house: Any) -> list[dict[str, str]]:
             ):
                 err(fp, "tiles must be a list of [column, row] in whole numbers (1–200 tiles), e.g. [[0, 0], [1, 0]].")
                 continue
+            text = get(fi, "text")
+            if text is not MISSING and not (isinstance(text, str) and text.strip() and len(text) <= 40):
+                err(fp, "text must be what the sign says, at most 40 characters.")
+                continue
             check_info(get(fi, "info"), fp)
 
     def check_dormers(list_in: Any, path: str) -> None:

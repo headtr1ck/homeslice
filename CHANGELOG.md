@@ -9,7 +9,7 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   a piece's looks are sharper.
 - **Light tiles, laid out like yours.** Triangles, hexagons, squares or lines on the wall: tap them on and off in the editor
   until they look as they hang at home. Linked to their lamp, they glow in its colour and brightness and shine on the wall round
-  them; at night an accent, not a room lamp. So does the new neon sign (heart, lightning, star, cactus, "hello").
+  them; at night an accent, not a room lamp. So does the new neon sign: a heart, lightning, a star, a cactus, or a text of your own.
 - **A classic camper bus**, with its roof closed, popped up or carrying surfboards.
 - **Washing machine and dryer in the kitchen**: two new fronts for the base unit, and a cabinet round a washing machine, up to
   over your head or with a basin on top.

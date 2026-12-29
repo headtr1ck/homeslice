@@ -655,7 +655,7 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
       k("wall_globe", "wall_lamp", [0.2, 0.25, 0.22], ["white"], { mount: "wall", elevation: 1.8, accents: ["black", "brass", "white", "chrome"] }),
       k("picture_light", "wall_lamp", [0.4, 0.18, 0.12], ["brass", "black", "white", "chrome"], { mount: "wall", elevation: 1.95 }),
       k("light_tiles", "wall_lamp", [0.805, 0.03, 0.398], ["white", "black"], { mount: "wall", elevation: 1.35, ...LIGHT_TILES }),
-      k("neon_sign", "wall_lamp", [0.55, 0.04, 0.5], ["pink", "blue", "yellow", "green", "red", "white"], { mount: "wall", elevation: 1.5, ...FAMILY("sign", { heart: [0.55, 0.04, 0.5], bolt: [0.35, 0.04, 0.6], star: [0.55, 0.04, 0.55], cactus: [0.45, 0.04, 0.6], hello: [0.8, 0.04, 0.4] }) }),
+      k("neon_sign", "wall_lamp", [0.55, 0.04, 0.5], ["pink", "blue", "yellow", "green", "red", "white"], { mount: "wall", elevation: 1.5, ...FAMILY("sign", { heart: [0.55, 0.04, 0.5], bolt: [0.35, 0.04, 0.6], star: [0.55, 0.04, 0.55], cactus: [0.45, 0.04, 0.6], text: [0.8, 0.04, 0.36] }) }),
       k("wall_updown", "wall_lamp", [0.1, 0.12, 0.25], ["anthracite", "black", "white", "silver"], { mount: "wall", elevation: 2.0 }),
     ],
   },

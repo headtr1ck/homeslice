@@ -250,6 +250,7 @@ export function expandHouse(input: unknown): ExpandResult {
       if (fi.picture !== undefined && !(typeof fi.picture === "string" && PHOTO.test(fi.picture))) return err(fp, "picture must be a picture file name, e.g. holiday.jpg.");
       if (fi.tiles !== undefined && !(Array.isArray(fi.tiles) && fi.tiles.length > 0 && fi.tiles.length <= 200 && fi.tiles.every((t) => Array.isArray(t) && t.length === 2 && t.every((n) => Number.isInteger(n) && Math.abs(n) <= 500))))
         return err(fp, "tiles must be a list of [column, row] in whole numbers (1–200 tiles), e.g. [[0, 0], [1, 0]].");
+      if (fi.text !== undefined && !(typeof fi.text === "string" && fi.text.trim() && [...fi.text].length <= 40)) return err(fp, "text must be what the sign says, at most 40 characters.");
       const about = info(fi.info, fp);
       furniture.push({
         type: fi.type,
@@ -274,6 +275,7 @@ export function expandHouse(input: unknown): ExpandResult {
         ...(fi.visible_during ? { visibleDuring: fi.visible_during } : {}),
         ...(fi.picture ? { picture: fi.picture } : {}),
         ...(fi.tiles ? { tiles: fi.tiles } : {}),
+        ...(fi.text ? { text: fi.text } : {}),
         ...(about ? { info: about } : {}),
       });
     });

@@ -532,22 +532,53 @@ const SIGNS: Record<string, P[][]> = {
   bolt: [[[0.12, 0.48], [-0.24, -0.04], [0, -0.04], [-0.12, -0.48], [0.24, 0.08], [0, 0.08], [0.12, 0.48]]],
   star: [Array.from({ length: 11 }, (_, i): P => { const [a, r] = [Math.PI / 2 + (i * Math.PI) / 5, i % 2 ? 0.2 : 0.48]; return [Math.cos(a) * r, Math.sin(a) * r]; })],
   cactus: [[[-0.1, -0.45], [-0.1, 0.3], [-0.06, 0.43], [0, 0.47], [0.06, 0.43], [0.1, 0.3], [0.1, -0.45]], [[-0.1, -0.12], [-0.3, -0.12], [-0.32, 0.16]], [[0.1, 0], [0.3, 0], [0.32, 0.28]], [[-0.3, -0.47], [0.3, -0.47]]],
-  hello: [
-    [[-0.48, 0.24], [-0.48, -0.2]], [[-0.48, 0], [-0.42, 0.07], [-0.36, 0.04], [-0.35, -0.2]],
-    [[-0.27, -0.06], [-0.1, -0.05], [-0.13, 0.05], [-0.21, 0.06], [-0.27, -0.04], [-0.24, -0.17], [-0.12, -0.19]],
-    [[-0.01, 0.24], [-0.01, -0.2]], [[0.1, 0.24], [0.1, -0.2]],
-    Array.from({ length: 15 }, (_, i): P => [0.31 + Math.cos((i / 14) * Math.PI * 2) * 0.12, -0.07 + Math.sin((i / 14) * Math.PI * 2) * 0.13]),
-  ],
 };
+
+/** Words of one's own as light tubes: drawn by the browser, so in any script; white on nothing, with a soft glow. */
+const FONT = '500 160px "Segoe Script", "Snell Roundhand", "Dancing Script", "Comic Neue", cursive';
+const words = new Map<string, { map: THREE.Texture; aspect: number }>();
+export function neonWords(text: string): { map: THREE.Texture; aspect: number } | null {
+  if (typeof document === "undefined") return null;
+  let made = words.get(text);
+  if (made) return made;
+  const canvas = document.createElement("canvas");
+  const c = canvas.getContext("2d")!;
+  c.font = FONT;
+  const width = Math.ceil(c.measureText(text).width);
+  [canvas.width, canvas.height] = [Math.min(2048, width + 100), 280];
+  c.font = FONT;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillStyle = c.shadowColor = "#fff";
+  for (const blur of [36, 10, 0]) {
+    c.shadowBlur = blur;
+    c.fillText(text, canvas.width / 2, 146, canvas.width - 80);
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  words.set(text, (made = { map, aspect: canvas.width / canvas.height }));
+  return made;
+}
 const neon =
   (sign: string): Build =>
   (b, w, d, h, f, color) => {
+    const hue = color === "white" ? "#fff1dc" : new THREE.Color((f as THREE.MeshStandardMaterial).color).offsetHSL(0, 0.6, 0).getStyle();
+    soft(b, w, h, 0.006, 0, 0, back(d) + 0.006, clear(), 0.003);
+    for (const sx of [-1, 1]) for (const sy of [0.04, h - 0.04]) zcyl(b, 0.007, d * 0.8, sx * (w / 2 - 0.04), sy, 0, steel(), 10);
+    b.shine(0, h / 2, back(d) + 0.002, w + 0.8, h + 0.8);
+    if (sign === "text") {
+      const made = neonWords(b.shape.text ?? "hello");
+      if (!made) return;
+      const m = glowing(new THREE.MeshStandardMaterial({ color: "#9d9a99", map: made.map, emissive: hue, emissiveMap: made.map, emissiveIntensity: 1, transparent: true, depthWrite: false }));
+      const tall = Math.min(h, w / made.aspect);
+      b.add(new THREE.PlaneGeometry(tall * made.aspect, tall), m, 0, h / 2, d * 0.12);
+      return;
+    }
     const all = SIGNS[sign].flat();
     const span = (k: 0 | 1) => Math.max(...all.map((p) => p[k])) - Math.min(...all.map((p) => p[k]));
     const s = Math.min((w - 0.08) / span(0), (h - 0.08) / span(1));
-    const hue = color === "white" ? "#fff1dc" : new THREE.Color((f as THREE.MeshStandardMaterial).color).offsetHSL(0, 0.6, 0).getStyle();
     const tube = glowing(mat("#9d9a99", { emissive: hue, emissiveIntensity: 1, roughness: 0.4 }));
-    soft(b, w, h, 0.006, 0, 0, back(d) + 0.006, clear(), 0.003);
     const sharp = sign === "bolt" || sign === "star";
     for (const line of SIGNS[sign]) {
       const pts = line.map(([x, y]): [number, number, number] => [x * s, h / 2 + y * s, d * 0.12]);
@@ -558,8 +589,6 @@ const neon =
         pipe(b, loop ? pts.slice(1) : pts, 0.008, tube, line.length * 4, loop);
       }
     }
-    for (const sx of [-1, 1]) for (const sy of [0.04, h - 0.04]) zcyl(b, 0.007, d * 0.8, sx * (w / 2 - 0.04), sy, 0, steel(), 10);
-    b.shine(0, h / 2, back(d) + 0.002, w + 0.8, h + 0.8);
   };
 
 // ----- a pool's machines -----
@@ -768,7 +797,7 @@ export const BUILDERS: Record<string, Build> = {
   bike_charger: bikeCharger,
   wheel_stop: wheelStop,
   light_tiles: lightTiles,
-  neon_sign: looks("sign", Object.fromEntries(Object.keys(SIGNS).map((s) => [s, neon(s)]))),
+  neon_sign: looks("sign", Object.fromEntries([...Object.keys(SIGNS), "text"].map((s) => [s, neon(s)]))),
   pool_pump: poolPump,
   pool_filter: poolFilter,
   pool_doser: poolDoser,

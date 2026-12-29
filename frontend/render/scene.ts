@@ -3058,7 +3058,7 @@ if (snowCover > 0.05) {
     const shines = this.pieceShines.get(entity);
     for (const m of shines ?? []) {
       m.visible = !!light;
-      if (light) m.color.copy(c).multiplyScalar((0.3 + 0.7 * light.brightness) * (0.3 + 0.6 * this.night));
+      if (light) m.color.copy(c).multiplyScalar((0.3 + 0.7 * light.brightness) * (0.15 + 0.75 * this.night));
     }
     for (const glow of this.lamps.get(entity) ?? []) {
       // (a decorative light has its shine on the wall, no pool on the floor)

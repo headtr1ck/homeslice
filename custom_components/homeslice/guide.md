@@ -316,6 +316,7 @@ accent, options, entity, readings}]`.
   In the garden: a `modern:raised_bed` `plants` `mixed`, `lettuce`, `tomatoes`, `herbs`,
   `strawberries` or `flowers`; a `modern:sandbox` `roof` `open`, `lid` or `canopy`; parasols `cloth`
   `open` or `closed`; a `modern:trampoline` `net` `with` or `without`.
+- `modern:neon_sign` says what you like with `options.sign: text` and `text: Game over` (40 characters at most).
 - `modern:light_tiles` (a wall lamp of tiles, like Nanoleaf's): `options.shape` `triangles`, `hexagons`, `squares` or
   `lines`, and `tiles: [[0, 0], [1, 0], [1, 1]]`, the column and row of each in its lattice; `size` and `height` are those of all
   of them together. Leave `tiles` out for a ready figure; the user lays them out in the editor.
