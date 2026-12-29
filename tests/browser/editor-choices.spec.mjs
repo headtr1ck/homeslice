@@ -15,8 +15,8 @@ test.describe.serial("editor, a piece's choices", () => {
     fixture.model.levels[0].rooms.find((r) => r.id === "living").furniture = [
       { type: "rug", model: "modern:rug", at: [2.4, 4], size: [2.4, 1.7] },
       { type: "desk", model: "modern:desk", at: [6.4, 5.5], rotation: 180 },
-      // a drill press, made a quarter wider
-      { type: "item", model: "modern:power_tool", at: [5, 3], size: [0.5, 0.6], height: 1 },
+      // a high table, made a quarter wider
+      { type: "table", model: "modern:bar_table", at: [5, 3], size: [0.875, 0.7], height: 1.06 },
     ];
     await page.evaluate((f) => window.setupPanel(f), fixture);
     await page.waitForTimeout(600);
@@ -43,24 +43,24 @@ test.describe.serial("editor, a piece's choices", () => {
     assert(errors.length === 0, errors.join(" | "));
   });
 
-  test("a machine takes its own size, as much wider as it was made; the library finds it by its name", async () => {
+  test("a choice brings its own size, as much wider as the piece was made; the library finds a piece by its choices", async () => {
     await page.evaluate(() => (window.panel._furn = { room: "living", index: 2 }));
-    const choices = page.locator('homeslice-panel .inspector [data-option="machine"]');
+    const choices = page.locator('homeslice-panel .inspector [data-option="style"]');
     await choices.waitFor({ timeout: 30000 });
-    const tool = () => page.evaluate(() => window.panel._model.levels[0].rooms.find((r) => r.id === "living").furniture[2]);
-    await choices.locator('button[data-value="table_saw"]').click();
-    let t = await tool();
-    assert(t.options.machine === "table_saw" && t.size.join() === "1.375,0.75" && t.height === 0.95, `the table saw: ${JSON.stringify(t)}`);
+    const table = () => page.evaluate(() => window.panel._model.levels[0].rooms.find((r) => r.id === "living").furniture[2]);
+    await choices.locator('button[data-value="frame"]').click();
+    let t = await table();
+    assert(t.options.style === "frame" && t.size.join() === "1.75,0.7" && t.height === 1.06, `the long one: ${JSON.stringify(t)}`);
     await page.waitForTimeout(500);
-    await shot(page, "editor-machine");
-    await choices.locator('button[data-value="drill_press"]').click();
-    t = await tool();
-    assert(!t.options && t.size.join() === "0.5,0.6", `the drill press again: ${JSON.stringify(t)}`);
+    await shot(page, "editor-choice-size");
+    await choices.locator('button[data-value="pedestal"]').click();
+    t = await table();
+    assert(!t.options && t.size.join() === "0.875,0.7", `the round one again: ${JSON.stringify(t)}`);
     await page.evaluate(() => (window.panel._furn = null));
     await page.locator('homeslice-panel aside.tools button[data-tool="furniture"]').click();
-    await page.locator("homeslice-panel .inspector input.library-search").fill("compressor");
-    await page.locator('homeslice-panel .inspector img[src*="power_tool"]').first().waitFor({ timeout: 10000 });
-    await shot(page, "editor-machine-search");
+    await page.locator("homeslice-panel .inspector input.library-search").fill("cargo bike");
+    await page.locator('homeslice-panel .inspector img[src*="bicycle"]').first().waitFor({ timeout: 10000 });
+    await shot(page, "editor-choice-search");
     assert(errors.length === 0, errors.join(" | "));
   });
 });

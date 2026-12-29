@@ -1,6 +1,5 @@
-// Built-in pieces for the rooms of a home, many of them a family with a choice: a countertop
-// appliance (blender, rice cooker…), a houseplant (bonsai, orchid…). LOOKS adds choices to
-// pieces drawn elsewhere, whose first choice stays as it is. Same frame as ../modern.ts.
+// Built-in pieces for the rooms of a home. LOOKS adds choices to pieces drawn elsewhere, whose
+// first choice stays as it is. Same frame as ../modern.ts.
 import * as THREE from "three";
 import { back, C, fronts, leafGeometry, leafMat, mat, matrix, part, pot, random, screenMat, sofaSeats, v } from "../modern";
 import type { Build, Builder } from "../modern";
@@ -121,7 +120,7 @@ const chaise: Build = looks("style", {
   },
 });
 
-const bench: Build = looks("style", {
+const BENCHES: Record<string, Build> = {
   upholstered: (b, w, d, h, f, _c, a) => {
     soft(b, w, h * 0.55, d, 0, h * 0.28, 0, f, 0.03);
     soft(b, w + 0.01, h * 0.2, d + 0.01, 0, h * 0.8, 0, f, 0.05);
@@ -152,7 +151,8 @@ const bench: Build = looks("style", {
     }
     soft(b, w + 0.02, 0.04, d + 0.02, 0, top - 0.005, 0, f, 0.012, 0.04);
   },
-});
+};
+const bench: Build = looks("style", BENCHES);
 
 const clothesRail: Build = (b, w, d, h, f, _c, a) => {
   // a steel frame on two feet, a shelf low down for shoes
@@ -222,6 +222,60 @@ const alarmClock: Build = looks("style", {
     soft(s, 0.12, 0.02, 0.1, 0, 0, 0, f, 0.008);
   }),
 });
+
+/** A springy armchair: frames of bent wood, open at the back, a high cushion hung between them. */
+const bentwood: Build = drawn([0.68, 0.82, 1.0], (s, f, a) => {
+  type YZ = [number, number][];
+  // a band along a curve in the side view, `w` wide across it
+  const band = (line: YZ, n: number, x: number, bw: number, t: number, m: M, r = 0) => {
+    const c = new THREE.CatmullRomCurve3(line.map(([z, y]) => v(0, y, z)), false, "centripetal");
+    for (let i = 0; i < n; i++) {
+      const [p, q] = [c.getPointAt(i / n), c.getPointAt((i + 1) / n)];
+      const [len, tilt] = [p.distanceTo(q) + t * 0.3, -Math.atan2(q.y - p.y, q.z - p.z)];
+      const at = [x, (p.y + q.y) / 2 - t / 2, (p.z + q.z) / 2] as const;
+      if (r) soft(s, bw, t, len, ...at, m, r, tilt);
+      else box(s, bw, t, len, ...at, m, tilt);
+    }
+  };
+  for (const sx of [-1, 1]) {
+    band([[-0.4, 0.012], [0.2, 0.012], [0.36, 0.06], [0.385, 0.2], [0.35, 0.42], [0.24, 0.535], [0.05, 0.545], [-0.22, 0.5]], 34, sx * 0.31, 0.05, 0.022, f);
+    band([[0.3, 0.36], [0.05, 0.31], [-0.12, 0.34], [-0.26, 0.62], [-0.385, 0.96]], 24, sx * 0.255, 0.04, 0.02, f);
+  }
+  for (const [y, z] of [[0.35, 0.27], [0.31, -0.02], [0.012, -0.36], [0.9, -0.36]]) box(s, y < 0.1 ? 0.62 : 0.5, 0.02, 0.045, 0, y - 0.01, z, f);
+  band([[0.36, 0.415], [0.2, 0.41], [0.0, 0.375], [-0.1, 0.4], [-0.21, 0.62], [-0.34, 0.965]], 13, 0, 0.53, 0.085, a, 0.035);
+  soft(s, 0.44, 0.15, 0.09, 0, 0.8, -0.225, a, 0.04, -0.36);
+});
+
+/** Plain wooden shelving: ladders for uprights, boards between them, a cross of wire at the back. */
+const woodShelving: Build = (b, w, d, h, f) => {
+  const n = Math.max(1, Math.round(w / 0.87));
+  const t = 0.032;
+  for (let i = 0; i <= n; i++) {
+    const x = -w / 2 + t / 2 + (i * (w - t)) / n;
+    for (const sz of [-1, 1]) box(b, t, h, 0.044, x, 0, sz * (d / 2 - 0.022), f);
+    const rungs = Math.max(3, Math.round(h / 0.4));
+    for (let k = 0; k <= rungs; k++) box(b, 0.018, 0.044, d - 0.08, x, 0.06 + (k * (h - 0.16)) / rungs, 0, f);
+  }
+  const rows = Math.max(2, Math.round(h / 0.36));
+  const rand = random(15);
+  for (let i = 0; i < n; i++) {
+    const x = -w / 2 + t / 2 + ((i + 0.5) * (w - t)) / n;
+    const len = (w - t) / n - t;
+    for (let r = 0; r < rows; r++) {
+      const y = 0.1 + (r * (h - 0.16)) / (rows - 1);
+      box(b, len, 0.02, d - 0.02, x, y, 0, f);
+      if (r === rows - 1) continue;
+      const room = (h - 0.16) / (rows - 1) - 0.05;
+      if ((r + i) % 3 === 0) for (const s of [-1, 1]) soft(b, len * 0.42, Math.min(0.2, room), d * 0.8, x + s * len * 0.24, y + 0.02, 0, mat(s < 0 ? "#b9a582" : "#8d9299", { roughness: 1 }), 0.015);
+      else for (let q = x - len * 0.45; q < x + len * (0.1 + rand() * 0.3); ) {
+        const bw = 0.018 + rand() * 0.03;
+        box(b, bw, Math.min(room, 0.18 + rand() * 0.1), d * 0.7, q + bw / 2, y + 0.02, 0, mat(C.book[Math.floor(rand() * C.book.length)]));
+        q += bw + 0.002;
+      }
+    }
+    for (const s of [-1, 1]) rod(b, [x - (s * len) / 2, h * 0.3, back(d) + 0.004], [x + (s * len) / 2, h * 0.8, back(d) + 0.004], 0.003, steel(), 5);
+  }
+};
 
 // ----- dining -----
 
@@ -348,7 +402,7 @@ const applianceBase = (s: Builder, f: M, r: number, h: number) => {
   zcyl(s, 0.014, 0.012, 0, h * 0.45, r - 0.002, steel(), 16);
 };
 /** Small machines for the worktop. */
-const smallAppliance: Build = looks("appliance", {
+const APPLIANCES: Record<string, Build> = {
   blender: drawn([0.18, 0.18, 0.42], (s, f) => {
     applianceBase(s, f, 0.085, 0.13);
     turned(s, [[0, 0.13], [0.05, 0.13], [0.075, 0.36], [0.07, 0.36], [0.045, 0.145], [0, 0.145]], 0, 0, 0, clear());
@@ -383,7 +437,7 @@ const smallAppliance: Build = looks("appliance", {
     for (let i = 0; i < 6; i++) box(s, 0.052, 0.05, 0.28, -0.13 + i * 0.052, 0.33, 0, i % 2 ? pale() : f);
     soft(s, 0.24, 0.035, 0.2, 0, 0.38, 0, f, 0.012);
   }),
-});
+};
 
 const waterCooler: Build = drawn([0.32, 0.32, 1.3], (s, f) => {
   soft(s, 0.32, 0.95, 0.32, 0, 0, 0, f, 0.02);
@@ -398,9 +452,9 @@ const waterCooler: Build = drawn([0.32, 0.32, 1.3], (s, f) => {
 });
 
 /** A rail (or rack) on the wall above the worktop, and what hangs or stands on it. */
-const kitchenRail: Build = (b, w, d, h, f, _c, a) => {
+const kitchenRail = (own?: string): Build => (b, w, d, h, f, _c, a) => {
   const zb = back(d);
-  const holds = b.options.holds ?? "utensils";
+  const holds = own ?? b.options.holds ?? "utensils";
   const n = Math.max(2, Math.floor(w / 0.12));
   const X = (i: number) => -w / 2 + ((i + 0.5) * w) / n;
   if (holds === "knives") {
@@ -618,7 +672,7 @@ const babyMonitor: Build = looks("unit", {
   }),
 });
 
-const climbing: Build = looks("style", {
+const CLIMBING: Record<string, Build> = {
   triangle: (b, w, d, h, f) => {
     // a Pikler triangle: two ladders leaning on each other
     const n = Math.max(4, Math.round(h / 0.14));
@@ -639,7 +693,7 @@ const climbing: Build = looks("style", {
     for (let i = 0; i < Math.round(w * h * 11); i++) ball(b, 0.04 + rand() * 0.015, (rand() - 0.5) * (w - 0.15), 0.25 + rand() * (h - 0.35), zb + 0.05, mat(TOYS[i % TOYS.length], { roughness: 0.8 }), 1.2, 0.8, 0.8, 8);
     soft(b, w, 0.08, d - 0.1, 0, 0, 0.05, mat("#4d6a88", { roughness: 0.9 }), 0.02);
   },
-});
+};
 
 const playpen: Build = (b, w, d, h, f) => {
   soft(b, w - 0.06, 0.04, d - 0.06, 0, 0, 0, mat("#e3ddd0", { roughness: 1 }), 0.015);
@@ -710,7 +764,7 @@ const urinal: Build = drawn([0.36, 0.34, 0.65], (s, f, a) => {
 });
 
 /** What hangs on a bathroom's wall. */
-const bathAccessory: Build = looks("item", {
+const BATH: Record<string, Build> = {
   paper_roll: drawn([0.16, 0.12, 0.13], (s, f) => {
     soft(s, 0.05, 0.05, 0.012, -0.055, 0.075, -0.054, f, 0.005);
     pipe(s, [[-0.055, 0.1, -0.05], [-0.065, 0.1, -0.005], [-0.055, 0.075, 0.002], [0.06, 0.075, 0.002]], 0.006, f);
@@ -736,7 +790,7 @@ const bathAccessory: Build = looks("item", {
     soft(s, 0.036, 0.13, 0.036, 0, 0.1, -0.01, f, 0.014, 0.12);
     pipe(s, [[0, 0.1, -0.01], [0.02, 0.02, 0], [0.045, 0.01, -0.02], [0.04, 0.12, -0.04], [0.02, 0.19, -0.05]], 0.004, dark());
   }),
-});
+};
 
 const bathroomScale: Build = drawn([0.3, 0.3, 0.03], (s, f) => {
   soft(s, 0.3, 0.02, 0.3, 0, 0.008, 0, f, 0.009);
@@ -782,9 +836,8 @@ const parcelBox: Build = (b, w, d, h, f, _c, a) => {
 
 const SOIL = () => mat(C.soil, { roughness: 1 });
 /** A houseplant in a pot, each species drawn in its own way. */
-const houseplant: Build = (b, w, d, h, f) => {
+const houseplant = (species: string): Build => (b, w, d, h, f) => {
   const r = Math.min(w, d) / 2;
-  const species = b.options.species ?? "bonsai";
   const rand = random(31);
   const leaves = (n: number, at: () => [number, number, number], size: number, m: M, hang = 0) => {
     for (let i = 0; i < n; i++) b.batch(leafGeometry(size, size * 0.5, 0.2), m, matrix(...at(), 0.5 + rand() * 0.9 + hang, rand() * Math.PI * 2, 0, 0.7 + rand() * 0.5));
@@ -860,7 +913,7 @@ const houseplant: Build = (b, w, d, h, f) => {
   }
 };
 
-const plantShelf: Build = looks("style", {
+const PLANT_SHELF: Record<string, Build> = {
   rack: (b, w, d, h, f, _c, a) => {
     const n = Math.max(2, Math.round(h / 0.45));
     const t = 0.02;
@@ -897,7 +950,7 @@ const plantShelf: Build = looks("style", {
       for (let q = 0; q < 22; q++) b.batch(leafGeometry(h * 0.18, h * 0.1, 0.3), leafMat([C.leaf, C.leafLight, "#5b8a3c"][i % 3]), matrix(x + (rand() - 0.5) * 0.04, th + rand() * h * 0.25, (rand() - 0.5) * 0.04, 0.4 + rand() * 0.8, rand() * Math.PI * 2, 0));
     }
   },
-});
+};
 
 const livingWall: Build = (b, w, d, h, f) => {
   const zb = back(d);
@@ -1121,23 +1174,28 @@ export const LOOKS: Record<string, [option: string, looks: Record<string, Build>
   sofa: ["style", { chesterfield, channel }],
   pouf: ["shape", { cube: cubePouf, cushion: floorCushion }],
   folding_screen: ["panels", { shoji }],
-  dining_bench: ["shape", { back: benchBack, corner: benchCorner }],
+  dining_bench: ["shape", { back: benchBack }],
   fridge_freestanding: ["style", { retro: fridgeRetro }],
   fridge_double: ["doors", { french: fridgeFrench }],
-  kitchen_bin: ["style", { sorting: sortingBin }],
-  speaker_shelf: ["placement", { stand: speakerStand, centre: speakerCentre }],
+  speaker_shelf: ["placement", { stand: speakerStand }],
   candles: ["style", { candelabra, led: ledCandles }],
   photo_frames: ["style", { single: oneFrame, digital: digitalFrame, ledge }],
   orb_lamp: ["shape", ORB],
   desk_lamp: ["style", { banker }],
-  humidifier: ["style", { diffuser }],
   sauna_cabin: ["heat", { steam: steamCabin }],
   fireplace_stove: ["fuel", { pellet: pelletStove }],
   wall_socket: ["housing", { outdoor: outdoorSocket }],
 };
 
 export const BUILDERS: Record<string, Build> = {
+  corner_bench: benchCorner,
+  speaker_centre: speakerCentre,
+  aroma_diffuser: diffuser,
+  waste_sorting: sortingBin,
+  cushion_box: BENCHES.outdoor,
   sofa_u: sofaU,
+  armchair_bentwood: bentwood,
+  shelving_wood: woodShelving,
   chaise_longue: chaise,
   storage_bench: bench,
   clothes_rail: clothesRail,
@@ -1145,24 +1203,39 @@ export const BUILDERS: Record<string, Build> = {
   alarm_clock: alarmClock,
   bar_table: barTable,
   folding_table: foldingTable,
-  small_appliance: smallAppliance,
+  blender: APPLIANCES.blender,
+  rice_cooker: APPLIANCES.rice_cooker,
+  soda_maker: APPLIANCES.soda_maker,
+  popcorn_maker: APPLIANCES.popcorn,
   water_cooler: waterCooler,
-  kitchen_rail: kitchenRail,
+  kitchen_rail: kitchenRail(),
+  knife_rail: kitchenRail("knives"),
+  spice_rack: kitchenRail("spices"),
   projector_table: projectorTable,
   hifi_rack: hifiRack,
   toy_shelf: toyShelf,
   ball_pit: ballPit,
   baby_monitor: babyMonitor,
-  climbing_frame: climbing,
+  climbing_frame: CLIMBING.triangle,
+  climbing_wall: CLIMBING.climbing_wall,
   playpen,
   night_light: nightLight,
   urinal,
-  bath_accessory: bathAccessory,
+  toilet_roll_holder: BATH.paper_roll,
+  soap_dispenser: BATH.soap,
+  paper_towel_dispenser: BATH.paper_towels,
+  hair_dryer: BATH.hair_dryer,
   bathroom_scale: bathroomScale,
   foot_mat: footMat,
   parcel_box: parcelBox,
-  houseplant,
-  plant_shelf: plantShelf,
+  bonsai: houseplant("bonsai"),
+  orchid: houseplant("orchid"),
+  weeping_fig: houseplant("weeping_fig"),
+  bamboo_potted: houseplant("bamboo"),
+  poinsettia: houseplant("poinsettia"),
+  herb_pot: houseplant("herbs"),
+  plant_shelf: PLANT_SHELF.rack,
+  herb_garden: PLANT_SHELF.countertop,
   living_wall: livingWall,
   easel,
 };

@@ -2,6 +2,7 @@
 // many of them a family with a choice. LOOKS adds choices to pieces drawn elsewhere, whose
 // first choice stays as it is. Same frame as ../modern.ts.
 import * as THREE from "three";
+import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { back, C, foliage, leafMat, mat, matrix, part, random, screenMat, v } from "../modern";
 import type { Build, Builder } from "../modern";
 import { ball, box, clear, cyl, dark, drawn, flatRing, lit, looks, pale, pipe, plate, ring, rod, rubber, soft, steel, turned, wheelRing, xcyl, zcyl } from "./shapes";
@@ -113,7 +114,7 @@ const valveBox: Build = (b, w, d, h, f) => {
 };
 
 /** A screen against wind and looks. */
-const privacy: Build = looks("material", {
+const SCREENS: Record<string, Build> = {
   bamboo: (b, w, d, h, f) => {
     const n = Math.max(8, Math.round(w / 0.032));
     const rand = random(33);
@@ -143,7 +144,8 @@ const privacy: Build = looks("material", {
     const rows = Math.max(10, Math.round(h / 0.045));
     for (let r = 0; r < rows; r++) for (let i = 0; i < n * 3; i++) box(b, (w / (n * 3)) * 0.99, (h / rows) * 0.82, 0.006, -w / 2 + ((i + 0.5) * w) / (n * 3), (r * h) / rows, (r + i) % 2 ? 0.006 : -0.006, f);
   },
-});
+};
+const privacy: Build = looks("material", SCREENS);
 
 const railingPlanter: Build = (b, w, d, h, f) => {
   // it hangs over a railing: the box in front, its hooks reaching back
@@ -175,7 +177,7 @@ const balconySolar: Build = looks("place", {
       for (const s of [-1, 1]) {
         const xx = x + s * (w / n) * 0.3;
         rod(b, [xx, 0.04, d / 2 - 0.06], [xx, 0.04, back(d) + 0.01], 0.01, steel());
-        pipe(b, [[xx, h - 0.03, back(d) + 0.04], [xx, h + 0.02, back(d) + 0.02], [xx, h - 0.06, back(d) + 0.005]], 0.008, steel());
+        pipe(b, [[xx, h - 0.03, back(d) + 0.04], [xx, h + 0.02, back(d) + 0.02], [xx, h - 0.06, back(d) + 0.005]], 0.005, steel());
       }
     }
   },
@@ -506,12 +508,9 @@ const boatTrailer: Build = drawn([2.0, 5.6, 1.6], (s, f) => {
     const lift = Math.max(0, t - 0.55) ** 2 * 1.3;
     return { z, keel: 0.5 + lift, chine: [0.74 * k, 0.72 + lift * 0.6], rail: [0.9 * k, 1.12 + t * 0.14] };
   };
-  const quad = (m: M, pts: number[][]) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap((i) => pts[i]), 3));
-    g.computeVertexNormals();
-    s.batch(g, m);
-  };
+  // one skin per colour, smooth along the boat and sharp at its chines
+  const skins = new Map<M, number[]>([[hull, []], [white, []]]);
+  const quad = (m: M, pts: number[][]) => skins.get(m)!.push(...[0, 1, 2, 0, 2, 3].flatMap((i) => pts[i]));
   for (let i = 0; i < N; i++) {
     const [p, q] = [at(i / N), at((i + 1) / N)];
     for (const x of [-1, 1]) {
@@ -523,8 +522,8 @@ const boatTrailer: Build = drawn([2.0, 5.6, 1.6], (s, f) => {
     }
   }
   const e = at(0);
-  quad(white, [[-e.rail[0], e.rail[1], e.z], [e.rail[0], e.rail[1], e.z], [e.chine[0], e.chine[1], e.z], [-e.chine[0], e.chine[1], e.z]]);
-  quad(white, [[-e.chine[0], e.chine[1], e.z], [e.chine[0], e.chine[1], e.z], [0, e.keel, e.z], [0, e.keel, e.z]]);
+  plate(s, [[0, e.keel], [e.chine[0], e.chine[1]], [e.rail[0], e.rail[1]], [-e.rail[0], e.rail[1]], [-e.chine[0], e.chine[1]]], 0.05, 0, 0, e.z + 0.02, white);
+  for (const [m, at3] of skins) s.batch(toCreasedNormals(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(at3, 3)), 0.5), m);
   // console and screen, seats, the outboard motor
   soft(s, 0.8, 0.34, 0.3, 0, 0.98, 0.1, white, 0.05);
   box(s, 0.84, 0.24, 0.012, 0, 1.3, 0.2, mat("#8fb0c0", { transparent: true, opacity: 0.5, roughness: 0.1 }), -0.5);
@@ -608,7 +607,7 @@ const glassBlocks: Build = (b, w, d, h, f) => {
   for (let j = 0; j <= ny; j++) box(b, w, 0.012, d * 0.8, 0, Math.min(h - 0.012, Math.max(0, j * ch - 0.006)), 0, f);
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
     box(b, cw - 0.012, ch - 0.012, d * 0.9, -w / 2 + (i + 0.5) * cw, j * ch + 0.006, 0, block);
-    for (const s of [-1, 1]) b.batch(new THREE.TorusGeometry(Math.min(cw, ch) * 0.3, 0.005, 4, 14), block, matrix(-w / 2 + (i + 0.5) * cw, (j + 0.5) * ch, s * d * 0.45));
+    for (const s of [-1, 1]) b.batch(new THREE.TorusGeometry(Math.min(cw, ch) * 0.3, 0.005, 3, 12), block, matrix(-w / 2 + (i + 0.5) * cw, (j + 0.5) * ch, s * d * 0.45));
   }
 };
 
@@ -735,7 +734,7 @@ const halfWall: Build = (b, w, d, h, f, _c, a) => {
 // ----- lamps and season -----
 
 /** Flat lights under the ceiling. */
-const ceilingPanel: Build = looks("shape", {
+const LIGHT_PANELS: Record<string, Build> = {
   square: (b, w, d, h, f) => {
     soft(b, w, h * 0.7, d, 0, h * 0.3, 0, f, 0.006);
     box(b, w - 0.03, h * 0.32, d - 0.03, 0, 0, 0, lit("#fffaf0"));
@@ -780,7 +779,8 @@ const ceilingPanel: Build = looks("shape", {
       ball(b, r, (rand() - 0.5) * (w - 0.04), h * 0.55, (rand() - 0.5) * (d - 0.04), lit(i % 7 ? "#eef3ff" : "#ffe2b8"), 1, (h * 0.46) / r, 1, 6);
     }
   },
-});
+};
+const ceilingPanel: Build = looks("shape", LIGHT_PANELS);
 
 const pictureLight: Build = (b, w, d, h, f) => {
   const z = d / 2 - 0.02;
@@ -811,16 +811,20 @@ export const LOOKS: Record<string, [option: string, looks: Record<string, Build>
   patio_heater: ["style", HEATER],
   pergola: ["roof", { louvres: roofed(true), glass: roofed(false) }],
   string_lights: ["bulbs", { colourful: colourBulbs }],
-  motorcycle: ["style", { scooter: motorScooter }],
   bicycle: ["style", BIKE],
   bike_rack: ["place", { wall: bikeWall }],
-  trailer: ["load", { boat: boatTrailer, box: boxTrailer }],
+  trailer: ["load", { box: boxTrailer }],
   ceiling_beam: ["style", CEILING_BEAM],
-  glass_partition: ["style", { blocks: glassBlocks }],
   column: ["shape", COLUMN],
 };
 
 export const BUILDERS: Record<string, Build> = {
+  motor_scooter: motorScooter,
+  boat_trailer: boatTrailer,
+  coffered_ceiling: CEILING_BEAM.coffered,
+  glass_block_wall: glassBlocks,
+  side_awning: SCREENS.awning,
+  star_ceiling: LIGHT_PANELS.stars,
   bbq_smoker: smoker,
   play_tower: playTower,
   valve_box: valveBox,

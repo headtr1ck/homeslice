@@ -2,6 +2,7 @@
 // material and piece). A box or a cylinder stands on its y, what lies or is round is centred.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Builder, C, glowing, mat, matrix, v } from "../modern";
 import type { Build } from "../modern";
 
@@ -39,8 +40,9 @@ export function pipe(b: Builder, pts: P3[], r: number, m: M, seg = pts.length * 
   b.batch(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => v(...p)), closed, "centripetal"), seg, r, 7, closed), m);
   if (!closed) for (const p of [pts[0], pts[pts.length - 1]]) ball(b, r, ...p, m, 1, 1, 1, 6);
 }
-/** Turned on a lathe: a closed outline of [radius, height] from the bottom of the axis round to it. */
-export const turned = (b: Builder, outline: [number, number][], x: number, y: number, z: number, m: M, seg = 28) => b.batch(new THREE.LatheGeometry(outline.map(([r, h]) => new THREE.Vector2(Math.max(r, 1e-4), h)), seg), m, matrix(x, y, z));
+/** Turned on a lathe: a closed outline of [radius, height] from the bottom of the axis round to it (up the outside, down the inside); its edges stay sharp. */
+export const lathe = (outline: [number, number][], seg = 28) => toCreasedNormals(new THREE.LatheGeometry(outline.map(([r, h]) => new THREE.Vector2(Math.max(r, 1e-4), h)), seg), 0.6);
+export const turned = (b: Builder, outline: [number, number][], x: number, y: number, z: number, m: M, seg = 28) => b.batch(lathe(outline, seg), m, matrix(x, y, z));
 /** A board of any outline ([x, y] points), `t` thick, facing the front; `ry` turns it. */
 export function plate(b: Builder, pts: [number, number][], t: number, x: number, y: number, z: number, m: M, ry = 0, rx = 0) {
   b.batch(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map((p) => new THREE.Vector2(...p))), { depth: t, bevelEnabled: false }).translate(0, 0, -t / 2), m, matrix(x, y, z, rx, ry));

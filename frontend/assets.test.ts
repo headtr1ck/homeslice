@@ -68,7 +68,7 @@ describe("Modern pieces", () => {
       for (const value of Object.keys(sizes)) expect(k.options![option], `${k.id}: ${value}`).toContain(value);
       expect(sizeOf(k), `${k.id}: its size`).toEqual(k.size);
     }
-    expect(sizeOf(MODERN.power_tool, { machine: "table_saw" })).toEqual([1.1, 0.75, 0.95]);
+    expect(sizeOf(MODERN.bar_table, { style: "frame" })).toEqual([1.4, 0.7, 1.06]);
   });
 
   it("older names are a piece with options, and still draw", () => {

@@ -1,10 +1,10 @@
 // Built-in pieces for technology, the utility room, the workshop, sport, music and pets, many
-// of them a family with a choice (a workshop machine: drill press, table saw…). LOOKS adds
+// of them in several looks. LOOKS adds
 // choices to pieces drawn elsewhere, whose first choice stays as it is. Frame as ../modern.ts.
 import * as THREE from "three";
 import { back, C, ledMat, mat, matrix, random, screenMat, v, warmMat } from "../modern";
 import type { Build, Builder } from "../modern";
-import { ball, box, clear, cyl, dark, drawn, flatRing, lit, looks, pale, pipe, plate, ring, rod, rubber, screen, soft, steel, turned, wheelRing, xcyl, zcyl } from "./shapes";
+import { ball, box, clear, cyl, dark, drawn, flatRing, lathe, lit, looks, pale, pipe, plate, ring, rod, rubber, screen, soft, steel, turned, wheelRing, xcyl, zcyl } from "./shapes";
 
 type M = THREE.Material;
 const copper = () => mat("#b87333", { metalness: 0.6, roughness: 0.35 });
@@ -51,7 +51,7 @@ const SPEAKER: Record<string, Build> = {
 };
 const ringLight = (b: Builder, r: number, y: number) => b.batch(new THREE.TorusGeometry(r, 0.0025, 5, 28).rotateX(Math.PI / 2), ledMat("#3f8fe0"), matrix(0, y, 0));
 
-const wallTablet: Build = looks("use", {
+const WALL_DISPLAY: Record<string, Build> = {
   tablet: (b, w, d, h, f) => {
     soft(b, w, h, Math.min(d, 0.025), 0, 0, back(d) + Math.min(d, 0.025) / 2, f, 0.008);
     b.box(w - 0.02, h - 0.02, 0.002, 0, 0.01, back(d) + Math.min(d, 0.025) + 0.0005, screenMat());
@@ -66,7 +66,7 @@ const wallTablet: Build = looks("use", {
     soft(b, w * 0.17, h * 0.84, 0.03, -w * 0.36, h * 0.08, z + 0.008, f, 0.012);
     for (const y of [0.2, 0.74]) soft(b, w * 0.18, h * 0.16, 0.034, -w * 0.36, h * y - h * 0.04, z + 0.014, f, 0.012);
   },
-});
+};
 
 const MONITOR = (screens: number, wide: boolean): Build => (b, w, d, h) => {
   const black = dark();
@@ -162,7 +162,7 @@ const simRig: Build = drawn([0.75, 1.6, 1.3], (s, f, a) => {
   s.box(0.71, 0.39, 0.004, 0, 0.855, -0.723, screenMat());
 });
 
-const miniServer: Build = looks("device", {
+const SERVERS: Record<string, Build> = {
   mini_pc: drawn([0.13, 0.13, 0.05], (s, f) => {
     soft(s, 0.13, 0.045, 0.13, 0, 0.004, 0, f, 0.012);
     for (const x of [-0.035, -0.015]) box(s, 0.012, 0.006, 0.002, x, 0.022, 0.065, dark());
@@ -196,7 +196,7 @@ const miniServer: Build = looks("device", {
     pipe(s, [[0.018, 0.006, 0], [-0.01, 0.004, 0.02], [-0.035, 0.004, -0.01], [-0.058, 0.004, 0]], 0.0025, dark());
     zcyl(s, 0.002, 0.002, 0.03, 0.05, 0.0055, ledMat(), 8);
   }),
-});
+};
 
 const serverRack: Build = (b, w, d, h, f) => {
   const zf = d / 2;
@@ -373,7 +373,7 @@ const waterPump: Build = drawn([0.5, 0.35, 0.55], (s, f) => {
 });
 
 /** Tanks, by what they hold. */
-const storageTank: Build = looks("contents", {
+const TANKS: Record<string, Build> = {
   oil: (b, w, d, h, f) => {
     // blow-moulded plastic tanks in steel hoops, as many as fit side by side
     const n = Math.max(1, Math.round(w / 0.75));
@@ -425,7 +425,7 @@ const storageTank: Build = looks("contents", {
     cyl(b, 0.014, 0.014, h * 0.06, 0, h * 0.94, 0, copper());
     for (let i = 0; i < 3; i++) rod(b, [Math.cos(i * 2.1) * r * 0.75, 0, Math.sin(i * 2.1) * r * 0.75], [Math.cos(i * 2.1) * r * 0.8, h * 0.26, Math.sin(i * 2.1) * r * 0.8], 0.014, dark());
   },
-});
+};
 
 const exhaustFan: Build = (b, w, d, h, f) => {
   const zb = back(d);
@@ -480,7 +480,7 @@ const wheelAt = (s: Builder, r: number, t: number, x: number, z: number) => {
   xcyl(s, r * 0.55, t + 0.006, x, r, z, steel(), 16);
 };
 /** Machines for the workshop, the garage and the garden. */
-const machine: Build = looks("machine", {
+const MACHINES: Record<string, Build> = {
   drill_press: drawn([0.4, 0.6, 1.0], (s, f) => {
     soft(s, 0.3, 0.05, 0.5, 0, 0, 0, mat("#4a4d52"), 0.01);
     cyl(s, 0.035, 0.035, 0.85, 0, 0.05, -0.16, steel());
@@ -588,7 +588,7 @@ const machine: Build = looks("machine", {
     }
     box(s, 0.44, 0.03, 0.08, 0, 0.8, -0.42, dark());
   }),
-});
+};
 
 const tyres: Build = looks("storage", {
   stack: (b, w, d, h) => {
@@ -616,9 +616,8 @@ const tyres: Build = looks("storage", {
 /** A wheel: lying, or standing with its axle along x. */
 function tyre(b: Builder, r: number, t: number, x: number, y: number, z: number, standing: boolean) {
   const lie = (g: THREE.BufferGeometry) => (standing ? g.rotateZ(Math.PI / 2) : g);
-  const P = (pts: [number, number][]) => new THREE.LatheGeometry(pts.map(([q, p]) => new THREE.Vector2(q, p)), 28);
-  b.batch(lie(P([[r * 0.62, -t * 0.42], [r * 0.9, -t * 0.48], [r, -t * 0.3], [r, t * 0.3], [r * 0.9, t * 0.48], [r * 0.62, t * 0.42], [r * 0.62, -t * 0.42]])), rubber(), matrix(x, y, z));
-  b.batch(lie(P([[0.001, t * 0.1], [r * 0.2, t * 0.3], [r * 0.6, t * 0.3], [r * 0.64, t * 0.42], [r * 0.64, -t * 0.42], [r * 0.6, -t * 0.3], [0.001, -t * 0.1]])), steel(), matrix(x, y, z));
+  b.batch(lie(lathe([[r * 0.62, -t * 0.42], [r * 0.9, -t * 0.48], [r, -t * 0.3], [r, t * 0.3], [r * 0.9, t * 0.48], [r * 0.62, t * 0.42], [r * 0.62, -t * 0.42]])), rubber(), matrix(x, y, z));
+  b.batch(lie(lathe([[0, -t * 0.1], [r * 0.6, -t * 0.3], [r * 0.64, -t * 0.42], [r * 0.64, t * 0.42], [r * 0.6, t * 0.3], [r * 0.2, t * 0.3], [0, t * 0.1]])), steel(), matrix(x, y, z));
 }
 
 const garageOpener: Build = (b, w, d, h, f) => {
@@ -650,7 +649,7 @@ const bar = (s: Builder, y: number, z: number, len: number, plates: number[]) =>
   for (const sx of [-1, 1]) plates.forEach((r, i) => xcyl(s, r, 0.03, sx * (len / 2 - 0.08 - i * 0.034), y, z, rubber(), 26));
 };
 /** Small gear for training at home. */
-const gymGear: Build = looks("gear", {
+const GYM_GEAR: Record<string, Build> = {
   ball: (b, w, d, h, f) => {
     ball(b, 0.5, 0, h / 2, 0, f, w, h, d, 32);
     for (const t of [-0.3, -0.1, 0.1, 0.3]) b.batch(new THREE.TorusGeometry(Math.sqrt(0.25 - t * t * 0.25) * 1.002, 0.004, 5, 40).rotateX(Math.PI / 2).scale(w, 1, d), f, matrix(0, h / 2 + t * h * 0.5, 0));
@@ -680,7 +679,7 @@ const gymGear: Build = looks("gear", {
     box(b, w - 0.12, 0.004, d - 0.08, 0, h - 0.002, 0, dark());
     for (const sx of [-1, 1]) for (const k of [0, 1]) soft(b, w * 0.24, h * 0.26, d * (0.9 - 0.03 * k), sx * w * 0.32, k * h * 0.26, 0, dark(), 0.02);
   },
-});
+};
 
 const wallBars: Build = (b, w, d, h, f) => {
   const zb = back(d);
@@ -786,7 +785,7 @@ const walkingPad: Build = (b, w, d, h, f) => {
   for (const sx of [-1, 1]) box(b, 0.01, 0.003, d - 0.2, sx * (w / 2 - 0.045), t, 0.02, steel());
 };
 
-const stageGear: Build = looks("gear", {
+const STAGE_GEAR: Record<string, Build> = {
   amplifier: drawn([0.55, 0.28, 0.5], (s, f) => {
     soft(s, 0.55, 0.49, 0.27, 0, 0.01, -0.005, dark(), 0.02);
     box(s, 0.49, 0.32, 0.004, 0, 0.04, 0.131, mat("#6d6456", { roughness: 1 }));
@@ -828,7 +827,7 @@ const stageGear: Build = looks("gear", {
       s.batch(new THREE.BoxGeometry(0.006, 0.003, 0.006), ledMat(c % 4 ? "#3fd27a" : "#f2a53a"), matrix(x, y(0.025) + 0.001, 0.025));
     }
   }),
-});
+};
 
 /** Electric guitar or bass on its stand, a solid body with horns. */
 const electric = (bass: boolean): Build => drawn([0.4, 0.35, bass ? 1.2 : 1.05], (s, f, a) => {
@@ -884,7 +883,7 @@ const scratcher: Build = looks("style", {
   },
 });
 
-const catShelf: Build = looks("style", {
+const CAT_WALL: Record<string, Build> = {
   shelf: (b, w, d, h, f, _c, a) => {
     soft(b, w, 0.025, d, 0, h - 0.055, 0, f, 0.008);
     soft(b, w - 0.03, 0.03, d - 0.03, 0, h - 0.03, 0, a, 0.012);
@@ -919,7 +918,8 @@ const catShelf: Build = looks("style", {
     for (let i = 0; i < n; i++) soft(b, 0.045, 0.02, d - 0.04, -w * 0.3 + ((i + 0.5) * w * 0.6) / n, y((i + 0.5) / n), 0, f, 0.006);
     for (const sz of [-1, 1]) pipe(b, Array.from({ length: 9 }, (_, i) => [-w * 0.3 + (i * w * 0.6) / 8, y(i / 8) + 0.012, sz * (d / 2 - 0.03)] as [number, number, number]), 0.006, mat("#bda577"), 28);
   },
-});
+};
+const catShelf: Build = looks("style", CAT_WALL);
 
 const petStairs: Build = looks("style", {
   stairs: (b, w, d, h, f) => {
@@ -949,7 +949,7 @@ const wires = (b: Builder, w: number, h: number, d: number, y: number, x0: numbe
   }
 };
 /** A home for small animals. */
-const petCage: Build = looks("style", {
+const PET_HOMES: Record<string, Build> = {
   hamster: (b, w, d, h, f) => {
     const tray = h * 0.3;
     soft(b, w, tray, d, 0, 0, 0, f, 0.03);
@@ -988,7 +988,8 @@ const petCage: Build = looks("style", {
     wires(b, rw - 0.04, h * 0.6, d - 0.05, 0.03, rx, steel(), 0.07);
     box(b, 0.16, 0.02, h * 0.6, x0 + hw / 2 + 0.14, h * 0.17, 0, woodM(), 0.7);
   },
-});
+};
+const petCage: Build = looks("style", PET_HOMES);
 
 const DOGBED: Record<string, Build> = {
   basket: (b, w, d, h, f) => {
@@ -1066,18 +1067,25 @@ export const LOOKS: Record<string, [option: string, looks: Record<string, Build>
   security_camera: ["style", { dome: camDome, pan_tilt: camPanTilt }],
   wallbox: ["style", { socket: wallboxSocket }],
   fan_standing: ["style", { tower: towerFan }],
-  exercise_bike: ["style", { spin: spinBike, trainer: bikeTrainer }],
-  treadmill: ["style", { walking_pad: walkingPad }],
+  exercise_bike: ["style", { spin: spinBike }],
   guitar_stand: ["instrument", { electric: electric(false), bass: electric(true) }],
   dog_bed: ["style", DOGBED],
   litter_box: ["style", LITTER],
-  aquarium: ["contents", { reptile }],
 };
 
 export const BUILDERS: Record<string, Build> = {
-  wall_tablet: wallTablet,
+  walking_pad: walkingPad,
+  bike_trainer: bikeTrainer,
+  reptile_terrarium: reptile,
+  rabbit_hutch: PET_HOMES.hutch,
+  scratching_board: CAT_WALL.scratching,
+  wall_tablet: WALL_DISPLAY.tablet,
+  door_intercom: WALL_DISPLAY.intercom,
   sim_rig: simRig,
-  mini_server: miniServer,
+  mini_pc: SERVERS.mini_pc,
+  board_computer: SERVERS.board,
+  ups: SERVERS.ups,
+  radio_stick: SERVERS.stick,
   server_rack: serverRack,
   power_strip: powerStrip,
   radiator_thermostat: radiatorHead,
@@ -1086,19 +1094,36 @@ export const BUILDERS: Record<string, Build> = {
   heating_panel: heatingPanel,
   water_heater_wall: waterHeaterWall,
   water_pump: waterPump,
-  storage_tank: storageTank,
+  oil_tank: TANKS.oil,
+  water_tank: TANKS.water,
+  rainwater_tank: TANKS.rain,
+  gas_tank: TANKS.gas,
+  expansion_vessel: TANKS.expansion,
   exhaust_fan: exhaustFan,
   locker,
   storage_boxes: storageBoxes,
-  power_tool: machine,
+  drill_press: MACHINES.drill_press,
+  table_saw: MACHINES.table_saw,
+  mitre_saw: MACHINES.mitre_saw,
+  air_compressor: MACHINES.compressor,
+  welder: MACHINES.welder,
+  workshop_vacuum: MACHINES.vacuum,
+  pressure_washer: MACHINES.pressure_washer,
+  snow_blower: MACHINES.snow_blower,
   tyres,
   garage_door_opener: garageOpener,
   work_light: workLight,
-  gym_gear: gymGear,
+  exercise_ball: GYM_GEAR.ball,
+  kettlebells: GYM_GEAR.kettlebells,
+  barbell: GYM_GEAR.weights,
+  step_bench: GYM_GEAR.step,
   wall_bars: wallBars,
   cable_machine: cableMachine,
   massage_chair: massageChair,
-  stage_gear: stageGear,
+  guitar_amplifier: STAGE_GEAR.amplifier,
+  microphone_stand: STAGE_GEAR.microphone,
+  music_stand: STAGE_GEAR.music_stand,
+  mixing_desk: STAGE_GEAR.mixer,
   scratching_post: scratcher,
   cat_shelf: catShelf,
   pet_stairs: petStairs,

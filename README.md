@@ -50,7 +50,7 @@ lights, blinds, doors, climate, energy flows and people live on it. Free and ope
   beside your floor plan to trace on.
 - **3D, 2.5D and 2D from one house.** Exploded 3D, tilted plan, flat plan, all floors side
   by side; day, night, white model or blueprint look — switch per card, not per drawing.
-- **590+ furniture pieces, plus whole libraries.** Built-in pieces resize sensibly and
+- **650 furniture pieces, plus whole libraries.** Built-in pieces resize sensibly and
   react (screens show what plays, fans turn). Kitchens are planned unit by unit: base and
   tall units in standard widths with a choice of fronts, sinks, hobs, ovens, fridges and
   handles, side panels, and appliances that stand on the worktop. Add Poly Haven models,

@@ -45,7 +45,10 @@ Library pieces are checked automatically (`npm test`, `frontend/assets.test.ts`)
 built-in piece builds at several sizes, fits its box, stays under a triangle budget and
 has its names, aliases and pictures; every type has a default piece. After adding or
 changing a piece, run `node scripts/thumbnails.mjs` (pictures) and
-`node scripts/library-sheet.mjs` for an overview page (`test-results/library.html`).
+`node scripts/library-sheet.mjs` for an overview page (`test-results/library.html`). While
+drawing one, `node scripts/preview-models.mjs <piece>:option=value` shows it large from four sides
+in `test-results/preview/`, and once more in a check shading: magenta is a face seen from its
+back (inside out), yellow a normal pointing away.
 
 ## Releasing
 

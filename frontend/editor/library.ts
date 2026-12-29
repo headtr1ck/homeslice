@@ -313,7 +313,7 @@ export function customGroups(models: CustomAsset[], pieces: PieceInput[] = []): 
   ];
 }
 
-/** Other words for a built-in piece in a language: its aliases, and what its pictured choices are called (a workshop machine is found as "drill press"). */
+/** Other words for a built-in piece in a language: its aliases, and what its pictured choices are called (a bicycle is found as "cargo bike"). */
 export function kindWords(kind: string, t: Record<string, string>): string {
   const by = MODERN[kind]?.pictures;
   return [t[`alias.${kind}`], ...((by && MODERN[kind].options?.[by]) || []).map((v) => t[`option.${by}_${v}`]?.replace(/,/g, ""))].filter(Boolean).join(", ");

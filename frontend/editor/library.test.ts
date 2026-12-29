@@ -47,12 +47,13 @@ describe("searching the library", () => {
     for (const [q, types] of Object.entries(want)) expect([q, first(q)]).toEqual([q, expect.stringMatching(new RegExp(`\\((${types.join("|")})\\)$`))]);
   });
 
-  it("finds a family by what its choices are called", () => {
+  it("finds a piece by what its choices are called", () => {
     const found = (q: string, words = t) => filterGroups(modernGroups().map((g) => ({ ...g, items: g.items.map((i) => ({ ...i, name: words[i.nameKey!], tags: [kindWords(i.key.slice(7), words)] })) })), q, typeName)[0]?.items[0].key;
-    expect(found("compressor")).toBe("modern:power_tool");
-    expect(found("kettlebells")).toBe("modern:gym_gear");
-    expect(found("bonsai")).toBe("modern:houseplant");
-    expect(found("Hochdruckreiniger", de as Record<string, string>)).toBe("modern:power_tool");
+    // and by the names people know them by
+    for (const [q, key] of [["billy", "bookshelf"], ["kallax", "cube_shelf"], ["poäng", "armchair_bentwood"], ["ivar", "shelving_wood"], ["trofast", "toy_shelf"]]) expect([q, found(q)]).toEqual([q, `modern:${key}`]);
+    expect(found("cargo bike")).toBe("modern:bicycle");
+    expect(found("ultrawide")).toBe("modern:monitor");
+    expect(found("Lastenrad", de as Record<string, string>)).toBe("modern:bicycle");
   });
 
   it("scores its own name, then aliases, then words only somewhere", () => {

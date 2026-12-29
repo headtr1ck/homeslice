@@ -4791,7 +4791,7 @@ export class HomeslicePanel extends LitElement {
       const def = FURNITURE[f.type].size;
       return { size: wide === def[0] && wide === def[1] ? undefined : [wide, wide] };
     };
-    // a choice with a size of its own (a drill press, a table saw): the piece takes it, as much larger or smaller as it was made
+    // a choice with a size of its own (one monitor, three): the piece takes it, as much larger or smaller as it was made
     const sized = (before: Record<string, string>, after: Record<string, string>): Partial<FurnitureInput> => {
       const [was, own, def] = [sizeOf(kind!, before), sizeOf(kind!, after), FURNITURE[f.type]];
       const [nw, nd, nh] = [w, d, tall].map((x, i) => Math.round((own[i] * x * 1000) / was[i]) / 1000);
