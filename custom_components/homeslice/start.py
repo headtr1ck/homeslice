@@ -73,7 +73,7 @@ class Start:
 
     async def async_set_state(self, state: dict[str, Any] | None) -> None:
         data = await self._load()
-        if state is not None and len(str(state)) > MAX_STATE_CHARS:
+        if state is not None and await self.hass.async_add_executor_job(lambda: len(str(state))) > MAX_STATE_CHARS:
             raise StartError("Too many pictures to keep: remove some")
         data["state"] = state
         self._store.async_delay_save(lambda: data, 2)
@@ -187,10 +187,11 @@ class Start:
         except Exception as err:  # noqa: BLE001 - the picture may be gone again
             _LOGGER.debug("No picture of %s: %s", map_entity, err)
             return False
+        encoded = await self.hass.async_add_executor_job(lambda: base64.b64encode(image.content).decode())
         data = await self._load()
         data["captures"][floor] = {
             "source": map_entity,
-            "data": f"data:{image.content_type};base64,{base64.b64encode(image.content).decode()}",
+            "data": f"data:{image.content_type};base64,{encoded}",
             "at": time.time(),
             "done": done,
         }

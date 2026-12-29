@@ -5,6 +5,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **Large files no longer hold up Home Assistant.** While you made or restored a backup, uploaded a model or a photo, or added
+  a model from Sketchfab, all of Home Assistant could stand still for a moment. That work runs in the background now.
+
 ## [0.8.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.0) – 2026-12-28
 
 Large tiles for a wall tablet, and popups you put together by hand. The buttons on the card can be tiles in an even grid,

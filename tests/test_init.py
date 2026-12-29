@@ -877,6 +877,72 @@ async def test_backup_round_trip_keeps_ids(hass: HomeAssistant, setup, hass_ws_c
     assert [x["id"] for x in (await client.receive_json())["result"]] == [uploaded["id"]]
 
 
+async def test_large_uploads_and_backups_leave_the_event_loop_alone(hass: HomeAssistant, setup, hass_ws_client, aioclient_mock, monkeypatch) -> None:
+    """Pictures, models and zips of many megabytes are encoded, decoded and read in a thread."""
+    import threading
+    from types import SimpleNamespace
+
+    from custom_components.homeslice import assets, backup, start, websocket
+
+    loop = threading.get_ident()
+    seen: list[str] = []
+
+    def threaded(module, name: str, *functions: str) -> None:
+        """The module's functions (or those of a module it uses) note where they run."""
+
+        def watched(label: str, real):
+            def run(*args, **kwargs):
+                seen.append(label)
+                assert threading.get_ident() != loop, f"{label} on the event loop"
+                return real(*args, **kwargs)
+
+            return run
+
+        real = getattr(module, name)
+        label = f"{module.__name__.rsplit('.', 1)[-1]}.{name}"
+        monkeypatch.setattr(module, name, SimpleNamespace(**{**vars(real), **{f: watched(f"{label}.{f}", getattr(real, f)) for f in functions}}) if functions else watched(label, real))
+
+    for module in (assets, start, websocket):
+        threaded(module, "base64", "b64encode", "b64decode")
+    threaded(backup, "json", "loads", "dumps")
+    threaded(assets, "check_links")
+    threaded(assets, "triangle_count")
+
+    client = await hass_ws_client(hass)
+
+    async def ws(**msg):
+        await client.send_json_auto_id(msg)
+        answer = await client.receive_json()
+        assert answer["success"], answer
+        return answer["result"]
+
+    await ws(type="homeslice/assets/custom/upload", name="Chair", data=GLB)
+    draft = await ws(type="homeslice/assets/custom/upload", name="Chair", data=GLB, draft=True)
+    await ws(type="homeslice/assets/draft/preview", draft=draft["draft"], detail=0)
+    await ws(type="homeslice/assets/photo/upload", name="Valve.png", data=PNG)
+    await ws(type="homeslice/underlay/set", house="home", level="ground", image=PNG)
+    copy = await ws(type="homeslice/backup")
+    assert (await ws(type="homeslice/backup/restore", data=copy["data"]))["plans"] == 1
+
+    aioclient_mock.get("https://api.sketchfab.com/v3/me", json={"username": "someone"})
+    aioclient_mock.get("https://api.sketchfab.com/v3/models/abc123", json={"name": "Sofa", "license": {"slug": "by"}})
+    aioclient_mock.get("https://api.sketchfab.com/v3/models/abc123/download", json={"glb": {"url": "https://sketchfab-prod-media.s3.amazonaws.com/sofa.glb", "size": 100}})
+    aioclient_mock.get("https://sketchfab-prod-media.s3.amazonaws.com/sofa.glb", content=base64.b64decode(GLB.split(",", 1)[1]))
+    await ws(type="homeslice/sketchfab/token", token="secret-token")
+    before = seen.count("assets.check_links")
+    await ws(type="homeslice/sketchfab/fetch", uid="abc123")
+    assert seen.count("assets.check_links") > before
+
+    class Pictures(dict):
+        def __repr__(self) -> str:
+            seen.append("state")
+            assert threading.get_ident() != loop, "the start screen's state on the event loop"
+            return "{}"
+
+    await hass.data[DOMAIN]["start"].async_set_state(Pictures())
+    assert {"assets.base64.b64decode", "websocket.base64.b64encode", "websocket.base64.b64decode", "backup.json.loads", "backup.json.dumps", "assets.triangle_count", "state"} <= set(seen)
+
+
 @pytest.mark.parametrize("name", ["../evil.json", "houses/../../x.json", "scripts/run.sh"])
 async def test_backup_with_odd_files_is_refused(hass: HomeAssistant, setup, hass_ws_client, name: str) -> None:
     import io
