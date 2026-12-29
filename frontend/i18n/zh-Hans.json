@@ -2847,6 +2847,7 @@
   "cardeditor.room_off": "不在此卡片上",
   "cardeditor.room_same": "与其他房间相同",
   "cardeditor.room_only": "仅此房间",
+  "cardeditor.floor_only": "仅此楼层",
   "cardeditor.rooms_whole": "显示整栋房屋",
   "cardeditor.room_label": "在其标签上",
   "cardeditor.room_label_name": "名称",

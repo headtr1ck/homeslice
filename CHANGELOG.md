@@ -10,6 +10,12 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   issue, delete it there and change the codes in it.
 - **Only administrators can run `homeslice.import_files`**, as it can replace houses. Automations still can.
 
+**What's new:**
+
+- **A card for one floor:** `rooms: [ground]` shows only that floor, without buttons for the others, and rooms you add to it
+  later appear by themselves. In the card's editor: *Rooms and labels → Only this floor*. If a room has the floor's name, the
+  name still means the room; `ground/*` is always the floor.
+
 ## [0.8.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.0) – 2026-12-28
 
 Large tiles for a wall tablet, and popups you put together by hand. The buttons on the card can be tiles in an even grid,
