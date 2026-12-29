@@ -2847,6 +2847,7 @@
   "cardeditor.room_off": "niet op deze kaart",
   "cardeditor.room_same": "Zoals de andere",
   "cardeditor.room_only": "Alleen deze kamer",
+  "cardeditor.floor_only": "Alleen deze verdieping",
   "cardeditor.rooms_whole": "Het hele huis tonen",
   "cardeditor.room_label": "Op het label",
   "cardeditor.room_label_name": "Naam",
