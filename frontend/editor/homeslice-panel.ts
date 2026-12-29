@@ -41,7 +41,7 @@ import { misalignedWalls } from "../model/checks";
 import { FURNITURE, mountOf } from "../model/furniture";
 import { loadModel } from "../render/models";
 import { ModelCompare } from "./modelview";
-import { FINISHES, MODERN, TEXTURED, defaultKind, finishOf, growthOf, resolveKind, sizeOf, type Measure, type ModernKind } from "../model/modern";
+import { FINISHES, MODERN, TEXTURED, defaultKind, finishOf, finishesOf, growthOf, resolveKind, sizeOf, type Measure, type ModernKind } from "../model/modern";
 import { FINISHES_BY_ID, FINISH_GROUPS, FINISH_LIST, type Surface, TEXTURE_COLOR, isTexture, photoFinish } from "../model/finishes";
 import { finishPreview } from "../render/finishes";
 import {
@@ -4868,7 +4868,9 @@ export class HomeslicePanel extends LitElement {
                 // a species that grows its own width (a stone pine wide, a cypress narrow): the tree takes it at its height
                 const size = kind?.growsBy?.option === key ? grown(tall, { ...next, [key]: x }) : kind?.sizeBy?.option === key ? sized(have, { ...have, [key]: x }) : {};
                 // an older name is written as the piece it is now
-                set({ options: Object.keys(next).length ? next : undefined, ...height, ...size, ...(named !== kindId && f.model ? { model: `modern:${kindId}` } : {}) });
+                // a finish only the look before had (a teak boardwalk, now gravel): the new look's own
+                const gone = f.finish && finishesOf(kind!, have).includes(f.finish) && !finishesOf(kind!, { ...have, [key]: x }).includes(f.finish);
+                set({ options: Object.keys(next).length ? next : undefined, ...(gone ? { finish: undefined } : {}), ...height, ...size, ...(named !== kindId && f.model ? { model: `modern:${kindId}` } : {}) });
               }}>${pictured ? html`<img src=${choicePicture(kindId!, x)} alt="" loading="lazy" />` : nothing}${/^\d+$/.test(x) ? x : this.t(`option.${key}_${x}` as StringKey)}</button>`,
           )}
         </div>`;
@@ -4895,7 +4897,7 @@ export class HomeslicePanel extends LitElement {
           </div>`
         : nothing}
       ${f.model ? html`<p class="muted">${this.t("editor.furniture_model")}: ${this.modelName(f.model)}</p>` : nothing}
-      ${kind ? this.renderSwatches("finish", kind.finishes, f, kindId!, resolved!.options, ownFinish!, set) : nothing}
+      ${kind ? this.renderSwatches("finish", finishesOf(kind, resolved!.options), f, kindId!, resolved!.options, ownFinish!, set) : nothing}
       ${kind?.accents ? this.renderSwatches("accent", kind.accents, f, kindId!, resolved!.options, kind.accents[0], set) : nothing}
       <div class="row">
         ${mountOf(f) === "wall"
@@ -5958,7 +5960,8 @@ export class HomeslicePanel extends LitElement {
     const shown = this._swatchHover?.part === part ? this._swatchHover.id : current;
     const place = `${this._furn?.room}/${this._furn?.index}/${part}`;
     const open = this._texturesFor === place;
-    const own = isTexture(current);
+    // (one from outside, or one this look no longer offers: a dot of its own)
+    const own = !list.includes(current);
     const label = this.t(part === "finish" ? "editor.furniture_finish" : "editor.furniture_accent");
     const dot = (id: string) => html`<button role="radio" class="swatch ${current === id ? "active" : ""}" aria-checked=${current === id} aria-label=${this.swatchName(id)}
       data-finish=${part === "finish" ? id : nothing} data-accent=${part === "accent" ? id : nothing} style=${this.swatch(id)}
@@ -5970,7 +5973,7 @@ export class HomeslicePanel extends LitElement {
         <span class="finish-name" data-finish-name=${part}>${this.swatchName(shown)}</span>
         ${list.map(dot)}
         ${own ? dot(current) : nothing}
-        ${own || takesTexture(kind, options)[part]
+        ${isTexture(current) || takesTexture(kind, options)[part]
           ? html`<button class="swatch add ${open ? "open" : ""}" data-texture-add=${part} title=${this.t("editor.texture_add")} aria-label=${this.t("editor.texture_add")} aria-expanded=${open}
               @click=${() => (this._texturesFor = open ? null : place)}><ha-icon icon=${open ? "mdi:close" : "mdi:plus"}></ha-icon></button>`
           : nothing}

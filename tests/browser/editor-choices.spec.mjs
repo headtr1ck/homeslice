@@ -85,4 +85,22 @@ test.describe.serial("editor, a piece's choices", () => {
     await shot(page, "editor-woods");
     assert(errors.length === 0, errors.join(" | "));
   });
+
+  test("a path offers what its surface is made of; a boardwalk's teak doesn't stay on gravel", async () => {
+    await page.evaluate(() => {
+      const model = structuredClone(window.panel._model);
+      model.levels[0].rooms.find((r) => r.id === "living").furniture[1] = { type: "garden_path", model: "modern:path_paving", at: [6.4, 5.5], options: { surface: "boardwalk" }, finish: "teak" };
+      window.panel.commit(model);
+      window.panel._furn = { room: "living", index: 1 };
+    });
+    const dots = () => page.locator("homeslice-panel .inspector .finishes [data-finish]").evaluateAll((all) => all.map((x) => x.dataset.finish));
+    const surface = page.locator('homeslice-panel .inspector [data-option="surface"]');
+    await surface.waitFor({ timeout: 30000 });
+    assert((await dots()).includes("teak"), `boardwalk: ${await dots()}`);
+    await surface.locator('[data-value="gravel"]').click();
+    const path = await page.evaluate(() => window.panel._model.levels[0].rooms.find((r) => r.id === "living").furniture[1]);
+    assert(path.options.surface === "gravel" && path.finish === undefined, JSON.stringify(path));
+    assert(!(await dots()).some((x) => ["oak", "teak", "walnut"].includes(x)), `gravel: ${await dots()}`);
+    assert(errors.length === 0, errors.join(" | "));
+  });
 });

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import en from "./i18n/en.json";
 import de from "./i18n/de.json";
 import { FURNITURE, FURNITURE_TYPES } from "./model/furniture";
-import { FINISHES, FOLDED, MERGED, MODERN, MODERN_GROUPS, defaultKind, finishOf, picturedAlready, resolveKind, sizeOf } from "./model/modern";
+import { FINISHES, FOLDED, MERGED, MODERN, MODERN_GROUPS, WOODS, defaultKind, finishOf, finishesOf, picturedAlready, resolveKind, sizeOf } from "./model/modern";
 import { buildModern } from "./render/modern";
 
 /** Triangles a single piece may have (a garden of trees must still run on a tablet). */
@@ -37,7 +37,7 @@ describe("Modern pieces", () => {
     for (const k of kinds) {
       expect(FURNITURE[k.type], k.id).toBeDefined();
       expect(k.finishes.length, k.id).toBeGreaterThan(0);
-      for (const f of k.finishes) expect(FINISHES[f], `${k.id}: finish ${f}`).toBeDefined();
+      for (const f of [k.finishes, Object.values(k.finishBy?.finishes ?? {})].flat(2)) expect(FINISHES[f], `${k.id}: finish ${f}`).toBeDefined();
     }
   });
 
@@ -81,10 +81,19 @@ describe("Modern pieces", () => {
     }
   });
 
+  it("a look offers what it is made of: a boardwalk woods, gravel none", () => {
+    expect(finishesOf(MODERN.path_paving, { surface: "boardwalk" })).toContain("teak");
+    for (const surface of ["paving", "stepping", "gravel"]) expect(finishesOf(MODERN.path_paving, { surface }).filter((f) => WOODS.includes(f)), surface).toEqual([]);
+    expect(finishesOf(MODERN.path_paving)).toEqual(finishesOf(MODERN.path_paving, { surface: "paving" }));
+    expect(finishesOf(MODERN.ceiling_beam, { style: "steel" })).not.toContain("oak");
+    expect(finishesOf(MODERN.ceiling_beam)).toEqual(MODERN.ceiling_beam.finishes);
+  });
+
   it("a piece that became a look of another keeps its drawing and its colour", () => {
     expect(resolveKind("shower_quadrant")).toEqual({ id: "shower_glass", options: { style: "quadrant" } });
     expect(finishOf(MODERN.shower_glass, { style: "quadrant" })).toBe("chrome");
     expect(finishOf(MODERN.shower_glass)).toBe("black");
+    for (const [surface, was] of Object.entries({ paving: "concrete", stepping: "concrete", boardwalk: "oak", gravel: "grey" })) expect(finishOf(MODERN.path_paving, { surface }), surface).toBe(was);
     for (const [kind, { option, was }] of Object.entries(MERGED)) {
       const drawing = (name: string, o: Record<string, string> = {}) => {
         const at: number[] = [];
