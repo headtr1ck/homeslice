@@ -17,7 +17,7 @@ before changing code; `CONTRIBUTING.md` has the setup.
 | `frontend/ha/` | Everything that touches Home Assistant's `hass` object (keep HA internals here) |
 | `frontend/i18n/` | `en.json`, `de.json`: every user-visible text, same keys and placeholders |
 | `custom_components/homeslice/` | The integration: `store.py` (houses, previous version), `validate.py` (the rules of `expand.ts`, ported), `llm.py` + `guide.md` (AI tools and the guide), `rest_api.py`, `websocket.py`, `assets.py` (Poly Haven and uploaded models), `repairs.py`, `catalog.json` (generated) |
-| `assets/` | Generated pictures (`thumbs/`, `plan/`) |
+| `assets/` | Generated pictures (`thumbs/`, `plan/`: WebP) |
 | `dev/` | Test harness with a fake `hass` (`fake-hass.js`, `harness.html`), fixtures, script entries |
 | `scripts/` | Browser tests, thumbnails, catalogue, library sheet and preview, deploy |
 | `tests/` | Python tests; `validation_cases.json` (generated, shared by both validators) |

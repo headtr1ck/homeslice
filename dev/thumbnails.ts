@@ -11,11 +11,8 @@ import { TREE_YEAR } from "../frontend/model/seasons";
 
 const SIZE = 160;
 
-/** The inspector's small pictures of a piece's choices (a tree's species). */
-const CHOICE_SIZE = 96;
-
 /** Pixels per metre of the top-down pictures the editor's plan draws pieces with. */
-const PLAN_PX = 64;
+const PLAN_PX = 96;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setClearColor(0x000000, 0);
@@ -52,7 +49,7 @@ const simpleMaterial = (color: string, extra: THREE.MeshLambertMaterialParameter
 };
 
 /** A picture from the front right and above, and one from straight above at the piece's size. */
-function shoot(piece: THREE.Object3D, size: [number, number], px = SIZE): { thumb: string; plan: string } {
+function shoot(piece: THREE.Object3D, size: [number, number]): { thumb: string; plan: string } {
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x50555c, 1.6));
   const sun = new THREE.DirectionalLight(0xffffff, 1.8);
@@ -65,9 +62,9 @@ function shoot(piece: THREE.Object3D, size: [number, number], px = SIZE): { thum
   const dir = new THREE.Vector3(0.55, 0.6, 1).normalize();
   camera.position.copy(centre).addScaledVector(dir, (radius / Math.sin((15 * Math.PI) / 180)) * 1.02);
   camera.lookAt(centre);
-  renderer.setSize(px, px);
+  renderer.setSize(SIZE, SIZE);
   renderer.render(scene, camera);
-  const thumb = renderer.domElement.toDataURL("image/png");
+  const thumb = renderer.domElement.toDataURL("image/webp", 0.85);
   // straight from above, framed on the footprint: north (the back) at the top
   const [w, d] = size;
   const top = new THREE.OrthographicCamera(-w / 2, w / 2, d / 2, -d / 2, 0.01, 50);
@@ -77,7 +74,7 @@ function shoot(piece: THREE.Object3D, size: [number, number], px = SIZE): { thum
   sun.position.set(1, 6, 2);
   renderer.setSize(Math.max(8, Math.round(w * PLAN_PX)), Math.max(8, Math.round(d * PLAN_PX)));
   renderer.render(scene, top);
-  return { thumb, plan: renderer.domElement.toDataURL("image/png") };
+  return { thumb, plan: renderer.domElement.toDataURL("image/webp", 0.85) };
 }
 
 /** A built-in piece with the cards' materials. */
@@ -123,7 +120,7 @@ async function render() {
         // at its own height, where the choice has one (crocuses low, sunflowers tall)
         const [w, d, h] = sizeOf(k, { [pick!]: value });
         const tall = k.heightBy?.option === pick ? (k.heightBy.heights[value] ?? h) : h;
-        thumbs[`modern/${k.id}-${value}`] = shoot(modern(k.id, [w, d], tall, { [pick!]: value, ...(season ? { season } : {}) }), [w, d], CHOICE_SIZE).thumb;
+        thumbs[`modern/${k.id}-${value}`] = shoot(modern(k.id, [w, d], tall, { [pick!]: value, ...(season ? { season } : {}) }), [w, d]).thumb;
       }
     }
   return { thumbs, plans };

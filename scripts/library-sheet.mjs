@@ -25,8 +25,8 @@ await build({
 const { MODERN_GROUPS, FURNITURE_GROUPS, FURNITURE, en } = await import(join(out, "entry.mjs"));
 
 const img = (path) => {
-  const file = join(root, "assets", `${path}.png`);
-  return existsSync(file) ? `data:image/png;base64,${readFileSync(file).toString("base64")}` : "";
+  const file = join(root, "assets", `${path}.webp`);
+  return existsSync(file) ? `data:image/webp;base64,${readFileSync(file).toString("base64")}` : "";
 };
 const m = (v) => (Math.round(v * 100) / 100).toFixed(2);
 const card = ({ name, type, size, thumb, plan, note }) => `<figure>

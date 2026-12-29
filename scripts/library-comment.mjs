@@ -19,17 +19,17 @@ const lists = ["added", "changed", "removed"].map((k) => summary[k]);
 if (!lists.every((l) => Array.isArray(l) && l.every((k) => typeof k === "string" && KEY.test(k)))) throw new Error("bad summary");
 const [added, changed, removed] = lists;
 if (typeof summary.sha !== "string" || !/^[0-9a-f]{0,40}$/.test(summary.sha)) throw new Error("bad sha");
-const file = (k) => `${k.replace(/\//g, "__")}.png`;
+const file = (k) => `${k.replace(/\//g, "__")}.webp`;
 
-// only small PNGs with the expected names are published
+// only small WebP pictures with the expected names are published
 for (const sub of ["after", "before"]) {
   const src = join(dir, sub);
   if (!existsSync(src)) continue;
   mkdirSync(join(publish, sub), { recursive: true });
   for (const name of readdirSync(src)) {
     const p = join(src, name);
-    const head = readFileSync(p).subarray(0, 8);
-    if (!/^[A-Za-z0-9_-]+\.png$/.test(name) || statSync(p).size > MAX_BYTES || head.toString("hex") !== "89504e470d0a1a0a") throw new Error(`unexpected file ${sub}/${name}`);
+    const head = readFileSync(p).subarray(0, 12).toString("latin1");
+    if (!/^[A-Za-z0-9_-]+\.webp$/.test(name) || statSync(p).size > MAX_BYTES || !/^RIFF[^]{4}WEBP$/.test(head)) throw new Error(`unexpected file ${sub}/${name}`);
     copyFileSync(p, join(publish, sub, name));
   }
 }

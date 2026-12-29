@@ -5,6 +5,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **A download of about half the size.** The furniture library's pictures take 8 MB instead of 18, and those on the plan and of
+  a piece's looks are sharper.
+
 ## [0.8.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.2) – 2026-12-29
 
 Much more to furnish with: over 125 new pieces, more looks for the ones you know, six more woods, and any texture on your
