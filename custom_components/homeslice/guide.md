@@ -161,11 +161,17 @@ vertical:
 - `style` (see the catalogue in the context): windows `single`, `double`, `triple`,
   `fixed`, `split` (double window over a fixed pane), `split_single`, `triangle` (a fixed pane
   under a gable; `tip: 0…1` puts its tip from the left end to the right, seen from the room,
-  default 0.5); doors `single`,
-  `double`, `sliding`, `sliding_glass`, `glass`, `glass_double`, `entrance_strip`,
-  `entrance_panes`, `entrance_sidelight`; openings `square`, `arch`. Default: double when
-  wider than 1.3 m (windows) or 1.4 m (doors), else single.
-- `hinge: left|right` (seen from the room), `swing: in|out`.
+  default 0.5), `hung` (a sash that slides up), `slider`, `round`; doors `single`,
+  `double`, `sliding`, `sliding_glass`, `sliding_triple`, `glass`, `glass_double`, `entrance_strip`,
+  `entrance_panes`, `entrance_sidelight`, `sidelights`, `dutch`, `barn`, `folding`, `pivot`; openings
+  `square`, `arch`, `round` (a moon gate). Default: double when wider than 1.3 m (windows) or 1.4 m
+  (doors), else single.
+- `design` (see the catalogue): what the bars or the leaf look like, e.g. a window's `grid`, `cross`,
+  `slim`, `shoji`, a door's `flush`, `bar`, `slats`, `panels_6`, `half_glass`, `boards`, a garage door's
+  `raised`, `carriage`, `glass`. `color`: what it is painted in (`white`, `black`, `oak`, `green` …; default:
+  the design's own). `head`: `arch`, `fanlight` (doors) or `transom` on top, within the opening's height.
+  `shutters`: a colour, for louvred shutters folded open beside a window (for show; a motorised one is `cover`).
+- `hinge: left|right` (seen from the room; a sliding door's leaf is on that side while closed), `swing: in|out`.
 - `cover: cover.…` (blind, shutter, garage door: drawn as far open as it reports) and
   `contact: binary_sensor.…` (window or door sensor: the door swings open, the window tilts;
   a garage door with only a contact opens with it). `cover_style: venetian`: the outside

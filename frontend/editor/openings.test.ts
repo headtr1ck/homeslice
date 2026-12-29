@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { expandHouse } from "../model/expand";
-import { OPENING_PRESETS, applyPreset, presetOf } from "./openings";
+import { OPENING_GROUPS, OPENING_PRESETS, applyPreset, presetOf } from "./openings";
 
 describe("door & window library", () => {
   it("recognises an opening's preset and applies one", () => {
@@ -21,6 +21,26 @@ describe("door & window library", () => {
       ["single", "right", "out"],
       ["square", "left", "in"],
     ]);
+  });
+});
+
+describe("designs", () => {
+  it("every preset is known by its look, and in one group", () => {
+    for (const p of OPENING_PRESETS) expect(presetOf({ type: p.type, width: p.width, ...Object.fromEntries(Object.entries(applyPreset(p)).filter(([, v]) => v !== undefined)) })?.id).toBe(p.id);
+    expect(OPENING_GROUPS.flatMap((g) => g.presets.map((p) => p.id)).sort()).toEqual(OPENING_PRESETS.map((p) => p.id).sort());
+  });
+  it("a preset's design and top are ones its kind can have, and all of it passes the rules", () => {
+    for (const { id, icon, ...p } of OPENING_PRESETS) {
+      const { house, issues } = expandHouse({ schema: 2, id: "p", outline: { rect: [0, 0, 5, 5] }, levels: [{ id: "g", rooms: [{ id: "r", rect: [0, 0, 5, 5] }], openings: [{ room: "r", side: "south", at: 0.5, ...p }] }] });
+      const o = house!.levels[0].openings[0];
+      expect([issues.filter((i) => i.severity === "error"), o.design, o.head, o.color, o.shutters], id).toEqual([[], p.design, p.head, p.color, p.shutters]);
+      expect(icon.length, id).toBeGreaterThan(20);
+      expect(icon, id).not.toMatch(/NaN|undefined/);
+    }
+  });
+  it("without a design it stays the plain kind, a design not in the library its nearest", () => {
+    expect(presetOf({ width: 1.2, style: "double" })?.id).toBe("window_double");
+    expect(presetOf({ width: 1, type: "door", design: "panels_6" })?.id).toBe("door_colonial");
   });
 });
 

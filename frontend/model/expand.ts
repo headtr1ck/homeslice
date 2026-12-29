@@ -15,6 +15,7 @@ import { bbox, bendEdges, edges, labelPoint, normalizeOrientation, offsetEdges, 
 import { facadeHalves } from "./walls";
 import { FURNITURE } from "./furniture";
 import { FLOOR_FINISHES, ROOF_FINISHES, TEXTURE_REF, WALL_FINISHES } from "./finishes";
+import { ALL_DESIGNS, OPENING_COLORS, OPENING_HEADS, OPENING_STYLES, designsFor, headsFor } from "./opening-design";
 import { isSeasonSpec, SEASONS } from "./seasons";
 import { checkInfo, PHOTO } from "./info";
 
@@ -38,6 +39,7 @@ import type {
   Level,
   LightType,
   Opening,
+  OpeningInput,
   OpeningStyle,
   OpeningType,
   Robot,
@@ -81,15 +83,24 @@ export interface ExpandResult {
 }
 
 /** An opening's kind and the way it opens, with the defaults per type. */
-function look(o: { style?: OpeningStyle; hinge?: "left" | "right"; swing?: "in" | "out"; width: number; split?: number; tip?: number }, type: OpeningType, height: number): Pick<Opening, "style" | "hinge" | "swing" | "split" | "tip"> {
+function look(o: Pick<OpeningInput, "style" | "hinge" | "swing" | "width" | "split" | "tip" | "design" | "color" | "head" | "shutters">, type: OpeningType, height: number): Pick<Opening, "style" | "hinge" | "swing" | "split" | "tip" | "design" | "color" | "head" | "shutters"> {
   // wide windows and doors have two leaves unless they say otherwise
   const fallback: OpeningStyle = type === "opening" ? "square" : (type === "window" && o.width > 1.3) || (type === "door" && o.width > 1.4) ? "double" : "single";
-  const styles: OpeningStyle[] = ["single", "double", "triple", "fixed", "split", "split_single", "top_hung", "sliding", "sliding_glass", "lift_slide", "glass", "glass_double", "entrance_strip", "entrance_panes", "entrance_sidelight", "square", "arch", "triangle"];
   const split = typeof o.split === "number" && o.split > 0 && o.split < height ? o.split : height / 2;
-  // a triangle is a window's shape (a door or a plain opening can't be one)
-  const style = o.style && styles.includes(o.style) && (o.style !== "triangle" || type === "window") ? o.style : fallback;
+  // a triangle is a window's shape (a door or a plain opening can't be one), and so are the newer kinds only their own type's
+  const older: OpeningStyle[] = ["single", "double", "triple", "fixed", "split", "split_single", "top_hung", "sliding", "sliding_glass", "lift_slide", "glass", "glass_double", "entrance_strip", "entrance_panes", "entrance_sidelight", "square", "arch"];
+  const style = o.style && (older.includes(o.style) || OPENING_STYLES[type].includes(o.style)) ? o.style : fallback;
   const tip = typeof o.tip === "number" && o.tip >= 0 && o.tip <= 1 ? o.tip : 0.5;
-  return { style, hinge: o.hinge === "right" ? "right" : "left", swing: o.swing === "out" ? "out" : "in", split, tip };
+  // (nor has a kind a design or a head it can't have)
+  const design = designsFor(type, style).find((d) => d === o.design);
+  const head = headsFor(type, style).find((x) => x === o.head);
+  const color = type === "opening" ? undefined : o.color;
+  return { style, hinge: o.hinge === "right" ? "right" : "left", swing: o.swing === "out" ? "out" : "in", split, tip, ...(design ? { design } : {}), ...(head ? { head } : {}), ...(color ? { color } : {}), ...(o.shutters && type === "window" ? { shutters: o.shutters } : {}) };
+}
+/** What is wrong with how a door or window is dressed: the field and what it may be. */
+function badLook(o: Pick<OpeningInput, "design" | "color" | "head" | "shutters">): [string, string] | undefined {
+  const may: [keyof typeof o, readonly string[]][] = [["design", ALL_DESIGNS], ["color", OPENING_COLORS], ["head", OPENING_HEADS], ["shutters", OPENING_COLORS]];
+  for (const [key, list] of may) if (o[key] !== undefined && !list.includes(o[key]!)) return [key, `${key} must be one of ${list.join(", ")}, got ${JSON.stringify(o[key])}.`];
 }
 
 const energySlug = (text: string) =>
@@ -542,6 +553,8 @@ export function expandHouse(input: unknown): ExpandResult {
       if (oi.blind_style !== undefined && !BLIND_STYLES.includes(oi.blind_style)) return err(`${op}.blind_style`, `blind_style must be one of ${BLIND_STYLES.join(", ")}, got "${oi.blind_style}".`);
       if (oi.tilt !== undefined && !(typeof oi.tilt === "string" && oi.tilt.includes("."))) return err(`${op}.tilt`, "tilt must be an entity id, e.g. binary_sensor.….");
       if (oi.cover_style !== undefined && !COVER_STYLES.includes(oi.cover_style)) return err(`${op}.cover_style`, `cover_style must be one of ${COVER_STYLES.join(", ")}, got "${oi.cover_style}".`);
+      const odd = badLook(oi);
+      if (odd) return err(`${op}.${odd[0]}`, odd[1]);
       const about = info(oi.info, op);
       const d = { ...DEFAULTS.opening[type], ...h.opening_defaults?.[type] };
       openings.push({
@@ -746,6 +759,8 @@ export function expandHouse(input: unknown): ExpandResult {
     const fp = `facade_openings[${fi?.id ?? i}]`;
     if (!SIDES.includes(fi?.side)) return err(fp, `side must be one of ${SIDES.join(", ")}, got "${fi?.side}".`);
     if (!(fi.width > 0)) return err(fp, "width must be positive.");
+    const odd = badLook(fi);
+    if (odd) return err(`${fp}.${odd[0]}`, odd[1]);
     const type = fi.type ?? "window";
     if (!OPENING_TYPES.includes(type)) return err(fp, `type must be one of ${OPENING_TYPES.join(", ")}, got "${type}".`);
     const about = info(fi.info, fp);

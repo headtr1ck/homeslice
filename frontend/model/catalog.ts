@@ -6,15 +6,9 @@
 import { FLOOR_FINISHES, ROOF_FINISHES, WALL_FINISHES } from "./finishes";
 import { FURNITURE } from "./furniture";
 import { FINISHES, FOLDED, MODERN_GROUPS, kindTags } from "./modern";
+import { ALL_DESIGNS, OPENING_COLORS, OPENING_DESIGNS, OPENING_HEADS, OPENING_STYLES } from "./opening-design";
 import { SEASONS } from "./seasons";
 import en from "../i18n/en.json";
-
-export const OPENING_STYLES = {
-  window: ["single", "double", "triple", "fixed", "split", "split_single", "top_hung", "triangle"],
-  door: ["single", "double", "sliding", "sliding_glass", "lift_slide", "glass", "glass_double", "entrance_strip", "entrance_panes", "entrance_sidelight"],
-  garage_door: ["single"],
-  opening: ["square", "arch"],
-};
 
 export function catalog() {
   const name = (key: string) => (en as Record<string, string>)[key];
@@ -26,6 +20,10 @@ export function catalog() {
     roof_finishes: ROOF_FINISHES,
     opening_types: Object.keys(OPENING_STYLES),
     opening_styles: OPENING_STYLES,
+    opening_designs: OPENING_DESIGNS,
+    opening_design_names: ALL_DESIGNS,
+    opening_heads: OPENING_HEADS,
+    opening_colors: OPENING_COLORS,
     furniture_types: Object.fromEntries(
       Object.entries(FURNITURE).map(([t, d]) => [t, { name: name(`furniture.${t}`), size: d.size, height: d.height, ...(d.mount ? { mount: d.mount } : {}), ...(d.elevation !== undefined ? { elevation: d.elevation } : {}) }]),
     ),

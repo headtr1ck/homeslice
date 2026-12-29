@@ -851,6 +851,12 @@ describe("stacked windows", () => {
     const back = setOpeningLevels(model, "g", source, []).model;
     expect(back.facade_openings![0].levels).toEqual(["g"]);
   });
+  it("a door keeps how it looks and opens, its lock and its inside blind when it goes onto other floors", () => {
+    const door = { room: "a", side: "south" as const, at: 1, width: 1.6, type: "door" as const, style: "folding" as const, design: "louvers", color: "blue", hinge: "right" as const, swing: "out" as const, lock: "lock.a", blind: "cover.a", blind_style: "venetian" as const };
+    const house: HouseInput = { schema: 2, id: "t", outline: { rect: [0, 0, 5, 5] }, levels: ["g", "f"].map((id) => ({ id, rooms: [{ id: "a", rect: [0, 0, 5, 5] }], ...(id === "g" ? { openings: [door] } : {}) })) };
+    const { model } = setOpeningLevels(house, "g", { kind: "level", index: 0 }, ["f"]);
+    expect(model.facade_openings).toEqual([{ side: "south", at: 1, width: 1.6, levels: ["g", "f"], type: "door", style: "folding", design: "louvers", color: "blue", hinge: "right", swing: "out", locks: { g: "lock.a" }, blinds: { g: "cover.a" }, blind_style: "venetian" }]);
+  });
 });
 
 describe("mirroring furniture", () => {

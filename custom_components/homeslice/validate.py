@@ -285,6 +285,17 @@ def _detail_ok(d: Any) -> bool:
         return "." in d
     return isinstance(d, dict) and isinstance(d.get("entity"), str) and "." in d["entity"]
 
+def bad_look(opening: Any, path: str, err: Any) -> bool:
+    """Reports what is wrong with how a door or window is dressed (its design, colour, head, shutters)."""
+    lists = catalog()
+    for key, may in (("design", lists["opening_design_names"]), ("color", lists["opening_colors"]), ("head", lists["opening_heads"]), ("shutters", lists["opening_colors"])):
+        value = get(opening, key)
+        if value is not MISSING and (not isinstance(value, str) or value not in may):
+            err(f"{path}.{key}", f"{key} must be one of {', '.join(may)}, got {stringify(value)}.")
+            return True
+    return False
+
+
 def validate(house: Any) -> list[dict[str, str]]:
     """The house file's issues: [{severity: error|warning, path, message}]."""
     issues: list[dict[str, str]] = []
@@ -848,6 +859,8 @@ def validate(house: Any) -> list[dict[str, str]]:
             if cover_style is not MISSING and cover_style not in COVER_STYLES:
                 err(f"{op}.cover_style", f'cover_style must be one of {", ".join(COVER_STYLES)}, got "{text(cover_style)}".')
                 continue
+            if bad_look(oi, op, err):
+                continue
             check_info(get(oi, "info"), op)
 
         for i, wi in enumerate(items(get(li, "walls"))):
@@ -967,6 +980,8 @@ def validate(house: Any) -> list[dict[str, str]]:
             continue
         if not num(get(fi, "width")) > 0:
             err(fp, "width must be positive.")
+            continue
+        if bad_look(fi, fp, err):
             continue
         otype = nullish(get(fi, "type"), "window")
         if otype not in opening_types:

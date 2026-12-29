@@ -6,7 +6,7 @@
 import { effectAt, effectSeed, visibleStep } from "./effects";
 import type { LightEffect } from "../ha/hass";
 import { conditionKey, treeStage } from "../model/seasons";
-import { resolveKind } from "../model/modern";
+import { FINISHES, resolveKind } from "../model/modern";
 import { photoUrl } from "../ha/photos";
 import { LAMP_RANGE, LampReach, inRange, reachMap, readsLampReach, type Blocker } from "./lamp-reach";
 import { Weather, type WeatherKind } from "./weather";
@@ -31,6 +31,8 @@ import { followsGround, gardenGround, isFlat } from "../model/terrain";
 import { drapeGeometry, earthSides, liftedGround } from "./outline";
 import { type Column, type CutSource, type Strip, LOOK, acrossAxis, columnAt, pieceInSection, sectionColumns, sectionOpenings, sectionShows, sectionStrips, stripFaces } from "../model/sections";
 import { flightOn, floorHeight } from "../model/steps";
+import { colorOf, isDesigned, isGlazed, openingFront, openingOutline, shutters, type Part, type Role } from "../model/opening-design";
+import { frontPieces, wallAround } from "./openings";
 import { galleryRails, stairStringers, stairFrame, stairHoleOn, stairRail, stairTreads } from "../model/stairs";
 
 /** `isometric`: parallel lines stay parallel; `perspective`: walls lean, like a photo. */
@@ -502,8 +504,8 @@ export interface DeviceLook {
   present?: boolean;
 }
 
-/** swing: around a side hinge; tilt: in at the top; top: out at the bottom (top-hung); slide / lift: along (a lift-and-slide door all the way). */
-type LeafHow = "swing" | "tilt" | "top" | "slide" | "lift";
+/** swing: around a side hinge; tilt: in at the top; top: out at the bottom (top-hung); slide / lift: along (a lift-and-slide door all the way); rise: up (a sash window); fold: in pairs towards the jamb. */
+type LeafHow = "swing" | "tilt" | "top" | "slide" | "lift" | "rise" | "fold";
 
 /** A light as the card places it (see model/lights.ts PlacedLight). */
 export interface LampPlace {
@@ -521,6 +523,9 @@ export interface LampPlace {
   outline?: Vec2[];
 }
 
+/** Draws one moving part of a door or window, or (`own`) only its pivot. */
+type OpenLeaf = (s0: number, s1: number, z0: number, z1: number, material: THREE.Material, thickness: number, how: LeafHow, own?: { fromStart: boolean; face?: number; reach?: number; inset?: number }) => LeafView;
+
 interface LeafView {
   pivot: THREE.Group;
   how: LeafHow;
@@ -531,6 +536,10 @@ interface LeafView {
   /** +1: it opens to the n side of the wall, -1 to the other. */
   swing: number;
   width: number;
+  /** How far it slides, of its width (a sash that rises: metres up; a folding leaf: the how manyth from the hinges). */
+  reach?: number;
+  /** Where its hinge is while closed (plan). */
+  home: Vec2;
   /**
    * 0 closed … 1 open: where it goes, and where it is. A turn-and-tilt window (how "tilt")
    * goes below 0 when swung open (−1 fully): from tilted to open it passes through closed, as a real one does.
@@ -540,6 +549,8 @@ interface LeafView {
   shown?: boolean;
   /** Adds a part that moves with the leaf (glass in a door). */
   add(s0: number, s1: number, z0: number, z1: number, material: THREE.Material, thickness: number): THREE.Mesh;
+  /** From the wall (metres along it and up) to the leaf's own frame. */
+  place(p: Vec2): Vec2;
 }
 
 interface DeviceParts {
@@ -1366,10 +1377,14 @@ if (snowCover > 0.05) {
         // with a contact, leaves and panes move: they are drawn on their own, around their hinge
         // (a tilt sensor alone moves it too)
         const sensed = !!(o.contact || o.tilt);
+        // drawn from its front, with its design and colour
+        const dressed = isDesigned(o) && o.type !== "garage_door";
+        const atStart = hingeAtStart(w, o, rooms.find((r) => r.id === o.room)?.polygon);
         const moving = sensed ? this.opener(g, w, o, rooms, cutAt, cuttable) : null;
         const pane = (s0: number, s1: number, z0: number, z1: number, m: THREE.Material, t: number, how: LeafHow) => (moving ? moving(s0, s1, z0, z1, m, t, how) : box(s0, s1, z0, z1, m, t));
+        if (dressed) this.dressedOpening(g, w, o, top, cutAt, cuttable, moving, sensed ? null : glass, frosted, atStart, this.swingSide(w, o, rooms), painted ? this.wallFaces(w, wallMat, finishes) : wallMat);
         // windows, and glass doors (sliding and terrace doors)
-        if (o.type === "window" || (o.type === "door" && ["sliding_glass", "lift_slide", "glass", "glass_double"].includes(o.style))) {
+        else if (o.type === "window" || (o.type === "door" && ["sliding_glass", "lift_slide", "glass", "glass_double"].includes(o.style))) {
           const mat = sensed ? this.lambert(COLORS.glass, { transparent: true, opacity: 0.45 }) : glass;
           if (sensed) this.glasses.set(o.id, mat);
           if (o.style === "triangle") {
@@ -1395,8 +1410,11 @@ if (snowCover > 0.05) {
           } else if (!moving) box(o.start, o.end, o.sill, top, mat, 0.03);
           else if (o.type === "door" && (o.style === "sliding_glass" || o.style === "lift_slide")) {
             // two panels: the one on the hinge side slides over the other (lift-and-slide: all the way)
-            pane(o.start, mid + 0.03, o.sill, top, mat, 0.03, o.style === "lift_slide" ? "lift" : "slide");
-            box(mid - 0.03, o.end, o.sill, top, mat, 0.03);
+            const how = o.style === "lift_slide" ? "lift" : "slide";
+            if (atStart) pane(o.start, mid + 0.03, o.sill, top, mat, 0.03, how);
+            else pane(mid - 0.03, o.end, o.sill, top, mat, 0.03, how);
+            if (atStart) box(mid - 0.03, o.end, o.sill, top, mat, 0.03);
+            else box(o.start, mid + 0.03, o.sill, top, mat, 0.03);
           } else if (o.type === "door") {
             if (o.style === "glass_double") {
               pane(o.start, mid, o.sill, top, mat, 0.03, "swing");
@@ -1418,18 +1436,21 @@ if (snowCover > 0.05) {
         } else if (o.type === "door" && o.style.startsWith("entrance")) {
           // white entrance doors with frosted glass: a strip, small panes, or a side panel
           const w = o.end - o.start;
-          const leafEnd = o.style === "entrance_sidelight" ? o.start + w * 0.72 : o.end;
+          // (the side panel is where the hinges aren't)
+          const beside = o.style === "entrance_sidelight" ? w * 0.28 : 0;
+          const [leafStart, leafEnd] = atStart ? [o.start, o.end - beside] : [o.start + beside, o.end];
+          const [side0, side1] = atStart ? [leafEnd + 0.04, o.end] : [o.start, leafStart - 0.04];
           if (moving) {
             // the leaf and its glass swing together (the side panel stays)
-            const leaf = moving(o.start, leafEnd, o.sill, top, whiteLeaf, 0.045, "swing");
+            const leaf = moving(leafStart, leafEnd, o.sill, top, whiteLeaf, 0.045, "swing");
             const glassAt = (s0: number, s1: number, z0: number, z1: number) => leaf?.add(s0, s1, z0, z1, frosted, 0.055);
             if (o.style === "entrance_strip") glassAt(o.start + w * 0.3 - 0.06, o.start + w * 0.3 + 0.06, o.sill + 0.3, top - 0.3);
             else if (o.style !== "entrance_sidelight") for (let i = 0; i < 4; i++) glassAt(mid - 0.09, mid + 0.09, o.sill + 1.05 + i * 0.27, o.sill + 1.23 + i * 0.27);
-            if (o.style === "entrance_sidelight") box(leafEnd + 0.04, o.end, o.sill + 0.05, top - 0.05, frosted, 0.055);
+            if (o.style === "entrance_sidelight") box(side0, side1, o.sill + 0.05, top - 0.05, frosted, 0.055);
           } else {
-            box(o.start, leafEnd, o.sill, top, whiteLeaf, 0.045);
+            box(leafStart, leafEnd, o.sill, top, whiteLeaf, 0.045);
             const glassPane = (s0: number, s1: number, z0: number, z1: number) => box(s0, s1, z0, z1, frosted, 0.055);
-            if (o.style === "entrance_sidelight") glassPane(leafEnd + 0.04, o.end, o.sill + 0.05, top - 0.05);
+            if (o.style === "entrance_sidelight") glassPane(side0, side1, o.sill + 0.05, top - 0.05);
             else if (o.style === "entrance_strip") glassPane(o.start + w * 0.3 - 0.06, o.start + w * 0.3 + 0.06, o.sill + 0.3, top - 0.3);
             else for (let i = 0; i < 4; i++) glassPane(mid - 0.09, mid + 0.09, o.sill + 1.05 + i * 0.27, o.sill + 1.23 + i * 0.27);
           }
@@ -1439,20 +1460,8 @@ if (snowCover > 0.05) {
             pane(o.start, mid - 0.005, o.sill, top, doorLeaf, 0.045, "swing");
             pane(mid + 0.005, o.end, o.sill, top, doorLeaf, 0.045, "swing");
           } else pane(o.start, o.end, o.sill, top, doorLeaf, 0.045, o.style === "sliding" ? "slide" : "swing");
-        } else if (o.type === "opening" && o.style === "arch") {
-          // the wall fills the corners above a round arch (in steps)
-          const r = Math.min((o.end - o.start) / 2, o.height);
-          const zc = top - r;
-          const steps = 10;
-          for (let k = 0; k < steps; k++) {
-            const z0 = zc + (r * k) / steps;
-            const z1 = zc + (r * (k + 1)) / steps;
-            const half = Math.sqrt(Math.max(0, r * r - ((z0 + z1) / 2 - zc) ** 2));
-            box(o.start, mid - half, z0, z1, wallMat);
-            box(mid + half, o.end, z0, z1, wallMat);
-          }
         }
-        if (o.type === "garage_door" && (o.cover || o.contact)) this.addGarageDoor(g, w, o, top, garage);
+        if (o.type === "garage_door" && (o.cover || o.contact || isDesigned(o))) this.addGarageDoor(g, w, o, top, garage);
         else if (o.type === "garage_door") box(o.start, o.end, o.sill, top, garage, 0.06);
         if (o.cover && o.type !== "garage_door" && !this.view.lowWalls) this.addCover(g, w, o, cutAt, cuttable);
         if (o.blind && o.type !== "garage_door" && !this.view.lowWalls) this.addBlind(g, w, o, cuttable);
@@ -1603,10 +1612,10 @@ if (snowCover > 0.05) {
       return line;
     };
     const frame = (z0: number, z1: number, side = 0): number[] => {
-      const [a, b] = [at(o.start, side), at(o.end, side)];
-      const pts = [a[0], z0, a[1], b[0], z0, b[1], b[0], z0, b[1], b[0], z1, b[1], b[0], z1, b[1], a[0], z1, a[1], a[0], z1, a[1], a[0], z0, a[1]];
+      const round = openingOutline(o, o.end - o.start, z1 - z0).map(([x, y]) => { const p = at(o.start + x, side); return [p[0], z0 + y, p[1]]; });
+      const pts = round.flatMap((p, i) => [...p, ...round[(i + 1) % round.length]]);
       // a window's sash: a line down its middle (two-leaf windows and doors)
-      if (o.type === "window" || o.style === "double" || o.style === "glass_double") {
+      if ((o.type === "window" && !["round", "hung"].includes(o.style)) || o.style === "double" || o.style === "glass_double") {
         const m = at((o.start + o.end) / 2, side);
         pts.push(m[0], z0, m[1], m[0], z1, m[1]);
       }
@@ -1763,7 +1772,7 @@ if (snowCover > 0.05) {
    * opens to (as the editor draws it); sliding doors have none.
    */
   private doorSwing(g: THREE.Group, w: Wall, o: WallOpening, rooms: Level["rooms"]) {
-    if (["sliding", "sliding_glass", "lift_slide"].includes(o.style) || o.style === "entrance_sidelight") return;
+    if (["sliding", "sliding_glass", "lift_slide", "barn", "folding", "sidelights", "sliding_triple", "pivot"].includes(o.style) || o.style === "entrance_sidelight") return;
     const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
     const u: Vec2 = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
     const n: Vec2 = [-u[1], u[0]];
@@ -1825,13 +1834,14 @@ if (snowCover > 0.05) {
     const atStart = hingeAtStart(w, o, room?.polygon);
     const list = this.leaves.get(o.id) ?? [];
     this.leaves.set(o.id, list);
-    return (s0: number, s1: number, z0: number, z1: number, material: THREE.Material, thickness: number, how: LeafHow) => {
+    // (`own`: a designed leaf, which comes without the plain slab; its hinge side, and how far before the wall's middle it hangs)
+    return (s0: number, s1: number, z0: number, z1: number, material: THREE.Material, thickness: number, how: LeafHow, own?: { fromStart: boolean; face?: number; reach?: number; inset?: number }) => {
       // double doors: each half hinges at its own outer end
       const half = s1 - s0 < (o.end - o.start) * 0.75;
-      const fromStart = half ? Math.abs(s0 - o.start) < 0.01 : atStart;
-      const hinge = fromStart ? s0 : s1;
+      const fromStart = own ? own.fromStart : half ? Math.abs(s0 - o.start) < 0.01 : atStart;
+      const hinge = fromStart ? s0 + (own?.inset ?? 0) : s1 - (own?.inset ?? 0);
       const pivot = new THREE.Group();
-      const face = how === "slide" || how === "lift" ? swing * 0.04 : swing * Math.max(0, w.thickness / 2 - thickness / 2);
+      const face = own?.face !== undefined ? swing * own.face : how === "slide" || how === "lift" ? swing * 0.04 : swing * Math.max(0, w.thickness / 2 - thickness / 2);
       const p = at(hinge);
       // tilting turns about the sill, top-hung about the head
       const pivotY = how === "tilt" ? z0 : how === "top" ? z1 : 0;
@@ -1845,8 +1855,11 @@ if (snowCover > 0.05) {
         n,
         swing,
         width: s1 - s0,
+        reach: own?.reach,
+        home: [pivot.position.x, pivot.position.z],
         target: 0,
         now: 0,
+        place: ([s, z]) => [(s - hinge) * leaf.dir, z - pivotY],
         add: (a0, a1, b0, b1, mat, t) => {
           const mesh = this.mesh(new THREE.BoxGeometry(a1 - a0, b1 - b0, t), mat);
           // along the leaf from its hinge, up from the floor (or the sill, tilting)
@@ -1856,7 +1869,7 @@ if (snowCover > 0.05) {
           return mesh;
         },
       };
-      leaf.add(s0, s1, z0, z1, material, thickness);
+      if (!own) leaf.add(s0, s1, z0, z1, material, thickness);
       list.push(leaf);
       this.placeLeaf(leaf);
       return leaf;
@@ -1949,6 +1962,94 @@ if (snowCover > 0.05) {
     return low;
   }
 
+  /** The side of its wall a door or window opens to: +1 where [-u.y, u.x] points (u along the wall), -1 the other. */
+  private swingSide(w: Wall, o: WallOpening, rooms: Level["rooms"]): number {
+    const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
+    const u: Vec2 = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
+    const mid = (o.start + o.end) / 2;
+    const room = rooms.find((r) => r.id === o.room);
+    const inward = room && pointInPolygon([w.a[0] + u[0] * mid - u[1] * 0.3, w.a[1] + u[1] * mid + u[0] * 0.3], room.polygon) ? 1 : -1;
+    return o.swing === "out" ? -inward : inward;
+  }
+
+  /** What a designed door or window is made of: its colour, the grooves a little darker, glass, paper, brass, iron. */
+  private openingMaterials(o: WallOpening, glass: THREE.Material | null, frosted: THREE.Material): Record<Role, THREE.Material> {
+    const base = new THREE.Color(FINISHES[colorOf(o)] ?? COLORS.door);
+    const solid = (color: string) => {
+      const m = this.lambert(color);
+      // stands out from its wall in the white and blueprint looks, like furniture
+      m.userData.piece = true;
+      return m;
+    };
+    if (!glass) this.glasses.set(o.id, (glass = this.lambert(COLORS.glass, { transparent: true, opacity: 0.45 })) as THREE.MeshLambertMaterial);
+    return { leaf: solid(base.getStyle()), shade: solid(base.clone().multiplyScalar(base.getHSL({ h: 0, s: 0, l: 0 }).l > 0.12 ? 0.72 : 1.6).getStyle()), glass, frosted, paper: this.lambert("#f6f0e0", { transparent: true, opacity: 0.94 }), metal: solid("#c39a45"), steel: solid("#b9bec4"), dark: solid("#2c2d30") };
+  }
+
+  /** A door or window drawn from its front: the frame, its sashes or leaves (with a contact they move), what lies beside it. */
+  private dressedOpening(g: THREE.Group, w: Wall, o: WallOpening, top: number, cutAt: number, cuttable: boolean, moving: OpenLeaf | null, glass: THREE.Material | null, frosted: THREE.Material, left: boolean, toward: number, wallMat: THREE.Material | THREE.Material[]) {
+    const W = o.end - o.start;
+    const front = openingFront(o, W, o.height, left);
+    const mats = this.openingMaterials(o, glass, frosted);
+    const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
+    const u: Vec2 = [(w.b[0] - w.a[0]) / len, (w.b[1] - w.a[1]) / len];
+    const [high, cut] = [top - o.sill, cuttable ? cutAt - o.sill : Infinity];
+    const add = (into: THREE.Object3D, parts: Part[], place: (p: Vec2) => Vec2, side = 1) => {
+      for (const p of frontPieces(parts, place, high + 0.3, cut, side)) {
+        const mesh = this.mesh(p.geometry, mats[p.role]);
+        mesh.userData.wallAt = [w.a[0] + u[0] * (o.start + W / 2), w.a[1] + u[1] * (o.start + W / 2)];
+        into.add(mesh);
+        if (p.upper) this.cuttables.push({ mesh, normal: w.normal });
+      }
+    };
+    // the front's own frame, `off` before the wall's middle on the side of `n`
+    const n: Vec2 = [-u[1], u[0]];
+    const plane = (off: number) => {
+      const at = new THREE.Group();
+      at.position.set(w.a[0] + u[0] * o.start + n[0] * off, o.sill, w.a[1] + u[1] * o.start + n[1] * off);
+      at.rotation.y = Math.atan2(-u[1], u[0]);
+      g.add(at);
+      return at;
+    };
+    const same = (p: Vec2) => p;
+    const middle = plane(0);
+    add(middle, front.fixed, same);
+    const before = w.thickness / 2 + 0.035;
+    if (front.rail) add(plane(before * toward), front.rail, same);
+    for (const s of front.sashes) {
+      if (!moving || s.how === "fixed") {
+        add(front.rail ? plane(before * toward) : middle, s.parts, same);
+        continue;
+      }
+      // a pair's leaves hinge at their own outer ends, one alone or in the middle where the opening says
+      const off = (s.x[0] + s.x[1]) / 2 - W / 2;
+      const fromStart = Math.abs(off) > W * 0.1 && !["slide", "lift", "fold"].includes(s.how) ? off < 0 : left;
+      const inset = o.style === "pivot" ? W * 0.15 : undefined;
+      const leaf = moving(o.start + s.x[0], o.start + s.x[1], o.sill + s.y[0], o.sill + s.y[1], mats.leaf, 0.045, s.how, { fromStart, inset, face: front.rail ? before : inset ? 0 : s.how === "slide" || s.how === "lift" || s.how === "rise" ? 0 : undefined, reach: s.how === "rise" ? (s.y[1] - s.y[0]) * 0.85 : s.reach });
+      add(leaf.pivot, s.parts, ([x, y]) => leaf.place([o.start + x, o.sill + y]), leaf.dir);
+      this.placeLeaf(leaf);
+    }
+    // shutters folded open on the outside wall
+    if (o.shutters && w.type !== "interior" && !this.view.lowWalls) {
+      const paint = this.openingMaterials({ ...o, color: o.shutters }, mats.glass, frosted);
+      const out = Math.sign(n[0] * w.normal[0] + n[1] * w.normal[1]) || 1;
+      const face = plane((w.thickness / 2 + 0.028) * out);
+      for (const s of shutters(W, o.height))
+        for (const p of frontPieces(s.parts, same, high, cut)) {
+          const mesh = this.mesh(p.geometry, paint[p.role]);
+          face.add(mesh);
+          if (p.upper) this.cuttables.push({ mesh, normal: w.normal });
+        }
+    }
+    // the wall round an arch or a circle
+    for (const [from, to] of [[-Infinity, Math.min(cut, high)], [cut, high]]) {
+      const geo = front.around && from < to ? wallAround(front.around, w.thickness, o.start, o.sill, from, to) : null;
+      if (!geo) continue;
+      const mesh = this.mesh(geo, wallMat);
+      middle.add(mesh);
+      if (from > -Infinity) this.cuttables.push({ mesh, normal: w.normal });
+    }
+  }
+
   /** Turns, tilts or slides a leaf to how far open it is now (0 closed … 1 open). */
   private placeLeaf(l: LeafView) {
     // a turn-and-tilt window below 0: swung open like a door
@@ -1960,6 +2061,16 @@ if (snowCover > 0.05) {
       const a = k * THREE.MathUtils.degToRad(80);
       v = [along[0] * Math.cos(a) + l.n[0] * l.swing * Math.sin(a), along[1] * Math.cos(a) + l.n[1] * l.swing * Math.sin(a)];
     }
+    if (l.how === "fold") {
+      // leaves hinged to each other, in and out by turns, drawn together towards the jamb
+      const i = l.reach ?? 0;
+      const a = k * THREE.MathUtils.degToRad(82);
+      const [back, out] = [-i * l.width * (1 - Math.cos(a)), i % 2 ? l.width * Math.sin(a) : 0];
+      const turn = (i % 2 ? -1 : 1) * l.swing * Math.sin(a);
+      v = [along[0] * Math.cos(a) + l.n[0] * turn, along[1] * Math.cos(a) + l.n[1] * turn];
+      l.pivot.position.x = l.home[0] + along[0] * back + l.n[0] * l.swing * out;
+      l.pivot.position.z = l.home[1] + along[1] * back + l.n[1] * l.swing * out;
+    }
     // local x along the leaf, as walls are turned
     l.pivot.rotation.set(0, Math.atan2(-v[1], v[0]), 0);
     if (l.how === "tilt" && !turned) {
@@ -1968,7 +2079,8 @@ if (snowCover > 0.05) {
     }
     // top-hung: turned about the head, so the bottom swings out (away from the swing side)
     if (l.how === "top") l.pivot.rotateX(k * THREE.MathUtils.degToRad(30) * l.swing * l.dir);
-    const shift = l.how === "slide" ? k * l.width * 0.6 : l.how === "lift" ? k * l.width * 0.92 : 0;
+    if (l.how === "rise") l.pivot.position.y = k * (l.reach ?? 0);
+    const shift = l.how === "slide" ? k * l.width * (l.reach ?? 0.6) : l.how === "lift" ? k * l.width * 0.92 : 0;
     // a lift-and-slide door rises a little while it moves
     l.pivot.position.y = l.how === "lift" ? (k > 0 && k < 1 ? 0.01 : 0) : l.pivot.position.y;
     l.pivot.children.forEach((c) => {
@@ -2004,9 +2116,9 @@ if (snowCover > 0.05) {
     }
   }
 
-  /** For tests: how far an opening's leaves are open (0 … 1). */
+  /** For tests: how far an opening's leaves are open (0 … 1), and what of the plan each covers. */
   leafState(openingId: string) {
-    return this.leaves.get(openingId)?.map((l) => ({ how: l.how, open: Math.abs(l.now), swung: l.how === "tilt" && l.now < 0 })) ?? null;
+    return this.leaves.get(openingId)?.map((l) => ({ how: l.how, open: Math.abs(l.now), swung: l.how === "tilt" && l.now < 0, box: new THREE.Box3().setFromObject(l.pivot) })) ?? null;
   }
 
   private moveLeaves(dt: number) {
@@ -2031,8 +2143,14 @@ if (snowCover > 0.05) {
     strip.visible = false;
     g.add(strip);
     // unit height, scaled to the closed part
-    const mesh = this.wallBox(w, o.start, o.end, 0, 1, 0.06, material);
+    const looks = isDesigned(o) ? this.openingMaterials(o, null, this.lambert(COLORS.frosted, { transparent: true, opacity: 0.85 })) : null;
+    const mesh = this.wallBox(w, o.start, o.end, 0, 1, looks ? 0.04 : 0.06, looks?.leaf ?? material);
     g.add(mesh);
+    if (looks) {
+      // (its fields drawn on a door one high, as the door itself is)
+      const [W, H] = [o.end - o.start, o.height];
+      for (const p of frontPieces(openingFront(o, W, H).fixed, ([x, y]) => [x - W / 2, y / H - 0.5], H)) mesh.add(this.mesh(p.geometry, looks[p.role]));
+    }
     // a tap opens or closes it (or, with only a contact, shows it)
     mesh.userData.entity = o.cover ?? o.contact;
     this.linked.push(mesh);
@@ -5592,7 +5710,7 @@ if (snowCover > 0.05) {
   private lightGap(o: WallOpening): Blocker["gaps"][number] | null {
     const closed = Math.max(this.covers.get(o.id)?.closed ?? 0, this.blinds.get(o.id)?.closed ?? 0);
     const gap = { start: o.start, end: o.end, from: o.sill, to: o.sill + o.height * (1 - closed) };
-    if (o.type === "door" && !["glass", "glass_double", "sliding_glass", "lift_slide"].includes(o.style)) {
+    if (o.type === "door" && !isGlazed(o)) {
       // a door that isn't glass: as far as it is open, first at the side away from its hinge
       const leaves = this.leaves.get(o.id) ?? [];
       // (in tenths: a swinging door makes a new map a few times, not in every frame)

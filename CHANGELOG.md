@@ -10,6 +10,17 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **Light tiles, laid out like yours.** Triangles, hexagons, squares or lines on the wall: tap them on and off in the editor
   until they look as they hang at home. Linked to their lamp, they glow in its colour and brightness and shine on the wall round
   them; at night an accent, not a room lamp. So does the new neon sign: a heart, lightning, a star, a cactus, or a text of your own.
+- **Over 60 new doors and windows** in the library: flush, slatted and pivot doors, long bar handles, steel-look and reeded glass,
+  folding, barn, Dutch and three-panel sliding doors, panelled, mid-century, cottage and French ones, a front door under its
+  fanlight, shoji, fusuma and lattices, a studded gate; panorama, ribbon, sash, arched, round and leaded windows, glazing bars and
+  folding shutters; a moon gate and five garage doors.
+- **Make a door or window your own:** its design (each shown on that very door), colour, a round top, fanlight or pane above, and
+  shutters beside a window. All of them open with their contact sensor: folding doors fold, barn doors roll along their rail, sashes
+  slide up.
+- **Left or right for sliding doors too**, and for an entrance door's side panel; before, only hinged ones had the
+  choice. Those in outside walls stay as they are unless they say `hinge: right`; one in an inner wall may change sides (turn it
+  round in the editor).
+- Arched openings are smoothly round. A door or window put on other floors as well keeps its kind, hinges, lock and inside blind.
 - **A classic camper bus**, with its roof closed, popped up or carrying surfboards.
 - **Washing machine and dryer in the kitchen**: two new fronts for the base unit, and a cabinet round a washing machine, up to
   over your head or with a basin on top.

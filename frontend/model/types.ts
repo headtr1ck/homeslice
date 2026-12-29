@@ -10,7 +10,7 @@ export type Coord = number | string;
 export type Side = "north" | "south" | "east" | "west";
 export type RoomKind = "room" | "outdoor" | "void";
 export type OpeningType = "window" | "door" | "garage_door" | "opening";
-export type OpeningStyle = "single" | "double" | "fixed" | "triple" | "split" | "split_single" | "top_hung" | "sliding" | "sliding_glass" | "lift_slide" | "glass" | "glass_double" | "entrance_strip" | "entrance_panes" | "entrance_sidelight" | "square" | "arch" | "triangle";
+export type OpeningStyle = "single" | "double" | "fixed" | "triple" | "split" | "split_single" | "top_hung" | "sliding" | "sliding_glass" | "lift_slide" | "glass" | "glass_double" | "entrance_strip" | "entrance_panes" | "entrance_sidelight" | "square" | "arch" | "triangle" | "hung" | "slider" | "round" | "dutch" | "barn" | "folding" | "sidelights" | "sliding_triple" | "pivot";
 /** `open`: a boundary between two rooms that are open to each other (no wall is built). */
 export type WallType = "exterior" | "party" | "interior" | "open";
 
@@ -418,9 +418,24 @@ export interface OpeningInput {
    * entrance_strip, entrance_panes or entrance_sidelight (white entrance doors with
    * frosted glass) (default:
    * double when wider than 1.3 m for windows, 1.4 m for doors, else single); openings
-   * square (default) or arch.
+   * square (default), arch or round (a moon gate). Also windows hung (a sash that slides up), slider and
+   * round; doors dutch (two halves), barn (hung on a rail), folding, sidelights,
+   * sliding_triple (three leaves on three tracks) and pivot (turns about a point inside its leaf).
    */
   style?: OpeningStyle;
+  /**
+   * What the glazing bars or the leaf look like (model/opening-design.ts): a window's or glass door's slim, bands, fluted, cross,
+   * grid, craftsman, prairie, diamond, shoji, koshi, hanok, lattice, ice, jali; a door's flush, bar, grooves, lites, slats, slim, bands, fluted, panels_6, panels_4,
+   * shaker, craftsman, half_glass, boards, braced, louvers, grid, fusuma, shoji, hanok, lattice, studded,
+   * carved; a garage door's raised, carriage, glass, slats, boards.
+   */
+  design?: string;
+  /** What frame and leaf are painted in: white, black, oak, red… (default: the design's own). */
+  color?: string;
+  /** A round top (`arch`), a fan of glass over the leaf (`fanlight`), or a pane over it (`transom`). */
+  head?: "arch" | "fanlight" | "transom";
+  /** Louvred shutters folded open beside a window, in this colour. */
+  shutters?: string;
   /** Doors and windows that open: the side of the hinges, seen from the room (default left). */
   hinge?: "left" | "right";
   /** Into the room (default) or out of it. */
@@ -512,9 +527,24 @@ export interface FacadeOpeningInput {
    * entrance_strip, entrance_panes or entrance_sidelight (white entrance doors with
    * frosted glass) (default:
    * double when wider than 1.3 m for windows, 1.4 m for doors, else single); openings
-   * square (default) or arch.
+   * square (default), arch or round (a moon gate). Also windows hung (a sash that slides up), slider and
+   * round; doors dutch (two halves), barn (hung on a rail), folding, sidelights,
+   * sliding_triple (three leaves on three tracks) and pivot (turns about a point inside its leaf).
    */
   style?: OpeningStyle;
+  /**
+   * What the glazing bars or the leaf look like (model/opening-design.ts): a window's or glass door's slim, bands, fluted, cross,
+   * grid, craftsman, prairie, diamond, shoji, koshi, hanok, lattice, ice, jali; a door's flush, bar, grooves, lites, slats, slim, bands, fluted, panels_6, panels_4,
+   * shaker, craftsman, half_glass, boards, braced, louvers, grid, fusuma, shoji, hanok, lattice, studded,
+   * carved; a garage door's raised, carriage, glass, slats, boards.
+   */
+  design?: string;
+  /** What frame and leaf are painted in: white, black, oak, red… (default: the design's own). */
+  color?: string;
+  /** A round top (`arch`), a fan of glass over the leaf (`fanlight`), or a pane over it (`transom`). */
+  head?: "arch" | "fanlight" | "transom";
+  /** Louvred shutters folded open beside a window, in this colour. */
+  shutters?: string;
   /** Doors and windows that open: the side of the hinges, seen from the room (default left). */
   hinge?: "left" | "right";
   /** Into the room (default) or out of it. */
@@ -891,6 +921,11 @@ export interface Opening {
   split: number;
   /** Triangle windows: where the tip is along the width (0 … 1). */
   tip: number;
+  /** How it is dressed (see OpeningInput). */
+  design?: string;
+  color?: string;
+  head?: string;
+  shutters?: string;
   cover?: string;
   coverStyle?: CoverStyle;
   contact?: string;
