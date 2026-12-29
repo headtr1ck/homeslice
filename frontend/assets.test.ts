@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import en from "./i18n/en.json";
 import de from "./i18n/de.json";
 import { FURNITURE, FURNITURE_TYPES } from "./model/furniture";
-import { FINISHES, FOLDED, MODERN, MODERN_GROUPS, defaultKind, resolveKind, sizeOf } from "./model/modern";
+import { FINISHES, FOLDED, MODERN, MODERN_GROUPS, defaultKind, picturedAlready, resolveKind, sizeOf } from "./model/modern";
 import { buildModern } from "./render/modern";
 
 /** Triangles a single piece may have (a garden of trees must still run on a tablet). */
@@ -118,7 +118,7 @@ describe("Modern pieces", () => {
       expect(picture(`thumbs/modern/${k.id}`), `thumbs/modern/${k.id}.png: run node scripts/thumbnails.mjs`).toBe(true);
       expect(picture(`plan/modern/${k.id}`), `plan/modern/${k.id}.png`).toBe(true);
       // the inspector's picture of each choice
-      for (const value of (k.pictures && k.options?.[k.pictures]) || []) expect(picture(`thumbs/modern/${k.id}-${value}`), `thumbs/modern/${k.id}-${value}.png`).toBe(true);
+      for (const value of (k.pictures && k.options?.[k.pictures]) || []) expect(picture(`thumbs/modern/${k.id}-${value}`), `thumbs/modern/${k.id}-${value}.png`).toBe(!picturedAlready(k, value));
     }
     for (const f of Object.keys(FINISHES)) expect((en as Record<string, string>)[`finish.${f}`], f).toBeTruthy();
   });

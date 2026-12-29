@@ -4,7 +4,7 @@
 // lights and defaults) with the model that shows it.
 
 import { FURNITURE, FURNITURE_GROUPS } from "../model/furniture";
-import { MODERN, MODERN_GROUPS, defaultKind, resolveKind } from "../model/modern";
+import { MODERN, MODERN_GROUPS, defaultKind, picturedAlready, resolveKind } from "../model/modern";
 import type { FurnitureMount, FurnitureType, PieceInput } from "../model/types";
 
 export type LibrarySource = "builtin" | "polyhaven" | "sketchfab" | "custom";
@@ -369,7 +369,7 @@ export function filterGroups(groups: LibraryGroup[], query: string, typeName: (t
 }
 
 /** The inspector's small picture of one of a built-in piece's choices (a tree's species). */
-export const choicePicture = (id: string, value: string) => asset(`thumbs/modern/${id}-${value}.png`);
+export const choicePicture = (id: string, value: string) => asset(`thumbs/modern/${id}${picturedAlready(MODERN[id], value) ? "" : `-${value}`}.png`);
 
 /** A placed piece seen from straight above (assets/plan): its own piece's, else its type's. */
 export function planPicture(f: { type: FurnitureType; model?: string; mount?: FurnitureMount; options?: Record<string, string | number> }): string {

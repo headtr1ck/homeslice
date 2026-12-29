@@ -6,7 +6,7 @@ import { FURNITURE, FURNITURE_TYPES } from "../frontend/model/furniture";
 import { modelColor } from "../frontend/render/models";
 import { simplePiece } from "../frontend/render/simple";
 import { buildModern } from "../frontend/render/modern";
-import { MODERN_GROUPS, defaultKind, sizeOf } from "../frontend/model/modern";
+import { MODERN_GROUPS, defaultKind, picturedAlready, sizeOf } from "../frontend/model/modern";
 import { TREE_YEAR } from "../frontend/model/seasons";
 
 const SIZE = 160;
@@ -117,6 +117,7 @@ async function render() {
       // a small picture of each choice for the inspector, a tree or bush at its showiest (in flower, in fruit)
       const pick = k.pictures;
       for (const value of (pick && k.options?.[pick]) || []) {
+        if (picturedAlready(k, value)) continue;
         const year = TREE_YEAR[value]?.map(([, , s]) => s) ?? [];
         const season = k.options?.season ? (["blossom", "fruit"] as const).find((s) => year.includes(s)) : undefined;
         // at its own height, where the choice has one (crocuses low, sunflowers tall)

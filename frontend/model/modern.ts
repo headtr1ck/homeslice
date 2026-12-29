@@ -52,6 +52,9 @@ export interface ModernKind {
   growsBy?: { option: string; grows: Record<string, number> };
 }
 
+/** Whether a pictured choice looks just like the piece's own picture: its first (but a tree's shows it in flower). */
+export const picturedAlready = (kind: ModernKind, value: string) => !kind.options?.season && kind.options?.[kind.pictures!]?.[0] === value;
+
 export type Measure = "age" | "trunk" | "crown_from" | "crown";
 
 /** The size a piece has for its options (width, depth, height): a choice's own, else the kind's. */
