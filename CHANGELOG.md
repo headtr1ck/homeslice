@@ -7,6 +7,16 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 - **A download of about half the size.** The furniture library's pictures take 8 MB instead of 18, and those on the plan and of
   a piece's looks are sharper.
+- **Light tiles, laid out like yours.** Triangles, hexagons, squares or lines on the wall: tap them on and off in the editor
+  until they look as they hang at home. Linked to their lamp, they glow in its colour and brightness and shine on the wall round
+  them; at night an accent, not a room lamp. So does the new neon sign: a heart, lightning, a star, a cactus, or a text of your own.
+- **A classic camper bus**, with its roof closed, popped up or carrying surfboards.
+- **Washing machine and dryer in the kitchen**: two new fronts for the base unit, and a cabinet round a washing machine, up to
+  over your head or with a basin on top.
+- **More for the home:** a media wall, a woven basket (blankets, cushions, firewood, toys), an island hood, a kitchenette, a high
+  chair, a meeting table, a whiteboard on wheels, a docking station, a small-parts cabinet, a charging rack for cordless tools, an
+  e-bike charger, wheel stops, and a pool's pump, sand filter and dosing unit. New looks: an upright freezer and a drinks fridge,
+  a window seat, a shelf with books facing forward, a reading corner with a canopy.
 
 ## [0.8.2](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.2) – 2026-12-29
 

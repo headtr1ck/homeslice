@@ -30,7 +30,9 @@ import { ROOM_READINGS, type RoomReading } from "../model/types";
 import { addChips, chips, controls, iconButton, nameField, pick, row, slider, TURN } from "../ui/controls";
 import { deriveWalls, innerPolygon, leftIsStart, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
 import { pieceReach } from "./reach";
+import { freeTiles, layTiles, tileCorners, tileLayout, tilesOf, type Tile } from "../model/tiles";
 import { takesTexture } from "../render/modern";
+import { neonWords } from "../render/modern/home-more";
 import { compareHouses, type Change } from "./compare";
 import { dayRange, SEASONS } from "../model/seasons";
 import { HouseRenderer } from "../render/scene";
@@ -4870,11 +4872,24 @@ export class HomeslicePanel extends LitElement {
                 // an older name is written as the piece it is now
                 // a finish only the look before had (a teak boardwalk, now gravel): the new look's own
                 const gone = f.finish && finishesOf(kind!, have).includes(f.finish) && !finishesOf(kind!, { ...have, [key]: x }).includes(f.finish);
-                set({ options: Object.keys(next).length ? next : undefined, ...(gone ? { finish: undefined } : {}), ...height, ...size, ...(named !== kindId && f.model ? { model: `modern:${kindId}` } : {}) });
+                // light tiles of another shape start as their first figure; turned ones are as wide as they were high
+                const laid = kindId === "light_tiles" && (key === "shape" ? { tiles: undefined } : key === "turn" ? this.laidOut(f, have, { ...have, [key]: x }, f.tiles) : {});
+                set({ options: Object.keys(next).length ? next : undefined, ...laid, ...(gone ? { finish: undefined } : {}), ...height, ...size, ...(named !== kindId && f.model ? { model: `modern:${kindId}` } : {}) });
               }}>${pictured ? html`<img src=${choicePicture(kindId!, x)} alt="" loading="lazy" />` : nothing}${/^\d+$/.test(x) ? x : this.t(`option.${key}_${x}` as StringKey)}</button>`,
           )}
         </div>`;
       })}
+      ${kindId === "light_tiles" ? this.renderTiles(f, resolved!.options, set) : nothing}
+      ${kindId === "neon_sign" && resolved!.options.sign === "text"
+        ? html`<label>${this.t("editor.sign_text")}
+            <input type="text" maxlength="40" data-sign-text placeholder="hello" .value=${f.text ?? ""} @change=${(e: Event) => {
+              const text = (e.target as HTMLInputElement).value.trim() || undefined;
+              // as wide as the words are, the letters as tall as before
+              const [was, now] = [f.text ?? "hello", text ?? "hello"].map((x) => neonWords(x)?.aspect ?? 1);
+              set({ text, size: [Math.round(((w * now) / was) * 100) / 100, d] });
+            }} />
+          </label>`
+        : nothing}
       ${kindId === "picture_frame"
         ? html`<div class="frame-picture" data-frame-picture>
             <span class="muted">${this.t("editor.picture")}</span>
@@ -5948,6 +5963,34 @@ export class HomeslicePanel extends LitElement {
           </label>
           <div class="picked"><span>${this.t("editor.building_facade")}</span>${this.renderFinishPicker("wall", b.facade, (facade) => put({ facade }), this.t("editor.default"))}</div>`}
       <div class="picked"><span>${this.t("editor.building_roof")}</span>${this.renderFinishPicker("roof", b.finish, (roof_finish) => put({ roof_finish }), this.t("editor.default"))}</div>`;
+  }
+
+  /** What a piece of light tiles becomes with other tiles or turned: its size, and where it hangs. */
+  private laidOut(f: FurnitureInput, before: Record<string, string>, after: Record<string, string>, tiles: Tile[] | undefined): Partial<FurnitureInput> {
+    const [was, next] = [tilesOf(before, f.tiles), tilesOf(after, tiles)];
+    const kind = MODERN.light_tiles;
+    const size = f.size ?? FURNITURE[f.type].size;
+    return { tiles, ...layTiles(f, size, f.elevation ?? kind.elevation!, tileLayout(was.shape, was.tiles, was.turned), tileLayout(next.shape, next.tiles, next.turned)) };
+  }
+
+  /** Light tiles as they hang on the wall: a tap beside them adds one, a tap on one takes it away. */
+  private renderTiles(f: FurnitureInput, options: Record<string, string>, set: (patch: Partial<FurnitureInput>) => void) {
+    const { shape, turned, tiles } = tilesOf(options, f.tiles);
+    const free = freeTiles(shape, tiles);
+    const { min, max } = tileLayout(shape, [...tiles, ...free], turned);
+    const pad = 0.03;
+    const change = (next: Tile[]) => next.length && next.length <= 200 && set(this.laidOut(f, options, options, next));
+    const cell = (tile: Tile, on: boolean) => {
+      const corners = tileCorners(shape, tile, turned).map(([x, y]) => `${x.toFixed(3)},${(-y).toFixed(3)}`).join(" ");
+      const tap = () => change(on ? tiles.filter((t) => String(t) !== String(tile)) : [...tiles, tile]);
+      return svg`<polygon class="tile ${on ? "on" : ""} ${shape === "lines" ? "line" : ""}" points=${corners} data-tile=${tile.join()} role="checkbox" aria-checked=${on} tabindex="0"
+        @click=${tap} @keydown=${(e: KeyboardEvent) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), tap())}></polygon>`;
+    };
+    return html`<div class="tiles-layout">
+      <span class="muted">${this.t("editor.tiles")} · ${tiles.length}</span>
+      <svg viewBox="${min[0] - pad} ${-max[1] - pad} ${max[0] - min[0] + 2 * pad} ${max[1] - min[1] + 2 * pad}">${free.map((t) => cell(t, false))}${tiles.map((t) => cell(t, true))}</svg>
+      <p class="muted">${this.t("editor.tiles_hint")}</p>
+    </div>`;
   }
 
   /**
@@ -10379,6 +10422,43 @@ export class HomeslicePanel extends LitElement {
       background: var(--accent);
       color: #fff;
       border-color: var(--accent);
+    }
+    .tiles-layout svg {
+      display: block;
+      width: 100%;
+      max-height: 300px;
+      margin: 6px 0;
+      touch-action: manipulation;
+    }
+    .tile {
+      fill: transparent;
+      stroke: var(--secondary-text-color, #999);
+      stroke-width: 0.003;
+      stroke-dasharray: 0.012 0.01;
+      cursor: pointer;
+    }
+    .tile.on {
+      fill: var(--accent);
+      stroke: var(--card-background-color, #1c1c1c);
+      stroke-width: 0.006;
+      stroke-dasharray: none;
+    }
+    .tile.line {
+      stroke-width: 0.018;
+      stroke-dasharray: 0.001 0.03;
+      stroke-linecap: round;
+    }
+    .tile.line.on {
+      stroke: var(--accent);
+      stroke-width: 0.028;
+      stroke-dasharray: none;
+    }
+    .tile:is(:hover, :focus-visible) {
+      fill: color-mix(in srgb, var(--accent) 30%, transparent);
+      outline: none;
+    }
+    .tile.on:is(:hover, :focus-visible) {
+      fill: color-mix(in srgb, var(--accent) 70%, transparent);
     }
     .finishes-of {
       margin: 10px 0;

@@ -311,6 +311,13 @@ export interface FurnitureInput {
    * framed (glass, canvas, painting, acrylic, poster).
    */
   picture?: string;
+  /**
+   * Light tiles (modern:light_tiles) as they hang on the wall: [column, row] of each in the lattice of
+   * `options.shape` (model/tiles.ts), e.g. [[0, 0], [1, 0], [1, 1]]; default: a figure of a few.
+   */
+  tiles?: [number, number][];
+  /** What a neon sign says (modern:neon_sign with `options.sign: text`), at most 40 characters. */
+  text?: string;
   /** What there is to know about the piece: its name, a note, links, facts, tasks (see InfoInput). */
   info?: InfoInput;
 }
@@ -861,7 +868,7 @@ export interface Room {
   cameras: { entity: string; at: Vec2; direction: number; fov: number; range: number; height: number; motion?: string }[];
   devices: { entity: string; at: Vec2 }[];
   /** `elevation`: bottom above the floor in metres (ceiling pieces: null, they hang from the ceiling). */
-  furniture: { type: FurnitureType; at: Vec2; line?: Vec2[]; area?: Vec2[]; smooth?: boolean; rotation: number; size: [number, number]; height: number; mount: FurnitureMount; elevation: number | null; mirror: boolean; entity?: string; model?: string; finish?: string; accent?: string; options?: Record<string, string>; readings?: string[]; visibleWhen?: string; visibleDuring?: string; picture?: string; info?: InfoInput }[];
+  furniture: { type: FurnitureType; at: Vec2; line?: Vec2[]; area?: Vec2[]; smooth?: boolean; tiles?: [number, number][]; text?: string; rotation: number; size: [number, number]; height: number; mount: FurnitureMount; elevation: number | null; mirror: boolean; entity?: string; model?: string; finish?: string; accent?: string; options?: Record<string, string>; readings?: string[]; visibleWhen?: string; visibleDuring?: string; picture?: string; info?: InfoInput }[];
 }
 
 /** Where an opening is defined: a level's own list, or a façade entry shared by levels. */

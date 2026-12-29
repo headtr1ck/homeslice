@@ -261,7 +261,7 @@ accent, options, entity, readings}]`.
   first value is its own and need not be written). A kitchen's base units are all
   `modern:kitchen_base`: `top` is `none`, `sink`, `hob_gas`, `hob_ceran`, `hob_electric` or
   `hob_downdraft`; `fronts` is `drawer_door`, `door`, `drawers_2`, `drawers_3`,
-  `panel_drawer`, `oven`, `dishwasher_integrated`, `dishwasher_semi`, `dishwasher_free` or
+  `panel_drawer`, `oven`, `dishwasher_integrated`, `dishwasher_semi`, `dishwasher_free`, `washer`, `dryer` or
   `shelves`; `handle` is `bar`, `knob`, `handleless` or `push`,
   e.g. `options: {top: sink, fronts: panel_drawer, handle: handleless}`. Tall units are all
   `modern:kitchen_tall`, `fronts` `doors`, `drawers_doors`, `dishwasher` (raised), `oven`,
@@ -316,6 +316,10 @@ accent, options, entity, readings}]`.
   In the garden: a `modern:raised_bed` `plants` `mixed`, `lettuce`, `tomatoes`, `herbs`,
   `strawberries` or `flowers`; a `modern:sandbox` `roof` `open`, `lid` or `canopy`; parasols `cloth`
   `open` or `closed`; a `modern:trampoline` `net` `with` or `without`.
+- `modern:neon_sign` says what you like with `options.sign: text` and `text: Game over` (40 characters at most).
+- `modern:light_tiles` (a wall lamp of tiles, like Nanoleaf's): `options.shape` `triangles`, `hexagons`, `squares` or
+  `lines`, and `tiles: [[0, 0], [1, 0], [1, 1]]`, the column and row of each in its lattice; `size` and `height` are those of all
+  of them together. Leave `tiles` out for a ready figure; the user lays them out in the editor.
 - `entity`: what the piece is in Home Assistant, and the card shows its state: a lamp's
   `light.…` glows, a TV's `media_player.…` lights its screen, a fireplace's `switch.…`
   burns, a fan's `fan.…` or an air conditioner's `climate.…` turns and shows heating or

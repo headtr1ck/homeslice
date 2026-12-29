@@ -50,6 +50,7 @@ import { BUILDERS as TEXTILES } from "./modern/textiles";
 import { BUILDERS as HOME_EXTRA, LOOKS as HOME_LOOKS } from "./modern/home-extra";
 import { BUILDERS as TECH_EXTRA, LOOKS as TECH_LOOKS } from "./modern/tech-extra";
 import { BUILDERS as OUTSIDE_EXTRA, LOOKS as OUTSIDE_LOOKS } from "./modern/outside-extra";
+import { BUILDERS as HOME_MORE, LOOKS as MORE_LOOKS } from "./modern/home-more";
 
 // ----- materials (shared, so a card converts each once) -----
 
@@ -226,6 +227,13 @@ export class Builder {
     delete part.userData.spin;
     part.userData.leaf = move;
     return part;
+  }
+  /** Where a decorative light shines on the wall behind it, `w` × `h` around (x, y, z): drawn in its lamp's colour (scene.ts linkGlow). */
+  shine(x: number, y: number, z: number, w: number, h: number) {
+    const o = new THREE.Object3D();
+    o.position.set(x, y, z);
+    o.userData.shine = [w, h];
+    this.into.add(o);
   }
   /** Draws a part that pulses (a speaker's cone) around (x, y, z) while its device plays. */
   pulser(x: number, y: number, z: number, draw: () => void) {
@@ -1532,9 +1540,10 @@ const BUILDERS: Record<string, Build> = {
   ...HOME_EXTRA,
   ...TECH_EXTRA,
   ...OUTSIDE_EXTRA,
+  ...HOME_MORE,
 };
 // looks a piece can also have: another drawing for a value of one of its options
-for (const [kind, [option, looks]] of Object.entries({ ...HOME_LOOKS, ...TECH_LOOKS, ...OUTSIDE_LOOKS })) {
+for (const [kind, [option, looks]] of [HOME_LOOKS, TECH_LOOKS, OUTSIDE_LOOKS, MORE_LOOKS].flatMap((x) => Object.entries(x))) {
   const first = BUILDERS[kind];
   BUILDERS[kind] = (b, ...rest) => (looks[b.options[option]] ?? first)(b, ...rest);
 }

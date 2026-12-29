@@ -147,7 +147,7 @@ levels:
           - { type: sofa, at: [3, 4], model: polyhaven:Sofa_01, size: [1.57, 0.66], height: 0.8 }
           - { type: wardrobe, at: [5, 0.4], model: modern:wardrobe_sliding, finish: walnut, accent: black, size: [2, 0.65], height: 2.2 }
           - { type: kitchen, at: [7, 0.3], model: modern:kitchen_base, size: [0.8, 0.62], options: { top: sink, fronts: panel_drawer, handle: handleless } }
-          # base units: top none|sink|hob_gas|hob_ceran|hob_electric|hob_downdraft; fronts drawer_door|door|drawers_2|drawers_3|panel_drawer|oven|dishwasher_integrated|dishwasher_semi|dishwasher_free|shelves
+          # base units: top none|sink|hob_gas|hob_ceran|hob_electric|hob_downdraft; fronts drawer_door|door|drawers_2|drawers_3|panel_drawer|oven|dishwasher_integrated|dishwasher_semi|dishwasher_free|washer|dryer|shelves
           # a picture frame with its own picture (uploaded in the editor): { type: item, model: modern:picture_frame, mount: wall, picture: holiday.jpg, options: { frame: canvas } }
           # trees grow from their height: modern:tree_deciduous species oak|beech|maple|japanese_maple|linden|horse_chestnut|birch|poplar|willow|rowan|ginkgo|magnolia|cherry|cherry_white|apple|pear|fig|persimmon|olive|holm_oak|lemon|orange|crape_myrtle|jacaranda|eucalyptus, season auto|budding|blossom|summer|fruit|autumn|falling|winter;
           #   modern:shrub (bushes) species cherry_laurel|boxwood|hibiscus|rose|hydrangea|rhododendron|lilac|forsythia|camellia|oleander|bougainvillea|buddleia|holly|juniper|yew|smoke_bush|blueberry|redcurrant|raspberry|bamboo|pampas_grass|miscanthus|flax, season as a tree's
@@ -162,6 +162,11 @@ levels:
           # finish and accent also take textures from outside: polyhaven:<texture>, or a picture uploaded in the editor and
           # how many metres wide it is: photo:<file>@<metres> (default 1). Floors, walls and roofs take both, too
           - { type: rug, at: [3, 6], size: [2.4, 1.7], finish: "photo:kilim-0123456789abcdef.jpg@2.4" }
+          # a neon sign: options sign heart|bolt|star|cactus|text, and with text what it says (40 characters at most)
+          - { type: wall_lamp, at: [5, 0.2], model: modern:neon_sign, size: [0.8, 0.04], height: 0.36, elevation: 1.5, finish: pink, entity: light.neon, options: { sign: text }, text: Game over }
+          # light tiles as they hang on the wall: options shape triangles|hexagons|squares|lines, turn level|upright (the whole lattice a
+          # quarter round); tiles: [column, row] of each in its lattice (default: a figure of a few; the editor lays them out)
+          - { type: wall_lamp, at: [3, 0.2], model: modern:light_tiles, size: [0.45, 0.03], height: 0.3, elevation: 1.4, entity: light.tiles, options: { shape: squares }, tiles: [[0, 0], [1, 0], [2, 0], [1, 1]] }
           # model: modern:<kind> | polyhaven:<id> | custom:<id> | builtin (default: the card's style)
           - type: item                  # what to know about a piece: the house book (see below)
             model: modern:fuse_box
