@@ -5,10 +5,15 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+**What's new:**
+
 - **Photos need a login.** Until now anyone who had the full address of a photo in the house book or a picture frame could open
   it without logging in to Home Assistant, also one of a `private` entry. The addresses couldn't be guessed, but could be passed
   on. Now only someone logged in gets them, a private entry's only administrators, and the addresses the card uses run out
   after an hour. After the update, old addresses (`/homeslice_assets/photos/…`) no longer work, for example in other cards.
+- **A card for one floor:** `rooms: [ground]` shows only that floor, without buttons for the others, and rooms you add to it
+  later appear by themselves. In the card's editor: *Rooms and labels → Only this floor*. If a room has the floor's name, the
+  name still means the room; `ground/*` is always the floor.
 
 ## [0.8.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.0) – 2026-12-28
 

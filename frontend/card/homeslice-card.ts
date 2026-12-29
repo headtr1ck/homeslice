@@ -206,7 +206,8 @@ export interface HomesliceCardConfig {
   floors?: "one" | "all";
   /**
    * Only these rooms, with their walls, doors and windows and what stands in them: a card for
-   * one room, or a few (room ids, `level/room` where two floors use one id, or area ids). The
+   * one room, or a few (room ids, `level/room` where two floors use one id, or area ids),
+   * or a whole floor (its id, or Home Assistant's; `level/*` where a room is called the same). The
    * rest of the house is left out: not drawn, not listed, not switched by Everything off.
    * What single rooms' labels show goes with them: `- kitchen: { name: false, values: [humidity] }`;
    * as a map (`kitchen: { … }`, no dashes) the card shows every room.

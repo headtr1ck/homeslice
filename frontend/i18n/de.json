@@ -2847,6 +2847,7 @@
   "cardeditor.room_off": "nicht auf dieser Karte",
   "cardeditor.room_same": "Wie die anderen",
   "cardeditor.room_only": "Nur dieser Raum",
+  "cardeditor.floor_only": "Nur diese Etage",
   "cardeditor.rooms_whole": "Das ganze Haus zeigen",
   "cardeditor.room_label": "Auf dem Raumschild",
   "cardeditor.room_label_name": "Name",
