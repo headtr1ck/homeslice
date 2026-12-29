@@ -1575,7 +1575,7 @@ test.describe.serial("editor", () => {
 
   test("furniture: a picture frame shows a picture of one's own, framed as chosen", async () => {
     await page.keyboard.press("Escape");
-    await page.route("**/homeslice_assets/photos/**", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
+    await page.route("**/api/homeslice/photos/*?authSig=fake", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
     await page.evaluate(() => {
       const m = structuredClone(window.panel._model);
       const kitchen = m.levels.find((l) => l.id === window.panel._level).rooms.find((r) => r.id === "kitchen");

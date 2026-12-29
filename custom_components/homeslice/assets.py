@@ -3,7 +3,7 @@ house book's photos.
 
 Uploads live in <config>/homeslice/assets (so they are part of backups); what Poly Haven
 gives again any time lives in <config>/.cache/homeslice, which Home Assistant's backups leave
-out. All are served at ASSETS_URL to every device. Poly Haven models are downloaded once, the first time a house
+out. Models are served at ASSETS_URL to every device, photos only with a login (rest_api.py). Poly Haven models are downloaded once, the first time a house
 uses one (https://polyhaven.com, CC0); custom ones are uploaded in the editor as .glb.
 """
 
@@ -187,8 +187,7 @@ def check_photo(blob: bytes) -> None:
 
 
 def photo_file_name(name: str, ext: str) -> str:
-    """A photo's file name: readable from its name, with an unguessable part (they are served
-    to every device, like models, so a name can't be guessed)."""
+    """A photo's file name: readable from its name, with a part of its own (two photos of one name)."""
     stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", name or "")
     readable = re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-")[:48].strip("-") or "photo"
     return f"{readable}-{secrets.token_hex(8)}.{ext}"
@@ -584,7 +583,7 @@ class Assets:
             folder = self.folder("photos")
             folder.mkdir(parents=True, exist_ok=True)
             (folder / file).write_bytes(small)
-            return {"file": file, "url": f"{ASSETS_URL}/photos/{file}", "bytes": len(small)}
+            return {"file": file, "bytes": len(small)}
 
         return await self.hass.async_add_executor_job(keep)
 

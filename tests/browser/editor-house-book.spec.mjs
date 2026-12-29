@@ -24,7 +24,7 @@ test.describe.serial("editor, the house book", () => {
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("dialog", (d) => d.accept());
     // the house book's photos as Home Assistant would serve them: a picture for any name
-    await page.route("**/homeslice_assets/photos/**", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
+    await page.route("**/api/homeslice/photos/*?authSig=fake", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
     await page.goto(`${base}/dev/harness.html`);
     await page.waitForFunction(() => window.ready);
     await page.evaluate((f) => window.setupPanel(f), loadFixture("dev/fixtures/demo-hass.json"));
@@ -171,12 +171,12 @@ test.describe.serial("editor, the house book", () => {
     await page.waitForFunction(() => window.panel._model.levels[0].rooms.find((r) => r.id === "garden").furniture[3].info?.photos?.length === 2);
     const files = await photos();
     assert(/^main-valve-\d{16}\.jpg$/.test(files[0]) && files[1].startsWith("spigot-"), `photos: ${JSON.stringify(files)}`);
-    assert((await book().locator(".info-photos img").first().getAttribute("src")) === `/homeslice_assets/photos/${files[0]}`, "no thumbnail");
+    assert((await book().locator(".info-photos img").first().getAttribute("src")) === `/api/homeslice/photos/${files[0]}?authSig=fake`, "no thumbnail");
     // into the note: the photo by its name, drawn in the preview
     await book().locator('[data-info-photo="0"] button').first().click();
     const note = await page.evaluate(() => window.panel._model.levels[0].rooms.find((r) => r.id === "garden").furniture[3].info.note);
     assert(note === `![](${files[0]})`, `note: ${note}`);
-    assert((await book().locator(".info-preview img").getAttribute("src")) === `/homeslice_assets/photos/${files[0]}`, "the photo isn't in the preview");
+    assert((await book().locator(".info-preview img").getAttribute("src")) === `/api/homeslice/photos/${files[0]}?authSig=fake`, "the photo isn't in the preview");
     await book().locator('[data-info-photo="1"] button').nth(1).click();
     assert(JSON.stringify(await photos()) === JSON.stringify([files[0]]), "the photo wasn't removed");
     assert(errors.length === 0, errors.join(" | "));
@@ -197,7 +197,7 @@ test.describe.serial("editor, the house book", () => {
     });
     await page.locator("homeslice-panel header button[aria-label='House settings']").click();
     // (photos as Home Assistant would serve them, for the book's page too)
-    await page.context().route("**/homeslice_assets/photos/**", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
+    await page.context().route("**/api/homeslice/photos/*?authSig=fake", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
     const open = async () => {
       const [book] = await Promise.all([page.waitForEvent("popup"), page.locator("homeslice-panel button[data-book-open]").click()]);
       // (the plans are drawn first: the page says so meanwhile)
@@ -215,7 +215,7 @@ test.describe.serial("editor, the house book", () => {
     assert((await book.locator(".entry strong", { hasText: "Behind" }).count()) >= 1, "a note's Markdown isn't drawn");
     const occasion = await book.locator(".note h4", { hasText: "Before the frost" }).textContent();
     assert(occasion.includes("while Kitchen motion is on") && occasion.includes("during Winter"), `occasion: ${occasion}`);
-    assert((await book.locator('.photos img[src*="/homeslice_assets/photos/"]').count()) >= 1, "no photos");
+    assert((await book.locator('.photos img[src^="/api/homeslice/photos/"][src$="?authSig=fake"]').count()) >= 1, "no photos");
     assert((await book.locator(".tasks li", { hasText: "Winterize" }).count()) === 1, "no tasks");
     await book.screenshot({ path: "test-results/editor-house-book-print.png", fullPage: true });
     await book.close();

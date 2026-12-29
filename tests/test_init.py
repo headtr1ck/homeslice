@@ -1240,9 +1240,8 @@ async def test_photo_upload_is_shrunk_turned_upright_and_without_metadata(hass: 
     with Image.open(kept) as img:
         assert img.size == (1200, 1600)  # upright, at most 1600 px
         assert not img.getexif()  # no metadata at all: no position, no camera
-    # served to every device, like models (the name can't be guessed)
-    resp = await (await hass_client()).get(result["url"])
-    assert resp.status == 200 and await resp.read() == kept.read_bytes()
+    resp = await (await hass_client()).get(f"/api/homeslice/photos/{result['file']}")
+    assert resp.status == 200 and resp.content_type == "image/jpeg" and await resp.read() == kept.read_bytes()
     # a picture frame's picture: at most 1024 px
     await client.send_json_auto_id({"type": "homeslice/assets/photo/upload", "name": "Holiday.jpg", "data": photo, "px": 1024})
     framed = (await client.receive_json())["result"]
@@ -1261,6 +1260,51 @@ async def test_photo_upload_is_shrunk_turned_upright_and_without_metadata(hass: 
     assert (await refused("data:text/plain;base64,aGk="))["code"] == "invalid_photo"
     assert (await refused(photo, hass_read_only_access_token))["code"] == "unauthorized"
 
+
+
+async def test_photos_need_a_login_and_private_ones_an_admin(hass: HomeAssistant, setup, hass_ws_client, hass_client, hass_client_no_auth, hass_read_only_access_token) -> None:
+    """No photo without a login, also by its full address; a private entry's only for admins, whoever signs the address."""
+    client = await hass_ws_client(hass)
+
+    async def upload(name: str) -> str:
+        await client.send_json_auto_id({"type": "homeslice/assets/photo/upload", "name": name, "data": PNG})
+        return (await client.receive_json())["result"]["file"]
+
+    shown, framed, noted, private, private_note, unused = [await upload(n) for n in ("shown", "framed", "noted", "private", "private-note", "unused")]
+    house = model()
+    room = house["levels"][0]["rooms"][0]
+    room["info"] = {"note": f"The valve:\n\n![closed]({noted})", "photos": [shown], "notes": [{"text": f"![]({private_note})", "private": True}]}
+    room["furniture"] = [
+        {"type": "item", "at": [1, 1], "model": "modern:picture_frame", "picture": framed},
+        {"type": "shelf", "at": [2, 1], "info": {"photos": [private], "private": True}},
+    ]
+    await hass.data[DOMAIN]["store"].async_save("home", house, "test")
+
+    everyone, admins = [shown, framed, noted], [private, private_note, unused]
+    nobody, admin, someone = await hass_client_no_auth(), await hass_client(), await hass_client(hass_read_only_access_token)
+
+    async def status(who, file: str) -> int:
+        return (await who.get(f"/api/homeslice/photos/{file}")).status
+
+    for file in everyone + admins:
+        assert await status(nobody, file) == 401
+        assert (await nobody.get(f"/homeslice_assets/photos/{file}")).status == 404
+        assert await status(admin, file) == 200
+    assert [await status(someone, f) for f in everyone] == [200] * 3
+    assert [await status(someone, f) for f in admins] == [404] * 3
+    assert await status(admin, "gone-0000000000000000.jpg") == 404
+    for odd in ("..%2F..%2Fcustom_models.json", "custom_models.json", ".jpg"):
+        assert await status(admin, odd) in (400, 404)
+
+    # as the card shows them: an address signed for the user, without another login
+    async def signed(token: str | None, file: str) -> int:
+        ws = await hass_ws_client(hass, token) if token else client
+        await ws.send_json_auto_id({"type": "auth/sign_path", "path": f"/api/homeslice/photos/{file}", "expires": 60})
+        return (await nobody.get((await ws.receive_json())["result"]["path"])).status
+
+    assert await signed(None, private) == 200
+    assert await signed(hass_read_only_access_token, shown) == 200
+    assert await signed(hass_read_only_access_token, private) == 404
 
 
 async def test_backup_over_http_for_scripts(hass: HomeAssistant, setup, hass_client, hass_read_only_access_token) -> None:

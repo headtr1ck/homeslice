@@ -5,6 +5,7 @@ POST /api/homeslice/validate             body: a house as YAML or JSON → its i
 GET  /api/homeslice/houses/<id>          the house as YAML
 PUT  /api/homeslice/houses/<id>          body: YAML or JSON; validated, saved (admins)
 POST /api/homeslice/houses/<id>/restore  back to the version before the last save (admins)
+GET  /api/homeslice/photos/<file>        a photo of the house book or a picture frame (of a private entry: admins)
 GET  /api/homeslice/backup               everything in one zip: houses, plan images, models, photos (admins)
 POST /api/homeslice/backup               body: such a zip; restored, every file checked (admins)
 """
@@ -12,6 +13,7 @@ POST /api/homeslice/backup               body: such a zip; restored, every file 
 from __future__ import annotations
 
 from http import HTTPStatus
+from typing import Any
 
 from aiohttp import web
 
@@ -23,7 +25,7 @@ from .backup import MAX_TOTAL, BackupError, async_backup, async_restore
 from .const import DOMAIN
 from .llm import async_save_text, guide, parse, to_yaml
 from .store import ModelError, for_user
-from .validate import validate
+from .validate import PHOTO, validate
 
 
 class GuideView(HomeAssistantView):
@@ -78,6 +80,34 @@ class RestoreView(HomeAssistantView):
         return self.json({"restored": house_id})
 
 
+def shows_photo(value: Any, file: str) -> bool:
+    """Whether a house has this photo anywhere: in an entry's `photos`, a picture frame, or a note's Markdown."""
+    if isinstance(value, dict):
+        return any(shows_photo(v, file) for v in value.values())
+    if isinstance(value, list):
+        return any(shows_photo(v, file) for v in value)
+    return isinstance(value, str) and (value == file or f"]({file})" in value)
+
+
+class PhotoView(HomeAssistantView):
+    """The photos, for who is logged in (a picture on a page: by an address signed for its user).
+
+    Someone who isn't an admin gets those of the houses as they may see them: not a private
+    entry's, nor one no house shows (any more).
+    """
+
+    url = "/api/homeslice/photos/{file}"
+    name = "api:homeslice:photo"
+
+    async def get(self, request: web.Request, file: str) -> web.StreamResponse:
+        data = request.app[KEY_HASS].data[DOMAIN]
+        user = request["hass_user"]
+        # (what may not be seen looks like what isn't there)
+        if not PHOTO.match(file) or not (user.is_admin or any(shows_photo(for_user(data["store"].get(h["id"]), user), file) for h in data["store"].summary())):
+            return self.json_message("No such photo", HTTPStatus.NOT_FOUND)
+        return web.FileResponse(data["assets"].folder("photos") / file, headers={"Cache-Control": "private, max-age=3600"})
+
+
 class BackupView(HomeAssistantView):
     """Homeslice's own backup, for a script that keeps copies elsewhere (a long-lived token of an admin)."""
 
@@ -105,5 +135,5 @@ class BackupView(HomeAssistantView):
 
 
 def async_register_views(hass: HomeAssistant) -> None:
-    for view in (GuideView, ValidateView, HouseView, RestoreView, BackupView):
+    for view in (GuideView, ValidateView, HouseView, RestoreView, PhotoView, BackupView):
         hass.http.register_view(view())

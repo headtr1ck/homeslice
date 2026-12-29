@@ -28,7 +28,7 @@ test.describe.serial("card, the house book", () => {
     setBrowser(b);
     ({ page, errors } = await open("dev/fixtures/demo-hass.json", { feedback: false }, undefined, undefined, { icons: true }));
     // the house book's photos as Home Assistant would serve them: a picture for any name
-    await page.route("**/homeslice_assets/photos/**", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
+    await page.route("**/api/homeslice/photos/*?authSig=fake", (route) => route.fulfill({ path: "assets/thumbs/sofa.png", contentType: "image/png" }));
     await act(page, async () => {
       await page.evaluate(() => {
         const m = structuredClone(window.__demoModel);
@@ -87,7 +87,7 @@ test.describe.serial("card, the house book", () => {
     assert((await book.locator(".tasks li strong").nth(1).textContent()) === "drain", "steps aren't Markdown");
     assert((await book.locator('.links a[href="https://example.com/valve.pdf"]').textContent()).includes("Manual"), "no link");
     const srcs = await book.locator(".photos img").evaluateAll((imgs) => imgs.map((i) => i.getAttribute("src")));
-    assert(JSON.stringify(srcs) === JSON.stringify(["/homeslice_assets/photos/main-valve-0000000000000001.jpg", "/homeslice_assets/photos/main-valve-0000000000000002.jpg"]), `photos: ${JSON.stringify(srcs)}`);
+    assert(JSON.stringify(srcs) === JSON.stringify(["/api/homeslice/photos/main-valve-0000000000000001.jpg?authSig=fake", "/api/homeslice/photos/main-valve-0000000000000002.jpg?authSig=fake"]), `photos: ${JSON.stringify(srcs)}`);
     await panel().screenshot({ path: join(out, "card-house-book.png") });
     await close();
   });

@@ -246,7 +246,7 @@ A picture on another site isn't loaded; it shows as a link to it.
 
 Photos are uploaded in the editor's *House book* section. Home Assistant keeps them small
 (1600 px), turns them upright and drops what the camera adds (such as where the photo was
-taken); they are part of Home Assistant's backups and of Homeslice's own backup. The card
+taken). Only someone logged in to Home Assistant can open them, and a `private` entry's only admins; they are part of Home Assistant's backups and of Homeslice's own backup. The card
 shows an entry's photos; a note can show one where it fits, by its file name:
 `![The valve, closed](main-water-shutoff-3f9a0c1d2e3b4a5c.jpg)` (the editor's *Into the
 note* button writes that).

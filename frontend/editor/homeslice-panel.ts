@@ -204,7 +204,8 @@ import {
   straightenSection,
 } from "./ops";
 import { sectionRooms } from "../model/sections";
-import { isDate, isEvery, photoUrl } from "../model/info";
+import { photosSigned, photoSrc, signPhotosWith } from "../ha/photos";
+import { isDate, isEvery } from "../model/info";
 import { markdownCss, renderMarkdown } from "../card/markdown";
 import { BOOK_CSS, BOOK_DEFAULTS, bookFloors, houseBook, taskWords, type BookOptions, type BookWords, type FloorPlan } from "./housebook";
 
@@ -847,6 +848,7 @@ export class HomeslicePanel extends LitElement {
   set hass(hass: Hass | undefined) {
     const first = !this._hass && hass;
     this._hass = hass;
+    signPhotosWith(hass);
     void loadLanguage(hass?.locale?.language).then((loaded) => loaded && this.requestUpdate());
     if (first) void this.loadHouses();
     // live readings (robots, lights) follow HA, at most once a second
@@ -4854,7 +4856,7 @@ export class HomeslicePanel extends LitElement {
       ${kindId === "picture_frame"
         ? html`<div class="frame-picture" data-frame-picture>
             <span class="muted">${this.t("editor.picture")}</span>
-            ${f.picture ? html`<img src=${photoUrl(f.picture)} alt=${f.picture} />` : nothing}
+            ${f.picture ? html`<img src=${photoSrc(f.picture)} alt=${f.picture} />` : nothing}
             <label class="info-upload">
               <input
                 type="file"
@@ -7112,7 +7114,7 @@ export class HomeslicePanel extends LitElement {
       <div class="info-photos">
         ${(info?.photos ?? []).map(
           (f, i) => html`<figure data-info-photo=${i}>
-            <img src=${photoUrl(f)} alt=${f} loading="lazy" />
+            <img src=${photoSrc(f)} alt=${f} loading="lazy" />
             <figcaption>
               <button class="icon" title=${this.t("editor.info_photo_insert")} @click=${() => put({ note: `${info?.note ? `${info.note.trimEnd()}\n\n` : ""}![](${f})` })}><ha-icon icon="mdi:text-box-plus-outline"></ha-icon></button>
               <button class="icon" title=${this.t("editor.info_remove")} @click=${() => put({ photos: info!.photos!.filter((_, j) => j !== i) })}><ha-icon icon="mdi:close"></ha-icon></button>
@@ -7172,10 +7174,12 @@ export class HomeslicePanel extends LitElement {
       links: this.t("card.info_links"),
     };
     const plans = this._book.plans ? await this.floorPlans(house, issues, bookFloors(house, this._book, words), words) : new Map<string, FloorPlan>();
-    const { book } = houseBook(house, this._book, words, plans);
-    // drawn here (texts escaped by lit), then written into the page as it is
+    // drawn here (texts escaped by lit), then written into the page as it is: once its photos have their addresses
     const box = document.createElement("div");
-    render(book, box);
+    const draw = () => render(houseBook(house, this._book, words, plans).book, box);
+    draw();
+    await photosSigned();
+    draw();
     page.document.open();
     page.document.write(`<!doctype html><html lang="${lang ?? "en"}"><head><meta charset="utf-8"><base href="${location.origin}/"><title>${this.t("editor.book")}</title><style>${BOOK_CSS}</style></head><body>${box.innerHTML}</body></html>`);
     page.document.close();

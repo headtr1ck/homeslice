@@ -2,6 +2,7 @@
 // turn the little preview into the angle the card should show, and set the look.
 
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { signPhotosWith } from "../ha/photos";
 import { HEATMAPS, VALUE_KINDS, entityName, measures, type Hass } from "../ha/hass";
 import { asControls, isEntity, isFloors, isJoined, isPreset, isRooms, LAYOUTS, STYLES, looksOf, modesOf, planTurn, layoutOf, positionOf, POSITIONS, ROOM_SHOWS, ROOM_SWITCHES, buttonsOf, excluded, isTiles, showOf, TOOLS, type Control, type ControlGroup, type PlanTurn, type RoomShow, type Rooms, type RoomSwitch, type SmallButton, type Tool } from "./controls";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
@@ -107,6 +108,7 @@ export class HomesliceCardEditor extends LitElement {
   set hass(hass: Hass) {
     const first = !this._hass;
     this._hass = hass;
+    signPhotosWith(hass);
     void loadLanguage(hass?.locale?.language).then((loaded) => loaded && this.requestUpdate());
     if (first) void this.loadHouses();
   }
