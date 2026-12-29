@@ -139,6 +139,11 @@ def check_links(gltf: Any, files: bool = False) -> None:
                 raise AssetError("The model loads files from elsewhere; only self-contained models are allowed")
 
 
+def check_glb(blob: bytes) -> None:
+    """Refuse a .glb that isn't one or loads files from elsewhere (blocking: a large one takes a while to read)."""
+    check_links(glb_json(blob))
+
+
 def clean_photo(blob: bytes, px: int = PHOTO_PX) -> tuple[bytes, str]:
     """A picture made fit to keep and show (blocking): a JPEG, PNG or WebP only; upright as
     the camera was held; at most `px` (PHOTO_PX for the house book); and saved again without its metadata, so a phone's
@@ -318,8 +323,9 @@ class Assets:
                 if resp.status != 200:
                     raise AssetError(f"Poly Haven answered {resp.status}")
                 blobs[target / path] = await resp.read()
+        gltf = blobs[target / f"{asset_id}_{RESOLUTION}.gltf"]
         try:
-            check_links(json.loads(blobs[target / f"{asset_id}_{RESOLUTION}.gltf"]), files=True)
+            await self.hass.async_add_executor_job(lambda: check_links(json.loads(gltf), files=True))
         except ValueError as err:
             raise AssetError(f"Unusable model: {err}") from err
 
@@ -442,8 +448,13 @@ class Assets:
             raise AssetError("Upload a .glb file (binary glTF)")
         if len(data) > MAX_UPLOAD_CHARS:
             raise AssetError("The model is too large (12 MB at most)")
-        blob = base64.b64decode(data.split(",", 1)[1])
-        check_links(glb_json(blob))
+
+        def read() -> bytes:
+            blob = base64.b64decode(data.split(",", 1)[1])
+            check_glb(blob)
+            return blob
+
+        blob = await self.hass.async_add_executor_job(read)
         if draft:
             return await self.async_draft(name, blob)
         return await self.async_custom_store(name, blob)
@@ -522,13 +533,13 @@ class Assets:
         size and triangles. Made once per detail."""
         original, path = self._draft_path(draft), self._draft_path(draft, detail)
 
-        def make() -> bytes:
+        def make() -> dict[str, int]:
             if not path.exists():
                 path.write_bytes(_shrunk(original.read_bytes(), detail))
-            return path.read_bytes()
+            light = path.read_bytes()
+            return {"bytes": len(light), "triangles": triangle_count(light)}
 
-        light = await self.hass.async_add_executor_job(make)
-        return {"url": f"{ASSETS_URL}/{DRAFTS}/{path.name}", "bytes": len(light), "triangles": triangle_count(light), "detail": detail}
+        return {"url": f"{ASSETS_URL}/{DRAFTS}/{path.name}", **await self.hass.async_add_executor_job(make), "detail": detail}
 
     async def async_draft_keep(self, draft: str, detail: int) -> dict[str, Any]:
         """Keeps the draft with at most `detail` triangles (0: all), as a model of the house."""
@@ -562,12 +573,12 @@ class Assets:
             raise AssetError("Upload a JPEG, PNG or WebP picture")
         if len(data) > MAX_PHOTO_CHARS:
             raise AssetError("The picture is too large (15 MB at most)")
-        try:
-            blob = base64.b64decode(data.split(",", 1)[1], validate=True)
-        except ValueError as err:
-            raise AssetError("The upload is broken") from err
 
         def keep() -> dict[str, Any]:
+            try:
+                blob = base64.b64decode(data.split(",", 1)[1], validate=True)
+            except ValueError as err:
+                raise AssetError("The upload is broken") from err
             small, ext = clean_photo(blob, px)
             file = photo_file_name(name, ext)
             folder = self.folder("photos")
@@ -720,7 +731,7 @@ def _shrunk(blob: bytes, detail: int = MAX_TRIANGLES) -> bytes:
     still a valid model; else as it was."""
     try:
         small = shrink_glb(simplify_glb(blob, detail) if detail else blob, MAX_PX)
-        check_links(glb_json(small))
+        check_glb(small)
     except Exception as err:  # noqa: BLE001 - a model that can't be shrunk is kept as it is
         _LOGGER.debug("Model kept as it is: %s", err)
         return blob

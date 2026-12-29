@@ -91,7 +91,8 @@ def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection
 async def ws_backup(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Everything in one zip, as a data URL (admins only)."""
     blob = await async_backup(hass)
-    connection.send_result(msg["id"], {"name": "homeslice-backup.zip", "data": "data:application/zip;base64," + base64.b64encode(blob).decode()})
+    data = await hass.async_add_executor_job(lambda: "data:application/zip;base64," + base64.b64encode(blob).decode())
+    connection.send_result(msg["id"], {"name": "homeslice-backup.zip", "data": data})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "homeslice/backup/restore", vol.Required("data"): str})
@@ -101,7 +102,7 @@ async def ws_backup_restore(hass: HomeAssistant, connection: websocket_api.Activ
     """Restore a backup zip (data URL; admins only)."""
     data = msg["data"]
     try:
-        blob = base64.b64decode(data.split(",", 1)[1] if data.startswith("data:") else data, validate=False)
+        blob = await hass.async_add_executor_job(lambda: base64.b64decode(data.split(",", 1)[1] if data.startswith("data:") else data, validate=False))
         result = await async_restore(hass, blob)
     except (BackupError, ValueError) as err:
         connection.send_error(msg["id"], "invalid_backup", str(err))

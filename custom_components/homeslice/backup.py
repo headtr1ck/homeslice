@@ -16,7 +16,7 @@ import zipfile
 
 from homeassistant.core import HomeAssistant
 
-from .assets import ID, PHOTO_NAME, AssetError, check_links, check_photo, glb_json
+from .assets import ID, PHOTO_NAME, AssetError, check_glb, check_photo
 from .const import DOMAIN
 from .store import ModelError
 from .underlay import UnderlayError
@@ -74,7 +74,8 @@ async def async_backup(hass: HomeAssistant) -> bytes:
     return await hass.async_add_executor_job(build)
 
 
-def _read(blob: bytes) -> dict[str, bytes]:
+def _read(blob: bytes) -> tuple[dict[str, bytes], dict[str, Any]]:
+    """The backup's files, and what those with JSON hold; its models checked (blocking: plan images and models are large)."""
     try:
         z = zipfile.ZipFile(io.BytesIO(blob))
     except zipfile.BadZipFile as err:
@@ -95,27 +96,36 @@ def _read(blob: bytes) -> dict[str, bytes]:
         raise BackupError("The backup's manifest is broken") from err
     if manifest.get("format") != FORMAT:
         raise BackupError("Not a Homeslice backup")
-    return files
+    parsed: dict[str, Any] = {}
+    for name, content in files.items():
+        if name.endswith(".json"):
+            try:
+                parsed[name] = json.loads(content)
+            except ValueError as err:
+                raise BackupError(f"{name}: {err}") from err
+        elif name.startswith("models/"):
+            asset_id = name[len("models/") : -len(".glb")]
+            if not ID.match(asset_id) or len(content) > MAX_MODEL:
+                raise BackupError(f"Model {asset_id} is not allowed")
+            try:
+                check_glb(content)
+            except AssetError as err:
+                raise BackupError(f"Model {asset_id}: {err}") from err
+    return files, parsed
 
 
 async def async_restore(hass: HomeAssistant, blob: bytes) -> dict[str, Any]:
     """Puts everything back; houses keep their ids, models theirs (houses refer to them)."""
     data = hass.data[DOMAIN]
     store, underlays, assets = data["store"], data["underlays"], data["assets"]
-    files = await hass.async_add_executor_job(_read, blob)
+    files, parsed = await hass.async_add_executor_job(_read, blob)
     # models first: the houses use them
-    index = json.loads(files.get("models/index.json", b"{}"))
+    index = parsed.get("models/index.json", {})
     models: dict[str, tuple[dict[str, Any], bytes]] = {}
     for name, content in files.items():
         if not name.startswith("models/") or not name.endswith(".glb"):
             continue
         asset_id = name[len("models/") : -len(".glb")]
-        if not ID.match(asset_id) or len(content) > MAX_MODEL:
-            raise BackupError(f"Model {asset_id} is not allowed")
-        try:
-            check_links(glb_json(content))
-        except AssetError as err:
-            raise BackupError(f"Model {asset_id}: {err}") from err
         meta = index.get(asset_id) if isinstance(index.get(asset_id), dict) else {}
         models[asset_id] = ({"name": str(meta.get("name", "Model"))[:80], "size": len(content)}, content)
 
@@ -149,22 +159,21 @@ async def async_restore(hass: HomeAssistant, blob: bytes) -> dict[str, Any]:
 
     await hass.async_add_executor_job(write_photos)
     houses = []
-    for name, content in files.items():
+    for name, content in parsed.items():
         if not name.startswith("houses/"):
             continue
         house_id = name[len("houses/") : -len(".json")]
         try:
-            await store.async_save(house_id, json.loads(content), "backup")
-        except (ModelError, ValueError) as err:
+            await store.async_save(house_id, content, "backup")
+        except ModelError as err:
             raise BackupError(f"House {house_id}: {err}") from err
         houses.append(house_id)
     # named versions, oldest first, for the houses restored (a house's own ones are kept)
-    for name, content in files.items():
+    for name, kept in parsed.items():
         house_id = name[len("versions/") : -len(".json")]
         if not name.startswith("versions/") or house_id not in houses:
             continue
         try:
-            kept = json.loads(content)
             have = {(v["name"], v["saved"]) for v in store.versions(house_id)}
             for v in kept if isinstance(kept, list) else []:
                 if isinstance(v, dict) and isinstance(v.get("model"), dict) and (str(v.get("name", "")), v.get("saved")) not in have:
@@ -172,11 +181,11 @@ async def async_restore(hass: HomeAssistant, blob: bytes) -> dict[str, Any]:
         except (ModelError, ValueError, KeyError) as err:
             raise BackupError(f"Versions of {house_id}: {err}") from err
     plans = 0
-    for name, content in files.items():
+    for name, content in parsed.items():
         if not name.startswith("underlays/"):
             continue
         house_id = name[len("underlays/") : -len(".json")]
-        for level_id, plan in (json.loads(content).get("levels") or {}).items():
+        for level_id, plan in (content.get("levels") or {}).items():
             # a level's further backdrops are kept as "level#slot"
             if isinstance(plan, dict) and isinstance(level_id, str) and BACKDROP.match(level_id) and ID.match(house_id):
                 try:

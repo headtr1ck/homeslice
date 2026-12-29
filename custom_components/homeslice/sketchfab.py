@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 
-from .assets import USER_AGENT, AssetError, Assets, check_links, glb_json
+from .assets import USER_AGENT, AssetError, Assets, check_glb
 from .glbsimplify import MAX_TRIANGLES
 
 _LOGGER = logging.getLogger(__name__)
@@ -172,7 +172,7 @@ class Sketchfab:
                 if len(data) > MAX_BYTES:
                     raise AssetError("This model is too large (40 MB at most)")
             blob = bytes(data)
-        check_links(glb_json(blob))
+        await self.hass.async_add_executor_job(check_glb, blob)
         lic = licence_of(model)
         user = model.get("user") or {}
         thumbs = sorted((model.get("thumbnails") or {}).get("images", []), key=lambda t: abs(t.get("width", 0) - 256))

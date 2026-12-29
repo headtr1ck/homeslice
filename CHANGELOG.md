@@ -15,6 +15,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 - **A card for one floor:** `rooms: [ground]` shows only that floor, without buttons for the others, and rooms you add to it
   later appear by themselves. In the card's editor: *Rooms and labels → Only this floor*. If a room has the floor's name, the
   name still means the room; `ground/*` is always the floor.
+- **Large files no longer hold up Home Assistant.** While you made or restored a backup, uploaded a model or a photo, or added
+  a model from Sketchfab, all of Home Assistant could stand still for a moment. That work runs in the background now.
 
 ## [0.8.0](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.0) – 2026-12-28
 
