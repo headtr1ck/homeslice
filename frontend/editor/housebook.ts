@@ -7,7 +7,8 @@
 import { html, nothing, svg, type TemplateResult } from "lit";
 import { markdownCss, renderMarkdown } from "../card/markdown";
 import { bbox, labelPoint } from "../model/geometry";
-import { photoUrl, taskWhen } from "../model/info";
+import { photoSrc } from "../ha/photos";
+import { taskWhen } from "../model/info";
 import type { House, InfoInput, NoteInput, TaskInput, Vec2 } from "../model/types";
 
 export interface BookOptions {
@@ -143,7 +144,7 @@ function entry(e: Entry, n: number, o: BookOptions, w: BookWords): TemplateResul
           </div>`;
         })
       : nothing}
-    ${o.photos && i.photos?.length ? html`<div class="photos">${i.photos.map((f) => html`<img src=${photoUrl(f)} alt="" />`)}</div>` : nothing}
+    ${o.photos && i.photos?.length ? html`<div class="photos">${i.photos.map((f) => html`<img src=${photoSrc(f)} alt="" />`)}</div>` : nothing}
     ${o.facts && facts.length ? html`<h4>${w.facts}</h4><dl>${facts.map(([k, v]) => html`<dt>${k}</dt><dd>${String(v)}</dd>`)}</dl>` : nothing}
     ${o.tasks && i.tasks?.length
       ? html`<h4>${w.tasks}</h4>

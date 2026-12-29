@@ -7,7 +7,7 @@ import { effectAt, effectSeed, visibleStep } from "./effects";
 import type { LightEffect } from "../ha/hass";
 import { conditionKey, treeStage } from "../model/seasons";
 import { resolveKind } from "../model/modern";
-import { PHOTOS_URL } from "../model/info";
+import { photoUrl } from "../ha/photos";
 import { LAMP_RANGE, LampReach, inRange, reachMap, readsLampReach, type Blocker } from "./lamp-reach";
 import { Weather, type WeatherKind } from "./weather";
 import * as THREE from "three";
@@ -2829,7 +2829,7 @@ if (snowCover > 0.05) {
    * A picture frame's own picture on its photo part: filling it (cut on the longer side), with
    * the shine its frame gives (glass and acrylic gleam, canvas and paper don't); shown once loaded.
    */
-  private ownPicture(piece: THREE.Object3D, url: string, materials: Set<THREE.Material>) {
+  private ownPicture(piece: THREE.Object3D, file: string, materials: Set<THREE.Material>) {
     piece.traverse((o) => {
       if (!(o instanceof THREE.Mesh) || Array.isArray(o.material) || o.material.userData.part !== "photo") return;
       o.geometry.computeBoundingBox();
@@ -2839,7 +2839,7 @@ if (snowCover > 0.05) {
       m.userData = { ...o.material.userData, own: true, piece: true };
       o.material = m;
       materials.add(m);
-      new THREE.TextureLoader().load(url, (t) => {
+      const show = (t: THREE.Texture<HTMLImageElement>) => {
         t.colorSpace = THREE.SRGBColorSpace;
         const a = t.image.width / t.image.height;
         const frame = size.x / Math.max(1e-6, size.y);
@@ -2854,7 +2854,8 @@ if (snowCover > 0.05) {
         m.visible = true;
         m.needsUpdate = true;
         this.onChange?.();
-      });
+      };
+      void photoUrl(file).then((url) => url && new THREE.TextureLoader().load(url, show));
     });
   }
 
@@ -4121,7 +4122,7 @@ if (snowCover > 0.05) {
       if (f.entity?.startsWith("light.")) this.linkGlow(f.entity, piece, materials);
       else if (f.entity) this.linkDevice(f.entity, piece, materials);
       // its own picture (a picture frame's) wins over a linked image entity's
-      if (f.picture) this.ownPicture(piece, `${PHOTOS_URL}/${f.picture}`, materials);
+      if (f.picture) this.ownPicture(piece, f.picture, materials);
       g.add(piece);
       if (g.userData.drape) g.userData.drape(piece);
       // a faded tree's new model fades too (checked again on the next frame)

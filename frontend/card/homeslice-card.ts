@@ -27,7 +27,8 @@ import { ruleMatches, ruleText, type StateRule } from "../ha/rules";
 import { summaryBadges, summaryOver, summaryShown, type SummaryBadge, type SummaryConfig, type SummaryTexts } from "../ha/summaries";
 import { placedOver } from "./placement";
 import { markdownCss, plainText, renderMarkdown } from "./markdown";
-import { nextDue, notesNow, ON_STATES, photoUrl, taskWhen } from "../model/info";
+import { photoSrc, signPhotosWith } from "../ha/photos";
+import { nextDue, notesNow, ON_STATES, taskWhen } from "../model/info";
 import { hasEntries, searchHouse, type Found } from "./search";
 import { placeOf, urgency, type Item, type Place } from "./attention";
 import { clockText, isNight } from "../ha/kiosk";
@@ -1191,6 +1192,7 @@ export class HomesliceCard extends LitElement {
    */
   set hass(hass: Hass | undefined) {
     this._hass = hass;
+    signPhotosWith(hass);
     void loadLanguage(hass?.locale?.language).then((loaded) => {
       if (!loaded) return;
       this.requestUpdate();
@@ -4013,7 +4015,7 @@ export class HomesliceCard extends LitElement {
       )}
       ${info.photos?.length
         ? html`<div class="photos">
-            ${info.photos.map((f) => html`<a href=${photoUrl(f)} target="_blank" rel="noopener"><img src=${photoUrl(f)} alt="" loading="lazy" /></a>`)}
+            ${info.photos.map((f) => html`<a href=${photoSrc(f)} target="_blank" rel="noopener"><img src=${photoSrc(f)} alt="" loading="lazy" /></a>`)}
           </div>`
         : nothing}
       ${facts.length
