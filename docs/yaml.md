@@ -219,7 +219,9 @@ info:
 ```
 
 A `private` entry or note never leaves Home Assistant for someone who isn't an admin: the
-card, the HTTP API and their AI assistants get the house without it.
+card, the HTTP API and their AI assistants get the house without it. The integration's
+diagnostics file leaves it out for admins, too, as such files are shared in issues; the rest
+of the house is in there.
 
 The card shows the notes that apply now, the most pressing first: one whose entity is on
 (the leak), then the season's, then the plain `note` and the others.

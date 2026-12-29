@@ -5,6 +5,11 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **Private house-book entries are no longer in the diagnostics file.** Until now the file (*Download diagnostics* on the
+  integration's page) had the notes marked `private: true`, too, such as an alarm code. If you shared one, e.g. in an
+  issue, delete it there and change the codes in it.
+- **Only administrators can run `homeslice.import_files`**, as it can replace houses. Automations still can.
+
 **What's new:**
 
 - **A card for one floor:** `rooms: [ground]` shows only that floor, without buttons for the others, and rooms you add to it
