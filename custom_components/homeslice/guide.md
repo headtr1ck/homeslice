@@ -148,7 +148,8 @@ vertical:
   paint_sage, acoustic_oak, pine_boards, stone_wall, brick_red, tile_subway…) and `wall_sides: {north: acoustic_oak}`
   for one side in another finish. `facade` on the house is the outside of the exterior
   walls (render_white, brick_red, wood_cladding…). All finishes are in the catalogue; a
-  Poly Haven texture is `polyhaven:<texture id>`.
+  Poly Haven texture is `polyhaven:<texture id>`, a picture uploaded in the editor
+  `photo:<file>@<metres it is wide>`. A `modern:` piece's `finish` and `accent` take both, too.
 
 ### Openings (doors and windows)
 

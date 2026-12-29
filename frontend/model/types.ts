@@ -111,7 +111,7 @@ export interface RoomInput extends ShapeInput, Partial<Record<RoomReading, strin
   /** What its label on cards says instead of the area's name ("Bathroom"), or an icon (mdi:shower); panels and lists keep the full one. */
   display_name?: string;
   kind?: RoomKind;
-  /** The floor's finish: wood, oak_herringbone, tile_white, concrete… or polyhaven:<texture> (see model/finishes.ts). */
+  /** The floor's finish: wood, oak_herringbone, tile_white, concrete…, polyhaven:<texture> or photo:<file>@<metres wide> (see model/finishes.ts). */
   floor?: string;
   /** The finish of the room's inside walls: paint_white, acoustic_oak, brick_red… (default plain white). */
   wall?: string;
@@ -278,7 +278,7 @@ export interface FurnitureInput {
    * houses shows the type's default piece.
    */
   model?: string;
-  /** Modern pieces: the finish, the main colour or material (e.g. oak, white, grey; see model/modern.ts). */
+  /** Modern pieces: the finish, the main colour or material (e.g. oak, white, grey; see model/modern.ts), or a texture: polyhaven:<id>, photo:<file>@<metres wide>. */
   finish?: string;
   /** Modern pieces with a second colour: legs, frame, shade or base (e.g. black, brass, oak). */
   accent?: string;

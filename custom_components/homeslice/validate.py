@@ -20,12 +20,12 @@ from typing import Any
 MISSING: Any = object()
 """A key that isn't there (JavaScript's undefined), unlike an explicit null."""
 
-TEXTURE_REF = re.compile(r"^polyhaven:[A-Za-z0-9_-]+$")
-FLOOR_HINT = "a floor finish like wood, oak_herringbone or tile_white (see the catalogue) or polyhaven:<texture>"
+TEXTURE_REF = re.compile(r"^(polyhaven:[A-Za-z0-9_-]+|photo:[A-Za-z0-9][A-Za-z0-9_.-]*\.(jpe?g|png|webp)(@(?!0*\.?0*$)[0-9]+(\.[0-9]+)?)?)$")
+FLOOR_HINT = "a floor finish like wood, oak_herringbone or tile_white (see the catalogue), polyhaven:<texture> or photo:<file>@<metres>"
 BLIND_STYLES = ["roller", "venetian"]
 COVER_STYLES = ["roller", "venetian"]
-ROOF_HINT = "a roof covering like roof_clay, roof_slate or roof_metal (see the catalogue) or polyhaven:<texture>"
-WALL_HINT = "a wall finish like paint_white, acoustic_oak or brick_red (see the catalogue) or polyhaven:<texture>"
+ROOF_HINT = "a roof covering like roof_clay, roof_slate or roof_metal (see the catalogue), polyhaven:<texture> or photo:<file>@<metres>"
+WALL_HINT = "a wall finish like paint_white, acoustic_oak or brick_red (see the catalogue), polyhaven:<texture> or photo:<file>@<metres>"
 MODEL_REF = re.compile(r"^(builtin|(kenney|polyhaven|custom|modern|piece):[A-Za-z0-9_-]+)$")
 LIGHT_TYPES = ["lamp", "spot", "strip", "indirect"]
 SIDES = ["north", "south", "east", "west"]

@@ -26,13 +26,17 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   games and music, fences and paths, pools and play.
 - **Shelves, wardrobes, desks and more in the sizes shops sell them**, one tap each, and the library finds them by the names
   many know them by ("Billy", "Kallax", "Pax", "Poäng"…). It also finds a piece by its looks ("cargo bike").
-
 - **More woods and stones.** Every piece that came in oak or walnut also comes in birch, pine, beech, cherry, teak and dark oak,
   each with its own grain; worktops in granite and black marble, too. New for floors: pine boards, dark and whitewashed oak, teak,
   bamboo, cork, granite and black marble; for walls: pine panelling, birch and dark oak veneer, cork and natural stone. The dots
   to pick a finish show the grain.
 - **Floors, walls and roofs repeat without a seam.** Where a pattern repeated, every metre or two, marble veins, terrazzo chips
   and boards were cut off; now they run on. Boards, bricks and veins of the existing finishes lie a little differently than before.
+- **Any texture on your furniture.** The dashed "+" beside a piece's finishes opens Poly Haven's photo textures (wood, fabric,
+  leather, stone…) and pictures of your own: photograph your rug, your sofa's fabric or your worktop, upload it and say how wide
+  the picture is in reality. If its edges don't meet, it is mirrored, so no seam shows. Floors, walls and roofs take your own
+  pictures, too. They are kept like the house book's photos: without metadata, only for who is logged in, and in backups.
+- **The name of a finish** now stands above its dots in the editor, and changes to the one under the mouse.
 
 ## [0.8.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.1) – 2026-12-29
 

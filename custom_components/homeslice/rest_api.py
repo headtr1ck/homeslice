@@ -81,12 +81,12 @@ class RestoreView(HomeAssistantView):
 
 
 def shows_photo(value: Any, file: str) -> bool:
-    """Whether a house has this photo anywhere: in an entry's `photos`, a picture frame, or a note's Markdown."""
+    """Whether a house has this photo anywhere: in an entry's `photos`, a picture frame, a finish (`photo:<file>@<metres>`), or a note's Markdown."""
     if isinstance(value, dict):
         return any(shows_photo(v, file) for v in value.values())
     if isinstance(value, list):
         return any(shows_photo(v, file) for v in value)
-    return isinstance(value, str) and (value == file or f"]({file})" in value)
+    return isinstance(value, str) and (value == file or f"]({file})" in value or value.split("@")[0] == f"photo:{file}")
 
 
 class PhotoView(HomeAssistantView):

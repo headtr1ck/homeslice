@@ -30,6 +30,7 @@ import { ROOM_READINGS, type RoomReading } from "../model/types";
 import { addChips, chips, controls, iconButton, nameField, pick, row, slider, TURN } from "../ui/controls";
 import { deriveWalls, innerPolygon, leftIsStart, sideOfRoom, type Wall, type WallOpening } from "../model/walls";
 import { pieceReach } from "./reach";
+import { takesTexture } from "../render/modern";
 import { compareHouses, type Change } from "./compare";
 import { dayRange, SEASONS } from "../model/seasons";
 import { HouseRenderer } from "../render/scene";
@@ -41,7 +42,7 @@ import { FURNITURE, mountOf } from "../model/furniture";
 import { loadModel } from "../render/models";
 import { ModelCompare } from "./modelview";
 import { FINISHES, MODERN, TEXTURED, defaultKind, finishOf, growthOf, resolveKind, sizeOf, type Measure, type ModernKind } from "../model/modern";
-import { FINISHES_BY_ID, FINISH_GROUPS, FINISH_LIST, type Surface } from "../model/finishes";
+import { FINISHES_BY_ID, FINISH_GROUPS, FINISH_LIST, type Surface, TEXTURE_COLOR, isTexture, photoFinish } from "../model/finishes";
 import { finishPreview } from "../render/finishes";
 import {
   LIBRARY_SOURCES,
@@ -232,6 +233,8 @@ function readLayers(): Record<Layer, boolean> {
 }
 
 /** The furniture library's sources, shown as the furniture tool's sub-tools. */
+/** Pieces covered in cloth or leather: textures of those come first for them. */
+const UPHOLSTERED = new Set<FurnitureType>(["sofa", "sofa_corner", "armchair", "stool", "chair", "bed", "bed_single", "rug"]);
 const LIBRARY_ICONS: Record<LibrarySource, string> = { builtin: "mdi:shape-outline", polyhaven: "mdi:image-filter-hdr", sketchfab: "mdi:cube-scan", custom: "mdi:upload-outline" };
 
 /** A shape walls close off that no room fills: outside every room, or cut off a room (its host keeps `keep`). */
@@ -620,6 +623,9 @@ export class HomeslicePanel extends LitElement {
     _polyhaven: { state: true },
     _textures: { state: true },
     _finishSource: { state: true },
+    _texturesFor: { state: true },
+    _swatchHover: { state: true },
+    _ownTextures: { state: true },
     _textureFilter: { state: true },
     _textureBusy: { state: true },
     _entityFilter: { state: true },
@@ -780,7 +786,13 @@ export class HomeslicePanel extends LitElement {
   private _polyhaven: PolyhavenAsset[] | { error: string } | null = null;
   /** Poly Haven's textures for the finish pickers. */
   private _textures: PolyhavenTexture[] | { error: string } | null = null;
-  private _finishSource: "builtin" | "polyhaven" = "builtin";
+  private _finishSource: "builtin" | "polyhaven" | "custom" = "builtin";
+  /** Which piece's finish or second colour has the textures from outside open (`room/index/finish`). */
+  private _texturesFor: string | null = null;
+  /** The finish under the mouse: its name shows meanwhile. */
+  private _swatchHover: { part: "finish" | "accent"; id: string } | null = null;
+  /** Textures uploaded since the editor opened: still offered when no piece has them. */
+  private _ownTextures: string[] = [];
   private _textureFilter = "";
   private _textureBusy: string | null = null;
   private _entityFilter = "";
@@ -4883,24 +4895,8 @@ export class HomeslicePanel extends LitElement {
           </div>`
         : nothing}
       ${f.model ? html`<p class="muted">${this.t("editor.furniture_model")}: ${this.modelName(f.model)}</p>` : nothing}
-      ${kind
-        ? html`<div class="finishes" role="radiogroup" aria-label=${this.t("editor.furniture_finish")}>
-            <span class="muted">${this.t("editor.furniture_finish")}</span>
-            ${kind.finishes.map(
-              (x) => html`<button role="radio" class="swatch ${(f.finish ?? ownFinish) === x ? "active" : ""}" aria-checked=${(f.finish ?? ownFinish) === x}
-                title=${this.t(`finish.${x}` as StringKey)} data-finish=${x} style=${this.swatch(x)} @click=${() => set({ finish: x === ownFinish ? undefined : x })}></button>`,
-            )}
-          </div>`
-        : nothing}
-      ${kind?.accents
-        ? html`<div class="finishes" role="radiogroup" aria-label=${this.t("editor.furniture_accent")}>
-            <span class="muted">${this.t("editor.furniture_accent")}</span>
-            ${kind.accents.map(
-              (x, i) => html`<button role="radio" class="swatch ${(f.accent ?? kind.accents![0]) === x ? "active" : ""}" aria-checked=${(f.accent ?? kind.accents![0]) === x}
-                title=${this.t(`finish.${x}` as StringKey)} data-accent=${x} style=${this.swatch(x)} @click=${() => set({ accent: i === 0 ? undefined : x })}></button>`,
-            )}
-          </div>`
-        : nothing}
+      ${kind ? this.renderSwatches("finish", kind.finishes, f, kindId!, resolved!.options, ownFinish!, set) : nothing}
+      ${kind?.accents ? this.renderSwatches("accent", kind.accents, f, kindId!, resolved!.options, kind.accents[0], set) : nothing}
       <div class="row">
         ${mountOf(f) === "wall"
           ? html`<label>${this.t("editor.furniture_elevation")}
@@ -5952,6 +5948,97 @@ export class HomeslicePanel extends LitElement {
       <div class="picked"><span>${this.t("editor.building_roof")}</span>${this.renderFinishPicker("roof", b.finish, (roof_finish) => put({ roof_finish }), this.t("editor.default"))}</div>`;
   }
 
+  /**
+   * A piece's finish (or its second colour) as dots, the name of the one chosen (or under the
+   * mouse) beside the label; "+" opens the textures from outside, where one would show.
+   */
+  private renderSwatches(part: "finish" | "accent", list: string[], f: FurnitureInput, kind: string, options: Record<string, string>, standard: string, set: (patch: Partial<FurnitureInput>) => void) {
+    const current = f[part] ?? standard;
+    const pick = (id: string | undefined) => set({ [part]: id === standard ? undefined : id });
+    const shown = this._swatchHover?.part === part ? this._swatchHover.id : current;
+    const place = `${this._furn?.room}/${this._furn?.index}/${part}`;
+    const open = this._texturesFor === place;
+    const own = isTexture(current);
+    const label = this.t(part === "finish" ? "editor.furniture_finish" : "editor.furniture_accent");
+    const dot = (id: string) => html`<button role="radio" class="swatch ${current === id ? "active" : ""}" aria-checked=${current === id} aria-label=${this.swatchName(id)}
+      data-finish=${part === "finish" ? id : nothing} data-accent=${part === "accent" ? id : nothing} style=${this.swatch(id)}
+      @pointerenter=${(e: PointerEvent) => e.pointerType === "mouse" && (this._swatchHover = { part, id })} @pointerleave=${() => (this._swatchHover = null)}
+      @click=${() => pick(id)}>${this.photoPicture(id)}</button>`;
+    return html`<div class="finishes-of" data-part=${part}>
+      <div class="finishes" role="radiogroup" aria-label=${label}>
+        <span class="muted">${label}</span>
+        <span class="finish-name" data-finish-name=${part}>${this.swatchName(shown)}</span>
+        ${list.map(dot)}
+        ${own ? dot(current) : nothing}
+        ${own || takesTexture(kind, options)[part]
+          ? html`<button class="swatch add ${open ? "open" : ""}" data-texture-add=${part} title=${this.t("editor.texture_add")} aria-label=${this.t("editor.texture_add")} aria-expanded=${open}
+              @click=${() => (this._texturesFor = open ? null : place)}><ha-icon icon=${open ? "mdi:close" : "mdi:plus"}></ha-icon></button>`
+          : nothing}
+      </div>
+      ${this.renderPhotoWidth(current, pick)}
+      ${open ? html`<div class="texture-panel">${this.renderTextures(this._finishSource === "custom" ? "custom" : "polyhaven", f, current, (_e, id) => pick(id), pick)}</div>` : nothing}
+    </div>`;
+  }
+
+  /** The textures from outside: Poly Haven's, or one's own pictures; `where`: a surface, or the piece they are for. */
+  private renderTextures(source: "polyhaven" | "custom", where: Surface | FurnitureInput, current: string | undefined, choose: (e: Event, id: string | undefined) => void, pick: (id: string) => void) {
+    return html`${typeof where === "string" ? nothing : this.renderFinishSources(["polyhaven", "custom"], source)}
+      ${source === "polyhaven" ? this.renderTextureList(where, current, choose) : this.renderOwnTextures(where, current, choose, pick)}`;
+  }
+
+  private renderFinishSources(sources: ("builtin" | "polyhaven" | "custom")[], source: string) {
+    return html`<div class="library-sources" role="tablist">
+      ${sources.map(
+        (s) => html`<button role="tab" class=${s === source ? "active" : ""} aria-selected=${s === source} data-finish-source=${s} @click=${() => (this._finishSource = s)}>${this.t(s === "custom" ? "editor.texture_own" : (`editor.library_${s}` as StringKey))}</button>`,
+      )}
+    </div>`;
+  }
+
+  /** Pictures of one's own as textures: those this house uses (and those uploaded just now), and uploading another. */
+  private renderOwnTextures(where: Surface | FurnitureInput, current: string | undefined, choose: (e: Event, id: string | undefined) => void, pick: (id: string) => void) {
+    // (one picture may be used at several widths: listed once, as the piece at hand has it)
+    const refs = [...(current ? [current] : []), ...(JSON.stringify(this._model).match(/"photo:[^"]+"/g) ?? []).map((x) => x.slice(1, -1)), ...this._ownTextures].filter((x) => photoFinish(x));
+    const list = [...new Map(refs.reverse().map((x) => [photoFinish(x)!.file, x])).values()].reverse();
+    // a rug's picture is most likely the whole rug
+    const width = typeof where !== "string" && where.type === "rug" ? (where.size ?? FURNITURE.rug.size)[0] : 1;
+    return html`${list.length
+        ? html`<div class="finish-grid">
+            ${list.map((x) => html`<button class="finish ${current === x ? "active" : ""}" data-finish=${x} title=${this.finishName(x)} @click=${(e: Event) => choose(e, x)}>${this.finishSwatch(x)}<span>${this.finishName(x)}</span></button>`)}
+          </div>`
+        : nothing}
+      <label class="texture-upload">
+        <input type="file" accept="image/jpeg,image/png,image/webp" ?disabled=${this._photoBusy} @change=${(e: Event) => {
+          const input = e.target as HTMLInputElement;
+          void this.uploadPhotos([...(input.files ?? [])].slice(0, 1), ([file]) => {
+            const ref = `photo:${file}@${width}`;
+            this._ownTextures = [...this._ownTextures, ref];
+            pick(ref);
+          }, 1024);
+          input.value = "";
+        }} />
+        <ha-icon icon="mdi:image-plus-outline"></ha-icon><span>${this.t(this._photoBusy ? "editor.info_photo_uploading" : "editor.texture_upload")}</span>
+      </label>
+      <p class="muted">${this._photoError ?? this.t("editor.texture_own_hint")}</p>`;
+  }
+
+  /** How wide an uploaded picture is in reality: its pattern's scale. */
+  private renderPhotoWidth(current: string | undefined, pick: (id: string) => void) {
+    const photo = photoFinish(current);
+    if (!photo) return nothing;
+    return html`<label class="texture-width">${this.t("editor.texture_width")}
+      <input type="number" min="0.05" max="20" step="0.05" data-texture-width .value=${String(photo.width)} @change=${(e: Event) => {
+        const v = Number((e.target as HTMLInputElement).value);
+        if (v >= 0.05 && v <= 20) pick(`photo:${photo.file}@${v}`);
+      }} />
+    </label>`;
+  }
+
+  /** An uploaded picture on its dot or tile (its address is signed, so an image rather than a background). */
+  private photoPicture(id: string | undefined) {
+    const photo = photoFinish(id);
+    return photo ? html`<img src=${photoSrc(photo.file)} alt="" />` : nothing;
+  }
+
   private renderFinishPicker(surface: Surface, current: string | undefined, pick: (id: string | undefined) => void, fallback: string) {
     const name = (id: string) => this.t(`surface.${id}` as StringKey);
     const list = FINISH_LIST.filter((f) => f.on.includes(surface));
@@ -5962,12 +6049,9 @@ export class HomeslicePanel extends LitElement {
     const source = this._finishSource;
     return html`<details class="finish-picker" data-surface=${surface}>
       <summary>${this.finishSwatch(current)}<span>${current ? this.finishName(current) : fallback}</span></summary>
-      <div class="library-sources" role="tablist">
-        ${(["builtin", "polyhaven"] as const).map(
-          (s) => html`<button role="tab" class=${s === source ? "active" : ""} aria-selected=${s === source} data-finish-source=${s} @click=${() => (this._finishSource = s)}>${this.t(`editor.library_${s}` as StringKey)}</button>`,
-        )}
-      </div>
-      ${source === "polyhaven" ? this.renderTextureList(surface, current, choose) : nothing}
+      ${this.renderPhotoWidth(current, pick)}
+      ${this.renderFinishSources(["builtin", "polyhaven", "custom"], source)}
+      ${source === "builtin" ? nothing : this.renderTextures(source, surface, current, choose, pick)}
       ${source === "builtin"
         ? html`<button class="finish ${current ? "" : "active"}" data-finish="" @click=${(e: Event) => choose(e, undefined)}>${this.finishSwatch(undefined)}<span>${fallback}</span></button>
       ${FINISH_GROUPS.map((g) => {
@@ -5983,8 +6067,8 @@ export class HomeslicePanel extends LitElement {
     </details>`;
   }
 
-  /** Poly Haven's textures for a surface: searchable; picking one downloads it into Home Assistant first. */
-  private renderTextureList(surface: Surface, current: string | undefined, choose: (e: Event, id: string | undefined) => void) {
+  /** Poly Haven's textures for a surface or a piece (what suits it first): searchable; picking one downloads it into Home Assistant first. */
+  private renderTextureList(where: Surface | FurnitureInput, current: string | undefined, choose: (e: Event, id: string | undefined) => void) {
     const c = this._textures;
     if (!c) {
       this.loadTextures();
@@ -5993,10 +6077,15 @@ export class HomeslicePanel extends LitElement {
     if ("error" in c) return html`<p class="muted">${this.t("editor.library_polyhaven_error", { error: c.error })}</p>`;
     const words = this._textureFilter.trim().toLowerCase().split(/\s+/).filter(Boolean);
     // roofs: Poly Haven's roofing textures
-    const fits = (t: (typeof c)[number]) => (surface === "roof" ? [...t.categories, ...t.tags].some((x) => /roof/i.test(x)) : t.on.includes(surface));
-    const list = c.filter((t) => fits(t) && words.every((w) => `${t.name} ${t.tags.join(" ")} ${t.categories.join(" ")}`.toLowerCase().includes(w)));
+    const about = (t: (typeof c)[number], re: RegExp) => [...t.categories, ...t.tags].some((x) => re.test(x));
+    const fits = (t: (typeof c)[number]) => typeof where !== "string" || (where === "roof" ? about(t, /roof/i) : t.on.includes(where as "floor" | "wall"));
+    let list = c.filter((t) => fits(t) && words.every((w) => `${t.name} ${t.tags.join(" ")} ${t.categories.join(" ")}`.toLowerCase().includes(w)));
+    if (typeof where !== "string") {
+      const suits = UPHOLSTERED.has(where.type) ? /fabric|leather/i : /wood/i;
+      list = [...list.filter((t) => about(t, suits)), ...list.filter((t) => !about(t, suits))];
+    }
     return html`<p class="muted credit">${this.t("editor.texture_polyhaven_credit")} <a href="https://polyhaven.com/textures" target="_blank" rel="noopener">polyhaven.com</a></p>
-      <input class="texture-search" type="search" placeholder=${this.t("editor.library_search")} aria-label=${this.t("editor.library_search")} .value=${this._textureFilter}
+      <input class="texture-search" type="search" placeholder=${this.t("editor.texture_search")} aria-label=${this.t("editor.texture_search")} .value=${this._textureFilter}
         @input=${(e: Event) => (this._textureFilter = (e.target as HTMLInputElement).value)} />
       <div class="finish-grid">
         ${list.slice(0, 60).map((t) => {
@@ -6020,21 +6109,29 @@ export class HomeslicePanel extends LitElement {
   }
 
   private finishName(id: string): string {
+    // (an uploaded picture: its file's name without the part that makes it its own)
+    const photo = photoFinish(id);
+    if (photo) return humanize(photo.file.replace(/\.[a-z]+$/, "").replace(/-[0-9a-f]{16}$/, ""));
     if (!id.startsWith("polyhaven:")) return this.t(`surface.${id}` as StringKey);
     const t = this._textures && !("error" in this._textures) ? this._textures.find((x) => `polyhaven:${x.id}` === id) : undefined;
     return `Poly Haven · ${t?.name ?? humanize(id.slice(10))}`;
   }
 
+  /** A furniture finish's name; a texture's from outside. */
+  private swatchName(finish: string): string {
+    return isTexture(finish) ? this.finishName(finish) : FINISHES[finish] ? this.t(`finish.${finish}` as StringKey) : finish;
+  }
+
   /** A furniture finish as a dot: its grain where it has one (eight woods are hard to tell apart by colour), else its colour. */
   private swatch(finish: string) {
-    const url = TEXTURED[finish] ? finishPreview(TEXTURED[finish]) : null;
-    return `--swatch:${url ? `center / cover url(${url})` : FINISHES[finish]}`;
+    const url = isTexture(finish) ? finishPreview(finish) : TEXTURED[finish] ? finishPreview(TEXTURED[finish]) : null;
+    return `--swatch:${url ? `center / cover url(${url})` : (FINISHES[finish] ?? TEXTURE_COLOR)}`;
   }
 
   private finishSwatch(id: string | undefined) {
     const url = id ? finishPreview(id) : null;
     const color = id ? (FINISHES_BY_ID[id]?.color ?? "#ccc") : "#eeeae3";
-    return html`<span class="finish-swatch" style=${url ? `background-image:url(${url})` : `background:${color}`}></span>`;
+    return html`<span class="finish-swatch" style=${url ? `background-image:url(${url})` : `background:${color}`}>${this.photoPicture(id)}</span>`;
   }
 
   /** A room's walls: one finish for all, and sides in another (accent walls). */
@@ -10280,12 +10377,60 @@ export class HomeslicePanel extends LitElement {
       color: #fff;
       border-color: var(--accent);
     }
+    .finishes-of {
+      margin: 10px 0;
+    }
+    /* on a line of its own above the dots, level with the label */
+    .finish-name {
+      flex: 0 0 100%;
+      padding-top: 9px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
     .finishes {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
       margin: 6px 0;
+    }
+    .texture-panel {
+      margin: 8px 0;
+      padding: 8px;
+      border: 1px solid var(--divider-color, #444);
+      border-radius: 10px;
+    }
+    .texture-panel .finish-grid {
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .texture-search {
+      width: 100%;
+      box-sizing: border-box;
+      margin: 6px 0;
+    }
+    .texture-upload {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 8px 0;
+      padding: 12px;
+      border: 2px dashed var(--divider-color, #555);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .texture-upload:hover,
+    .texture-upload:focus-within {
+      border-color: var(--accent);
+    }
+    .texture-upload input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
     }
     .entity-link .label {
       display: block;
@@ -10381,6 +10526,28 @@ export class HomeslicePanel extends LitElement {
       border-radius: 50%;
       background: var(--swatch);
       border: 2px solid var(--divider-color, #555);
+    }
+    .swatch img,
+    .finish-swatch img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      object-fit: cover;
+    }
+    .swatch.add {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-style: dashed;
+      background: none;
+      color: var(--secondary-text-color, #999);
+      --mdc-icon-size: 16px;
+    }
+    .swatch.add:hover,
+    .swatch.add.open {
+      border-color: var(--accent);
+      color: var(--accent);
     }
     .swatch.active {
       border-color: var(--accent);

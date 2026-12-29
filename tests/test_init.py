@@ -596,6 +596,7 @@ async def test_polyhaven_textures_catalog_and_download(hass: HomeAssistant, setu
             "wood_floor": {"name": "Wood Floor", "categories": ["wood", "floor", "indoor"], "dimensions": [2000, 2000], "download_count": 9},
             "red_brick": {"name": "Red Brick", "categories": ["brick", "wall", "outdoor"], "dimensions": [3000, 3000], "download_count": 5},
             "aerial_road": {"name": "Road", "categories": ["floor", "road", "aerial"], "dimensions": [30000, 30000], "download_count": 7},
+            "brown_leather": {"name": "Brown Leather", "categories": ["leather", "fabric"], "dimensions": [300, 300], "download_count": 3},
         },
     )
     aioclient_mock.get(
@@ -606,7 +607,8 @@ async def test_polyhaven_textures_catalog_and_download(hass: HomeAssistant, setu
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": "homeslice/assets/textures"})
     result = (await client.receive_json())["result"]
-    assert [t["id"] for t in result] == ["wood_floor", "red_brick"]
+    assert [t["id"] for t in result] == ["wood_floor", "red_brick", "brown_leather"]
+    assert result[2]["on"] == []  # for furniture, not for a floor or a wall
     assert result[0]["on"] == ["floor"] and result[1]["on"] == ["wall"] and result[1]["size"] == [3.0, 3.0]
     for _ in range(2):
         await client.send_json_auto_id({"type": "homeslice/assets/textures/fetch", "asset": "wood_floor"})
@@ -1270,17 +1272,18 @@ async def test_photos_need_a_login_and_private_ones_an_admin(hass: HomeAssistant
         await client.send_json_auto_id({"type": "homeslice/assets/photo/upload", "name": name, "data": PNG})
         return (await client.receive_json())["result"]["file"]
 
-    shown, framed, noted, private, private_note, unused = [await upload(n) for n in ("shown", "framed", "noted", "private", "private-note", "unused")]
+    shown, framed, noted, covering, private, private_note, unused = [await upload(n) for n in ("shown", "framed", "noted", "covering", "private", "private-note", "unused")]
     house = model()
     room = house["levels"][0]["rooms"][0]
     room["info"] = {"note": f"The valve:\n\n![closed]({noted})", "photos": [shown], "notes": [{"text": f"![]({private_note})", "private": True}]}
     room["furniture"] = [
         {"type": "item", "at": [1, 1], "model": "modern:picture_frame", "picture": framed},
+        {"type": "sofa", "at": [2, 3], "finish": f"photo:{covering}@0.6"},
         {"type": "shelf", "at": [2, 1], "info": {"photos": [private], "private": True}},
     ]
     await hass.data[DOMAIN]["store"].async_save("home", house, "test")
 
-    everyone, admins = [shown, framed, noted], [private, private_note, unused]
+    everyone, admins = [shown, framed, noted, covering], [private, private_note, unused]
     nobody, admin, someone = await hass_client_no_auth(), await hass_client(), await hass_client(hass_read_only_access_token)
 
     async def status(who, file: str) -> int:
@@ -1290,7 +1293,7 @@ async def test_photos_need_a_login_and_private_ones_an_admin(hass: HomeAssistant
         assert await status(nobody, file) == 401
         assert (await nobody.get(f"/homeslice_assets/photos/{file}")).status == 404
         assert await status(admin, file) == 200
-    assert [await status(someone, f) for f in everyone] == [200] * 3
+    assert [await status(someone, f) for f in everyone] == [200] * 4
     assert [await status(someone, f) for f in admins] == [404] * 3
     assert await status(admin, "gone-0000000000000000.jpg") == 404
     for odd in ("..%2F..%2Fcustom_models.json", "custom_models.json", ".jpg"):

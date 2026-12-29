@@ -118,7 +118,14 @@ its own shape stay level, the ground flattened under them as if dug in or built 
 **Finishes.** Select a room to give its floor and walls a finish (wood, tiles, stone,
 paint, acoustic panels, brick…), one wall a different one, and the outline for the facade.
 Besides the built-in finishes, the picker offers Poly Haven's photo textures (CC0), which
-Home Assistant downloads once when you pick one.
+Home Assistant downloads once when you pick one, and pictures of your own.
+
+**Your own textures.** Furniture takes them as well: the dashed **+** beside a piece's finishes (and
+its second colour) opens Poly Haven's textures and *Your pictures*, wherever a texture would show on
+the piece. Take the photo from straight ahead, upload it, and enter how wide the picture is in
+reality; a rug's is as wide as the rug, so a photo of the whole rug shows once. If a picture's
+edges don't meet, it is mirrored from copy to copy, so no seam shows. Pictures are scaled down to 1024 pixels, kept
+without their metadata (no GPS position) and shown only to who is logged in to Home Assistant.
 
 ## 2. Doors & windows
 

@@ -115,6 +115,21 @@ export const FINISH_LIST: Finish[] = [
 
 export const FINISHES_BY_ID: Record<string, Finish> = Object.fromEntries(FINISH_LIST.map((x) => [x.id, x]));
 
+/**
+ * A texture from outside this list: one of Poly Haven's (`polyhaven:<id>`), or a picture uploaded in
+ * the editor and how many metres wide one copy of it is (`photo:carpet-1f….jpg@1.2`; default 1).
+ */
+export const TEXTURE_REF = /^(polyhaven:[A-Za-z0-9_-]+|photo:[A-Za-z0-9][A-Za-z0-9_.-]*\.(jpe?g|png|webp)(@(?!0*\.?0*$)\d+(\.\d+)?)?)$/;
+export const isTexture = (finish: string | undefined): boolean => !!finish && TEXTURE_REF.test(finish);
+/** The picture and width of a `photo:` finish. */
+export function photoFinish(finish: string | undefined): { file: string; width: number } | null {
+  if (!finish?.startsWith("photo:") || !isTexture(finish)) return null;
+  const [file, width] = finish.slice(6).split("@");
+  return { file, width: Number(width ?? 1) };
+}
+/** Its colour where no texture is drawn (low quality, or not loaded yet). */
+export const TEXTURE_COLOR = "#bdb6aa";
+
 /** The groups in the order the editor shows them. */
 export const FINISH_GROUPS = ["wood", "tiles", "stone", "soft", "paint", "panels", "brick", "outside", "roof"];
 
