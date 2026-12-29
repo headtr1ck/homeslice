@@ -48,8 +48,8 @@ export interface ModernKind {
   heightBy?: { option: string; heights: Record<string, number> };
   /** Choices with a size of their own (one monitor, three): choosing one in the editor gives the piece its width, depth and height. */
   sizeBy?: { option: string; sizes: Record<string, [number, number, number]> };
-  /** Choices with a first finish of their own (a wooden boardwalk among stone paths); the others: the piece's. */
-  finishBy?: { option: string; finishes: Record<string, string> };
+  /** Choices with a first finish of their own, or a whole list (a wooden boardwalk among stone paths: no teak gravel); the others: the piece's. */
+  finishBy?: { option: string; finishes: Record<string, string | string[]> };
   /** Choices that grow wider or narrower than `grows` (a stone pine's umbrella, a cypress's pencil): metres wide per metre of height. */
   growsBy?: { option: string; grows: Record<string, number> };
 }
@@ -67,9 +67,16 @@ export function sizeOf(kind: ModernKind, options: Record<string, string> = {}): 
 
 /** The finish a piece has when none is chosen: its look's own, else the first. */
 export function finishOf(kind: ModernKind, options: Record<string, string> = {}): string {
-  const by = kind.finishBy;
-  return (by && by.finishes[options[by.option]]) ?? kind.finishes[0];
+  return [lookFinish(kind, options) ?? kind.finishes].flat()[0];
 }
+
+/** The finishes to choose from: its look's own, else the piece's. */
+export function finishesOf(kind: ModernKind, options: Record<string, string> = {}): string[] {
+  const own = lookFinish(kind, options);
+  return Array.isArray(own) ? own : kind.finishes;
+}
+
+const lookFinish = ({ finishBy: by, options: all }: ModernKind, options: Record<string, string>) => by?.finishes[options[by.option] ?? all![by.option][0]];
 
 /** How wide a piece that grows (a tree) is per metre of its height, for its options (its species). */
 export function growthOf(kind: ModernKind, options: Record<string, string> = {}): number | undefined {
@@ -131,9 +138,12 @@ const HANDLES = ["black", "chrome", "brass", "oak"];
 /** Every kitchen cabinet's colours, so units, shelves and panels match; `own` first (its default). */
 const CABINET = ["white", "anthracite", "oak", "walnut", "green", "blue", "black", "grey", "beige", "concrete", "marble", "terrazzo"];
 const cabinet = (own = "white") => [own, ...CABINET.filter((x) => x !== own)];
+const PAVING = ["concrete", "grey", "sand", "anthracite", "terracotta", "white"];
 const PAINT = ["silver", "white", "black", "anthracite", "blue", "red", "green"];
 
-const k = (id: string, type: FurnitureType, size: [number, number, number], finishes: string[], more: Partial<ModernKind> = {}): ModernKind => ({ id, type, size, finishes: withWoods(finishes), ...more, ...(more.accents ? { accents: withWoods(more.accents) } : {}) });
+const k = (id: string, type: FurnitureType, size: [number, number, number], finishes: string[], more: Partial<ModernKind> = {}): ModernKind => ({ id, type, size, finishes: withWoods(finishes), ...more, ...(more.accents ? { accents: withWoods(more.accents) } : {}),
+  ...(more.finishBy ? { finishBy: { ...more.finishBy, finishes: Object.fromEntries(Object.entries(more.finishBy.finishes).map(([look, own]) => [look, Array.isArray(own) ? withWoods(own) : own])) } } : {}),
+});
 
 /** A rug's patterns: each with its picture in the editor and on the plan. */
 const RUG = (pattern: string[]): Partial<ModernKind> => ({ options: { pattern }, planBy: "pattern", pictures: "pattern" });
@@ -913,7 +923,7 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
       k("side_awning", "fence", [3.0, 0.12, 1.7], ["sand", "oak", "anthracite", "grey", "white", "green"]),
       k("garden_gate", "fence", [1.2, 0.1, 1.2], ["oak", "white", "anthracite", "green"], { accents: ["black", "silver"] }),
       k("sliding_gate", "fence", [4.0, 0.1, 1.4], ["anthracite", "black", "silver", "oak"]),
-      k("path_paving", "garden_path", [1.2, 3.0, 0.04], ["concrete", "grey", "sand", "anthracite", "terracotta", "oak", "walnut", "white"], { ...FAMILY("surface", { paving: [1.2, 3.0, 0.04], stepping: [0.6, 2.4, 0.05], boardwalk: [1.0, 3.0, 0.05], gravel: [1.2, 3.0, 0.04] }), finishBy: { option: "surface", finishes: { boardwalk: "oak", gravel: "grey" } } }),
+      k("path_paving", "garden_path", [1.2, 3.0, 0.04], ["concrete", "grey", "sand", "anthracite", "terracotta", "oak", "walnut", "white"], { ...FAMILY("surface", { paving: [1.2, 3.0, 0.04], stepping: [0.6, 2.4, 0.05], boardwalk: [1.0, 3.0, 0.05], gravel: [1.2, 3.0, 0.04] }), finishBy: { option: "surface", finishes: { paving: PAVING, stepping: PAVING, gravel: ["grey", "sand", "anthracite", "terracotta", "white"], boardwalk: ["oak", "walnut", "grey", "anthracite", "white"] } } }),
       k("gazebo", "item", [3.0, 3.0, 2.7], ["anthracite", "white", "oak"], { accents: ["beige", "white", "grey", "green"] }),
       k("pergola", "item", [3.5, 3.0, 2.5], ["oak", "walnut", "anthracite", "white"], FAMILY("roof", { rafters: null, louvres: null, glass: null })),
       k("greenhouse", "item", [2.5, 1.9, 2.2], ["silver", "anthracite", "green"]),
@@ -948,7 +958,7 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
   {
     id: "play",
     kinds: [
-      k("pool", "water", [4.0, 2.2, 1.2], ["blue", "grey", "anthracite", "oak", "white"], { ...FAMILY("style", { rectangular: [4.0, 2.2, 1.2], frame_pool: [3.0, 2.0, 0.76], steel_wall: [4.6, 4.6, 1.2], inflatable: [3.05, 3.05, 0.76] }), finishBy: { option: "style", finishes: { steel_wall: "oak" } } }),
+      k("pool", "water", [4.0, 2.2, 1.2], ["blue", "grey", "anthracite", "oak", "white"], { ...FAMILY("style", { rectangular: [4.0, 2.2, 1.2], frame_pool: [3.0, 2.0, 0.76], steel_wall: [4.6, 4.6, 1.2], inflatable: [3.05, 3.05, 0.76] }), finishBy: { option: "style", finishes: { steel_wall: "oak", frame_pool: ["blue", "grey", "anthracite", "white"], inflatable: ["blue", "grey", "anthracite", "white"] } } }),
       k("pool_inground", "water", [8.0, 4.0, 0.05], ["blue", "white", "anthracite", "sand"], { accents: ["concrete", "sand", "white", "oak"] }),
       k("paddling_pool", "water", [1.5, 1.5, 0.3], ["blue", "pink", "green", "yellow"]),
       k("hot_tub", "item", [2.2, 2.2, 0.9], ["walnut", "anthracite", "grey", "oak"]),
@@ -988,13 +998,13 @@ export const MODERN_GROUPS: { id: string; kinds: ModernKind[] }[] = [
   {
     id: "building",
     kinds: [
-      k("column", "item", [0.3, 0.3, 2.5], ["white", "concrete", "oak", "anthracite", "black", "marble"], FAMILY("shape", { round: [0.3, 0.3, 2.5], square: [0.3, 0.3, 2.5], steel: [0.2, 0.2, 2.5], classic: [0.42, 0.42, 2.5], pilaster: [0.4, 0.14, 2.5] })),
-      k("ceiling_beam", "item", [3.0, 0.18, 0.24], ["oak", "walnut", "white", "concrete", "black", "anthracite"], { mount: "ceiling", ...FAMILY("style", { solid: [3.0, 0.18, 0.24], steel: [3.0, 0.15, 0.2] }) }),
+      k("column", "item", [0.3, 0.3, 2.5], ["white", "concrete", "oak", "anthracite", "black", "marble"], { ...FAMILY("shape", { round: [0.3, 0.3, 2.5], square: [0.3, 0.3, 2.5], steel: [0.2, 0.2, 2.5], classic: [0.42, 0.42, 2.5], pilaster: [0.4, 0.14, 2.5] }), finishBy: { option: "shape", finishes: { steel: ["white", "anthracite", "black", "silver"] } } }),
+      k("ceiling_beam", "item", [3.0, 0.18, 0.24], ["oak", "walnut", "white", "concrete", "black", "anthracite"], { mount: "ceiling", ...FAMILY("style", { solid: [3.0, 0.18, 0.24], steel: [3.0, 0.15, 0.2] }), finishBy: { option: "style", finishes: { steel: ["anthracite", "black", "white", "silver", "red"] } } }),
       k("coffered_ceiling", "item", [3.6, 2.7, 0.16], ["white", "oak", "walnut", "beige"], { mount: "ceiling" }),
       k("chimney", "item", [0.6, 0.45, 3.5], ["terracotta", "anthracite", "white", "concrete"]),
       k("chimney_breast", "item", [1.4, 0.5, 2.5], ["white", "terracotta", "concrete", "anthracite"]),
       k("room_divider_slats", "item", [1.2, 0.08, 2.5], ["oak", "walnut", "black", "white"]),
-      k("wall_panel", "item", [1.8, 0.045, 2.5], ["oak", "walnut", "white", "anthracite", "black", "green", "blue", "grey", "beige"], { mount: "wall", elevation: 0, accents: ["walnut", "black", "beige", "green", "terracotta"], ...FAMILY("style", { slats: [1.8, 0.045, 2.5], wainscot: [2.4, 0.04, 1.0], fabric: [1.8, 0.05, 1.2], foam: [1.2, 0.06, 1.2], hexagons: [1.2, 0.05, 1.0] }) }),
+      k("wall_panel", "item", [1.8, 0.045, 2.5], ["oak", "walnut", "white", "anthracite", "black", "green", "blue", "grey", "beige"], { mount: "wall", elevation: 0, accents: ["walnut", "black", "beige", "green", "terracotta"], ...FAMILY("style", { slats: [1.8, 0.045, 2.5], wainscot: [2.4, 0.04, 1.0], fabric: [1.8, 0.05, 1.2], foam: [1.2, 0.06, 1.2], hexagons: [1.2, 0.05, 1.0] }), finishBy: { option: "style", finishes: { fabric: ["grey", "beige", "green", "blue", "terracotta", "anthracite", "black", "white"], foam: ["anthracite", "black", "grey", "blue", "white"] } } }),
       k("half_wall", "item", [1.6, 0.14, 1.1], ["white", "concrete", "beige", "terracotta", "anthracite"], { accents: ["oak", "white", "walnut", "marble", "black"] }),
       k("platform", "item", [3.0, 1.8, 0.36], ["oak", "walnut", "concrete", "grey", "white"], { accents: ["white", "anthracite", "oak", "walnut"], heights: [0.18, 0.36, 0.54], options: { edge: ["plain", "led"] } }),
       k("handrail", "item", [2.0, 0.08, 0.09], ["oak", "walnut", "silver", "black", "white"], { mount: "wall", elevation: 0.85, accents: ["silver", "black", "brass"], options: { edge: ["plain", "led"] } }),

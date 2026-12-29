@@ -36,6 +36,7 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   leather, stone…) and pictures of your own: photograph your rug, your sofa's fabric or your worktop, upload it and say how wide
   the picture is in reality. If its edges don't meet, it is mirrored, so no seam shows. Floors, walls and roofs take your own
   pictures, too. They are kept like the house book's photos: without metadata, only for who is logged in, and in backups.
+- **Looks offer the finishes they come in**: a boardwalk woods, gravel and paving stone colours, a steel beam no oak.
 - **The name of a finish** now stands above its dots in the editor, and changes to the one under the mouse.
 
 ## [0.8.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.1) – 2026-12-29
