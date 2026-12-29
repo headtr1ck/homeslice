@@ -5,17 +5,24 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
-- **Private house-book entries are no longer in the diagnostics file.** Until now the file (*Download diagnostics* on the
-  integration's page) had the notes marked `private: true`, too, such as an alarm code. If you shared one, e.g. in an
-  issue, delete it there and change the codes in it.
+## [0.8.1](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.1) – 2026-12-29
+
+Closes gaps in who can see private entries and photos of the house book, so please update soon. Large uploads and backups no
+longer hold up Home Assistant, and a card can show a single floor.
+
+**What needs your attention:**
+
+- **Private entries were in the diagnostics file.** Until now it (*Download diagnostics* on the integration's page) had the
+  house-book entries and notes marked `private: true`, too, such as an alarm code. Now it leaves them out. If you shared such
+  a file, e.g. in an issue, delete it there and change the codes in it.
+- **Photos could be opened without logging in.** Anyone who had the full address of a photo in the house book or a picture
+  frame could open it, also one of a `private` entry. The addresses couldn't be guessed, but could be passed on. Now only
+  someone logged in to Home Assistant gets them, a private entry's only administrators, and the addresses the card uses run
+  out after an hour. Old addresses (`/homeslice_assets/photos/…`) no longer work, for example in other cards.
 - **Only administrators can run `homeslice.import_files`**, as it can replace houses. Automations still can.
 
 **What's new:**
 
-- **Photos need a login.** Until now anyone who had the full address of a photo in the house book or a picture frame could open
-  it without logging in to Home Assistant, also one of a `private` entry. The addresses couldn't be guessed, but could be passed
-  on. Now only someone logged in gets them, a private entry's only administrators, and the addresses the card uses run out
-  after an hour. After the update, old addresses (`/homeslice_assets/photos/…`) no longer work, for example in other cards.
 - **A card for one floor:** `rooms: [ground]` shows only that floor, without buttons for the others, and rooms you add to it
   later appear by themselves. In the card's editor: *Rooms and labels → Only this floor*. If a room has the floor's name, the
   name still means the room; `ground/*` is always the floor.
