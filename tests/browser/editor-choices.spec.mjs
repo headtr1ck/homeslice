@@ -68,4 +68,21 @@ test.describe.serial("editor, a piece's choices", () => {
     await shot(page, "editor-choice-search");
     assert(errors.length === 0, errors.join(" | "));
   });
+
+  test("woods show their grain in the finish's dots; the one picked is saved", async () => {
+    await page.evaluate(() => (window.panel._furn = { room: "living", index: 1 }));
+    const dots = page.locator("homeslice-panel .inspector [data-finish]");
+    await dots.first().waitFor({ timeout: 30000 });
+    const names = await dots.evaluateAll((all) => all.map((x) => x.dataset.finish));
+    for (const wood of ["oak", "walnut", "birch", "pine", "beech", "cherry", "teak", "oak_dark"]) assert(names.includes(wood), `no ${wood}: ${names}`);
+    const look = (name) => page.locator(`homeslice-panel .inspector [data-finish="${name}"]`).evaluate((x) => getComputedStyle(x).backgroundImage);
+    const [teak, pine, white] = [await look("teak"), await look("pine"), await look("white")];
+    assert(teak.startsWith("url(") && pine.startsWith("url(") && teak !== pine && white === "none", `dots: ${teak.slice(0, 40)} ${pine.slice(0, 40)} ${white}`);
+    await page.locator('homeslice-panel .inspector [data-finish="teak"]').click();
+    const desk = await page.evaluate(() => window.panel._model.levels[0].rooms.find((r) => r.id === "living").furniture[1]);
+    assert(desk.finish === "teak", JSON.stringify(desk));
+    await page.waitForTimeout(500);
+    await shot(page, "editor-woods");
+    assert(errors.length === 0, errors.join(" | "));
+  });
 });
