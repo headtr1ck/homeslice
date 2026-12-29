@@ -11,6 +11,16 @@ const SIZE = 512;
 /** Metres one texture covers, by finish (default 2). */
 const SPAN: Record<string, number> = {
   acoustic_oak: 1,
+  veneer_birch: 1,
+  veneer_pine: 1,
+  veneer_beech: 1,
+  veneer_cherry: 1,
+  veneer_teak: 1,
+  veneer_oak_dark: 1,
+  cork: 1,
+  bamboo: 1,
+  granite: 1,
+  marble_black: 2,
   acoustic_walnut: 1,
   acoustic_black: 1,
   tile_subway: 1,
@@ -78,6 +88,89 @@ function grainLines(c: Ctx, base: THREE.Color, rnd: () => number, x: number, y: 
     c.stroke();
   }
   c.restore();
+}
+
+/**
+ * A wood's figure along x, drawn so that it runs on where the texture repeats: growth rings
+ * as long lines, bent round knots and rising to points (cathedrals) here and there.
+ */
+interface Figure {
+  /** How many lines cross the texture, how strong they are (0-1) and how much they wander (px). */
+  lines: number;
+  contrast: number;
+  wave: number;
+  /** Pointed figures down the middle of a board, and knots. */
+  cathedrals?: number;
+  knots?: number;
+  /** Short dashes: beech's flecks, an open grain's pores (dark ones). */
+  flecks?: number;
+  pores?: number;
+}
+function figure(c: Ctx, b: THREE.Color, rnd: () => number, { lines, contrast, wave, cathedrals = 0, knots = 0, flecks = 0, pores = 0 }: Figure) {
+  c.fillStyle = b.getStyle();
+  c.fillRect(0, 0, SIZE, SIZE);
+  const TAU = Math.PI * 2;
+  // softly lighter and darker across the grain first
+  const [q1, q2, q3] = [rnd() * TAU, rnd() * TAU, rnd() * TAU];
+  for (let y = 0; y < SIZE; y += 2) {
+    const t = (y / SIZE) * TAU;
+    // (brighter in the wood's own colour: towards white it turns chalky)
+    c.fillStyle = b.clone().multiplyScalar(1 + contrast * 0.17 * (Math.sin(t * 2 + q1) + 0.8 * Math.sin(t * 5 + q2) + 0.6 * Math.sin(t * 11 + q3))).getStyle();
+    c.fillRect(0, y, SIZE, 2);
+  }
+  // knots and pointed figures spread over the sheet, not where chance puts them
+  const spread = (i: number, a: number) => ((i * 0.618 + a) % 1) * SIZE;
+  const [a1, a2, a3, a4] = [rnd(), rnd(), rnd(), rnd()];
+  const around = (d: number) => ((((d + SIZE / 2) % SIZE) + SIZE) % SIZE) - SIZE / 2;
+  const knot = Array.from({ length: knots }, (_, i) => ({ x: spread(i, a1), y: spread(i * 1.27, a2), r: 5 + rnd() * 7 }));
+  const point = Array.from({ length: cathedrals }, (_, i) => ({ x: spread(i, a3), y: spread(i * 1.27, a4), w: 26 + rnd() * 30, l: 90 + rnd() * 90 }));
+  const [p1, p2, k2] = [rnd() * TAU, rnd() * TAU, 2 + Math.floor(rnd() * 2)];
+  for (let i = 0; i < lines; i++) {
+    const y0 = ((i + rnd() * 0.7) * SIZE) / lines;
+    const own = rnd() * TAU;
+    c.strokeStyle = tone(b, -contrast * (0.25 + rnd() * 0.75));
+    c.lineWidth = 0.5 + rnd() * 1.1;
+    for (const shift of [-SIZE, 0, SIZE]) {
+      c.beginPath();
+      for (let x = 0; x <= SIZE; x += 8) {
+        let y = y0 + Math.sin((x / SIZE) * TAU + p1 + y0 * 0.02) * wave + Math.sin((x / SIZE) * TAU * k2 + p2) * wave * 0.4 + Math.sin((x / SIZE) * TAU * 3 + own) * 0.8;
+        for (const n of knot) {
+          const [dx, dy] = [around(x - n.x), around(y0 - n.y)];
+          y += Math.sign(dy || 1) * n.r * 1.5 * Math.exp(-((dx / (n.r * 3)) ** 2)) * Math.exp(-Math.abs(dy) / (n.r * 2.4));
+        }
+        c.lineTo(x, y + shift);
+      }
+      c.stroke();
+    }
+  }
+  for (const q of point)
+    for (let r = 1; r <= 7; r++) {
+      c.strokeStyle = tone(b, -contrast * (0.45 + rnd() * 0.4));
+      c.lineWidth = 0.7 + rnd() * 0.8;
+      const [half, len] = [(q.w * r) / 7, (q.l * r) / 7];
+      for (const sx of [-SIZE, 0, SIZE]) for (const sy of [-SIZE, 0, SIZE]) {
+        c.beginPath();
+        c.moveTo(q.x + sx + len * 1.6, q.y + sy - half);
+        c.quadraticCurveTo(q.x + sx - len * 0.9, q.y + sy, q.x + sx + len * 1.6, q.y + sy + half);
+        c.stroke();
+      }
+    }
+  for (const n of knot)
+    for (const sx of [-SIZE, 0, SIZE]) for (const sy of [-SIZE, 0, SIZE])
+      for (const [k, t] of [[1, -0.42], [0.72, -0.28], [0.45, -0.55]]) {
+        c.fillStyle = tone(b, t);
+        c.beginPath();
+        c.ellipse(n.x + sx, n.y + sy, n.r * k * 1.25, n.r * k * 0.85, 0, 0, TAU);
+        c.fill();
+      }
+  const dashes = (count: number, k: number, long: number) => {
+    for (let i = 0; i < count; i++) {
+      c.fillStyle = tone(b, k * (0.6 + rnd() * 0.4));
+      c.fillRect(rnd() * SIZE, rnd() * SIZE, long * (0.5 + rnd()), 1);
+    }
+  };
+  dashes(flecks, -contrast * 0.9, 5);
+  dashes(pores, -0.35, 12);
 }
 
 /** Planks along x: rows of boards of random lengths, each a little different. */
@@ -446,6 +539,133 @@ const PAINTERS: Record<string, Painter> = {
     grainLines(c, b, rnd, 0, 0, SIZE, SIZE, true);
   },
   veneer_walnut: (c, px, b, rnd) => PAINTERS.veneer_oak(c, px, b, rnd),
+  veneer_birch: (c, _px, b, rnd) => figure(c, b, rnd, { lines: 44, contrast: 0.2, wave: 13, cathedrals: 4 }),
+  veneer_pine: (c, _px, b, rnd) => figure(c, b, rnd, { lines: 50, contrast: 0.32, wave: 8, cathedrals: 4, knots: 5 }),
+  veneer_beech: (c, _px, b, rnd) => figure(c, b, rnd, { lines: 40, contrast: 0.16, wave: 5, flecks: 5200 }),
+  veneer_cherry: (c, _px, b, rnd) => figure(c, b, rnd, { lines: 58, contrast: 0.28, wave: 14, cathedrals: 5, flecks: 300 }),
+  veneer_teak: (c, _px, b, rnd) => figure(c, b, rnd, { lines: 90, contrast: 0.42, wave: 6, cathedrals: 3, pores: 700 }),
+  veneer_oak_dark: (c, _px, b, rnd) => figure(c, b, rnd, { lines: 70, contrast: 0.42, wave: 7, cathedrals: 5, pores: 1600 }),
+  // floors in boards of the same woods
+  pine: (c, px, b, rnd) => boards(c, px, b, rnd, 0.2, "veneer_pine"),
+  oak_dark: (c, px, b, rnd) => boards(c, px, b, rnd, 0.18, "veneer_oak_dark"),
+  oak_white: (c, px, b, rnd) => planks(c, px, b, rnd, 0.22),
+  teak: (c, px, b, rnd) => boards(c, px, b, rnd, 0.12, "veneer_teak"),
+  bamboo: (c, px, b, rnd) => {
+    // narrow strips with the darker bars of their joints
+    const n = Math.round(SIZE / px(0.025));
+    const s = SIZE / n;
+    for (let i = 0; i < n; i++) {
+      const t = b.clone().lerp(new THREE.Color(rnd() > 0.5 ? "#ffffff" : "#000000"), rnd() * 0.1);
+      c.fillStyle = t.getStyle();
+      c.fillRect(0, i * s, SIZE, s);
+      c.fillStyle = tone(b, -0.2);
+      c.fillRect(0, i * s, SIZE, 0.7);
+      for (let x = rnd() * px(0.3); x < SIZE; x += px(0.22 + rnd() * 0.14)) {
+        c.fillStyle = tone(b, -0.3);
+        c.fillRect(x, i * s, 1.6, s);
+        c.fillStyle = tone(b, 0.25);
+        c.fillRect(x + 1.6, i * s, 1.6, s);
+      }
+    }
+  },
+  cork: (c, px, b, rnd) => {
+    c.fillStyle = b.getStyle();
+    c.fillRect(0, 0, SIZE, SIZE);
+    for (let i = 0; i < 5200; i++) {
+      c.fillStyle = tone(b, (rnd() - 0.55) * 0.5);
+      c.globalAlpha = 0.6;
+      c.beginPath();
+      c.ellipse(rnd() * SIZE, rnd() * SIZE, px(0.003 + rnd() * 0.007), px(0.002 + rnd() * 0.004), rnd() * 3, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  },
+  pine_boards: (c, px, b, rnd) => {
+    // tongue and groove, upright
+    c.save();
+    c.translate(SIZE, 0);
+    c.rotate(Math.PI / 2);
+    boards(c, px, b, rnd, 0.12, "veneer_pine", true);
+    c.restore();
+  },
+  marble_black: (c, _px, b, rnd) => {
+    c.fillStyle = b.getStyle();
+    c.fillRect(0, 0, SIZE, SIZE);
+    speckle(c, b, rnd, 1500, 0.12, 3);
+    // white veins, a few thick ones branching
+    const vein = (x: number, y: number, dir: number, w: number, len: number) => {
+      c.strokeStyle = tone(b, 0.45 + rnd() * 0.35);
+      c.lineWidth = w;
+      c.beginPath();
+      c.moveTo(x, y);
+      for (let i = 0; i < len; i++) {
+        dir += (rnd() - 0.5) * 0.5;
+        x += Math.cos(dir) * 16;
+        y += Math.sin(dir) * 16;
+        c.lineTo(x, y);
+        if (w > 0.8 && rnd() < 0.12) {
+          c.stroke();
+          vein(x, y, dir + (rnd() - 0.5) * 1.6, w * 0.45, 9);
+          c.strokeStyle = tone(b, 0.5);
+          c.lineWidth = w;
+          c.beginPath();
+          c.moveTo(x, y);
+        }
+      }
+      c.stroke();
+    };
+    for (let i = 0; i < 9; i++) vein(((i * 0.618) % 1) * SIZE, ((i * 0.31) % 1) * SIZE - 60, 0.6 + rnd() * 0.6, 0.7 + rnd() * 1.3, 30);
+  },
+  granite: (c, px, b, rnd) => {
+    c.fillStyle = b.getStyle();
+    c.fillRect(0, 0, SIZE, SIZE);
+    const grains = ["#c9c7c3", "#8a8b8d", "#4a4b4e", "#26272a", "#a59b92"];
+    for (let i = 0; i < 15000; i++) {
+      c.fillStyle = grains[Math.floor(rnd() * grains.length)];
+      c.globalAlpha = 0.75;
+      const s = px(0.0015 + rnd() * 0.0035);
+      c.fillRect(rnd() * SIZE, rnd() * SIZE, s * (0.7 + rnd()), s);
+    }
+    c.globalAlpha = 1;
+  },
+  stone_wall: (c, px, b, rnd) => {
+    // rough stones in uneven rows, their edges knocked off, deep joints
+    c.fillStyle = tone(b, -0.45);
+    c.fillRect(0, 0, SIZE, SIZE);
+    const heights = [0.14, 0.2, 0.11, 0.17, 0.22, 0.16];
+    const total = heights.reduce((a, h) => a + h, 0);
+    let y = 0;
+    for (const share of heights) {
+      const rh = (share / total) * SIZE;
+      const widths = Array.from({ length: Math.round(SIZE / px(0.28)) }, () => 0.6 + rnd());
+      const sum = widths.reduce((a, w) => a + w, 0);
+      let x = rnd() * px(0.3);
+      for (const w0 of widths) {
+        const w = (w0 / sum) * SIZE;
+        const t = b.clone().lerp(new THREE.Color(rnd() > 0.5 ? "#c9b89c" : "#5f6468"), rnd() * 0.45);
+        const jag = Array.from({ length: 12 }, () => (rnd() - 0.5) * 7);
+        for (const s of [0, -SIZE]) {
+          const [l, r, top, bot] = [x + s + 3, x + s + w - 3, y + 3, y + rh - 3];
+          const at: [number, number][] = [[l + 6, top], [l + w / 3, top + jag[0]], [l + w / 1.7, top + jag[1]], [r - 6, top], [r, top + 6], [r + jag[2] * 0.4, top + rh / 2], [r, bot - 6], [r - 6, bot], [l + w / 1.8, bot + jag[3]], [l + w / 3, bot + jag[4]], [l + 6, bot], [l, bot - 6], [l + jag[5] * 0.4, top + rh / 2], [l, top + 6]];
+          c.fillStyle = t.getStyle();
+          c.beginPath();
+          for (const p of at) c.lineTo(...p);
+          c.fill();
+          c.save();
+          c.clip();
+          for (let i = 0; i < (w * rh) / 55; i++) {
+            c.fillStyle = tone(t, (rnd() - 0.55) * 0.35);
+            c.fillRect(l + rnd() * w, top + rnd() * rh, 1 + rnd() * 5, 1 + rnd() * 2.5);
+          }
+          c.fillStyle = tone(t, 0.18);
+          c.fillRect(l, top, w, 2);
+          c.restore();
+        }
+        x += w;
+      }
+      y += rh;
+    }
+  },
   beadboard: (c, px, b, rnd) => {
     const n = Math.round(SIZE / px(0.1));
     for (let i = 0; i < n; i++) {
@@ -577,6 +797,31 @@ function speckle2(c: Ctx, b: THREE.Color, rnd: () => number, x: number, y: numbe
   for (let i = 0; i < (w * h) / 60; i++) {
     c.fillStyle = tone(b, (rnd() - 0.5) * 0.18);
     c.fillRect(x + rnd() * w, y + rnd() * h, 1.5, 1.5);
+  }
+}
+
+/** Boards along x cut from one of the furniture's woods, each from another place in it. */
+function boards(c: Ctx, px: (m: number) => number, b: THREE.Color, rnd: () => number, width: number, wood: string, endless = false) {
+  const sheet = document.createElement("canvas");
+  sheet.width = sheet.height = SIZE;
+  PAINTERS[wood](sheet.getContext("2d")!, px, b, rnd);
+  const rows = Math.round(SIZE / px(width));
+  const rh = SIZE / rows;
+  for (let r = 0; r < rows; r++) {
+    const ends = endless ? [0, SIZE] : [0, 0.4 + rnd() * 0.25, 1].map((t) => t * SIZE);
+    const start = endless ? 0 : rnd() * SIZE;
+    for (let i = 0; i + 1 < ends.length; i++) {
+      const [x, len, from, shade] = [start + ends[i], ends[i + 1] - ends[i], rnd() * (SIZE - rh), (rnd() - 0.5) * 0.3];
+      for (const s of [0, -SIZE]) {
+        c.drawImage(sheet, 0, from, len, rh, x + s, r * rh, len, rh);
+        c.fillStyle = shade > 0 ? `rgba(255,232,200,${shade * 0.5})` : `rgba(0,0,0,${-shade})`;
+        c.fillRect(x + s, r * rh, len, rh);
+        c.fillStyle = tone(b, -0.5);
+        if (!endless) c.fillRect(x + s, r * rh, 1.2, rh);
+      }
+    }
+    c.fillStyle = tone(b, -0.45);
+    c.fillRect(0, r * rh, SIZE, 1.3);
   }
 }
 

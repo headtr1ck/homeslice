@@ -4,7 +4,7 @@
 // headboard, top, cover, linen, kids' rails).
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { FINISHES } from "../../model/modern";
+import { FINISHES, WOODS } from "../../model/modern";
 import { fabricTexture } from "../finishes";
 import type { Build, Builder } from "../modern";
 import { C, mat, random, surface, v, wickerMat } from "../modern";
@@ -22,9 +22,9 @@ const joint = () => mat("#1d1e21", { roughness: 1 });
 const sheetMat = () => mat(C.mattress, { roughness: 1 });
 
 /** Wooden finishes: drawn as wood (or painted wood), the others are upholstery. */
-const WOODS = ["oak", "walnut", "white", "black"];
+const WOODEN = [...WOODS, "white", "black"];
 /** Natural wood for the wooden parts of a bed (futon frame, posts, rails): its finish, else its accent, else oak. */
-const woodOf = (c: string, ac: string) => surface(WOODS.includes(c) ? c : ["black", "oak", "walnut"].includes(ac) ? ac : "oak", 0.6);
+const woodOf = (c: string, ac: string) => surface(WOODEN.includes(c) ? c : ["black", ...WOODS].includes(ac) ? ac : "oak", 0.6);
 
 /** Bed linen colours: [duvet / sheet, pillows]. */
 const LINEN: Record<string, [string, string]> = {
@@ -500,7 +500,7 @@ function bedBase(b: Builder, base: string, legStyle: string, fw: number, d: numb
   if (base === "futon") {
     // a low frame of beams on feet, slats across it, a thin mattress
     const t = 0.05;
-    const foot = mat(shade(WOODS.includes(c) ? c : "walnut", 0.5));
+    const foot = mat(shade(WOODEN.includes(c) ? c : "walnut", 0.5));
     for (const sx of [-1, 1]) for (const sz of [-1, 0, 1]) b.box(0.08, 0.04, 0.08, sx * (fw / 2 - 0.08), 0, zc + sz * (dd / 2 - 0.08), foot);
     for (const sx of [-1, 1]) rbox(b, t, 0.1, dd, sx * (fw / 2 - t / 2), 0.04, zc, wood, 0.006, 1);
     for (const sz of [-1, 1]) rbox(b, fw - 2 * t, 0.08, t, 0, 0.05, zc + sz * (dd / 2 - t / 2), wood, 0.006, 1);
@@ -631,7 +631,7 @@ function bed(b: Builder, w: number, d: number, h: number, f: THREE.Material, c: 
   const top = o.top ?? "none";
   const rails = single ? (o.rails ?? "none") : "none";
   const wood = woodOf(c, ac);
-  const solid = WOODS.includes(c) ? surface(c, 0.6) : f;
+  const solid = WOODEN.includes(c) ? surface(c, 0.6) : f;
   const zb = -d / 2;
   const hd = HEAD_DEPTH[head] ?? 0.1;
   const wing = head === "wingback" ? Math.min(0.1, w * 0.07) : 0;
@@ -665,8 +665,8 @@ function bed(b: Builder, w: number, d: number, h: number, f: THREE.Material, c: 
     if (top === "none") return;
     const [dc] = LINEN[o.linen && LINEN[o.linen] ? o.linen : "white"];
     const T = Math.max(h + 0.4, single ? 1.95 : 2.1);
-    const postM = WOODS.includes(c) ? surface(c, 0.6) : a;
-    const round = !WOODS.includes(c);
+    const postM = WOODEN.includes(c) ? surface(c, 0.6) : a;
+    const round = !WOODEN.includes(c);
     const p = round ? 0.04 : 0.055;
     const px = w / 2 + p / 2 - 0.01;
     const zf = d / 2 + p / 2 - 0.02;

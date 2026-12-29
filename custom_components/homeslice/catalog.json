@@ -19,6 +19,12 @@
   "walnut",
   "oak_grey",
   "parquet_squares",
+  "pine",
+  "oak_dark",
+  "oak_white",
+  "teak",
+  "bamboo",
+  "cork",
   "tile",
   "tile_white",
   "tile_black",
@@ -29,6 +35,8 @@
   "concrete",
   "concrete_polished",
   "marble",
+  "marble_black",
+  "granite",
   "slate",
   "travertine",
   "stone_flags",
@@ -42,6 +50,7 @@
   "cobbles"
  ],
  "wall_finishes": [
+  "cork",
   "tile",
   "tile_white",
   "tile_black",
@@ -52,6 +61,8 @@
   "tile_zellige",
   "concrete",
   "marble",
+  "marble_black",
+  "granite",
   "slate",
   "travertine",
   "stone_flags",
@@ -73,11 +84,15 @@
   "acoustic_black",
   "veneer_oak",
   "veneer_walnut",
+  "veneer_birch",
+  "veneer_oak_dark",
+  "pine_boards",
   "beadboard",
   "wood_cladding",
   "brick_red",
   "brick_white",
   "brick_grey",
+  "stone_wall",
   "render_white",
   "render_grey"
  ],
@@ -654,6 +669,12 @@
    ],
    "accents": [
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "oak",
     "black"
    ],
@@ -740,6 +761,12 @@
    "accents": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white"
    ]
@@ -830,6 +857,12 @@
    ],
    "accents": [
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "oak",
     "black",
     "brass"
@@ -918,6 +951,12 @@
    "accents": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "brass"
    ]
@@ -944,6 +983,12 @@
    "accents": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "brass"
    ]
@@ -1011,6 +1056,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white"
    ],
@@ -1059,6 +1110,12 @@
    ],
    "accents": [
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "oak",
     "black"
    ]
@@ -1081,6 +1138,12 @@
    ],
    "accents": [
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "oak",
     "black"
    ]
@@ -1098,6 +1161,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "black"
    ]
@@ -1231,6 +1300,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -1262,6 +1337,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -1304,6 +1385,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white",
     "marble"
@@ -1359,6 +1446,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -1385,6 +1478,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -1409,6 +1508,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -1441,6 +1546,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -1470,6 +1581,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -1497,6 +1614,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -1523,6 +1646,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ]
@@ -1541,6 +1670,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ]
@@ -1559,7 +1694,13 @@
     "oak",
     "white",
     "black",
-    "walnut"
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark"
    ]
   },
   {
@@ -1576,7 +1717,13 @@
     "oak",
     "white",
     "black",
-    "walnut"
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark"
    ],
    "mount": "wall",
    "elevation": 1
@@ -1595,7 +1742,13 @@
     "white",
     "oak",
     "black",
-    "walnut"
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark"
    ],
    "widths": [
     0.42,
@@ -1626,6 +1779,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black"
    ],
    "widths": [
@@ -1706,6 +1865,12 @@
    "accents": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "marble",
     "black"
@@ -1745,6 +1910,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -1797,7 +1968,13 @@
     "oak",
     "white",
     "black",
-    "walnut"
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark"
    ],
    "mount": "wall",
    "elevation": 1
@@ -2033,6 +2210,12 @@
     "black",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white"
    ],
    "tags": [
@@ -2165,6 +2348,12 @@
    ],
    "finishes": [
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white",
     "oak"
@@ -2205,6 +2394,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "black"
    ],
@@ -2212,6 +2407,12 @@
     "black",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "chrome"
    ]
@@ -2229,6 +2430,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "black",
     "marble"
@@ -2237,6 +2444,12 @@
     "black",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "marble"
    ]
@@ -2254,6 +2467,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "black",
     "marble"
@@ -2262,7 +2481,13 @@
     "black",
     "oak",
     "white",
-    "walnut"
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark"
    ]
   },
   {
@@ -2279,6 +2504,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -2286,6 +2517,12 @@
     "oak",
     "black",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white"
    ]
   },
@@ -2321,6 +2558,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "black",
     "marble"
@@ -2370,6 +2613,12 @@
     "white",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black"
    ],
    "accents": [
@@ -2409,6 +2658,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black"
    ]
   },
@@ -2434,7 +2689,13 @@
     "oak",
     "black",
     "chrome",
-    "walnut"
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark"
    ]
   },
   {
@@ -2459,6 +2720,12 @@
    "accents": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "brass"
    ]
@@ -2500,6 +2767,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white",
     "green"
@@ -2518,6 +2791,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white"
    ]
@@ -2565,6 +2844,12 @@
    "accents": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "brass"
    ]
@@ -2582,6 +2867,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white"
    ],
@@ -2608,6 +2899,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white"
    ],
@@ -2643,6 +2940,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white"
    ]
@@ -2707,6 +3010,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white"
    ]
@@ -2726,6 +3035,12 @@
     "anthracite",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "green",
     "blue",
     "black",
@@ -2737,6 +3052,8 @@
    ],
    "accents": [
     "marble",
+    "marble_black",
+    "granite",
     "concrete",
     "terrazzo",
     "white",
@@ -2768,6 +3085,12 @@
     "anthracite",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "green",
     "blue",
     "black",
@@ -2779,6 +3102,8 @@
    ],
    "accents": [
     "marble",
+    "marble_black",
+    "granite",
     "concrete",
     "terrazzo",
     "white",
@@ -2811,6 +3136,12 @@
     "anthracite",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "green",
     "blue",
     "black",
@@ -2825,6 +3156,8 @@
    ],
    "accents": [
     "marble",
+    "marble_black",
+    "granite",
     "concrete",
     "terrazzo",
     "white",
@@ -2890,6 +3223,12 @@
     "anthracite",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "green",
     "blue",
     "black",
@@ -2901,6 +3240,8 @@
    ],
    "accents": [
     "marble",
+    "marble_black",
+    "granite",
     "concrete",
     "terrazzo",
     "white",
@@ -2932,6 +3273,12 @@
     "anthracite",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "green",
     "blue",
     "black",
@@ -2996,6 +3343,12 @@
     "white",
     "anthracite",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "green",
     "blue",
     "black",
@@ -3026,6 +3379,12 @@
     "anthracite",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "green",
     "blue",
     "black",
@@ -3075,6 +3434,12 @@
     "anthracite",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "green",
     "blue",
     "black",
@@ -3112,6 +3477,12 @@
     "white",
     "anthracite",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "green",
     "blue",
     "black",
@@ -3738,6 +4109,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black"
    ]
   },
@@ -3811,6 +4188,12 @@
     "pink",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "black"
    ],
@@ -3893,6 +4276,12 @@
     "pink",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "black"
    ],
@@ -3976,6 +4365,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -4007,6 +4402,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white"
    ]
@@ -4034,6 +4435,12 @@
     "black",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "brass"
    ]
   },
@@ -4050,6 +4457,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white"
    ]
@@ -4091,6 +4504,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -4122,6 +4541,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -4148,6 +4573,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -4212,6 +4643,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite",
     "grey"
@@ -4244,6 +4681,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -4284,6 +4727,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -4326,6 +4775,12 @@
    "accents": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "black"
    ],
@@ -4350,6 +4805,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -4416,6 +4877,12 @@
     "white",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "pink"
    ],
    "accents": [
@@ -4452,6 +4919,12 @@
     "terracotta",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "anthracite"
    ],
@@ -4625,6 +5098,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black"
    ]
   },
@@ -4642,7 +5121,13 @@
     "oak",
     "white",
     "grey",
-    "walnut"
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark"
    ]
   },
   {
@@ -4815,7 +5300,13 @@
    "finishes": [
     "oak",
     "white",
-    "walnut"
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark"
    ]
   },
   {
@@ -5208,6 +5699,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -5254,6 +5751,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white"
    ],
@@ -5462,6 +5965,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -5699,6 +6208,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -5747,6 +6262,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -5773,7 +6294,13 @@
     "oak",
     "black",
     "white",
-    "walnut"
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark"
    ]
   },
   {
@@ -5827,6 +6354,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white",
     "marble"
@@ -6007,6 +6540,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black"
    ],
    "accents": [
@@ -6045,6 +6584,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -6083,6 +6628,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black"
    ],
    "accents": [
@@ -6118,6 +6669,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black"
    ],
    "accents": [
@@ -6193,6 +6750,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -7732,7 +8295,13 @@
     "oak",
     "white",
     "black",
-    "walnut"
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark"
    ],
    "tags": [
     "light",
@@ -9740,7 +10309,13 @@
     "oak",
     "white",
     "black",
-    "walnut"
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark"
    ],
    "tags": [
     "fan"
@@ -11205,6 +11780,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "sand"
    ],
@@ -11232,12 +11813,24 @@
    ],
    "finishes": [
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "oak",
     "black"
    ],
    "accents": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black"
    ]
   },
@@ -11399,6 +11992,12 @@
    ],
    "finishes": [
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "oak",
     "red",
     "black",
@@ -11516,6 +12115,12 @@
    "finishes": [
     "black",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "oak"
    ]
   },
@@ -11532,6 +12137,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white"
    ]
   },
@@ -11656,6 +12267,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black"
    ],
    "accents": [
@@ -11705,6 +12322,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black"
    ],
    "mount": "wall",
@@ -11945,6 +12568,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ],
@@ -11966,6 +12595,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "anthracite"
    ]
@@ -12049,6 +12684,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "anthracite",
     "white"
    ]
@@ -12090,6 +12731,12 @@
    "accents": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black"
    ]
   },
@@ -12127,6 +12774,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "green"
    ],
@@ -12205,6 +12858,12 @@
    "accents": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black"
    ]
   },
@@ -13280,6 +13939,12 @@
     "anthracite",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "grey",
     "white",
     "green"
@@ -13424,6 +14089,12 @@
     "terracotta",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white"
    ],
    "options": {
@@ -13492,6 +14163,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "anthracite",
     "white"
    ],
@@ -13551,7 +14228,13 @@
     "oak",
     "anthracite",
     "white",
-    "walnut"
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark"
    ],
    "accents": [
     "anthracite",
@@ -13592,7 +14275,13 @@
    "finishes": [
     "oak",
     "anthracite",
-    "walnut"
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark"
    ]
   },
   {
@@ -14021,6 +14710,12 @@
    ],
    "finishes": [
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "anthracite",
     "grey",
     "oak"
@@ -14042,6 +14737,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "anthracite",
     "white"
    ],
@@ -14080,6 +14781,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "anthracite"
    ]
   },
@@ -14152,6 +14859,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white"
    ],
    "accents": [
@@ -14747,6 +15460,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "concrete",
     "black",
@@ -14786,6 +15505,12 @@
     "white",
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "beige"
    ],
    "mount": "ceiling"
@@ -14837,6 +15562,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "black",
     "white"
    ]
@@ -14854,6 +15585,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "white",
     "anthracite",
     "black",
@@ -14929,6 +15666,12 @@
     "oak",
     "white",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "marble",
     "black"
    ]
@@ -14946,6 +15689,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "concrete",
     "grey",
     "white"
@@ -14954,7 +15703,13 @@
     "white",
     "anthracite",
     "oak",
-    "walnut"
+    "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark"
    ],
    "heights": [
     0.18,
@@ -14981,6 +15736,12 @@
    "finishes": [
     "oak",
     "walnut",
+    "birch",
+    "pine",
+    "beech",
+    "cherry",
+    "teak",
+    "oak_dark",
     "silver",
     "black",
     "white"
@@ -16066,6 +16827,12 @@
   "white",
   "oak",
   "walnut",
+  "birch",
+  "pine",
+  "beech",
+  "cherry",
+  "teak",
+  "oak_dark",
   "black",
   "anthracite",
   "grey",
@@ -16084,7 +16851,9 @@
   "brass",
   "chrome",
   "autumn",
-  "terrazzo"
+  "terrazzo",
+  "granite",
+  "marble_black"
  ],
  "energy_kinds": [
   "solar",

@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { FABRIC, FINISHES, MERGED, MODERN, finishOf, resolveKind, type Measure } from "../model/modern";
+import { FABRIC, FINISHES, MERGED, MODERN, TEXTURED, WOODS, finishOf, resolveKind, type Measure } from "../model/modern";
 import type { PieceShape } from "../model/lines";
 import { fabricTexture, finishLook } from "./finishes";
 import { BUILDERS as CAR_HATCHBACK } from "./modern/car-hatchback";
@@ -486,7 +486,7 @@ export const ledMat = (color = "#3fd27a") => part(mat(color, { emissive: color, 
 export const shadeMat = (_finish: THREE.Material, color: string) => {
   if (color === "brass") return mat(FINISHES.brass, { side: THREE.DoubleSide, metalness: 0.6, roughness: 0.35 });
   if (["black", "anthracite"].includes(color)) return mat(FINISHES[color], { side: THREE.DoubleSide });
-  const cream = ["white", "beige", "sand", "oak", "walnut"].includes(color) || !FINISHES[color];
+  const cream = ["white", "beige", "sand", ...WOODS].includes(color) || !FINISHES[color];
   return glowing(mat(cream ? C.shade : FINISHES[color], { side: THREE.DoubleSide }));
 };
 
@@ -1455,11 +1455,10 @@ export function tree(b: Builder, w: number, d: number, h: number, seed: number, 
 // ----- surfaces: the shared finishes (render/finishes.ts) for wood, stone and concrete -----
 
 /** Furniture finishes that are surface finishes too (the same texture on a floor or a sideboard). */
-export const SHARED: Record<string, string> = { oak: "veneer_oak", walnut: "veneer_walnut", marble: "marble", concrete: "concrete", terrazzo: "terrazzo" };
 export const surfaces = new Map<string, THREE.MeshStandardMaterial>();
 /** A finish as a material: textured where it is a material (wood, stone), else plain. */
 export function surface(color: string, roughness: number): THREE.MeshStandardMaterial {
-  const shared = SHARED[color];
+  const shared = TEXTURED[color];
   if (!shared || typeof document === "undefined") return mat(FINISHES[color] ?? color, { roughness });
   const key = `${color}/${roughness}`;
   let m = surfaces.get(key);
@@ -1555,8 +1554,8 @@ export function buildModern(name: string, size: [number, number], height: number
   const b = new Builder(Object.fromEntries(Object.entries(options).filter(([k, val]) => def.options?.[k]?.includes(val) || def.measures?.includes(k as Measure))));
   const fabricLike =
     ["sofa", "armchair", "bed", "rug"].includes(def.type) || kind.startsWith("sofa") || def.finishes === FABRIC || ["garden_sofa", "chair_office", "curtains", "dog_bed", "lounge_ottoman", "gaming_chair"].includes(kind);
-  const fabric = fabricLike && !SHARED[color] ? fabricTexture(FINISHES[color]) : null;
-  const finishMat = fabric ? fabricMat(color, fabric) : surface(color, fabricLike ? 1 : color === "marble" || color === "white" ? 0.5 : 0.75);
+  const fabric = fabricLike && !TEXTURED[color] ? fabricTexture(FINISHES[color]) : null;
+  const finishMat = fabric ? fabricMat(color, fabric) : surface(color, fabricLike ? 1 : color.startsWith("marble") || color === "white" ? 0.5 : 0.75);
   const metal = ["brass", "chrome", "silver"].includes(accentColor);
   const accentMat = metal ? mat(FINISHES[accentColor], { metalness: 0.7, roughness: 0.3 }) : surface(accentColor, 0.7);
   if (shape) b.shape = shape;

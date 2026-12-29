@@ -143,9 +143,9 @@ vertical:
 - `devices: [{entity: switch.…, at: [x, y]}]`: devices nobody sees (a relay behind a switch, a plug
   behind the sofa), any entity of them; not drawn, the signal map shows them there. One to see is a
   piece of furniture (`modern:smart_plug`…) with its `entity`.
-- Finishes: `floor` (wood, oak_herringbone, tile_white, terrazzo, concrete, carpet…;
+- Finishes: `floor` (wood, pine, oak_dark, oak_herringbone, bamboo, tile_white, terrazzo, concrete, carpet…;
   outdoor: lawn, paving, gravel, decking), `wall` for the room's inside walls (paint_white,
-  paint_sage, acoustic_oak, brick_red, tile_subway…) and `wall_sides: {north: acoustic_oak}`
+  paint_sage, acoustic_oak, pine_boards, stone_wall, brick_red, tile_subway…) and `wall_sides: {north: acoustic_oak}`
   for one side in another finish. `facade` on the house is the outside of the exterior
   walls (render_white, brick_red, wood_cladding…). All finishes are in the catalogue; a
   Poly Haven texture is `polyhaven:<texture id>`.

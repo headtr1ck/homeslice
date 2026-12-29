@@ -86,6 +86,12 @@ export const FINISHES: Record<string, string> = {
   white: "#eeece8",
   oak: "#c9a47c",
   walnut: "#6e4b33",
+  birch: "#dcc8a4",
+  pine: "#d9b070",
+  beech: "#cc9f78",
+  cherry: "#a5633f",
+  teak: "#9a6a3c",
+  oak_dark: "#4f3a2b",
   black: "#2b2c2e",
   anthracite: "#45484d",
   grey: "#8d9299",
@@ -105,13 +111,21 @@ export const FINISHES: Record<string, string> = {
   chrome: "#c9cdd1",
   autumn: "#c98a3a",
   terrazzo: "#dcd7cf",
+  granite: "#6f7072",
+  marble_black: "#2c2d31",
 };
+
+/** The woods, each with its own grain (render/modern.ts SHARED). A piece that offers oak and walnut offers them all. */
+export const WOODS = ["oak", "walnut", "birch", "pine", "beech", "cherry", "teak", "oak_dark"];
+/** Finishes with a texture: which of the surfaces' (render/finishes.ts) it is. */
+export const TEXTURED: Record<string, string> = { ...Object.fromEntries(WOODS.map((w) => [w, `veneer_${w}`])), marble: "marble", marble_black: "marble_black", granite: "granite", concrete: "concrete", terrazzo: "terrazzo" };
+const withWoods = (list: string[]) => (list.includes("oak") && list.includes("walnut") ? list.flatMap((f) => (f === "walnut" ? WOODS.filter((w) => w === f || !list.includes(w)) : [f])) : list);
 
 const WOOD = ["oak", "white", "walnut", "black", "anthracite"];
 export const FABRIC = ["grey", "beige", "anthracite", "green", "blue", "terracotta", "pink"];
 const LAMP = ["black", "white", "oak", "sand"];
 const POT = ["white", "terracotta", "anthracite", "concrete", "sand", "green", "pink", "black"];
-const WORKTOP = ["marble", "concrete", "terrazzo", "white", "oak", "black", "anthracite"];
+const WORKTOP = ["marble", "marble_black", "granite", "concrete", "terrazzo", "white", "oak", "black", "anthracite"];
 const TAPS = ["chrome", "black", "brass"];
 const HANDLES = ["black", "chrome", "brass", "oak"];
 /** Every kitchen cabinet's colours, so units, shelves and panels match; `own` first (its default). */
@@ -119,7 +133,7 @@ const CABINET = ["white", "anthracite", "oak", "walnut", "green", "blue", "black
 const cabinet = (own = "white") => [own, ...CABINET.filter((x) => x !== own)];
 const PAINT = ["silver", "white", "black", "anthracite", "blue", "red", "green"];
 
-const k = (id: string, type: FurnitureType, size: [number, number, number], finishes: string[], more: Partial<ModernKind> = {}): ModernKind => ({ id, type, size, finishes, ...more });
+const k = (id: string, type: FurnitureType, size: [number, number, number], finishes: string[], more: Partial<ModernKind> = {}): ModernKind => ({ id, type, size, finishes: withWoods(finishes), ...more, ...(more.accents ? { accents: withWoods(more.accents) } : {}) });
 
 /** A rug's patterns: each with its picture in the editor and on the plan. */
 const RUG = (pattern: string[]): Partial<ModernKind> => ({ options: { pattern }, planBy: "pattern", pictures: "pattern" });

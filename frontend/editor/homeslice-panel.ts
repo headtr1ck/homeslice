@@ -40,7 +40,7 @@ import { misalignedWalls } from "../model/checks";
 import { FURNITURE, mountOf } from "../model/furniture";
 import { loadModel } from "../render/models";
 import { ModelCompare } from "./modelview";
-import { FINISHES, MODERN, defaultKind, finishOf, growthOf, resolveKind, sizeOf, type Measure, type ModernKind } from "../model/modern";
+import { FINISHES, MODERN, TEXTURED, defaultKind, finishOf, growthOf, resolveKind, sizeOf, type Measure, type ModernKind } from "../model/modern";
 import { FINISHES_BY_ID, FINISH_GROUPS, FINISH_LIST, type Surface } from "../model/finishes";
 import { finishPreview } from "../render/finishes";
 import {
@@ -4888,7 +4888,7 @@ export class HomeslicePanel extends LitElement {
             <span class="muted">${this.t("editor.furniture_finish")}</span>
             ${kind.finishes.map(
               (x) => html`<button role="radio" class="swatch ${(f.finish ?? ownFinish) === x ? "active" : ""}" aria-checked=${(f.finish ?? ownFinish) === x}
-                title=${this.t(`finish.${x}` as StringKey)} data-finish=${x} style="--swatch:${FINISHES[x]}" @click=${() => set({ finish: x === ownFinish ? undefined : x })}></button>`,
+                title=${this.t(`finish.${x}` as StringKey)} data-finish=${x} style=${this.swatch(x)} @click=${() => set({ finish: x === ownFinish ? undefined : x })}></button>`,
             )}
           </div>`
         : nothing}
@@ -4897,7 +4897,7 @@ export class HomeslicePanel extends LitElement {
             <span class="muted">${this.t("editor.furniture_accent")}</span>
             ${kind.accents.map(
               (x, i) => html`<button role="radio" class="swatch ${(f.accent ?? kind.accents![0]) === x ? "active" : ""}" aria-checked=${(f.accent ?? kind.accents![0]) === x}
-                title=${this.t(`finish.${x}` as StringKey)} data-accent=${x} style="--swatch:${FINISHES[x]}" @click=${() => set({ accent: i === 0 ? undefined : x })}></button>`,
+                title=${this.t(`finish.${x}` as StringKey)} data-accent=${x} style=${this.swatch(x)} @click=${() => set({ accent: i === 0 ? undefined : x })}></button>`,
             )}
           </div>`
         : nothing}
@@ -6023,6 +6023,12 @@ export class HomeslicePanel extends LitElement {
     if (!id.startsWith("polyhaven:")) return this.t(`surface.${id}` as StringKey);
     const t = this._textures && !("error" in this._textures) ? this._textures.find((x) => `polyhaven:${x.id}` === id) : undefined;
     return `Poly Haven · ${t?.name ?? humanize(id.slice(10))}`;
+  }
+
+  /** A furniture finish as a dot: its grain where it has one (eight woods are hard to tell apart by colour), else its colour. */
+  private swatch(finish: string) {
+    const url = TEXTURED[finish] ? finishPreview(TEXTURED[finish]) : null;
+    return `--swatch:${url ? `center / cover url(${url})` : FINISHES[finish]}`;
   }
 
   private finishSwatch(id: string | undefined) {

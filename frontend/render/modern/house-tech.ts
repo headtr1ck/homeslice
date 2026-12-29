@@ -2,6 +2,7 @@
 // (same size, finishes and frame as the others: centred, front at +z, on y = 0).
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { WOODS } from "../../model/modern";
 import { C, back, glass, ledMat, mat, matrix, part, random, screenMat, tapGooseneck, v } from "../modern";
 import type { Build, Builder } from "../modern";
 
@@ -1205,7 +1206,7 @@ export const BUILDERS: Record<string, Build> = {
     );
     geo.deleteAttribute("uv");
     b.add(geo, f);
-    if (color === "oak" || color === "walnut") {
+    if (WOODS.includes(color)) {
       const crack = mat(color === "oak" ? "#5e4630" : "#2e2018", { roughness: 1 });
       const rand = random(83);
       for (let i = 0; i < 7; i++) {
