@@ -5,21 +5,33 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
-- **Merge rooms in the editor**, touching or not, also over floors: a garden in two pieces, or the hall, stairs and landing. Select
-  a room, *Merge into…*, click the main one. On cards they are one room, with one name, one button and one popup for everything in it,
-  and going to it shows all its parts on that floor; parts standing apart, a front and a back yard, each say the name (tiny ones
-  don't). Each part keeps its shape, floor and furniture, and can become a room of its own again. In YAML: `part_of: garden`.
-  This replaces *Same room as …*, which only gave a room the other's area; rooms that share an area stay as they are.
-- **Show only one room, on request.** `homeslice.show` with `isolate: true` flies to the room and lets the rest of the house fade away, so
-  nothing stands before a small room; it comes back when the time is up, with a floor's button, a double tap or the × beside the name.
-  In a tap of another card: `homeslice: { room: kitchen, isolate: true }`
+## [0.8.4](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.4) – 2026-12-30
+
+Rooms get closer: show a single one without the rest of the house around it, choose what a click and a long press on a room do, and
+merge rooms that are really one, like a garden in two pieces or a staircase over several floors. Walls are drawn without the fine lines
+where their parts met.
+
+**What needs your attention:**
+
+- **A right click or long press on a room now does something:** it shows only that room, and the same again brings the house back. If
+  you'd rather have it as before, set *Long press or right click on a room* to *Nothing* in the card's editor (`room_hold: none`).
+  Cards with `room_panel: false` are left as they are.
+- **A right click on a button of your own** with a `hold_action` now runs it, as a long press does.
+
+**What's new:**
+
+- **Only one room.** Right click or long press on a room (its name, its floor, its button): the camera goes to it and the rest of the
+  house fades away, so nothing stands before a small room. A floor's button, a double tap or the × beside its name brings the house back,
+  too. In automations: `homeslice.show` with `isolate: true`; in a tap of another card: `homeslice: { room: kitchen, isolate: true }`
   ([#162](https://github.com/headtr1ck/homeslice/issues/162)).
-- **Right click or long press on a room** (its name, its floor, its button) shows only that room, again: the house. What a tap and a long
-  press do is up to you in the card's editor: open the room's panel, go close to it with the house round it, show only the room, or nothing
-  (`room_tap`, `room_hold`). On a
-  linked piece or a lamp they open its details, as before. With `room_panel: false` rooms still do nothing, unless told to.
-- **Walls without fine lines** where their parts meet: beside, above and below doors and windows, at the height near walls are cut,
-  and in corners.
+- **What a tap and a long press on a room do is up to you**, in the card's editor: open its panel, go close to it with the house round
+  it, show only the room, or nothing (`room_tap`, `room_hold`). On a linked piece or a lamp a long press opens its details, as before.
+- **Merge rooms in the editor**, touching or not, also over floors: select the smaller part, *Merge into…*, and click the main room. On
+  cards they are one room, with one name, one button and one popup for everything in it. Parts standing apart, a front and a back yard,
+  each say the name (tiny ones don't). Each part keeps its shape, floor and furniture, and can become a room of its own again. In YAML:
+  `part_of: garden`. This replaces *Same room as …*, which only gave a room the other's area; rooms that share an area stay as they are.
+- **Walls without fine lines** beside, above and below doors and windows, at the height near walls are cut, and in corners (under a
+  sloping roof a few can remain).
 
 ## [0.8.3](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.3) – 2026-12-30
 
