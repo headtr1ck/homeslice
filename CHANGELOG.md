@@ -14,6 +14,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   nothing stands before a small room; it comes back when the time is up, with a floor's button, a double tap or the × beside the name.
   In a tap of another card: `homeslice: { room: kitchen, isolate: true }`
   ([#162](https://github.com/headtr1ck/homeslice/issues/162)).
+- **Walls without fine lines** where their parts meet: beside, above and below doors and windows, at the height near walls are cut,
+  and in corners.
 
 ## [0.8.3](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.3) – 2026-12-30
 
