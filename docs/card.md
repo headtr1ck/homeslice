@@ -639,6 +639,16 @@ actions:
     data: { area: hall, panel: true, seconds: 60 }
 ```
 
+`isolate: true` shows only the room there: the camera flies to it, then the rest of the house fades away, with the walls
+towards you low as on a card of one room. In a narrow house nothing stands before a small room any more. A
+[room in several parts](editor.md) shows all of them, a staircase over its floors. Another floor's button, a double tap or the × beside
+the room's name brings the house back, else it comes back when the time is up:
+
+```yaml
+action: homeslice.show
+data: { area: bathroom, isolate: true, seconds: 60 }
+```
+
 `popup: cameras` opens that one of the card's [popups](#popups-of-your-own) instead, with or without a place; a card that
 has none of that name leaves it out.
 
@@ -685,6 +695,9 @@ A card on the house (`overlays:`) or in a room's panel steers that house only; o
 one id, or its area), `popup` (a name from `popups:`, or what it shows), or any of `level` (`overview`: the whole house), `mode`, `look`, `energy`, `heating` and `heatmap`, together:
 `{ level: first, look: blueprint }`. These stay until something else is chosen, the page reloads or `idle_return` goes back
 to the start view; `remember` doesn't keep them. With `room_panel: false` no panel opens.
+
+`{ room: kitchen, isolate: true }` shows only that room instead of opening its panel, until the house is brought back (see
+[Show a room on request](#show-a-room-on-request)); the same tap again does that, too.
 
 `{ do: home }` goes back to the start view, `{ do: search }` opens the search in the house book (also with
 `search: false`, without its own button). Lights, blinds and everything else in Home Assistant are switched by its own actions.

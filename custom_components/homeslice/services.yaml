@@ -18,6 +18,9 @@ show:
     panel:
       selector:
         boolean:
+    isolate:
+      selector:
+        boolean:
     popup:
       example: cameras
       selector:

@@ -63,6 +63,10 @@
           "name": "Raumfenster",
           "description": "Dort auch das Fenster des Raums öffnen, bis es vorbei ist."
         },
+        "isolate": {
+          "name": "Nur dieser Raum",
+          "description": "Nur den Raum dort zeichnen, mit allen seinen Teilen, ohne den Rest des Hauses, bis es vorbei ist."
+        },
         "popup": {
           "name": "Popup",
           "description": "Dieses Popup der Karte öffnen (sein Name unter „popups“ in den Einstellungen der Karte), bis es vorbei ist."
