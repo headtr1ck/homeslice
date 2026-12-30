@@ -9,13 +9,13 @@ import { accessPoints, apOnline, clientsOf, inTrouble, looksLikeSignal, meanQual
 import { allOff, isBlind, moveBlinds, type AllOff } from "../ha/alloff";
 import { formatNumber, loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
-import { labelPoint, pointInPolygon } from "../model/geometry";
+import { labelPoint, pointInPolygon, signedArea } from "../model/geometry";
 import { walkStep } from "../model/walk";
 import type { FurnitureMount, FurnitureType, House, InfoInput, Issue, Room, Side, TaskInput, Vec2 } from "../model/types";
 import { defaultKind, kindTags, type Tag } from "../model/modern";
 import { areaLightRooms, listedLights, placeLights, type PlacedLight } from "../model/lights";
 import { deriveWalls, innerPolygon, type Wall } from "../model/walls";
-import { cardRoom, cardRooms, clearedOutdoors, names as isRoom, onlyRooms, type CardRoom, type CardRooms } from "../model/rooms";
+import { cardRoom, cardRooms, clearedOutdoors, names as isRoom, onlyRooms, piecesOf, type CardRoom, type CardRooms } from "../model/rooms";
 import { sideDrawing, sideLayout, type SideDrawing } from "../model/sideview";
 import { stairTreads } from "../model/stairs";
 import { conditionKey, inSeason } from "../model/seasons";
@@ -372,6 +372,8 @@ interface PlacedRoom {
   point: Vec2;
   /** The room in all its parts on the card, the main one first (mostly just itself). */
   parts: PlacedRoom[];
+  /** The part that has the name for the ones it touches (mostly itself). */
+  named: PlacedRoom;
 }
 
 interface PlacedOpening {
@@ -406,6 +408,9 @@ interface Label {
   hasLights: boolean;
   on: boolean;
 }
+
+/** A piece of a room standing apart from its main part has the name too from this size on (m²): not a strip or a niche. */
+const NAMED_PIECE = 4;
 
 /** A `display_name` as it shows: an icon by its name (mdi:sofa), else the text itself. */
 const nameOrIcon = (name: string) => (isIcon(name) ? html`<ha-icon icon=${name}></ha-icon>` : name);
@@ -1418,14 +1423,20 @@ export class HomesliceCard extends LitElement {
     this.rooms = house.levels.flatMap((level) =>
       level.rooms
         .filter((room) => room.kind !== "void" && (room.kind !== "outdoor" || this.view.showOutdoor !== false))
-        .map((room) => ({ key: `${level.id}/${room.id}`, levelId: level.id, levelIndex: level.index, room, point: labelPoint(room.polygon), parts: [] })),
+        .map((room) => ({ key: `${level.id}/${room.id}`, levelId: level.id, levelIndex: level.index, room, point: labelPoint(room.polygon) }) as PlacedRoom),
     );
     const whole = new Map<string, PlacedRoom[]>();
     for (const r of [...this.rooms].sort((a, b) => Number(!!a.room.partOf) - Number(!!b.room.partOf))) {
       const key = r.room.partOf ?? r.key;
       whole.set(key, (r.parts = whole.get(key) ?? []));
       r.parts.push(r);
+      r.named = r;
     }
+    for (const parts of whole.values())
+      for (const level of new Set(parts.map((r) => r.levelIndex))) {
+        const here = parts.filter((r) => r.levelIndex === level);
+        piecesOf(here.map((r) => r.room.polygon)).forEach((first, i) => (here[i].named = here[first]));
+      }
     this.openings = [...walls.entries()].flatMap(([levelId, ws]) =>
       ws.flatMap((w) =>
         w.openings
@@ -4542,17 +4553,26 @@ export class HomesliceCard extends LitElement {
     const hideLights = hide?.includes("light") ?? false;
     const shown = <T extends { entity: string }>(items: T[]) => (hide?.length ? items.filter((i) => !hiddenEntity(hide, i.entity)) : items);
     const labels: Label[] = [];
-    // (a room in several parts has one label: on its main part, if that shows)
-    const labelled = new Set<PlacedRoom[]>();
+    // (a room in several parts has one label, on its main part if that shows; what stands apart
+    // from it on that floor, a front yard, has the name too, unless it is tiny)
+    const labelled = new Map<PlacedRoom[], PlacedRoom[]>();
+    const tiny = (r: PlacedRoom) => r.parts.reduce((n, x) => n + (x.named === r.named ? Math.abs(signedArea(x.room.polygon)) : 0), 0) < NAMED_PIECE;
     const addLabel = (r: PlacedRoom, p: { x: number; y: number }) => {
+      const before = labelled.get(r.parts);
+      labelled.set(r.parts, [...(before ?? []), r.named]);
       const lights = this.roomLights(r.key);
       const name = this.roomName(r);
+      const title = this.ownRoom(r).name === false ? null : (r.parts[0].room.displayName ?? name);
+      if (before) {
+        if (title !== null) labels.push({ key: r.key, levelIndex: r.levelIndex, ...p, name, title, values: [], lux: null, presence: false, alerts: [], hasLights: false, on: false });
+        return;
+      }
       const l: Label = {
         key: r.key,
         levelIndex: r.levelIndex,
         ...p,
         name,
-        title: this.ownRoom(r).name === false ? null : (r.parts[0].room.displayName ?? name),
+        title,
         values: this.roomValues(r),
         lux: this.luxText(r),
         ...this.wholeSensors(r),
@@ -4561,14 +4581,14 @@ export class HomesliceCard extends LitElement {
       };
       // (without a name there may be nothing to show)
       if (l.title !== null || l.hasLights || hasReadings(l)) labels.push(l);
-      labelled.add(r.parts);
     };
     // the side view: a label in each drawn room, a little over its floor
     const side = this._side ? this.sideDrawingFor(this._side) : null;
     const cut = this.renderer.sectionShown;
     const shows = cut ? this.renderer.sectionRoomsShown : null;
     for (const r of [...this.rooms].sort((a, b) => a.parts.indexOf(a) - b.parts.indexOf(b))) {
-      if (labelled.has(r.parts)) continue;
+      const before = labelled.get(r.parts);
+      if (before && (side || before[0].levelId !== r.levelId || before.includes(r.named) || tiny(r))) continue;
       if (side) {
         const box = side.rooms.find((x) => x.key === r.key);
         if (!box) continue;

@@ -64,6 +64,28 @@ test.describe.serial("rooms in several parts", () => {
     await only.page.close();
   });
 
+  test("a part standing apart has the name too, unless the card says otherwise", async () => {
+    // the front yard as part of the garden behind the house (its patio touches the lawn)
+    const yards = (f) => { withParts(f); const front = room(f.model, "ground", "front"); delete front.area_id; front.part_of = "garden"; return f; };
+    const { page } = await open(fixture, {}, { width: 1000, height: 920 }, yards, { icons: true });
+    const labels = () => page.evaluate(() => window.card._labels.filter((l) => l.name === "Garden").map((l) => [l.key, l.hasLights]));
+    assert(JSON.stringify(await labels()) === '[["ground/garden",true],["ground/front",false]]', `labels: ${JSON.stringify(await labels())}`);
+    assert((await count(page, "Hall")) === 1, "a staircase over floors still has one name");
+    await shot(page, "room-parts-yards");
+    await act(page, () => page.evaluate(() => window.card.selectLevel("ground")));
+    assert((await count(page, "Garden")) === 2, `labels on the floor: ${await names(page)}`);
+    await page.locator("homeslice-card .label button.name", { hasText: "Garden" }).first().click();
+    assert((await page.evaluate(() => window.card._popup?.key)) === "ground/garden", "its name opens the room's popup");
+    await page.close();
+    // a strip of 3 m² out there goes without
+    const strip = await open(fixture, {}, { width: 1000, height: 920 }, (f) => { yards(f); const front = room(f.model, "ground", "front"); front.rect = [front.rect[0], front.rect[1] + front.rect[3] - 0.6, 5, 0.6]; delete front.furniture; return f; });
+    assert((await count(strip.page, "Garden")) === 1, "a tiny part has no name of its own");
+    await strip.page.close();
+    const quiet = await open(fixture, { rooms: { front: { name: false } } }, { width: 1000, height: 920 }, yards);
+    assert((await count(quiet.page, "Garden")) === 1, "hidden for that part");
+    await quiet.page.close();
+  });
+
   test("the editor: merge with a room on another floor, separate it again", async () => {
     const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
     const errors = [];

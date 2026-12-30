@@ -100,7 +100,7 @@ with a button that opens the assign tool.
 
 **One room in parts.** A garden in two pieces, or the hall, stairs and landing: select the room, *Merge with…*, and click
 the other, on this floor or another one. Cards then show one room, with one name, one button and one popup for everything
-in it. Each part keeps its shape, floor and furniture, and its own Home Assistant area if you give it one. The wall between
+in it; parts standing apart on a floor (a front and a back yard) each say the name, tiny ones (under 4 m²) aside. Each part keeps its shape, floor and furniture, and its own Home Assistant area if you give it one. The wall between
 two parts goes, unless there is a door or window in it. *Make it a room of its own* takes a part out again.
 
 A room drawn over others takes its space from them (the walls along its sides are the ones

@@ -1,7 +1,7 @@
 // A house with only some of its rooms, for a card of one room (or a few): what stands in
 // them, their walls with their doors and windows, and nothing else to draw or to compute.
 
-import { innermost, labelPoint, pointInPolygon, within } from "./geometry";
+import { edgeDistance, innermost, labelPoint, pointInPolygon, within } from "./geometry";
 import { roomsOutlines } from "./faces";
 import { isWithin } from "./steps";
 import type { House, Level, Room, Vec2, Vertical } from "./types";
@@ -10,6 +10,20 @@ import { outerFace, type Wall, type WallOpening } from "./walls";
 /** Whether a card's `rooms:` entry names this room: its id, `level/room` where two floors use one id, its HA area, or the room it is part of. */
 export const names = (level: Pick<Level, "id">, room: Pick<Room, "id" | "areaId" | "partOf">, id: string) =>
   id === room.id || id === `${level.id}/${room.id}` || id === room.areaId || (!!room.partOf && (id === room.partOf || id === room.partOf.split("/")[1]));
+
+/** Which of these shapes on one floor hang together (up to a wall apart): for each, the first of its group. */
+export function piecesOf(polygons: Vec2[][]): number[] {
+  const first = polygons.map((_, i) => i);
+  const near = (a: Vec2[], b: Vec2[]) => a.some((p) => edgeDistance(p, b) < 0.5) || b.some((p) => edgeDistance(p, a) < 0.5);
+  polygons.forEach((a, i) => {
+    for (let j = 0; j < i; j++) {
+      if (first[i] === first[j] || !near(a, polygons[j])) continue;
+      const [to, from] = [Math.min(first[i], first[j]), Math.max(first[i], first[j])];
+      first.forEach((x, k) => x === from && (first[k] = to));
+    }
+  });
+  return first;
+}
 
 /** Whether it names this whole floor: its id or its HA floor, unless a room is called that; `level/*` is always the floor. */
 export const namesFloor = (house: House, level: Level, id: string) =>

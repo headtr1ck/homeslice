@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { expandHouse } from "./expand";
 import { pointInPolygon } from "./geometry";
-import { cardRoom, cardRooms, onlyRooms, writeCardRooms } from "./rooms";
+import { cardRoom, cardRooms, onlyRooms, piecesOf, writeCardRooms } from "./rooms";
 import { areaLightRooms } from "./lights";
-import type { HouseInput } from "./types";
+import type { HouseInput, Vec2 } from "./types";
 import { deriveWalls, hingeAtStart, type Wall } from "./walls";
 
 const load = (raw: unknown) => {
@@ -49,6 +49,15 @@ describe("a card's rooms", () => {
     expect(own).toMatchObject({ partOf: "g/hall", areaId: "landing" });
     expect(own.sensors).toBeUndefined();
     expect(areaLightRooms([own]).size).toBe(1);
+  });
+
+  it("tells the pieces of a room that stand apart", () => {
+    const at = (x: number, y: number, w = 4, d = 4): Vec2[] => [[x, y], [x + w, y], [x + w, y + d], [x, y + d]];
+    // front | the house | back, and a patio that touches the back
+    expect(piecesOf([at(0, 0), at(0, 14), at(0, 18)])).toEqual([0, 1, 1]);
+    // two apart, joined by a third (along part of an edge, no corner in common)
+    expect(piecesOf([at(0, 0), at(10, 0), at(4, 1, 6, 1)])).toEqual([0, 0, 0]);
+    expect(piecesOf([at(0, 0)])).toEqual([0]);
   });
 
   it("keeps a whole floor, by its id or Home Assistant's; a room called the same comes first, level/* is the floor", () => {
