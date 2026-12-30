@@ -82,6 +82,62 @@ export interface ViewOptions {
   lowWalls: number | null;
 }
 
+/**
+ * How far the pieces of a wall reach into each other (m): only touching, light and what is behind
+ * show between them as a fine line.
+ */
+const LAP = 0.004;
+
+/** Which faces a piece of a wall has. Those inside the wall are left out: at a joint they'd show as a fine line. */
+interface Faces {
+  /** Its ends (along the wall): whole, only from one height to another (beside an opening), or none. */
+  start?: boolean | [number, number];
+  end?: boolean | [number, number];
+  top?: boolean;
+  bottom?: boolean;
+  /** Its long faces (local +z and −z): whole, from one place along the wall to another, or none. */
+  front?: boolean | [number, number];
+  back?: boolean | [number, number];
+}
+
+/**
+ * The other walls that an end of this one (`at` metres along it) is inside of or runs on into, over its whole
+ * width and height, and how far in from there each of its long faces is inside them (local +z, −z). None: its end shows.
+ */
+function buried(w: Wall, at: number, walls: Wall[]): { others: Wall[]; depth: [number, number] } {
+  const frame = (x: Wall) => {
+    const l = Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]) || 1;
+    return { l, v: [(x.b[0] - x.a[0]) / l, (x.b[1] - x.a[1]) / l] as Vec2 };
+  };
+  const { v: u, l: length } = frame(w);
+  // from the end back along the wall
+  const back = at > length / 2 ? -1 : 1;
+  const others = new Set<Wall>();
+  const depth = [1, -1].map((k) => {
+    const p: Vec2 = [w.a[0] + u[0] * at - u[1] * k * (w.thickness / 2), w.a[1] + u[1] * at + u[0] * k * (w.thickness / 2)];
+    let deep = -1;
+    for (const x of walls) {
+      // (rooms on other floor heights have walls of other heights)
+      if (x === w || x.type === "open" || x.floors || w.floors || x.height < w.height - 0.01) continue;
+      const { l, v } = frame(x);
+      const along = (p[0] - x.a[0]) * v[0] + (p[1] - x.a[1]) * v[1];
+      const across = (p[1] - x.a[1]) * v[0] - (p[0] - x.a[0]) * v[1];
+      const [lo, hi, half] = [-x.extendStart, l + x.extendEnd, x.thickness / 2];
+      const slack = 0.005;
+      if (Math.abs(across) > half + slack || along < lo - slack || along > hi + slack) continue;
+      if (x.openings.some((o) => o.end > along - w.thickness - slack && o.start < along + w.thickness + slack)) continue;
+      others.add(x);
+      // well inside it (not in the plane of its face): until the wall's face leaves it again
+      const well = 0.001;
+      const [da, dc] = [back * (u[0] * v[0] + u[1] * v[1]), back * (u[1] * v[0] - u[0] * v[1])];
+      const until = (from: number, by: number, min: number, max: number) => (from < min || from > max ? 0 : Math.abs(by) < 1e-6 ? Infinity : ((by > 0 ? max : min) - from) / by);
+      deep = Math.max(deep, 0, Math.min(until(along, da, lo + well, hi - well), until(across, dc, -half + well, half - well)));
+    }
+    return deep;
+  }) as [number, number];
+  return depth.some((d) => d < 0) ? { others: [], depth: [0, 0] } : { others: [...others], depth };
+}
+
 export const DEFAULT_VIEW: ViewOptions = {
   azimuth: 250,
   elevation: 38,
@@ -711,7 +767,10 @@ export class HouseRenderer {
   /** Awnings by "level/room": the fabric scales along its depth with the cover position. */
   private awnings = new Map<string, THREE.Mesh>();
   /** Upper parts of outer walls, hidden while they face a low camera. */
-  private cuttables: { mesh: THREE.Mesh; normal: Vec2 }[] = [];
+  /** What hides while its wall is cut low; `top`: what then closes the part that stays. */
+  private cuttables: { mesh: THREE.Mesh; normal: Vec2; top?: THREE.Mesh }[] = [];
+  /** Ends of walls inside others (`normals`), seen only while those are cut low and their own wall (`own`, if it can be) isn't. */
+  private wallEnds: { mesh: THREE.Mesh; normals: Vec2[]; own: Vec2 | null }[] = [];
   /** Pieces hanging on walls that can be cut: see-through while theirs is. */
   private hanging: { piece: THREE.Object3D; normal: Vec2 }[] = [];
   private building: Set<THREE.Material> | null = null;
@@ -1097,6 +1156,7 @@ if (snowCover > 0.05) {
     this.lamps.clear();
     this.lampObjects = [];
     this.cuttables = [];
+    this.wallEnds = [];
     this.hanging = [];
     this.swingMaterials = [];
     this.openingLines.clear();
@@ -1318,6 +1378,8 @@ if (snowCover > 0.05) {
     // doors stand out from their walls in the white and blueprint looks, like furniture
     for (const m of [garage, doorLeaf, whiteLeaf]) m.userData.piece = true;
     const frosted = this.lambert(COLORS.frosted, { transparent: true, opacity: 0.85 });
+    // (under a slope walls are cut open: what is inside them shows, so every piece is whole)
+    const trimmed = this.roofsInto(level).length > 0;
     for (const w of walls) {
       const foot = wallFoot(w);
       if (w.type === "open") {
@@ -1330,38 +1392,67 @@ if (snowCover > 0.05) {
       const painted = finishes[0] !== wallMat || finishes[1] !== wallMat;
       // outer walls are split at the cut height; the upper part hides while it faces a low camera
       // (inner walls too where the card cuts all)
-      const cuttable = w.type !== "interior" || !!w.outward || this.view.cutWalls === "all";
+      const cuts = (x: Wall) => x.type !== "interior" || !!x.outward || this.view.cutWalls === "all";
+      const cuttable = cuts(w);
       // (so much over the floor of the room it stands round, but never below the slab's edge)
       const cutAt = Math.min(w.floors ? Math.max(0.02, this.view.cutHeight + doorstep(w)) : this.view.cutHeight, w.height);
       // walls meeting at a corner or a T overlap there: their tops a millimetre apart, so the
       // graphics card never has to pick between two faces in the same place (they shimmered)
       const H = (this.view.lowWalls ? Math.min(w.height, this.view.lowWalls) : w.height) + (walls.indexOf(w) % 3) * 0.0012;
-      const box = (s: number, e: number, z0: number, z1: number, plain: THREE.Material, thickness = w.thickness) => {
+      const box = (s: number, e: number, z0: number, z1: number, plain: THREE.Material, thickness = w.thickness, inside: Faces = {}) => {
+        const faces = trimmed ? {} : inside;
         if (e - s < 1e-3 || z1 - z0 < 1e-3) return;
         if (z0 < 0 && plain === wallMat && thickness === w.thickness) {
           // beside a sunken room: down past the slab's edge, a hair thicker there (two faces in one place shimmer)
-          box(s, e, z0, Math.min(0, z1), plain, thickness + 0.006);
-          if (z1 > 0) box(s, e, 0, z1, plain);
+          box(s, e, z0, Math.min(0, z1), plain, thickness + 0.006, faces);
+          if (z1 > 0) box(s, e, 0, z1, plain, thickness, faces);
           return;
         }
         // wall pieces carry their faces' finishes (frames and leaves stay as they are)
         const mat: THREE.Material | THREE.Material[] = plain === wallMat && painted ? this.wallFaces(w, wallMat, finishes) : plain;
         if (!cuttable || z1 <= cutAt + 1e-3) {
-          g.add(this.wallBox(w, s, e, z0, z1, thickness, mat));
+          g.add(this.wallBox(w, s, e, z0, z1, thickness, mat, 0, faces));
           return;
         }
-        if (z0 < cutAt) g.add(this.wallBox(w, s, e, z0, cutAt, thickness, mat));
-        const upper = this.wallBox(w, s, e, Math.max(z0, cutAt), z1, thickness, mat);
-        this.cuttables.push({ mesh: upper, normal: w.normal });
+        // (its underside stays, never seen from above: it keeps the sun from getting in below the wall)
+        const split = z0 < cutAt;
+        const upper = this.wallBox(w, s, e, split ? cutAt - (plain.transparent ? 0 : LAP) : z0, z1, thickness, mat, 0, faces);
         g.add(upper);
+        const cut: (typeof this.cuttables)[number] = { mesh: upper, normal: w.normal };
+        this.cuttables.push(cut);
+        if (!split) return;
+        g.add(this.wallBox(w, s, e, z0, cutAt, thickness, mat, 0, { ...faces, top: trimmed }));
+        if (trimmed) return;
+        cut.top = this.wallBox(w, s, e, cutAt - 0.001, cutAt, thickness, plain, 0, { start: false, end: false, bottom: false });
+        g.add(cut.top);
       };
       // (and their ends stop just inside the other wall, not in its face)
       let cursor = -w.extendStart + (w.extendStart > 0 ? 0.002 : 0);
       const length = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) + w.extendEnd - (w.extendEnd > 0 ? 0.002 : 0);
-      for (const o of w.openings) {
-        box(cursor, o.start, foot, H, wallMat);
-        box(o.start, o.end, foot, Math.min(o.sill, H), wallMat);
-        box(o.start, o.end, o.sill + o.height, H, wallMat);
+      // its ends in other walls: seen only while one of those is cut low, and so are its long faces in there
+      const { others: startIn, depth: startDepth } = buried(w, cursor, walls);
+      const { others: endIn, depth: endDepth } = buried(w, length, walls);
+      for (const [others, depth, atStart] of [[startIn, startDepth, true], [endIn, endDepth, false]] as const) {
+        const normals = others.filter(cuts).map((x) => x.normal);
+        if (trimmed || !normals.length || H <= cutAt + 1e-3) continue;
+        const deep = Math.min(Math.max(...depth, 0.01), length - cursor);
+        const [s, e] = atStart ? [cursor, cursor + deep] : [length - deep, length];
+        const face = (d: number): Faces["front"] => (d ? (atStart ? [s, s + d] : [e - d, e]) : false);
+        const mesh = this.wallBox(w, s, e, cutAt, H, w.thickness, painted ? this.wallFaces(w, wallMat, finishes) : wallMat, 0, { start: atStart, end: !atStart, top: false, bottom: false, front: face(depth[0]), back: face(depth[1]) });
+        this.wallEnds.push({ mesh, normals, own: cuttable ? w.normal : null });
+        g.add(mesh);
+      }
+      const long = (k: 0 | 1): Faces["front"] => [cursor + Math.max(0, startDepth[k] - LAP), length - Math.max(0, endDepth[k] - LAP)];
+      const sides = { front: long(0), back: long(1) };
+      // beside an opening the wall has an end only from its sill to its top
+      const side = (o: WallOpening | undefined, outer: boolean): Faces["start"] => (o ? [Math.max(foot, o.sill), Math.min(o.sill + o.height, H)] : outer);
+      for (const [i, o] of w.openings.entries()) {
+        box(cursor, o.start, foot, H, wallMat, w.thickness, { ...sides, start: side(w.openings[i - 1], !startIn.length), end: side(o, true) });
+        // below and above it: a little into the wall beside it, where there is one
+        const [before, after] = [o.start - cursor, (w.openings[i + 1]?.start ?? length) - o.end].map((gap) => (gap > 1e-3 ? Math.min(gap, LAP) : 0));
+        const filled = (z0: number, z1: number) => box(o.start - before, o.end + after, z0, z1, wallMat, w.thickness, { start: !before, end: !after });
+        filled(foot, Math.min(o.sill, H));
+        filled(o.sill + o.height, H);
         // seen and tapped in every mode: a tap target, its outline where the wall is cut low, its plan mark
         this.openingMarks(g, w, o, H);
         // low walls end below the top of a door or window (and a high window is gone)
@@ -1467,7 +1558,7 @@ if (snowCover > 0.05) {
         if (o.blind && o.type !== "garage_door" && !this.view.lowWalls) this.addBlind(g, w, o, cuttable);
         cursor = o.end;
       }
-      box(cursor, length, foot, H, wallMat);
+      box(cursor, length, foot, H, wallMat, w.thickness, { ...sides, start: side(w.openings.at(-1), !startIn.length), end: !endIn.length });
     }
 
     // one flight of stairs per storey the stairwell passes through
@@ -2270,7 +2361,7 @@ if (snowCover > 0.05) {
     return [plain, plain, plain, plain, pz, nz];
   }
 
-  private wallBox(w: Wall, s: number, e: number, z0: number, z1: number, thickness: number, mat: THREE.Material | THREE.Material[], offset = 0) {
+  private wallBox(w: Wall, s: number, e: number, z0: number, z1: number, thickness: number, mat: THREE.Material | THREE.Material[], offset = 0, faces: Faces = {}) {
     const dx = w.b[0] - w.a[0];
     const dy = w.b[1] - w.a[1];
     const length = Math.hypot(dx, dy);
@@ -2278,6 +2369,18 @@ if (snowCover > 0.05) {
     const uy = dy / length;
     const mid = (s + e) / 2;
     const geo = new THREE.BoxGeometry(e - s, z1 - z0, thickness);
+    // (the box's faces in this order, four corners each; the ends are cut by height, the long faces along the wall)
+    const { index, groups } = geo;
+    const shown = groups.filter((_, i) => {
+      const face = [faces.end, faces.start, faces.top, faces.bottom, faces.front, faces.back][i];
+      if (!Array.isArray(face)) return face !== false;
+      const [axis, from, to] = i < 2 ? ([1, z0, z1] as const) : ([0, s, e] as const);
+      const [lo, hi] = [Math.max(face[0], from), Math.min(face[1], to)];
+      if (hi - lo < 1e-4) return false;
+      const pos = geo.attributes.position;
+      for (let k = i * 4; k < i * 4 + 4; k++) pos.setComponent(k, axis, (pos.getComponent(k, axis) > 0 ? hi : lo) - (from + to) / 2);
+      return true;
+    });
     if (Array.isArray(mat)) {
       // texture coordinates in metres along the wall and up, so patterns run on across pieces
       const pos = geo.attributes.position;
@@ -2287,6 +2390,11 @@ if (snowCover > 0.05) {
           const k = geo.index!.getX(group.start + i);
           uv.setXY(k, (pos.getZ(k) > 0 ? 1 : -1) * (mid + pos.getX(k)), (z0 + z1) / 2 + pos.getY(k));
         }
+    }
+    if (shown.length < groups.length) {
+      geo.clearGroups();
+      shown.forEach((x, i) => geo.addGroup(i * 6, 6, x.materialIndex));
+      geo.setIndex(shown.flatMap((x) => Array.from({ length: x.count }, (_, k) => index!.getX(x.start + k))));
     }
     const m = this.mesh(geo, mat);
     m.position.set(w.a[0] + ux * mid + w.normal[0] * offset, (z0 + z1) / 2, w.a[1] + uy * mid + w.normal[1] * offset);
@@ -3516,12 +3624,7 @@ if (snowCover > 0.05) {
    * starting on the floor below): cut off along the roof's slopes, where that roof is.
    */
   private trimUnderRoof(g: THREE.Group, level: Level) {
-    const roofLevel = this.roofLevel;
-    // (also with the roof hidden: the walls keep the outline the roof gives them)
-    if (!roofLevel || level.kind === "roof") return;
-    const parts = roofLevel.roofs
-      .map((part) => ({ part, base: roofLevel.elevation - level.elevation + part.offset }))
-      .filter(({ base }) => base < level.height - 0.01);
+    const parts = this.roofsInto(level);
     if (!parts.length) return;
     const clones = new Map<string, THREE.Material>();
     g.traverse((o) => {
@@ -3550,6 +3653,14 @@ if (snowCover > 0.05) {
       };
       o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material);
     });
+  }
+
+  /** The roofs that start below this floor's top, and how high over its floor. */
+  private roofsInto(level: Level) {
+    const roofLevel = this.roofLevel;
+    // (also with the roof hidden: the walls keep the outline the roof gives them)
+    if (!roofLevel || level.kind === "roof") return [];
+    return roofLevel.roofs.map((part) => ({ part, base: roofLevel.elevation - level.elevation + part.offset })).filter(({ base }) => base < level.height - 0.01);
   }
 
   /** The planes under a roof part, in its floor's coordinates (keep what is below all of them). */
@@ -4712,7 +4823,11 @@ if (snowCover > 0.05) {
     const which = this.view.plan || this.section ? "front" : this.view.cutWalls;
     const cutting = !this.walkView && which !== "none" && (which === "all" || this.orientation.elevation < this.view.cutBelow);
     const facing = (n: Vec2) => cutting && (which === "all" || n[0] * toCamera[0] + n[1] * toCamera[1] > 0.2);
-    for (const c of this.cuttables) c.mesh.visible = !facing(c.normal);
+    for (const c of this.cuttables) {
+      c.mesh.visible = !facing(c.normal);
+      if (c.top) c.top.visible = !c.mesh.visible;
+    }
+    for (const e of this.wallEnds) e.mesh.visible = e.normals.some(facing) && !(e.own && facing(e.own));
     for (const h of this.hanging) this.setFaded(h.piece, facing(h.normal), true);
     for (const b of this.blinds.values()) {
       const cut = b.cuttable && facing(b.normal);

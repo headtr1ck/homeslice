@@ -10,6 +10,8 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   and going to it shows all its parts on that floor; parts standing apart, a front and a back yard, each say the name (tiny ones
   don't). Each part keeps its shape, floor and furniture, and can become a room of its own again. In YAML: `part_of: garden`.
   This replaces *Same room as …*, which only gave a room the other's area; rooms that share an area stay as they are.
+- **Walls without fine lines** where their parts meet: beside, above and below doors and windows, at the height near walls are cut,
+  and in corners.
 
 ## [0.8.3](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.3) – 2026-12-30
 
