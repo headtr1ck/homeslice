@@ -621,7 +621,7 @@ test.describe.serial("editor", () => {
     await page.evaluate(() => window.panel.fitView());
   });
 
-  test("a closet walled off inside a room: a room of its own (a hole in the other), or the same room to Home Assistant", async () => {
+  test("a closet walled off inside a room: a room of its own (a hole in the other), or merged into the other", async () => {
     const toScreen = (p) => page.evaluate((p) => {
       const v = window.panel._view;
       const r = window.panel.shadowRoot.querySelector("svg.plan").getBoundingClientRect();
@@ -649,12 +649,11 @@ test.describe.serial("editor", () => {
     // drawn over the living room, whose area leaves it out
     const order = await page.locator("homeslice-panel svg.plan g[data-room]").evaluateAll((els) => els.map((e) => e.dataset.room));
     assert(order.indexOf(closet.id) > order.indexOf("living"), `drawing order: ${order}`);
-    // the same room to Home Assistant: one click
+    // part of the living room: merged into it
     await page.evaluate((id) => (window.panel._room = id), closet.id);
-    const same = page.locator("homeslice-panel [data-same-room] button[data-same-as=living]");
-    assert((await same.textContent()).includes("Same room as Living Room"), "no same-room button");
-    await same.click();
-    assert((await model()).levels[0].rooms.find((r) => r.id === closet.id).area_id === "living_room", "the closet did not get the living room's area");
+    await page.locator("homeslice-panel button[data-merge]").click();
+    await page.mouse.click(...(await toScreen([3.5, 7.5])));
+    assert((await model()).levels[0].rooms.find((r) => r.id === closet.id).part_of === "living", "the closet is not part of the living room");
     assert(!(await page.locator(`homeslice-panel g.unassigned[data-unassigned="${closet.id}"]`).count()), "still unassigned");
     await page.evaluate(() => window.panel.shadowRoot.activeElement?.blur());
     await page.keyboard.press("Escape");

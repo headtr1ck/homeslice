@@ -6,9 +6,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 ## Unreleased
 
 - **Merge rooms in the editor**, touching or not, also over floors: a garden in two pieces, or the hall, stairs and landing. Select
-  a room, *Merge with…*, click the other. On cards they are one room, with one name, one button and one popup for everything in it,
+  a room, *Merge into…*, click the main one. On cards they are one room, with one name, one button and one popup for everything in it,
   and going to it shows all its parts on that floor; parts standing apart, a front and a back yard, each say the name (tiny ones
   don't). Each part keeps its shape, floor and furniture, and can become a room of its own again. In YAML: `part_of: garden`.
+  This replaces *Same room as …*, which only gave a room the other's area; rooms that share an area stay as they are.
 
 ## [0.8.3](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.3) – 2026-12-30
 

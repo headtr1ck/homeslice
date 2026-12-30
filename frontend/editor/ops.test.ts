@@ -11,6 +11,7 @@ import {
   setOutlineAuto,
   divideRoom,
   mergeRooms,
+  makeMainPart,
   separateRoom,
   roomArea,
   roomParts,
@@ -190,6 +191,25 @@ describe("rooms made of parts", () => {
     expect(parts(m)).toEqual({ "g/left": "right", "u/landing": "g/right", "u/bath": "g/right" });
     expect(roomParts(m, "u", "bath").map((x) => x.room.id)).toEqual(["right", "left", "landing", "bath"]);
     expect(errors(m)).toEqual([]);
+  });
+
+  it("makes another part the main one: the room keeps its area and name, a part with an area of its own brings that", () => {
+    const m = two();
+    Object.assign(m.levels[0].rooms[0], { display_name: "H", temperature: "sensor.hall" });
+    const three = mergeRooms(mergeRooms(m, at("g", "left"), at("g", "right"))!, at("g", "left"), at("u", "landing"))!;
+    const right = makeMainPart(three, "g", "right");
+    expect(parts(right)).toEqual({ "g/left": "right", "u/landing": "g/right" });
+    expect(rooms(right).right).toMatchObject({ area_id: "hall", display_name: "H", temperature: "sensor.hall" });
+    expect(rooms(right).left.area_id).toBeUndefined();
+    // and back again
+    expect(makeMainPart(right, "g", "left")).toEqual(three);
+    const landing = makeMainPart(three, "u", "landing");
+    expect(parts(landing)).toEqual({ "g/left": "u/landing", "g/right": "u/landing" });
+    expect(landing.levels.map((l) => l.rooms[0].area_id)).toEqual(["hall", "landing"]);
+    expect([right, landing].flatMap(errors)).toEqual([]);
+    // no area anywhere: it goes on by its name
+    const plain = makeMainPart(mergeRooms(house(), at("g", "left"), at("g", "right"))!, "g", "right");
+    expect(rooms(plain).right.name).toBe("left");
   });
 
   it("keeps parts with their room when it is renamed or moved, and lets them go when it is deleted", () => {

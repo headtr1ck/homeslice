@@ -94,12 +94,12 @@ The rooms button holds more:
 | Assign | `A` | Drag a Home Assistant area onto a room, or into a shape your walls close off, which becomes a room; it lights up before you let go |
 
 Walls that close a shape make it a room at once (cut out of the room they stand in, or a
-hole in it when wholly inside, like a closet; its panel offers *Same room as …* when Home
-Assistant counts it as part of that room). Rooms without an area say **Unassigned room!**,
-with a button that opens the assign tool.
+hole in it when wholly inside, like a closet). Rooms without an area say **Unassigned room!**,
+with a button that opens the assign tool; one that belongs to another room is merged into it.
 
-**One room in parts.** A garden in two pieces, or the hall, stairs and landing: select the room, *Merge with…*, and click
-the other, on this floor or another one. Cards then show one room, with one name, one button and one popup for everything
+**One room in parts.** A garden in two pieces, or the hall, stairs and landing: select the smaller part, *Merge into…*, and
+click the main room, on this floor or another one. The main room gives the name, and its area to parts without one
+(*Make this the main part* changes which it is). Cards then show one room, with one name, one button and one popup for everything
 in it; parts standing apart on a floor (a front and a back yard) each say the name, tiny ones (under 4 m²) aside. Each part keeps its shape, floor and furniture, and its own Home Assistant area if you give it one. The wall between
 two parts goes, unless there is a door or window in it. *Make it a room of its own* takes a part out again.
 

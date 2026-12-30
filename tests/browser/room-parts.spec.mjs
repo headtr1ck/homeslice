@@ -104,15 +104,24 @@ test.describe.serial("rooms in several parts", () => {
     await at("ground", "patio");
     assert((await page.locator("homeslice-panel [data-part]").count()) === 2, "the garden's parts");
     assert((await page.locator("homeslice-panel .room.same").count()) === 1, "the other part is marked on the plan");
-    await at("ground", "hall");
+    // the landing into the hall, a floor down
+    await at("first", "landing");
     await page.locator("homeslice-panel [data-merge]").click();
-    assert(/Hall/.test(await page.locator("homeslice-panel .hint-bar").innerText()), "says what to click");
+    assert(/landing/.test(await page.locator("homeslice-panel .hint-bar").innerText()), "says what to click");
     await shot(page, "editor-merge-pick");
-    await page.locator("homeslice-panel").getByText("First Floor", { exact: true }).first().click();
-    await click("landing");
+    await page.locator("homeslice-panel").getByText("Ground Floor", { exact: true }).first().click();
+    await click("hall");
     assert(room(await model(), "first", "landing").part_of === "ground/hall", `merged: ${JSON.stringify(room(await model(), "first", "landing"))}`);
     assert(await page.locator("homeslice-panel h2").first().innerText() === "Hall", "the part has the room's name");
+    await page.locator('homeslice-panel [data-part="first/landing"]').click();
     await shot(page, "editor-merged");
+    // the landing as the main part, by one click, and the hall again
+    await page.locator("homeslice-panel [data-make-main]").click();
+    const swapped = await model();
+    assert(room(swapped, "ground", "hall").part_of === "first/landing" && !room(swapped, "first", "landing").part_of, "the landing is the main part");
+    await page.locator('homeslice-panel [data-part="ground/hall"]').click();
+    await page.locator("homeslice-panel [data-make-main]").click();
+    await page.locator('homeslice-panel [data-part="first/landing"]').click();
     await page.locator("homeslice-panel [data-separate]").click();
     assert(!room(await model(), "first", "landing").part_of, "separate again");
     // Escape: nothing is merged

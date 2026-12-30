@@ -124,11 +124,11 @@ import {
   drawRoomOver,
   uncoveredPieces,
   snapValue,
-  hostRoom,
   roomAt,
   divideRoom,
   mergeRooms,
   separateRoom,
+  makeMainPart,
   roomArea,
   roomParts,
   shapeCorners,
@@ -759,7 +759,7 @@ export class HomeslicePanel extends LitElement {
   private _freeWall: number | null = null;
   /** Robot entity waiting for a click on its dock. */
   private _robotPlace: string | null = null;
-  /** The room waiting for the one to merge with it. */
+  /** The room waiting for the one it is merged into. */
   private _merging: { level: string; room: string } | null = null;
   private _robotSel: number | null = null;
   /** Calibrating a robot: its reading now, waiting for a click where it is on the plan. */
@@ -1999,36 +1999,12 @@ export class HomeslicePanel extends LitElement {
     </g>`;
   }
 
-  /**
-   * A room walled off inside or beside another (an alcove behind an opening, a walk-in
-   * wardrobe) may be the same room to Home Assistant: one click gives it that room's area.
-   */
-  private renderSameRoom(r: RoomInput) {
-    const m = this._model!;
-    const host = hostRoom(m, this._level, r.id);
-    const touching = this.levelWalls()
-      .filter((w) => w.rooms.includes(r.id) && w.rooms.length > 1)
-      .flatMap((w) => w.rooms.filter((x) => x !== r.id));
-    const ids = [...new Set([...(host ? [host.id] : []), ...touching])];
-    const others = ids
-      .map((id) => this.levelInput?.rooms.find((x) => x.id === id))
-      .filter((x): x is RoomInput => !!x && !!x.area_id && x.area_id !== r.area_id && x.kind !== "void")
-      .slice(0, 4);
-    if (!others.length) return nothing;
-    return html`<div class="same-room" data-same-room>
-      <span class="muted">${this.t(host && others[0].id === host.id ? "editor.same_room_inside" : "editor.same_room")}</span>
-      ${others.map(
-        (o) => html`<button data-same-as=${o.id} @click=${() => this.commit(updateRoom(m, this._level, r.id, { area_id: o.area_id }))}>${this.t("editor.same_room_as", { room: this.roomName(o) })}</button>`,
-      )}
-    </div>`;
-  }
-
-  /** The parts of a room (a garden in two pieces, a staircase over floors): to go to, to add one, to take this one out. */
+  /** The parts of a room (a garden in two pieces, a staircase over floors): to go to, to merge this one into another, to take it out. */
   private renderParts(r: RoomInput) {
     const m = this._model!;
     if (r.kind === "void") return nothing;
     const parts = roomParts(m, this._level, r.id);
-    return html`<div class="same-room" data-room-parts>
+    return html`<div class="room-parts" data-room-parts>
       ${parts.length > 1
         ? html`<span class="muted">${this.t("editor.room_parts")}</span>
             ${parts.map(({ level, room }) => {
@@ -2037,7 +2013,7 @@ export class HomeslicePanel extends LitElement {
                 this.clearSelection();
                 this._level = level;
                 this._room = room.id;
-              }}>${room.id} · ${this.levelName(m.levels.find((l) => l.id === level)!)}</button>`;
+              }}>${room.id} · ${this.levelName(m.levels.find((l) => l.id === level)!)}${room.part_of ? nothing : ` (${this.t("editor.part_main")})`}</button>`;
             })}`
         : nothing}
       ${m.levels.flatMap((l) => l.rooms.filter((x) => x.kind !== "void")).length > parts.length
@@ -2046,7 +2022,10 @@ export class HomeslicePanel extends LitElement {
             this._merging = this._merging ? null : { level: this._level, room: r.id };
           }}>${this.t("editor.merge_rooms")}</button>`
         : nothing}
-      ${r.part_of ? html`<button data-separate @click=${() => this.commit(separateRoom(m, this._level, r.id))}>${this.t("editor.separate_room")}</button>` : nothing}
+      ${r.part_of
+        ? html`<button data-make-main @click=${() => this.commit(makeMainPart(m, this._level, r.id))}>${this.t("editor.main_part")}</button>
+            <button data-separate @click=${() => this.commit(separateRoom(m, this._level, r.id))}>${this.t("editor.separate_room")}</button>`
+        : nothing}
     </div>`;
   }
 
@@ -2543,7 +2522,7 @@ export class HomeslicePanel extends LitElement {
     }
     if (this._merging) {
       const other = roomAt(this._model, this.levelInput?.rooms ?? [], world);
-      const merged = other && mergeRooms(this._model, this._merging, { level: this._level, room: other.id });
+      const merged = other && mergeRooms(this._model, { level: this._level, room: other.id }, this._merging);
       if (!merged) return;
       this.commit(merged);
       this._merging = null;
@@ -5859,7 +5838,6 @@ export class HomeslicePanel extends LitElement {
         </select>
       </label>
       ${this.renderParts(r)}
-      ${r.part_of ? nothing : this.renderSameRoom(r)}
       <label>${this.t("editor.room_id")}
         <input .value=${r.id} @change=${(e: Event) => {
           const id = (e.target as HTMLInputElement).value.trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_");
@@ -11843,7 +11821,7 @@ export class HomeslicePanel extends LitElement {
         padding-left: 16px;
       }
     }
-    .same-room {
+    .room-parts {
       display: flex;
       flex-wrap: wrap;
       align-items: center;

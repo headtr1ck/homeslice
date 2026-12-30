@@ -586,7 +586,7 @@ export const roomArea = (model: HouseInput, levelId: string, r: RoomInput) => r.
 const plainlyOpen = (w: WallInput, a: string, b: string) => Object.keys(w).length === 1 && !!w.between?.includes(a) && w.between.includes(b);
 
 /**
- * Makes `other` (with its own parts, if it has any) part of `room`, wherever it is: one room on
+ * Merges `other` (with its own parts, if it has any) into `room`, wherever it is: one room on
  * cards, each part as it stands. The wall between two that touch goes, unless a door or window
  * is in it. Null: nothing to merge.
  */
@@ -609,6 +609,30 @@ export function mergeRooms(model: HouseInput, room: { level: string; room: strin
         if (between.length && !between.some((w) => w.openings.length)) (l.walls ??= []).push({ between: [a, b] });
       }
   }
+  return m;
+}
+
+/** Makes a part the main one of its room; without an area of its own it takes over the room's, with its name and sensors. */
+export function makeMainPart(model: HouseInput, levelId: string, roomId: string): HouseInput {
+  const m = clone(model);
+  const parts = roomParts(m, levelId, roomId);
+  const was = parts[0].room;
+  const now = parts.find((x) => x.level === levelId && x.room.id === roomId)!.room;
+  if (now === was) return m;
+  if (!now.area_id) {
+    // (a room without area and name goes by its id)
+    if (!was.area_id) was.name ??= was.id;
+    for (const k of ["area_id", "name", "display_name", ...ROOM_READINGS] as const) {
+      const [a, b] = [was[k], now[k]];
+      if (a === undefined) delete now[k];
+      else now[k] = a;
+      if (b === undefined) delete was[k];
+      else was[k] = b;
+    }
+  }
+  for (const x of parts) x.room.part_of = `${levelId}/${roomId}`;
+  delete now.part_of;
+  repoint(m, (key) => key);
   return m;
 }
 
@@ -2465,28 +2489,6 @@ export function roomAt<R extends RoomInput>(model: HouseInput, rooms: R[], p: Ve
     if (a < bestArea) {
       bestArea = a;
       best = r;
-    }
-  }
-  return best;
-}
-
-/** The room `roomId` lies inside (wholly, its edges on or within the other's), if any: the smallest such. */
-export function hostRoom(model: HouseInput, levelId: string, roomId: string): RoomInput | undefined {
-  const l = level(model, levelId);
-  const room = l.rooms.find((r) => r.id === roomId);
-  if (!room) return undefined;
-  const poly = roomPolygon(model, room);
-  const a = Math.abs(signedArea(poly));
-  let best: RoomInput | undefined;
-  let bestArea = Infinity;
-  for (const r of l.rooms) {
-    if (r === room || r.kind === "void") continue;
-    const outer = roomPolygon(model, r);
-    const oa = Math.abs(signedArea(outer));
-    if (oa <= a + 1e-6 || oa >= bestArea) continue;
-    if (poly.every((p) => pointInPolygon(p, outer) || outer.some((q, i) => project(p, q, outer[(i + 1) % outer.length]).distance < 1e-3))) {
-      best = r;
-      bestArea = oa;
     }
   }
   return best;
