@@ -63,6 +63,10 @@
           "name": "Paneel van de ruimte",
           "description": "Daar ook het paneel van de ruimte openen, tot het voorbij is."
         },
+        "isolate": {
+          "name": "Alleen deze ruimte",
+          "description": "Alleen de ruimte daar tekenen, met al haar delen, zonder de rest van het huis, tot het voorbij is."
+        },
         "popup": {
           "name": "Pop-up",
           "description": "Deze pop-up van de kaart openen (de naam onder \"popups\" in de instellingen van de kaart), tot het voorbij is."

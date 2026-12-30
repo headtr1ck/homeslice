@@ -63,6 +63,10 @@
           "name": "Panneau de la pièce",
           "description": "Ouvrir aussi le panneau de la pièce, le temps de l'affichage."
         },
+        "isolate": {
+          "name": "Cette pièce seulement",
+          "description": "Dessiner seulement la pièce, avec toutes ses parties, sans le reste de la maison, le temps de l'affichage."
+        },
         "popup": {
           "name": "Popup",
           "description": "Ouvrir ce popup de la carte (son nom sous « popups » dans la configuration de la carte), le temps de l'affichage."
