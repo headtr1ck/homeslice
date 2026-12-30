@@ -120,6 +120,36 @@ test.describe.serial("one room on its own", () => {
     await page.close();
   });
 
+  test("never blank in between: a still of what was shown stays until the new picture is there", async () => {
+    const { page, errors } = await open(fixture, {}, size, terraced);
+    // every frame: the most solid of the pictures, and whether the still shows anything
+    await page.evaluate(() => {
+      const seen = (window.seen = { solid: 1, stills: new Set(), empty: 0, labels: 0 });
+      const frame = () => {
+        const all = [...window.card.shadowRoot.querySelectorAll("canvas")];
+        seen.solid = Math.min(seen.solid, Math.max(...all.map((c) => +getComputedStyle(c).opacity)));
+        const still = all.find((c) => c.className === "still");
+        if (still) seen.labels = Math.max(seen.labels, window.card._labels.length);
+        if (still && !seen.stills.has(still)) {
+          seen.stills.add(still);
+          if (!still.getContext("2d").getImageData(0, 0, still.width, still.height).data.some((x) => x)) seen.empty++;
+        }
+        requestAnimationFrame(frame);
+      };
+      frame();
+    });
+    const seen = () => page.evaluate(() => ({ ...window.seen, stills: window.seen.stills.size, left: window.card.shadowRoot.querySelectorAll("canvas").length }));
+    await show(page, { area_id: "bathroom", isolate: true, seconds: 600 });
+    await show(page, { area_id: "kitchen", isolate: true, seconds: 600 });
+    await show(page, { home: true });
+    const s = await seen();
+    // in, back to the house and into the kitchen, back
+    assert(s.solid === 1 && s.stills === 4 && s.empty === 0 && s.labels === 0 && s.left === 1, JSON.stringify(s));
+    assert((await opacity(page)) === "1", "the house shows");
+    assert(errors.length === 0, errors.join(" | "));
+    await page.close();
+  });
+
   test("on the plan, in another mode for a while, and nothing in the side view", async () => {
     const { page, errors } = await open(fixture, { mode: "plan" }, size, terraced, { icons: true });
     const all = await drawn(page);

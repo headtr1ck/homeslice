@@ -5,6 +5,9 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+- **No more flash when only one room is shown:** the room stays while the house around it fades away or comes back, also from one room
+  to another ([#180](https://github.com/headtr1ck/homeslice/issues/180)).
+
 ## [0.8.4](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.4) – 2026-12-30
 
 Rooms get closer: show a single one without the rest of the house around it, choose what a click and a long press on a room do, and
