@@ -7,8 +7,9 @@ import { isWithin } from "./steps";
 import type { House, Level, Room, Vec2, Vertical } from "./types";
 import { outerFace, type Wall, type WallOpening } from "./walls";
 
-/** Whether a card's `rooms:` entry names this room: its id, `level/room` where two floors use one id, or its HA area. */
-export const names = (level: Pick<Level, "id">, room: Pick<Room, "id" | "areaId">, id: string) => id === room.id || id === `${level.id}/${room.id}` || id === room.areaId;
+/** Whether a card's `rooms:` entry names this room: its id, `level/room` where two floors use one id, its HA area, or the room it is part of. */
+export const names = (level: Pick<Level, "id">, room: Pick<Room, "id" | "areaId" | "partOf">, id: string) =>
+  id === room.id || id === `${level.id}/${room.id}` || id === room.areaId || (!!room.partOf && (id === room.partOf || id === room.partOf.split("/")[1]));
 
 /** Whether it names this whole floor: its id or its HA floor, unless a room is called that; `level/*` is always the floor. */
 export const namesFloor = (house: House, level: Level, id: string) =>

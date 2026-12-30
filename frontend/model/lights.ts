@@ -64,7 +64,7 @@ export function spread(polygon: Vec2[], n: number): Vec2[] {
 export function areaLightRooms(rooms: Room[]): Set<string> {
   const best = new Map<string, { id: string; size: number }>();
   for (const r of rooms) {
-    if (!r.areaId || r.kind === "void") continue;
+    if (!r.areaId || r.sharesArea || r.kind === "void") continue;
     const size = Math.abs(signedArea(r.polygon));
     const b = best.get(r.areaId);
     if (!b || size > b.size) best.set(r.areaId, { id: r.id, size });

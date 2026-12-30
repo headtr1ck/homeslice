@@ -2,7 +2,7 @@
 // with the icon in its state colour, a small name above the state), placed on the card
 // where the house leaves room. The card draws them and handles taps; this file decides
 // what they say.
-import { areaEntities, coverOpen, entityName, type Hass, type HassEntityState } from "./hass";
+import { areaEntities, coverOpen, entityName, type Hass, type HassEntityState, type AreaIds } from "./hass";
 
 /** One group of badges on the card (`summaries:` in the card's config). */
 export interface SummaryConfig {
@@ -36,7 +36,7 @@ export interface SummaryConfig {
 export interface SummaryRoom {
   key: string;
   name: string;
-  areaId?: string;
+  areaId?: AreaIds;
   lights: string[];
 }
 

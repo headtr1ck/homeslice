@@ -98,6 +98,11 @@ hole in it when wholly inside, like a closet; its panel offers *Same room as …
 Assistant counts it as part of that room). Rooms without an area say **Unassigned room!**,
 with a button that opens the assign tool.
 
+**One room in parts.** A garden in two pieces, or the hall, stairs and landing: select the room, *Merge with…*, and click
+the other, on this floor or another one. Cards then show one room, with one name, one button and one popup for everything
+in it. Each part keeps its shape, floor and furniture, and its own Home Assistant area if you give it one. The wall between
+two parts goes, unless there is a door or window in it. *Make it a room of its own* takes a part out again.
+
 A room drawn over others takes its space from them (the walls along its sides are the ones
 already there, cut at its corners), and a wall drawn along an existing one adds only what is
 new, so tracing a plan room by room over the starting rooms just works.

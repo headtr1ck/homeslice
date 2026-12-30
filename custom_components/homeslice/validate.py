@@ -640,6 +640,8 @@ def validate(house: Any) -> list[dict[str, str]]:
         if not bad:
             piece_ids.append(pid)
 
+    parts: list[tuple[str, str, Any]] = []
+    whole: dict[str, Any] = {}
     level_ids: set[Any] = set()
     levels: list[dict[str, Any]] = []
     for index, li in enumerate(levels_in):
@@ -663,6 +665,10 @@ def validate(house: Any) -> list[dict[str, str]]:
             if not truthy(rid):
                 err(rp, "Every room needs an id.")
                 continue
+            if get(ri, "kind") != "void":
+                whole[f"{text(lid)}/{text(rid)}"] = get(ri, "part_of")
+            if get(ri, "part_of") is not MISSING:
+                parts.append((text(lid), text(rid), get(ri, "part_of")))
             if rid in room_ids:
                 err(rp, f'Duplicate room id "{text(rid)}" on this level.')
             else:
@@ -965,6 +971,20 @@ def validate(house: Any) -> list[dict[str, str]]:
                 check_windows(get(ri, "windows"), f"{rp}.windows")
                 check_furniture(get(ri, "furniture"), rp)
         levels.append({"id": lid, "index": index})
+
+    # rooms that are parts of another
+    for lid, rid, part_of in parts:
+        path = f"levels.{lid}.rooms.{rid}.part_of"
+        own = f"{lid}/{rid}"
+        key = "" if not isinstance(part_of, str) else part_of if "/" in part_of else f"{lid}/{part_of}"
+        if own not in whole:
+            err(path, "A void can't be part of a room.")
+        elif key == own:
+            err(path, "A room can't be part of itself.")
+        elif key not in whole:
+            err(path, f"part_of must be the id of a room on this level, or level/room on another, got {stringify(part_of)}.")
+        elif whole[key] is not MISSING:
+            err(path, f'"{part_of}" is itself part of a room: name that one.')
 
     if not house_outline:
         for lp in waiting:

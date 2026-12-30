@@ -370,6 +370,8 @@ interface PlacedRoom {
   levelIndex: number;
   room: Room;
   point: Vec2;
+  /** The room in all its parts on the card, the main one first (mostly just itself). */
+  parts: PlacedRoom[];
 }
 
 interface PlacedOpening {
@@ -399,7 +401,6 @@ interface Label {
   title: string | null;
   values: AreaValue[];
   lux: string | null;
-  areaId?: string;
   presence: boolean;
   alerts: string[];
   hasLights: boolean;
@@ -555,7 +556,8 @@ interface Popup {
   /** What needs doing at a place without a house-book entry (its place key). */
   todo?: string;
   name: string;
-  areaId?: string;
+  /** A room's areas. */
+  areas?: string[];
   /** A media player's own panel instead of the area's cards. */
   media?: string;
   /** A piece's or door's house-book entry instead of the area's cards; `back`: the room it was opened from. */
@@ -1416,8 +1418,14 @@ export class HomesliceCard extends LitElement {
     this.rooms = house.levels.flatMap((level) =>
       level.rooms
         .filter((room) => room.kind !== "void" && (room.kind !== "outdoor" || this.view.showOutdoor !== false))
-        .map((room) => ({ key: `${level.id}/${room.id}`, levelId: level.id, levelIndex: level.index, room, point: labelPoint(room.polygon) })),
+        .map((room) => ({ key: `${level.id}/${room.id}`, levelId: level.id, levelIndex: level.index, room, point: labelPoint(room.polygon), parts: [] })),
     );
+    const whole = new Map<string, PlacedRoom[]>();
+    for (const r of [...this.rooms].sort((a, b) => Number(!!a.room.partOf) - Number(!!b.room.partOf))) {
+      const key = r.room.partOf ?? r.key;
+      whole.set(key, (r.parts = whole.get(key) ?? []));
+      r.parts.push(r);
+    }
     this.openings = [...walls.entries()].flatMap(([levelId, ws]) =>
       ws.flatMap((w) =>
         w.openings
@@ -1672,7 +1680,7 @@ export class HomesliceCard extends LitElement {
       if (!person || !(person.state === "home" || (p.pet && person.state === "on"))) return;
       const value = hass.states[p.room]?.state ?? "";
       const areaId = hass.areas?.[value] ? value : Object.values(hass.areas ?? {}).find((a) => a.name.toLowerCase() === value.toLowerCase())?.area_id;
-      const r = areaId ? this.rooms.find((x) => x.room.areaId === areaId) : undefined;
+      const r = areaId ? this.roomOf(areaId) : undefined;
       if (!r) return;
       // side by side when several are in one room, a little off its label
       const n = perRoom.get(r.key) ?? 0;
@@ -1958,7 +1966,7 @@ export class HomesliceCard extends LitElement {
     }
     // the rooms on show: the focused floor's, or the whole house's
     // (a summary with `scope: house` takes the whole house's, so its badges don't change with the floor)
-    const roomsOf = (levelId: string | null) => this.rooms.filter((r) => !levelId || r.levelId === levelId).map((r) => ({ key: r.key, name: this.roomName(r), areaId: r.room.areaId, lights: this.roomLights(r.key) }));
+    const roomsOf = (levelId: string | null) => this.wholeRooms(levelId).map((parts) => ({ key: parts[0].key, name: this.roomName(parts[0]), areaId: this.areasOf(parts), lights: this.partLights(...parts) }));
     const floorRooms = roomsOf(this._level);
     const houseRooms = this._level ? roomsOf(null) : floorRooms;
     const texts = this.summaryTexts();
@@ -2366,7 +2374,7 @@ export class HomesliceCard extends LitElement {
     const rooms = new Map<string, { placed: Signal[]; loose: Signal[] }>();
     for (const s of this.reception().filter(inTrouble)) {
       const spot = s.device ? spots.get(s.device) : undefined;
-      const room = spot ? this.roomAt(spot) : this.rooms.find((r) => s.areaId && r.room.areaId === s.areaId);
+      const room = spot ? this.roomAt(spot) : s.areaId ? this.roomOf(s.areaId) : undefined;
       if (!room) continue;
       if (!rooms.has(room.key)) rooms.set(room.key, { placed: [], loose: [] });
       rooms.get(room.key)![spot ? "placed" : "loose"].push(s);
@@ -2494,8 +2502,8 @@ export class HomesliceCard extends LitElement {
   }
 
   /** In a room's panel while the map shows: its devices, the weakest first. */
-  private renderRoomSignals(areaId: string) {
-    const list = this.reception().filter((s) => s.areaId === areaId);
+  private renderRoomSignals(areas: string[]) {
+    const list = this.reception().filter((s) => s.areaId && areas.includes(s.areaId));
     return list.length ? html`<section><h3>${this.t("card.signal")}</h3>${this.renderSignals(list)}</section>` : nothing;
   }
 
@@ -2573,7 +2581,7 @@ export class HomesliceCard extends LitElement {
     if (!this.house || !this.hass) return [];
     const hass = this.hass;
     const out: { icon: string; text: string; where: { levelId: string; roomId?: string }; urgent: boolean }[] = [];
-    for (const r of this.rooms)
+    for (const r of this.alarmRooms)
       for (const a of hardAlerts(this.roomSensors(r.room, r.levelId).alerts))
         out.push({ icon: alertIcon(a), text: `${this.t(`card.alert_${a}` as StringKey)} · ${this.roomName(r)}`, where: { levelId: r.levelId, roomId: r.room.id }, urgent: true });
     const alarm = alarmTriggered(hass);
@@ -2791,7 +2799,7 @@ export class HomesliceCard extends LitElement {
     this.syncLamps(hass);
     // (light tiles and neon signs shine on their wall: they don't light the room's floor)
     const accents = new Set(this.rooms.flatMap((r) => r.room.furniture.flatMap((f) => (f.entity && isAccentLight(f.model) ? [f.entity] : []))));
-    const lights = this.rooms.map((r) => lightsLook(hass, this.roomLights(r.key).filter((e) => !accents.has(e))));
+    const lights = this.rooms.map((r) => lightsLook(hass, this.partLights(r).filter((e) => !accents.has(e))));
     const lamps = this.lamps.map((l) => lightsLook(hass, [l.entity]));
     const inverted = new Set(this.house.invertedCovers);
     const covers = this.openings.map((o) => (o.cover ? coverOpen(hass, o.cover, inverted.has(o.cover)) : null));
@@ -3058,7 +3066,7 @@ export class HomesliceCard extends LitElement {
       if (now !== undefined) this.followed.set(id, now);
     }
     if (this.config.follow_alarms)
-      for (const r of this.rooms) {
+      for (const r of this.alarmRooms) {
         const alerts = hardAlerts(this.roomSensors(r.room, r.levelId).alerts).join(",");
         const before = this.followed.get(`alarm:${r.key}`);
         if (before !== undefined && alerts && alerts !== before && !hit) hit = { entity: `alarm:${r.key}`, text: this.t(`card.alert_${alerts.split(",")[0]}` as StringKey) };
@@ -3081,7 +3089,8 @@ export class HomesliceCard extends LitElement {
     let where: { levelId: string; roomId?: string } | null = null;
     let text = "";
     if (m.area_id) {
-      const r = this.rooms.find((x) => x.room.areaId === m.area_id);
+      // (a room in several parts: the one on the floor shown, else its main one)
+      const r = this.rooms.find((x) => x.room.areaId === m.area_id && x.levelId === this._level) ?? this.roomOf(m.area_id);
       if (r) where = { levelId: r.levelId, roomId: r.room.id };
       text = this.hass.areas?.[m.area_id]?.name ?? "";
     } else if (m.floor_id) {
@@ -3157,9 +3166,10 @@ export class HomesliceCard extends LitElement {
   /** The readings on a room's label. */
   private roomValues(r: PlacedRoom): AreaValue[] {
     if (!this.hass) return [];
-    const kinds = cardRoom(this.ownRooms, r.levelId, r.room.id).values ?? this.config.values ?? ["temperature"];
-    const values = roomValues(this.hass, r.room, kinds, this.steps);
-    const q = this.config.heatmap === "signal" && r.room.areaId && r.room.kind === "room" ? meanQuality(this.reception().filter((s) => s.areaId === r.room.areaId)) : null;
+    const kinds = this.ownRoom(r).values ?? this.config.values ?? ["temperature"];
+    const values = this.valuesOf(r, kinds);
+    const areas = this.areasOf(r.parts);
+    const q = this.config.heatmap === "signal" && r.room.kind === "room" ? meanQuality(this.reception().filter((s) => s.areaId && areas.includes(s.areaId))) : null;
     return q === null ? values : [...values, { kind: "signal", text: `${Math.round(q)} %`, color: stepColor(q, this.steps.signal), icon: "mdi:signal" }];
   }
 
@@ -3192,7 +3202,13 @@ export class HomesliceCard extends LitElement {
     return v === null ? null : `${formatNumber(this.hass.locale, Math.round(v), 0)} lx`;
   }
 
-  /** A room's motion/presence and alarm sensors, as the card shows them. */
+  /** The sensors of a room in all its parts. */
+  private wholeSensors(r: PlacedRoom): AreaSensors {
+    const all = r.parts.map((p) => this.roomSensors(p.room, p.levelId));
+    return { presence: all.some((s) => s.presence), alerts: [...new Set(all.flatMap((s) => s.alerts))] };
+  }
+
+  /** The motion/presence and alarm sensors of a room (of one of its parts), as the card shows them. */
   private roomSensors(room: Room, levelId: string): AreaSensors {
     if (!this.hass) return { presence: false, alerts: [] };
     const s = room.areaId ? areaSensors(this.hass, room.areaId) : { presence: false, alerts: [] };
@@ -3308,7 +3324,8 @@ export class HomesliceCard extends LitElement {
     return html`<svg class="side-view" viewBox="${b.x0} ${-b.y1} ${b.x1 - b.x0} ${b.y1 - b.y0}" preserveAspectRatio="xMidYMid meet" role="img" aria-label=${this.t("card.side_view_hint")}>
       ${dr.rooms.map((r) => {
         const q = rect(r);
-        const on = !!this.hass && lightsLook(this.hass, this.roomLights(r.key)) !== null;
+        const part = this.rooms.find((x) => x.key === r.key);
+        const on = !!this.hass && !!part && lightsLook(this.hass, this.partLights(part)) !== null;
         return svg`<rect class="room ${on ? "on" : ""}" data-room=${r.key} x=${q.x} y=${q.y} width=${q.w} height=${q.h} @click=${() => this.openPopup(r.key)}></rect>`;
       })}
       ${dr.steps.map((s) => {
@@ -3396,9 +3413,48 @@ export class HomesliceCard extends LitElement {
     return (level.floorId && this.hass?.floors?.[level.floorId]?.name) || level.name;
   }
 
-  /** The room's lights: its placed lamps (its area's and any added in the editor). */
+  // ----- rooms made of several parts: one room to look at and to tap -----
+
+  /** The rooms (of a floor), each as its parts there, the main one first. */
+  private wholeRooms(levelId: string | null = null): PlacedRoom[][] {
+    return [...new Set(this.rooms.filter((r) => !levelId || r.levelId === levelId).map((r) => r.parts))].map((parts) => parts.filter((r) => !levelId || r.levelId === levelId));
+  }
+
+  private areasOf(parts: PlacedRoom[]): string[] {
+    return [...new Set(parts.flatMap((r) => r.room.areaId ?? []))];
+  }
+
+  /** The room of an area: its main part. */
+  private roomOf(areaId: string) {
+    const all = this.rooms.filter((r) => r.room.areaId === areaId);
+    return all.find((r) => r === r.parts[0]) ?? all[0];
+  }
+
+  /** Whose sensors to ask for alarms: a part in its main room's area has none of its own. */
+  private get alarmRooms() {
+    return this.rooms.filter((r) => r === r.parts[0] || !r.room.sharesArea);
+  }
+
+  /** What the card's `rooms:` says about a room: for a part, over that for the whole of it. */
+  private ownRoom(r: PlacedRoom): CardRoom {
+    const [main] = r.parts;
+    return { ...cardRoom(this.ownRooms, main.levelId, main.room.id), ...cardRoom(this.ownRooms, r.levelId, r.room.id) };
+  }
+
+  /** A room's readings: each its own, else that of the first of its other parts that has it. */
+  private valuesOf(r: PlacedRoom, kinds: string[]): AreaValue[] {
+    return kinds.flatMap((kind) => [r, ...r.parts].map((p) => roomValues(this.hass!, p.room, [kind], this.steps)).find((v) => v.length) ?? []);
+  }
+
+  /** The placed lamps of these rooms (their areas' and any added in the editor). */
+  private partLights(...parts: PlacedRoom[]): string[] {
+    const keys = new Set(parts.map((r) => r.key));
+    return [...new Set(this.lamps.filter((l) => keys.has(`${l.levelId}/${l.roomId}`)).map((l) => l.entity))];
+  }
+
+  /** A room's lights, in all its parts. */
   private roomLights(key: string): string[] {
-    return this.lamps.filter((l) => `${l.levelId}/${l.roomId}` === key).map((l) => l.entity);
+    return this.partLights(...(this.rooms.find((r) => r.key === key)?.parts ?? []));
   }
 
   private toggleLights(label: Label) {
@@ -3498,9 +3554,8 @@ export class HomesliceCard extends LitElement {
 
   // ----- popup -----
 
-  private roomName(r: PlacedRoom) {
-    const areaId = r.room.areaId;
-    return (areaId && this.hass?.areas?.[areaId]?.name) || r.room.name || r.room.id;
+  private roomName({ parts: [{ room }] }: PlacedRoom) {
+    return (room.areaId && this.hass?.areas?.[room.areaId]?.name) || room.name || room.id;
   }
 
   /** A popup of one's own with Home Assistant's cards: one of `popups:` by its name, or what it shows. */
@@ -3553,28 +3608,31 @@ export class HomesliceCard extends LitElement {
 
   private openPopup(key: string) {
     if (this.config.room_panel === false) return;
-    const r = this.rooms.find((x) => x.key === key);
-    if (!r || !this.hass) return;
-    const areaId = r.room.areaId;
-    const override = this.config.popups?.[r.room.id] ?? (areaId ? this.config.popups?.[areaId] : undefined);
+    const parts = this.rooms.find((x) => x.key === key)?.parts;
+    if (!parts || !this.hass) return;
+    const areas = this.areasOf(parts);
+    const override = [...parts.map((r) => r.room.id), ...areas].map((id) => this.config.popups?.[id]).find((p) => p);
     // the room's own blinds, contacts and awning, even when HA has them in no area
-    const placed = [
-      ...r.room.cameras.map((c) => c.entity),
-      ...r.room.devices.map((d) => d.entity),
-      ...this.openings.filter((o) => o.levelId === r.levelId && o.room === r.room.id).flatMap((o) => [o.cover, o.contact]),
-      ...(r.room.roofWindows ?? []).flatMap((w) => [w.cover, w.contact]),
-      ...this.roomLights(key),
-      r.room.awning,
-      // what its furniture is linked to (a TV, a washing machine, …)
-      ...r.room.furniture.map((f) => f.entity),
-    ].filter((e): e is string => !!e);
+    const placed = parts
+      .flatMap((r) => [
+        ...r.room.cameras.map((c) => c.entity),
+        ...r.room.devices.map((d) => d.entity),
+        ...this.openings.filter((o) => o.levelId === r.levelId && o.room === r.room.id).flatMap((o) => [o.cover, o.contact]),
+        ...(r.room.roofWindows ?? []).flatMap((w) => [w.cover, w.contact]),
+        ...this.partLights(r),
+        r.room.awning,
+        // what its furniture is linked to (a TV, a washing machine, …)
+        ...r.room.furniture.map((f) => f.entity),
+      ])
+      .filter((e): e is string => !!e);
     const generated: { title: string; cards: Record<string, unknown>[] }[] =
       override?.mode === "replace"
         ? []
-        : areaPopup(this.hass, areaId, placed).map((s: PopupSection) => ({ title: this.t(`popup.${s.title}` as StringKey), cards: s.cards }));
+        : areaPopup(this.hass, areas, placed).map((s: PopupSection) => ({ title: this.t(`popup.${s.title}` as StringKey), cards: s.cards }));
     const sections = override?.cards?.length ? [...generated, { title: generated.length ? this.t("popup.more") : "", cards: override.cards }] : generated;
     // the house book: the room's own entry, and its pieces and doors/windows that have one
-    const items: Described[] = [
+    const [own, ...others] = parts.flatMap((r) => this.seenInfo(r.room.info) ?? []);
+    const items: Described[] = parts.flatMap((r) => [
       ...r.room.furniture.flatMap((f) => {
         const info = this.seenInfo(f.info);
         return info ? [{ name: this.infoName(info, f.type), info, ...(f.entity ? { entity: f.entity } : {}) }] : [];
@@ -3587,31 +3645,32 @@ export class HomesliceCard extends LitElement {
           const entity = o.cover ?? o.lock ?? o.contact;
           return info ? [{ name: this.infoName(info, o.type), info, ...(entity ? { entity } : {}) }] : [];
         }),
-    ];
-    const own = this.seenInfo(r.room.info);
-    this._popup = { key, name: this.roomName(r), areaId, sections, layout: override, ...(own || items.length ? { about: { ...(own ? { info: own } : {}), items } } : {}) };
+    ]);
+    const name = this.roomName(parts[0]);
+    items.unshift(...others.map((info) => ({ name: info.name ?? name, info })));
+    this._popup = { key: parts[0].key, name, areas, sections, layout: override, ...(own || items.length ? { about: { ...(own ? { info: own } : {}), items } } : {}) };
   }
 
   // ----- the menu: every light and every blind in one list -----
 
   /** A room's blinds and other covers: on its doors and windows, in its roof, over its terrace, else in its area. */
-  private roomCovers(r: PlacedRoom): string[] {
-    const placed = [
+  private roomCovers(...parts: PlacedRoom[]): string[] {
+    const placed = parts.flatMap((r) => [
       ...this.openings.filter((o) => o.levelId === r.levelId && o.room === r.room.id).flatMap((o) => [o.cover, o.blind, o.contact]),
       ...(r.room.roofWindows ?? []).flatMap((w) => [w.cover, w.contact]),
       r.room.awning,
-    ].filter((e): e is string => !!e?.startsWith("cover.") && !!this.hass?.states[e]);
-    return [...new Set([...placed, ...(r.room.areaId && this.hass ? areaEntities(this.hass, r.room.areaId, "cover") : [])])];
+    ]).filter((e): e is string => !!e?.startsWith("cover.") && !!this.hass?.states[e]);
+    return [...new Set([...placed, ...(this.hass ? areaEntities(this.hass, this.areasOf(parts), "cover") : [])])];
   }
 
   /** What the menu lists, by room, the top floor first (an entity once, in the first room that has it). */
   private menuRooms({ kind, level }: NonNullable<Popup["menu"]>) {
     const seen = new Set<string>();
-    return this.rooms
-      .filter((r) => !level || r.levelId === level)
-      .sort((a, b) => b.levelIndex - a.levelIndex)
-      .flatMap((r) => {
-        const entities = (kind === "light" ? this.roomLights(r.key) : this.roomCovers(r)).filter((e) => this.hass?.states[e] && !seen.has(e) && seen.add(e));
+    return this.wholeRooms(level)
+      .sort(([a], [b]) => b.levelIndex - a.levelIndex)
+      .flatMap((parts) => {
+        const [r] = parts;
+        const entities = (kind === "light" ? this.partLights(...parts) : this.roomCovers(...parts)).filter((e) => this.hass?.states[e] && !seen.has(e) && seen.add(e));
         return entities.length ? [{ room: r, entities }] : [];
       });
   }
@@ -3757,7 +3816,7 @@ export class HomesliceCard extends LitElement {
         const placed = this.rooms.find((r) => r.key === key);
         const name = placed ? this.roomName(placed) : (room.name ?? room.id);
         const info = this.seenInfo(room.info);
-        out.push({ key, kind: "room", levelId: level.id, roomId: room.id, names: [name], entities: [], title: name, ...(info ? { info } : {}) });
+        out.push({ key, kind: "room", levelId: level.id, roomId: room.id, names: placed && placed !== placed.parts[0] ? [] : [name], entities: [], title: name, ...(info ? { info } : {}) });
         room.furniture.forEach((f, i) => {
           const book = this.seenInfo(f.info);
           const entities = [f.entity, ...(f.readings ?? [])].filter((e): e is string => !!e);
@@ -4483,6 +4542,8 @@ export class HomesliceCard extends LitElement {
     const hideLights = hide?.includes("light") ?? false;
     const shown = <T extends { entity: string }>(items: T[]) => (hide?.length ? items.filter((i) => !hiddenEntity(hide, i.entity)) : items);
     const labels: Label[] = [];
+    // (a room in several parts has one label: on its main part, if that shows)
+    const labelled = new Set<PlacedRoom[]>();
     const addLabel = (r: PlacedRoom, p: { x: number; y: number }) => {
       const lights = this.roomLights(r.key);
       const name = this.roomName(r);
@@ -4491,22 +4552,23 @@ export class HomesliceCard extends LitElement {
         levelIndex: r.levelIndex,
         ...p,
         name,
-        title: cardRoom(this.ownRooms, r.levelId, r.room.id).name === false ? null : (r.room.displayName ?? name),
+        title: this.ownRoom(r).name === false ? null : (r.parts[0].room.displayName ?? name),
         values: this.roomValues(r),
         lux: this.luxText(r),
-        areaId: r.room.areaId,
-        ...this.roomSensors(r.room, r.levelId),
+        ...this.wholeSensors(r),
         hasLights: lights.length > 0 && !hideLights,
         on: lightsLook(this.hass!, lights) !== null,
       };
       // (without a name there may be nothing to show)
       if (l.title !== null || l.hasLights || hasReadings(l)) labels.push(l);
+      labelled.add(r.parts);
     };
     // the side view: a label in each drawn room, a little over its floor
     const side = this._side ? this.sideDrawingFor(this._side) : null;
     const cut = this.renderer.sectionShown;
     const shows = cut ? this.renderer.sectionRoomsShown : null;
-    for (const r of this.rooms) {
+    for (const r of [...this.rooms].sort((a, b) => a.parts.indexOf(a) - b.parts.indexOf(b))) {
+      if (labelled.has(r.parts)) continue;
       if (side) {
         const box = side.rooms.find((x) => x.key === r.key);
         if (!box) continue;
@@ -4541,14 +4603,15 @@ export class HomesliceCard extends LitElement {
     const focused = this._level ?? (floors.length === 1 ? floors[0].id : null);
     if (focused && this.renderer.isLevelVisible(focused) && !hideLights) {
       const perRoom = new Map<string, number>();
-      for (const l of this.lamps) perRoom.set(`${l.levelId}/${l.roomId}`, (perRoom.get(`${l.levelId}/${l.roomId}`) ?? 0) + 1);
+      const roomKey = (l: PlacedLight) => this.rooms.find((r) => r.key === `${l.levelId}/${l.roomId}`)?.parts[0].key ?? "";
+      for (const l of this.lamps) perRoom.set(roomKey(l), (perRoom.get(roomKey(l)) ?? 0) + 1);
       // lamp groups: one button for the lamps one light feeds (pieces on a group entity) and
       // for those a lamp names in `with`; theirs go
       const here = this.lamps.filter((l) => l.levelId === focused);
       const inGroup = new Set(here.flatMap((l) => l.with ?? []));
       const byEntity = new Map<string, typeof here>();
       for (const l of here) {
-        if (inGroup.has(l.entity) || (perRoom.get(`${l.levelId}/${l.roomId}`) ?? 0) < 2) continue;
+        if (inGroup.has(l.entity) || (perRoom.get(roomKey(l)) ?? 0) < 2) continue;
         byEntity.set(l.entity, [...(byEntity.get(l.entity) ?? []), l]);
       }
       for (const [entity, list] of byEntity) {
@@ -4662,15 +4725,16 @@ export class HomesliceCard extends LitElement {
     const levels = this.floorsOf(this.house);
     const level = (r: PlacedRoom) => levels.find((l) => l.id === r.levelId);
     const rooms = only
-      ? only.flatMap((id) => this.rooms.find((r) => level(r) && isRoom({ id: r.levelId }, r.room, id)) ?? [])
-      : [...levels].reverse().flatMap((l) => this.rooms.filter((r) => r.levelId === l.id));
-    return rooms.filter((r) => !without.some((id) => isRoom({ id: r.levelId }, r.room, id))).map((r) => {
+      ? only.flatMap((id) => this.rooms.find((r) => level(r) && isRoom({ id: r.levelId }, r.room, id))?.parts[0] ?? [])
+      : [...levels].reverse().flatMap((l) => this.rooms.filter((r) => r.levelId === l.id && r === r.parts[0]));
+    return [...new Set(rooms)].filter((r) => !without.some((id) => isRoom({ id: r.levelId }, r.room, id))).map((r) => {
       const name = this.roomName(r);
+      const areas = this.areasOf(r.parts);
       const short = r.room.displayName;
       const lights = has("light") ? this.roomLights(r.key) : [];
-      const blinds = has("cover") ? this.roomCovers(r).filter(this.movesWithBlinds) : [];
-      const heat = has("heating") ? roomHeating(hass, r.room.areaId) : null;
-      const warm = show.includes("temperature") ? roomValues(hass, r.room, ["temperature"])[0]?.text : undefined;
+      const blinds = has("cover") ? this.roomCovers(...r.parts).filter(this.movesWithBlinds) : [];
+      const heat = has("heating") ? roomHeating(hass, areas) : null;
+      const warm = show.includes("temperature") ? this.valuesOf(r, ["temperature"])[0]?.text : undefined;
       const icons = { heating: "mdi:fire", cooling: "mdi:snowflake", idle: "mdi:radiator", unavailable: "mdi:radiator-disabled" };
       return {
         id: `room:${r.key}`,
@@ -4678,12 +4742,12 @@ export class HomesliceCard extends LitElement {
         text: short && !isIcon(short) ? short : name,
         parts: roomParts(show, lights.length > 0, blinds.length > 0),
         icon: short && isIcon(short) ? short : ((r.room.areaId && hass.areas?.[r.room.areaId]?.icon) || undefined),
-        under: { name: this.levelName(r.levelId), active: this._level === r.levelId },
+        under: { name: this.levelName(r.levelId), active: r.parts.some((p) => p.levelId === this._level) },
         ...(heat || warm ? { state: { text: warm, ...(heat ? { icon: icons[heat], kind: heat, title: this.t(`card.heat_${heat}`) } : {}) } } : {}),
         ...(lights.length ? { lights: { entities: lights, room: r.key } } : {}),
         ...(blinds.length ? { blinds } : {}),
         ...(show.includes("alerts") ? { alerts: this.roomAlerts(r) } : {}),
-        ...(heat && buttons?.includes("heating") ? { heat: { entities: areaEntities(hass, r.room.areaId!, "climate"), room: r.key } } : {}),
+        ...(heat && buttons?.includes("heating") ? { heat: { entities: areaEntities(hass, areas, "climate"), room: r.key } } : {}),
         pick: () => this.openPopup(r.key),
       };
     });
@@ -4740,7 +4804,7 @@ export class HomesliceCard extends LitElement {
 
   /** What a room's label warns of: its alarm sensors and hints, and the readings it shows that are out of their range. */
   private roomAlerts(r: PlacedRoom): NonNullable<Choice["alerts"]> {
-    const { alerts } = this.roomSensors(r.room, r.levelId);
+    const { alerts } = this.wholeSensors(r);
     return [
       ...alerts.map((a) => ({ icon: alertIcon(a), hard: hardAlerts([a]).length > 0, title: this.t(`card.alert_${a}` as StringKey) })),
       ...this.roomValues(r).flatMap((v) => (v.color && v.kind !== "signal" ? [{ color: v.color, title: v.text }] : [])),
@@ -5261,8 +5325,8 @@ export class HomesliceCard extends LitElement {
   }
 
   private renderPopup(p: Popup) {
-    const room = this.rooms.find((r) => r.key === p.key)?.room;
-    const temperature = room && this.hass && p.layout?.temperature !== false ? roomValues(this.hass, room, ["temperature"])[0]?.text : undefined;
+    const room = this.rooms.find((r) => r.key === p.key);
+    const temperature = room && this.hass && p.layout?.temperature !== false ? this.valuesOf(room, ["temperature"])[0]?.text : undefined;
     // beside its editor: on the card, as wide as it will be, made smaller
     const wide = Math.min(p.layout?.width ?? 1100, window.innerWidth - 48);
     const zoom = this.previewed !== null && window.innerWidth > 600 ? Math.min(1, (this.clientWidth - 24) / wide) : 1;
@@ -5286,7 +5350,7 @@ export class HomesliceCard extends LitElement {
           </button>
         </header>
         ${p.menu ? this.renderMenu(p.menu) : nothing}
-        ${p.areaId && this.config.heatmap === "signal" ? this.renderRoomSignals(p.areaId) : nothing}
+        ${p.areas && this.config.heatmap === "signal" ? this.renderRoomSignals(p.areas) : nothing}
         ${p.signal
           ? this.renderSignalPopup()
           : p.todo

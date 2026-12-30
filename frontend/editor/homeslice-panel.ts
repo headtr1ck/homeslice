@@ -127,6 +127,10 @@ import {
   hostRoom,
   roomAt,
   divideRoom,
+  mergeRooms,
+  separateRoom,
+  roomArea,
+  roomParts,
   shapeCorners,
   addEnergy,
   deleteEnergy,
@@ -306,7 +310,7 @@ const TOOL_WORDS: Record<Tool, string> = {
   wall: "wall free standing partition",
   railing: "railing fence banister balustrade gallery",
   balcony: "balcony terrace loggia deck patio",
-  divide: "divider invisible wall split open kitchen",
+  divide: "divider invisible wall split open kitchen separate",
   assign: "assign area name home assistant unassigned",
   opening: "door window garage skylight opening blind shutter contact",
   stairs: "stairs staircase steps ladder",
@@ -620,6 +624,7 @@ export class HomeslicePanel extends LitElement {
     _freeWall: { state: true },
     _linkEnd: { state: true },
     _robotPlace: { state: true },
+    _merging: { state: true },
     _libraryFilter: { state: true },
     _snapPieces: { state: true },
     _librarySource: { state: true },
@@ -754,6 +759,8 @@ export class HomeslicePanel extends LitElement {
   private _freeWall: number | null = null;
   /** Robot entity waiting for a click on its dock. */
   private _robotPlace: string | null = null;
+  /** The room waiting for the one to merge with it. */
+  private _merging: { level: string; room: string } | null = null;
   private _robotSel: number | null = null;
   /** Calibrating a robot: its reading now, waiting for a click where it is on the plan. */
   private _robotCalib: { index: number; reading: Vec2 } | null = null;
@@ -1763,6 +1770,8 @@ export class HomeslicePanel extends LitElement {
           ? this.t("editor.energy_click", { name: this.energyName(this._energyPlace) })
           : this._robotPlace
             ? this.t("editor.robot_click", { name: this.entityName(this._robotPlace) })
+            : this._merging
+            ? this.t("editor.merge_click", { room: this.roomName(roomParts(this._model!, this._merging.level, this._merging.room)[0].room) })
             : this._robotCalib
               ? this.t("editor.robot_calib_click")
               : this._pendingArea && this._tool === "rect"
@@ -2014,6 +2023,38 @@ export class HomeslicePanel extends LitElement {
     </div>`;
   }
 
+  /** The parts of a room (a garden in two pieces, a staircase over floors): to go to, to add one, to take this one out. */
+  private renderParts(r: RoomInput) {
+    const m = this._model!;
+    if (r.kind === "void") return nothing;
+    const parts = roomParts(m, this._level, r.id);
+    return html`<div class="same-room" data-room-parts>
+      ${parts.length > 1
+        ? html`<span class="muted">${this.t("editor.room_parts")}</span>
+            ${parts.map(({ level, room }) => {
+              const here = level === this._level && room.id === r.id;
+              return html`<button data-part=${`${level}/${room.id}`} class=${here ? "active" : ""} aria-pressed=${here} @click=${() => {
+                this.clearSelection();
+                this._level = level;
+                this._room = room.id;
+              }}>${room.id} · ${this.levelName(m.levels.find((l) => l.id === level)!)}</button>`;
+            })}`
+        : nothing}
+      ${m.levels.flatMap((l) => l.rooms.filter((x) => x.kind !== "void")).length > parts.length
+        ? html`<button data-merge title=${this.t("editor.merge_rooms_hint")} class=${this._merging ? "active" : ""} @click=${() => {
+            this._tool = "select";
+            this._merging = this._merging ? null : { level: this._level, room: r.id };
+          }}>${this.t("editor.merge_rooms")}</button>`
+        : nothing}
+      ${r.part_of ? html`<button data-separate @click=${() => this.commit(separateRoom(m, this._level, r.id))}>${this.t("editor.separate_room")}</button>` : nothing}
+    </div>`;
+  }
+
+  /** The area whose entities are offered first in a room: its own or, for a part, its main room's. */
+  private areaOf(r: RoomInput) {
+    return roomArea(this._model!, this._level, r);
+  }
+
   /** The assign tool's panel: Home Assistant's areas to drag onto rooms and closed shapes. */
   private renderAssignPanel() {
     const m = this._model!;
@@ -2104,6 +2145,7 @@ export class HomeslicePanel extends LitElement {
     if (tool === "furniture" && !this._show.furniture) this.toggleLayer("furniture", true);
     if ((tool === "devices" || tool === "robots") && !this._show.devices) this.toggleLayer("devices", true);
     this._tool = tool;
+    this._merging = null;
     this._pendingArea = tool === "rect" ? this._pendingArea : null;
   }
 
@@ -2181,7 +2223,7 @@ export class HomeslicePanel extends LitElement {
     } else if (e.key === "Escape") {
       // first Escape: let go of the selection and anything half done; the next: back to Select
       const busy =
-        !!(this._room || this._wall || this._opening || this._stair || this._furn || this._energyPlace || this._robotPlace || this._robotCalib || this._settings || this._checklist) ||
+        !!(this._room || this._wall || this._opening || this._stair || this._furn || this._energyPlace || this._robotPlace || this._merging || this._robotCalib || this._settings || this._checklist) ||
         this._freeWall !== null || this._energySel !== null || this._robotSel !== null || this._sectionSel !== null || !!this._measure || !!this._dimEdit || !!this._calib || !!this._straighten || this._underlayMove;
       // drawing walls or railings: one Escape is enough (the last one drawn stays selected meanwhile)
       if (!busy || this._tool === "wall" || this._tool === "railing" || this._tool === "divide" || this._tool === "assign") this._tool = "select";
@@ -2196,6 +2238,7 @@ export class HomeslicePanel extends LitElement {
       this._energySel = null;
       this._robotSel = null;
       this._robotPlace = null;
+      this._merging = null;
       this._robotCalib = null;
       this._settings = null;
       this._shortcuts = false;
@@ -2496,6 +2539,16 @@ export class HomeslicePanel extends LitElement {
       // where the robot is now: one calibration point
       this.commit(addRobotPoint(this._model, this._robotCalib.index, this._robotCalib.reading, world));
       this._robotCalib = null;
+      return;
+    }
+    if (this._merging) {
+      const other = roomAt(this._model, this.levelInput?.rooms ?? [], world);
+      const merged = other && mergeRooms(this._model, this._merging, { level: this._level, room: other.id });
+      if (!merged) return;
+      this.commit(merged);
+      this._merging = null;
+      this.clearSelection();
+      this._room = other.id;
       return;
     }
     if (this._robotPlace) {
@@ -3394,7 +3447,10 @@ export class HomeslicePanel extends LitElement {
     return r ? roomPolygon(this._model!, r) : null;
   }
 
-  private roomName(r: RoomInput) {
+  private roomName(room: RoomInput): string {
+    // (a part goes by its main room's name)
+    const level = room.part_of && this._model?.levels.find((l) => l.rooms.some((x) => x === room || (l.id === this._level && x.id === room.id)));
+    const r = level ? roomParts(this._model!, level.id, room.id)[0].room : room;
     return (r.area_id && this._hass?.areas?.[r.area_id]?.name) || r.name || r.id;
   }
 
@@ -4153,6 +4209,8 @@ export class HomeslicePanel extends LitElement {
     const level = house?.levels.find((x) => x.id === this._level);
     const walls = level && house ? deriveWalls(level, house.walls, []) : [];
     const selected = l?.rooms.find((r) => r.id === this._room);
+    // the other parts of the selected room, on this floor
+    const parts = new Set(selected ? roomParts(m, this._level, selected.id).flatMap((x) => (x.level === this._level && x.room !== selected ? [x.room.id] : [])) : []);
     const selPoly = this._room === OUTLINE ? outlineScope(m, this._level).poly : selected ? roomPolygon(m, selected) : [];
     // the selected section: the rooms it shows, tinted
     const cut = this._sectionSel !== null ? house?.sections.find((x) => x.id === m.sections?.[this._sectionSel!]?.id) : undefined;
@@ -4181,7 +4239,7 @@ export class HomeslicePanel extends LitElement {
         .map((r) => {
         const poly = this.inner(r, walls);
         return svg`<g data-room=${r.id}>
-          <polygon class="room ${r.kind ?? "room"} ${r.id === this._room ? "selected" : ""}" points=${pts(poly)} fill=${planColor(r.floor ?? (r.kind === "outdoor" ? "lawn" : "wood"))}></polygon>
+          <polygon class="room ${r.kind ?? "room"} ${r.id === this._room ? "selected" : ""} ${parts.has(r.id) ? "same" : ""}" points=${pts(poly)} fill=${planColor(r.floor ?? (r.kind === "outdoor" ? "lawn" : "wood"))}></polygon>
           ${caught?.has(`${this._level}/${r.id}`) ? svg`<polygon class="section-caught" points=${pts(poly)}></polygon>` : nothing}
           ${r.kind === "outdoor" && r.ground ? this.renderContours(r) : nothing}
         </g>`;
@@ -4200,7 +4258,7 @@ export class HomeslicePanel extends LitElement {
         // a lamp drawn at its centre
         const { min, max } = bbox(poly);
         // no Home Assistant area: the badge says so, in place of the name unless one was typed
-        const unassigned = !r.area_id && r.kind !== "void";
+        const unassigned = !r.area_id && !r.part_of && r.kind !== "void";
         const lines = unassigned && !r.name ? [] : wrapWords(this.roomName(r), ((max[0] - min[0]) * this._view.scale * 0.9) / 7.2);
         const centre = labelPoint(poly);
         const lampThere = this._show.lights && lamps.some((x) => x.roomId === r.id && Math.hypot(x.at[0] - centre[0], x.at[1] - centre[1]) * this._view.scale < 18);
@@ -4258,7 +4316,7 @@ export class HomeslicePanel extends LitElement {
       ${this._dimEdit ? this.renderDimEdit(this._dimEdit) : nothing}`;
     this._planContent = content;
     return html`<svg
-      class="plan tool-${this._tool} ${this._underlayMove ? "underlay-move" : ""} ${this._underlay?.level === this._level && !this._underlayHidden ? "has-underlay" : ""}"
+      class="plan tool-${this._tool} ${this._underlayMove ? "underlay-move" : ""} ${this._merging ? "merging" : ""} ${this._underlay?.level === this._level && !this._underlayHidden ? "has-underlay" : ""}"
       @pointerdown=${this.onPlanDown}
       @pointermove=${this.onPlanMove}
       @pointerleave=${() => (this._planPointer = null)}
@@ -4927,7 +4985,7 @@ export class HomeslicePanel extends LitElement {
       </div>
       <p class="muted">${this.t(`editor.mount_${mountOf(f)}_hint` as StringKey)}</p>
       ${this.renderSnapPieces()}
-      ${this.linkSelect(r.area_id, f.entity, (entity) => set({ entity }), linkDomain(f.type, kindId))}
+      ${this.linkSelect(this.areaOf(r), f.entity, (entity) => set({ entity }), linkDomain(f.type, kindId))}
       <p class="muted">${this.t("editor.furniture_entity_hint")}</p>
       ${(f.readings ?? []).map(
         (id, i) => html`<div class="row detail">
@@ -4935,7 +4993,7 @@ export class HomeslicePanel extends LitElement {
           <button class="icon" title=${this.t("editor.light_remove")} @click=${() => set({ readings: (f.readings ?? []).filter((_, j) => j !== i) })}><ha-icon icon="mdi:close"></ha-icon></button>
         </div>`,
       )}
-      ${this.entitySelect(this.t("editor.furniture_reading_add"), "sensor", r.area_id, undefined, (id) => id && set({ readings: [...(f.readings ?? []), id] }))}
+      ${this.entitySelect(this.t("editor.furniture_reading_add"), "sensor", this.areaOf(r), undefined, (id) => id && set({ readings: [...(f.readings ?? []), id] }))}
       <div class="row">
         ${iconButton(TURN.left, this.t("editor.turn_left"), () => this.rotateFurniture(-90))}
         ${iconButton(TURN.right, this.t("editor.turn_right"), () => this.rotateFurniture(90))}
@@ -5796,11 +5854,12 @@ export class HomeslicePanel extends LitElement {
       <p class="muted">${this.n(area(poly))} m² · ${this.t("editor.perimeter")} ${this.n(poly.reduce((s, p, i) => s + Math.hypot(poly[(i + 1) % poly.length][0] - p[0], poly[(i + 1) % poly.length][1] - p[1]), 0))} m</p>
       <label>${this.t("editor.ha_area")}
         <select @change=${(e: Event) => set({ area_id: (e.target as HTMLSelectElement).value || undefined })}>
-          <option value="">—</option>
+          <option value="">${r.part_of ? this.t("editor.part_area", { room: this.roomName(r) }) : "—"}</option>
           ${areas.map((a) => html`<option value=${a.area_id} ?selected=${a.area_id === r.area_id}>${a.name}</option>`)}
         </select>
       </label>
-      ${this.renderSameRoom(r)}
+      ${this.renderParts(r)}
+      ${r.part_of ? nothing : this.renderSameRoom(r)}
       <label>${this.t("editor.room_id")}
         <input .value=${r.id} @change=${(e: Event) => {
           const id = (e.target as HTMLInputElement).value.trim().toLowerCase().replace(/[^a-z0-9_]+/g, "_");
@@ -5810,7 +5869,7 @@ export class HomeslicePanel extends LitElement {
           }
         }} />
       </label>
-      ${(r.kind ?? "room") === "void"
+      ${(r.kind ?? "room") === "void" || r.part_of
         ? nothing
         : nameField(this.t("editor.display_name"), { id: "room", value: r.display_name, usual: this.roomName(r), hint: this.t("editor.display_name_hint") }, (display_name) => set({ display_name }))}
       ${r.rect && typeof r.rect[0] === "number" && typeof r.rect[1] === "number"
@@ -5857,7 +5916,7 @@ export class HomeslicePanel extends LitElement {
       </label>
       ${(r.kind ?? "room") !== "void" ? html`<div class="picked"><span>${this.t("editor.surface_floor")}</span>${this.renderFinishPicker("floor", r.floor, (floor) => set({ floor }), this.t("editor.default"))}</div>` : nothing}
       ${(r.kind ?? "room") === "room" ? this.renderWallFinishes(r, set) : nothing}
-      ${(r.kind ?? "room") === "room" ? this.entitySelect(this.t("editor.underfloor"), "climate", r.area_id, r.underfloor, (underfloor) => set({ underfloor })) : nothing}
+      ${(r.kind ?? "room") === "room" ? this.entitySelect(this.t("editor.underfloor"), "climate", this.areaOf(r), r.underfloor, (underfloor) => set({ underfloor })) : nothing}
       ${(r.kind ?? "room") === "outdoor"
         ? html`<label>${this.t("editor.railing")}
               <select @change=${(e: Event) => set({ railing: ((e.target as HTMLSelectElement).value || undefined) as RoomInput["railing"] })}>
@@ -5865,7 +5924,7 @@ export class HomeslicePanel extends LitElement {
               </select>
             </label>
             ${this.renderTerrainControls(r)}
-            ${this.entitySelect(this.t("editor.awning"), "cover", r.area_id, r.awning, (awning) => set({ awning }))}
+            ${this.entitySelect(this.t("editor.awning"), "cover", this.areaOf(r), r.awning, (awning) => set({ awning }))}
             ${r.awning ? this.invertedToggle(r.awning, "editor.awning_inverted") : nothing}
             <p class="muted">${this.t("editor.awning_hint")}</p>`
         : nothing}
@@ -5904,19 +5963,20 @@ export class HomeslicePanel extends LitElement {
     const name = (id: string) => entityName(hass, hass.states[id]) ?? id;
     const label = (k: RoomReading) => this.t(k === "illuminance" ? "editor.reading_illuminance" : `cardeditor.heatmap_${k}`);
     const all = (k: RoomReading) => Object.keys(hass.states).filter((id) => id.startsWith("sensor.") && hass.states[id].attributes.device_class === k);
-    const shown = ROOM_READINGS.filter((k) => r[k] || this._moreReadings.has(`${r.id}:${k}`) || measures(hass, { areaId: r.area_id }, k));
+    const area = this.areaOf(r);
+    const shown = ROOM_READINGS.filter((k) => r[k] || this._moreReadings.has(`${r.id}:${k}`) || measures(hass, { areaId: area }, k));
     const more = ROOM_READINGS.filter((k) => !shown.includes(k) && all(k).length);
     if (!shown.length && !more.length) return nothing;
     return html`<h4>${this.t("editor.sensors")}</h4>
       <p class="muted">${this.t("editor.sensors_hint")}</p>
       ${shown.map((k) => {
         const named = r[k];
-        const auto = areaSensor(hass, r.area_id, k);
-        const mine = new Set(r.area_id ? areaEntities(hass, r.area_id, "sensor") : []);
+        const auto = areaSensor(hass, area, k);
+        const mine = new Set(area ? areaEntities(hass, area, "sensor") : []);
         const ids = all(k).sort((a, b) => Number(mine.has(b)) - Number(mine.has(a)) || name(a).localeCompare(name(b)));
         // (one that is gone stays listed, so it can be seen and changed)
         if (named && named !== "none" && !ids.includes(named)) ids.unshift(named);
-        const now = roomValues(hass, { areaId: r.area_id, sensors: named ? { [k]: named === "none" ? null : named } : {} }, [k])[0]?.text;
+        const now = roomValues(hass, { areaId: area, sensors: named ? { [k]: named === "none" ? null : named } : {} }, [k])[0]?.text;
         return row(
           label(k),
           html`<select data-sensor=${k} @change=${(e: Event) => set({ [k]: (e.target as HTMLSelectElement).value || undefined })}>
@@ -6389,7 +6449,7 @@ export class HomeslicePanel extends LitElement {
       if (!isNaN(v) && v >= 0) set({ [key]: Math.round(v * 100) / 100 });
     };
     const roomInput = this.levelInput?.rooms.find((r) => r.id === sel.room);
-    const areaId = roomInput?.area_id;
+    const areaId = roomInput && this.areaOf(roomInput);
     const states = this._hass?.states ?? {};
     const shared = sel.src.kind === "facade" ? m.facade_openings?.[sel.src.index]?.levels ?? [] : [];
     // left or right, in or out: only where it makes a difference
@@ -7176,7 +7236,7 @@ export class HomeslicePanel extends LitElement {
     const list = r.roof_windows ?? [];
     const save = (next: NonNullable<RoomInput["roof_windows"]>) => this.commit(updateRoom(this._model!, this._level, r.id, { roof_windows: next.length ? next : undefined }));
     const { min, max } = bbox(roomPolygon(m, r));
-    const areaId = r.area_id;
+    const areaId = this.areaOf(r);
     return html`<details class="roof-windows" ?open=${list.length > 0}>
       <summary>${this.t("editor.room_roof_windows")}${list.length ? html` <span class="muted">(${list.length})</span>` : nothing}</summary>
       <p class="muted">${this.t("editor.room_roof_windows_hint")}</p>
@@ -7565,12 +7625,12 @@ export class HomeslicePanel extends LitElement {
                 <span class="name">${this.entityName(c.entity)}</span>
                 <button @click=${() => this.commit(removeCamera(m, this._level, r.id, i))}>${this.t("editor.light_remove")}</button>
                 <span class="light-shape">${num(i, "direction", -360, 360, 180)}${num(i, "fov", 10, 360, 90)}${num(i, "range", 0.5, 50, 5)}</span>
-                <span class="light-shape">${this.entitySelect(this.t("editor.camera_motion"), "binary_sensor", r.area_id, c.motion, (motion) => this.commit(updateCamera(m, this._level, r.id, i, { motion: motion || undefined })))}</span>
+                <span class="light-shape">${this.entitySelect(this.t("editor.camera_motion"), "binary_sensor", this.areaOf(r), c.motion, (motion) => this.commit(updateCamera(m, this._level, r.id, i, { motion: motion || undefined })))}</span>
               </li>`,
             )}
           </ul>`
         : nothing}
-      ${this.entitySelect(this.t("editor.camera_add"), "camera", r.area_id, undefined, (entity) => {
+      ${this.entitySelect(this.t("editor.camera_add"), "camera", this.areaOf(r), undefined, (entity) => {
         if (!entity) return;
         // in the middle of the room; drag it to its wall
         const poly = roomPolygon(m, r);
@@ -7833,7 +7893,7 @@ export class HomeslicePanel extends LitElement {
             )}
           </ul>`
         : html`<p class="muted">${this.t("editor.no_lights")}</p>`}
-      ${this.entitySelect(this.t("editor.light_add"), "light", r.area_id, undefined, (entity) => entity && this.commit(placeLight(m, this._level, r.id, entity)), (id) => !shown.has(id))}
+      ${this.entitySelect(this.t("editor.light_add"), "light", this.areaOf(r), undefined, (entity) => entity && this.commit(placeLight(m, this._level, r.id, entity)), (id) => !shown.has(id))}
       <p class="muted">${this.t("editor.lights_hint")}</p>
       ${this.renderRoomCameras(r)}
       ${this.renderRoomDevices(r)}
@@ -10035,6 +10095,14 @@ export class HomeslicePanel extends LitElement {
     .room.selected {
       stroke: var(--accent);
       stroke-width: 2.5;
+    }
+    .room.same {
+      stroke: var(--accent);
+      stroke-width: 2;
+      stroke-dasharray: 6 4;
+    }
+    svg.plan.merging .room {
+      cursor: copy;
     }
     .section-caught {
       fill: var(--accent);

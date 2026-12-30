@@ -4,6 +4,8 @@ import { parse } from "yaml";
 import { expandHouse } from "./expand";
 import { pointInPolygon } from "./geometry";
 import { cardRoom, cardRooms, onlyRooms, writeCardRooms } from "./rooms";
+import { areaLightRooms } from "./lights";
+import type { HouseInput } from "./types";
 import { deriveWalls, hingeAtStart, type Wall } from "./walls";
 
 const load = (raw: unknown) => {
@@ -19,6 +21,34 @@ describe("a card's rooms", () => {
     expect(missing).toEqual(["attic"]);
     const area = detached.house.levels[0].rooms.find((r) => r.id === "living")!.areaId!;
     expect(onlyRooms(detached.house, detached.walls, [area]).house.levels[0].rooms.map((r) => r.id)).toEqual(["living"]);
+  });
+
+  it("keeps every part of a room named, on every floor; a part named alone is only that part", () => {
+    const raw = parse(readFileSync("examples/houses/detached.yaml", "utf8")) as HouseInput;
+    raw.levels[1].rooms.find((r) => r.id === "landing")!.part_of = "ground/hall";
+    const { house, walls } = load(raw);
+    const ids = (...rooms: string[]) => onlyRooms(house, walls, rooms).house.levels.map((l) => l.rooms.map((r) => r.id));
+    expect(ids("hall")).toEqual([["hall"], ["landing"], []]);
+    expect(ids("ground/hall")).toEqual([["hall"], ["landing"], []]);
+    expect(ids("landing")).toEqual([[], ["landing"], []]);
+  });
+
+  it("gives a part its main room's area, sensors and name, unless it has an area of its own", () => {
+    const at = (id: string, more: object) => ({ id, rect: [0, 0, 4, 4], ...more });
+    const h = (part: object) =>
+      expandHouse({ schema: 2, id: "h", outline: "auto", levels: [
+        { id: "g", rooms: [at("hall", { area_id: "hall", temperature: "sensor.hall" })] },
+        { id: "f", rooms: [at("landing", { part_of: "g/hall", ...part })] },
+      ] });
+    const [, f] = h({}).house!.levels;
+    expect(h({}).issues.filter((i) => i.severity === "error")).toEqual([]);
+    expect(f.rooms[0]).toMatchObject({ partOf: "g/hall", areaId: "hall", sharesArea: true, name: "hall", sensors: { temperature: "sensor.hall" } });
+    // (the area's lights are placed once, in the main room)
+    expect(areaLightRooms(f.rooms).size).toBe(0);
+    const own = h({ area_id: "landing" }).house!.levels[1].rooms[0];
+    expect(own).toMatchObject({ partOf: "g/hall", areaId: "landing" });
+    expect(own.sensors).toBeUndefined();
+    expect(areaLightRooms([own]).size).toBe(1);
   });
 
   it("keeps a whole floor, by its id or Home Assistant's; a room called the same comes first, level/* is the floor", () => {
