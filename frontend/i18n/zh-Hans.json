@@ -1871,6 +1871,7 @@
   "cardeditor.room_tap": "点击或左键单击房间",
   "cardeditor.room_hold": "长按或右键单击房间",
   "cardeditor.room_action_panel": "打开其面板",
+  "cardeditor.room_action_highlight": "拉近到该房间",
   "cardeditor.room_action_isolate": "仅显示该房间",
   "cardeditor.room_action_none": "无操作",
   "cardeditor.heatmap_pm25": "细颗粒物（PM2.5）",

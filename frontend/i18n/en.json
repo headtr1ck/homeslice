@@ -1871,6 +1871,7 @@
   "cardeditor.room_tap": "Tap or left click on a room",
   "cardeditor.room_hold": "Long press or right click on a room",
   "cardeditor.room_action_panel": "Opens its panel",
+  "cardeditor.room_action_highlight": "Goes close to it",
   "cardeditor.room_action_isolate": "Shows only this room",
   "cardeditor.room_action_none": "Nothing",
   "cardeditor.heatmap_pm25": "Fine dust (PM2.5)",

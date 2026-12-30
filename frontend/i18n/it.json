@@ -1871,6 +1871,7 @@
   "cardeditor.room_tap": "Tocco o clic sinistro su una stanza",
   "cardeditor.room_hold": "Tocco lungo o clic destro su una stanza",
   "cardeditor.room_action_panel": "Apre il suo pannello",
+  "cardeditor.room_action_highlight": "Si avvicina",
   "cardeditor.room_action_isolate": "Mostra solo questa stanza",
   "cardeditor.room_action_none": "Niente",
   "cardeditor.heatmap_pm25": "Polveri sottili (PM2,5)",

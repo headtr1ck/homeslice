@@ -100,7 +100,7 @@ export interface HomesliceCardConfig {
   sensor_timeout?: number;
   /** A tap on a room opens its panel with everything in its area (default true; false: no panel, a tap does nothing). */
   room_panel?: boolean;
-  /** What a tap (left click) on a room does: opens its panel (default), shows only that room, or nothing. */
+  /** What a tap (left click) on a room does: opens its panel (default), goes close to it, shows only that room, or nothing. */
   room_tap?: RoomAction;
   /** What a long press or a right click on a room does (default: shows only that room, again: the house; nothing with `room_panel: false`). */
   room_hold?: RoomAction;
@@ -3441,7 +3441,7 @@ export class HomesliceCard extends LitElement {
   private async showOnly(r: PlacedRoom) {
     const [main] = r.parts;
     if (this._side || this._only === main.key) return;
-    const from = this._only ? this.cameFrom : this._level;
+    const from = this.fromHere;
     const level = this.onlyLevel(main);
     if (level === null && this._level === null) await this.flyBack();
     else if (this._only || this._level !== level || this.closeTo !== main.room.id) await this.selectLevel(level, level && main.room.id);
@@ -3459,6 +3459,22 @@ export class HomesliceCard extends LitElement {
     return r.parts[0].key === this._only ? this.leaveOnly() : this.showOnly(r);
   }
 
+  /** The floor to go back to from a room: the one shown before the first of them. */
+  private get fromHere() {
+    return this.eventReturn !== undefined ? this.eventReturn : this._only || this.closeTo ? this.cameFrom : this._level;
+  }
+
+  /** The camera close to a room, the house round it stays; there already: back. */
+  private toggleClose(r: PlacedRoom) {
+    this.closePopup();
+    if (this._only || this._level !== r.levelId || this.closeTo !== r.room.id) {
+      this.cameFrom = this.fromHere;
+      return this.goToFloor(r.levelId, r.room.id);
+    }
+    if (this.cameFrom === this._level) void this.flyBack();
+    else this.goToFloor(this.cameFrom);
+  }
+
   private roomHeld = 0;
 
   /** A tap on a room (its name, its floor, its button), or a long press or right click there. */
@@ -3473,10 +3489,12 @@ export class HomesliceCard extends LitElement {
       this.roomHeld = Date.now();
     }
     // the side view shows every room, and one room is on its own as it is
-    if (does === "isolate" && (this._side || this.wholeRooms().length < 2)) does = kind === "tap" ? "panel" : "none";
+    if ((does === "isolate" || does === "highlight") && (this._side || this.wholeRooms().length < 2)) does = kind === "tap" ? "panel" : "none";
     if (does === "panel") return this.openPopup(key);
     const room = this.rooms.find((r) => r.key === key);
-    if (does === "isolate" && room && !this.transitioning) void this.toggleOnly(room);
+    if (!room || this.transitioning) return;
+    if (does === "isolate") void this.toggleOnly(room);
+    else if (does === "highlight") this.toggleClose(room);
   }
 
   private get onlyName() {
@@ -3535,9 +3553,9 @@ export class HomesliceCard extends LitElement {
   /** Turns to a floor (the one shown: back to the whole house), close to one of its rooms; from there its floor is all of it again. */
   private async selectLevel(id: string | null, room: string | null = null) {
     if (!this.renderer || !this.house) return;
-    const same = id === this._level && room === this.closeTo;
+    const same = id === this._level && room === this.closeTo && !this._only;
     // a plan shows one floor all the time
-    if (this.plan && (id === null || (same && !this._only))) return;
+    if (this.plan && (id === null || same)) return;
     // busy from the start: whoever waits for the floor change waits through the hover's end too
     this.transitioning = true;
     this.clearLabels();

@@ -1871,6 +1871,7 @@
   "cardeditor.room_tap": "Dotknięcie lub lewy przycisk na pokoju",
   "cardeditor.room_hold": "Długie naciśnięcie lub prawy przycisk na pokoju",
   "cardeditor.room_action_panel": "Otwiera jego panel",
+  "cardeditor.room_action_highlight": "Zbliża się do niego",
   "cardeditor.room_action_isolate": "Pokazuje tylko ten pokój",
   "cardeditor.room_action_none": "Nic",
   "cardeditor.heatmap_pm25": "Pyłu zawieszonego (PM2.5)",

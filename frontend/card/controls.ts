@@ -48,8 +48,8 @@ export const LOOKS: readonly Look[] = ["day", "night", "auto", "white", "bluepri
 export const SETTABLE = ["mode", "look", "energy", "heating", "heatmap"] as const;
 export type Shown = Partial<Pick<HomesliceCardConfig, (typeof SETTABLE)[number]>>;
 
-/** What a tap or a long press (right click) on a room does: opens its panel, shows only that room, or nothing. */
-export const ROOM_ACTIONS = ["panel", "isolate", "none"] as const;
+/** What a tap or a long press (right click) on a room does: opens its panel, goes close to it, shows only that room, or nothing. */
+export const ROOM_ACTIONS = ["panel", "highlight", "isolate", "none"] as const;
 export type RoomAction = (typeof ROOM_ACTIONS)[number];
 
 /**

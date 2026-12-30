@@ -1871,6 +1871,7 @@
   "cardeditor.room_tap": "Tippen oder Linksklick auf einen Raum",
   "cardeditor.room_hold": "Langes Drücken oder Rechtsklick auf einen Raum",
   "cardeditor.room_action_panel": "Öffnet seine Übersicht",
+  "cardeditor.room_action_highlight": "Geht nah heran",
   "cardeditor.room_action_isolate": "Zeigt nur diesen Raum",
   "cardeditor.room_action_none": "Nichts",
   "cardeditor.heatmap_pm25": "Feinstaub (PM2,5)",

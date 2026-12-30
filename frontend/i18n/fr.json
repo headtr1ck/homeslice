@@ -1871,6 +1871,7 @@
   "cardeditor.room_tap": "Appui ou clic gauche sur une pièce",
   "cardeditor.room_hold": "Appui long ou clic droit sur une pièce",
   "cardeditor.room_action_panel": "Ouvre son panneau",
+  "cardeditor.room_action_highlight": "S'en approche",
   "cardeditor.room_action_isolate": "Affiche seulement cette pièce",
   "cardeditor.room_action_none": "Rien",
   "cardeditor.heatmap_pm25": "Particules fines (PM2.5)",

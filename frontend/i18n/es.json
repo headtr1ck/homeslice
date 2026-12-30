@@ -1871,6 +1871,7 @@
   "cardeditor.room_tap": "Toque o clic izquierdo en una habitación",
   "cardeditor.room_hold": "Toque largo o clic derecho en una habitación",
   "cardeditor.room_action_panel": "Abre su panel",
+  "cardeditor.room_action_highlight": "Se acerca a ella",
   "cardeditor.room_action_isolate": "Muestra solo esta habitación",
   "cardeditor.room_action_none": "Nada",
   "cardeditor.heatmap_pm25": "Polvo fino (PM2.5)",

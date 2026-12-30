@@ -1871,6 +1871,7 @@
   "cardeditor.room_tap": "Tikken of linksklikken op een kamer",
   "cardeditor.room_hold": "Lang drukken of rechtsklikken op een kamer",
   "cardeditor.room_action_panel": "Opent het paneel ervan",
+  "cardeditor.room_action_highlight": "Gaat er dichtbij",
   "cardeditor.room_action_isolate": "Toont alleen deze kamer",
   "cardeditor.room_action_none": "Niets",
   "cardeditor.heatmap_pm25": "Fijnstof (PM2.5)",

@@ -156,8 +156,9 @@ view:                          # all optional
   levels:                      # per-floor cameras, by level id
     ground: { elevation: 90, projection: isometric }
 room_tap: panel                # a tap or left click on a room (its name, its floor, its button): opens its panel,
-                               #   isolate (shows only this room, again: the house) or none
-room_hold: isolate             # a long press (touch) or right click (mouse) there: isolate, panel or none
+                               #   highlight (goes close to it, the house round it stays), isolate (shows only this room)
+                               #   or none; highlight and isolate again: back
+room_hold: isolate             # a long press (touch) or right click (mouse) there: isolate, highlight, panel or none
 room_panel: true               # false: no room panels at all, and rooms do nothing unless told to above
 lamp_style: icon               # lamp buttons: a glowing bulb (icon) or a bulb in a dark disc (circle)
 search: false                  # no search button (default: shown when the house book has entries)
