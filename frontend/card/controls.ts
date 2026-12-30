@@ -48,6 +48,10 @@ export const LOOKS: readonly Look[] = ["day", "night", "auto", "white", "bluepri
 export const SETTABLE = ["mode", "look", "energy", "heating", "heatmap"] as const;
 export type Shown = Partial<Pick<HomesliceCardConfig, (typeof SETTABLE)[number]>>;
 
+/** What a tap or a long press (right click) on a room does: opens its panel, shows only that room, or nothing. */
+export const ROOM_ACTIONS = ["panel", "isolate", "none"] as const;
+export type RoomAction = (typeof ROOM_ACTIONS)[number];
+
 /**
  * A button of one's own: opens a room's panel (`room`) or a popup (`popup`), or shows a floor (`level`, `overview`: the whole
  * house) and sets options of the card, together; or does any Lovelace action.

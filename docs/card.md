@@ -155,7 +155,10 @@ view:                          # all optional
     projection: perspective
   levels:                      # per-floor cameras, by level id
     ground: { elevation: 90, projection: isometric }
-room_panel: true               # a tap on a room opens its panel (false: rooms do nothing)
+room_tap: panel                # a tap or left click on a room (its name, its floor, its button): opens its panel,
+                               #   isolate (shows only this room, again: the house) or none
+room_hold: isolate             # a long press (touch) or right click (mouse) there: isolate, panel or none
+room_panel: true               # false: no room panels at all, and rooms do nothing unless told to above
 lamp_style: icon               # lamp buttons: a glowing bulb (icon) or a bulb in a dark disc (circle)
 search: false                  # no search button (default: shown when the house book has entries)
 todo: [todo.chores]            # HA to-do lists whose items show where they name a place (see below)
@@ -648,6 +651,9 @@ the room's name brings the house back, else it comes back when the time is up:
 action: homeslice.show
 data: { area: bathroom, isolate: true, seconds: 60 }
 ```
+
+Without an automation, a long press or right click on a room does the same until the house is brought back, by default
+(`room_hold`; `room_tap` for a tap). On a linked piece of furniture or a lamp they open its details, as ever.
 
 `popup: cameras` opens that one of the card's [popups](#popups-of-your-own) instead, with or without a place; a card that
 has none of that name leaves it out.

@@ -4,7 +4,7 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { signPhotosWith } from "../ha/photos";
 import { HEATMAPS, VALUE_KINDS, entityName, measures, type Hass } from "../ha/hass";
-import { asControls, isEntity, isFloors, isJoined, isPreset, isRooms, LAYOUTS, STYLES, looksOf, modesOf, planTurn, layoutOf, positionOf, POSITIONS, ROOM_SHOWS, ROOM_SWITCHES, buttonsOf, excluded, isTiles, showOf, TOOLS, type Control, type ControlGroup, type PlanTurn, type RoomShow, type Rooms, type RoomSwitch, type SmallButton, type Tool } from "./controls";
+import { ROOM_ACTIONS, type RoomAction, asControls, isEntity, isFloors, isJoined, isPreset, isRooms, LAYOUTS, STYLES, looksOf, modesOf, planTurn, layoutOf, positionOf, POSITIONS, ROOM_SHOWS, ROOM_SWITCHES, buttonsOf, excluded, isTiles, showOf, TOOLS, type Control, type ControlGroup, type PlanTurn, type RoomShow, type Rooms, type RoomSwitch, type SmallButton, type Tool } from "./controls";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { cardRoom, cardRooms, clearedOutdoors, names, namesFloor, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
@@ -1102,10 +1102,25 @@ export class HomesliceCardEditor extends LitElement {
           ><input type="checkbox" data-reverse-touch .checked=${this._config.reverse_touch === true} @change=${(e: Event) => this.change({ reverse_touch: (e.target as HTMLInputElement).checked || undefined })} />
           ${this.t("cardeditor.reverse_touch")}</label
         >
-        <label class="check"
-          ><input type="checkbox" .checked=${this._config.room_panel !== false} @change=${(e: Event) => this.change({ room_panel: (e.target as HTMLInputElement).checked ? undefined : false })} />
-          ${this.t("cardeditor.room_panel")}</label
-        >
+        ${(["room_tap", "room_hold"] as const).map((kind) => {
+          const usual = kind === "room_tap" ? "panel" : "isolate";
+          const off = this._config.room_panel === false ? "none" : usual;
+          return html`<label
+            >${this.t(`cardeditor.${kind}`)}
+            <select
+              data-room-action=${kind}
+              @change=${(e: Event) => {
+                const does = (e.target as HTMLSelectElement).value as RoomAction;
+                // (the older `room_panel: false` is both of them doing nothing)
+                const other = kind === "room_tap" ? "room_hold" : "room_tap";
+                const kept = this._config.room_panel === false ? { room_panel: undefined, [other]: this._config[other] ?? "none" } : {};
+                this.change({ ...kept, [kind]: does === usual ? undefined : does });
+              }}
+            >
+              ${ROOM_ACTIONS.map((x) => html`<option value=${x} ?selected=${(this._config[kind] ?? off) === x}>${this.t(`cardeditor.room_action_${x}`)}</option>`)}
+            </select>
+          </label>`;
+        })}
         <label class="check"
           ><input type="checkbox" data-search .checked=${this._config.search !== false} @change=${(e: Event) => this.change({ search: (e.target as HTMLInputElement).checked ? undefined : false })} />
           ${this.t("cardeditor.search")}</label

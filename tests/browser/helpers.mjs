@@ -41,9 +41,9 @@ function icons() {
   return (iconMap = Object.fromEntries([...names].filter((n) => mdi[camel(n)]).map((n) => [n, mdi[camel(n)]])));
 }
 
-/** `options.icons`: draw real icons (for pictures where their size matters), not their names. */
-export async function open(fixtureFile, config = {}, viewport = { width: 1632, height: 1000 }, edit = (fixture) => fixture, options = {}) {
-  const page = await browser.newPage({ viewport });
+/** `options.icons`: draw real icons (for pictures where their size matters), not their names. `context`: a browser context of one's own (touch). */
+export async function open(fixtureFile, config = {}, viewport = { width: 1632, height: 1000 }, edit = (fixture) => fixture, options = {}, context = null) {
+  const page = await (context ? context.newPage() : browser.newPage({ viewport }));
   if (options.icons) await page.addInitScript((i) => (window.__icons = i), icons());
   const errors = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
