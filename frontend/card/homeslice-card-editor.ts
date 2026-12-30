@@ -214,7 +214,8 @@ export class HomesliceCardEditor extends LitElement {
     const ids = house.levels.flatMap((l) => l.rooms.map((r) => r.id));
     return [...house.levels].reverse().flatMap((l) => {
       const rooms = l.rooms
-        .filter((r) => r.kind !== "void")
+        // (a room in several parts is one here, by its main part)
+        .filter((r) => r.kind !== "void" && !r.partOf)
         .map((r) => ({ id: ids.indexOf(r.id) === ids.lastIndexOf(r.id) ? r.id : `${l.id}/${r.id}`, name: (r.areaId && this._hass?.areas?.[r.areaId]?.name) || r.name || r.id, level: l.id, room: r, named: (entry: string) => names(l, r, entry) }));
       return rooms.length ? [{ name: (l.floorId && this._hass?.floors?.[l.floorId]?.name) || l.name, id: namesFloor(house, l, l.id) ? l.id : `${l.id}/*`, named: (entry: string) => namesFloor(house, l, entry), rooms }] : [];
     });

@@ -8,6 +8,7 @@ import { FURNITURE, mountOf, surfaceUnder } from "../model/furniture";
 import { lineMiddle, offsetLine, pointsBox } from "../model/lines";
 import { edgeBlend } from "../model/terrain";
 import { closedFaces, roomsOutline } from "../model/faces";
+import { deriveWalls } from "../model/walls";
 import type {
   RoofPartInput, CameraInput, Coord, EnergyInput, FacadeOpeningInput, FurnitureInput, HouseInput, InfoInput, LevelInput, LightType, OpeningInput, OpeningSource, OpeningType, PieceInput, RoomInput, ShapeInput, RobotInput, RoofInput, Side, Vec2, VerticalInput, WallInput, WallThickness } from "../model/types";
 import { ROOM_READINGS } from "../model/types";
@@ -526,6 +527,7 @@ export function deleteRoom(model: HouseInput, levelId: string, roomId: string): 
   const l = level(m, levelId);
   l.rooms = l.rooms.filter((r) => r.id !== roomId);
   l.openings = (l.openings ?? []).filter((o) => o.room !== roomId);
+  dropLostParts(m);
   return m;
 }
 
@@ -539,7 +541,109 @@ export function updateRoom(model: HouseInput, levelId: string, roomId: string, p
     for (const [k, v] of Object.entries(patch)) if (v === undefined || v === "") delete (next as Record<string, unknown>)[k];
     return next;
   });
-  if (patch.id && patch.id !== roomId) for (const o of l.openings ?? []) if (o.room === roomId) o.room = patch.id;
+  if (patch.id && patch.id !== roomId) {
+    for (const o of l.openings ?? []) if (o.room === roomId) o.room = patch.id;
+    repoint(m, (key) => (key === `${levelId}/${roomId}` ? `${levelId}/${patch.id}` : key));
+  }
+  return m;
+}
+
+// ----- rooms made of several parts -----
+
+/** The room a room is part of, as `level/room`. */
+const mainKey = (levelId: string, r: RoomInput) => (!r.part_of || r.part_of.includes("/") ? r.part_of : `${levelId}/${r.part_of}`);
+
+/** Points every part to the room `to` says instead of its main room (none: a room of its own again), written as short as it goes. */
+function repoint(m: HouseInput, to: (key: string) => string | undefined) {
+  for (const l of m.levels)
+    for (const r of l.rooms) {
+      const key = mainKey(l.id, r);
+      if (!key) continue;
+      const next = to(key);
+      if (!next) delete r.part_of;
+      else r.part_of = next.startsWith(`${l.id}/`) ? next.slice(l.id.length + 1) : next;
+    }
+}
+
+/** Parts of rooms that are gone are rooms of their own. */
+function dropLostParts(m: HouseInput) {
+  const there = new Set(m.levels.flatMap((l) => l.rooms.map((r) => `${l.id}/${r.id}`)));
+  repoint(m, (key) => (there.has(key) ? key : undefined));
+}
+
+/** Every part of the room this one belongs to, the main room first (only itself: it has no parts). */
+export function roomParts(model: HouseInput, levelId: string, roomId: string): { level: string; room: RoomInput }[] {
+  const all = model.levels.flatMap((l) => l.rooms.map((room) => ({ level: l.id, room, key: `${l.id}/${room.id}`, main: mainKey(l.id, room) })));
+  const own = all.find((x) => x.key === `${levelId}/${roomId}`);
+  const main = own?.main ?? own?.key;
+  return all.filter((x) => x.key === main || x.main === main).sort((a, b) => Number(!!a.main) - Number(!!b.main)).map(({ level, room }) => ({ level, room }));
+}
+
+/** The area a room's devices are in: its own, else the one of the room it is part of. */
+export const roomArea = (model: HouseInput, levelId: string, r: RoomInput) => r.area_id ?? (r.part_of ? roomParts(model, levelId, r.id)[0]?.room.area_id : undefined);
+
+/** An entry that only opens the two rooms to each other. */
+const plainlyOpen = (w: WallInput, a: string, b: string) => Object.keys(w).length === 1 && !!w.between?.includes(a) && w.between.includes(b);
+
+/**
+ * Merges `other` (with its own parts, if it has any) into `room`, wherever it is: one room on
+ * cards, each part as it stands. The wall between two that touch goes, unless a door or window
+ * is in it. Null: nothing to merge.
+ */
+export function mergeRooms(model: HouseInput, room: { level: string; room: string }, other: { level: string; room: string }): HouseInput | null {
+  const m = clone(model);
+  const mine = roomParts(m, room.level, room.room);
+  const theirs = roomParts(m, other.level, other.room);
+  if (!mine.length || !theirs.length || mine[0].room === theirs[0].room || [...mine, ...theirs].some((x) => x.room.kind === "void")) return null;
+  const main = `${mine[0].level}/${mine[0].room.id}`;
+  for (const x of theirs) x.room.part_of = main;
+  repoint(m, (key) => key);
+  const { house } = expandHouse(model);
+  for (const l of m.levels) {
+    const here = house?.levels.find((x) => x.id === l.id);
+    const walls = here ? deriveWalls(here, house!.walls, []) : [];
+    const indoor = (parts: typeof mine) => parts.filter((x) => x.level === l.id && (x.room.kind ?? "room") === "room").map((x) => x.room.id);
+    for (const a of indoor(mine))
+      for (const b of indoor(theirs)) {
+        const between = walls.filter((w) => w.rooms.includes(a) && w.rooms.includes(b) && w.type !== "open");
+        if (between.length && !between.some((w) => w.openings.length)) (l.walls ??= []).push({ between: [a, b] });
+      }
+  }
+  return m;
+}
+
+/** Makes a part the main one of its room; without an area of its own it takes over the room's, with its name and sensors. */
+export function makeMainPart(model: HouseInput, levelId: string, roomId: string): HouseInput {
+  const m = clone(model);
+  const parts = roomParts(m, levelId, roomId);
+  const was = parts[0].room;
+  const now = parts.find((x) => x.level === levelId && x.room.id === roomId)!.room;
+  if (now === was) return m;
+  if (!now.area_id) {
+    // (a room without area and name goes by its id)
+    if (!was.area_id) was.name ??= was.id;
+    for (const k of ["area_id", "name", "display_name", ...ROOM_READINGS] as const) {
+      const [a, b] = [was[k], now[k]];
+      if (a === undefined) delete now[k];
+      else now[k] = a;
+      if (b === undefined) delete was[k];
+      else was[k] = b;
+    }
+  }
+  for (const x of parts) x.room.part_of = `${levelId}/${roomId}`;
+  delete now.part_of;
+  repoint(m, (key) => key);
+  return m;
+}
+
+/** Makes a part a room of its own again, with a wall to the others it touches. */
+export function separateRoom(model: HouseInput, levelId: string, roomId: string): HouseInput {
+  const m = clone(model);
+  const l = level(m, levelId);
+  const others = roomParts(m, levelId, roomId).filter((x) => x.level === levelId && x.room.id !== roomId);
+  for (const r of l.rooms) if (r.id === roomId) delete r.part_of;
+  l.walls = l.walls?.filter((w) => !others.some((x) => plainlyOpen(w, roomId, x.room.id)));
+  if (!l.walls?.length) delete l.walls;
   return m;
 }
 
@@ -1422,6 +1526,7 @@ export function deleteLevel(model: HouseInput, levelId: string): HouseInput {
     m.vertical = m.vertical.filter((v) => v.from !== levelId && v.to !== levelId);
     if (!m.vertical.length) delete m.vertical;
   }
+  dropLostParts(m);
   return m;
 }
 
@@ -1433,6 +1538,8 @@ function unlinkRoom(r: RoomInput): RoomInput {
   delete out.underfloor;
   delete out.floor_level;
   delete out.display_name;
+  // (part of a room on another floor: the copy is a room of its own)
+  if (out.part_of?.includes("/")) delete out.part_of;
   for (const kind of ROOM_READINGS) delete out[kind];
   delete out.lights;
   delete out.cameras;
@@ -1477,6 +1584,8 @@ export function moveRoomToLevel(model: HouseInput, fromId: string, roomId: strin
   const room = from.rooms.find((r) => r.id === roomId);
   if (!room || fromId === toId) return { model: m, roomId };
   const newId = uniqueRoomId(to, roomId);
+  const main = mainKey(fromId, room);
+  if (main) room.part_of = main;
   from.rooms = from.rooms.filter((r) => r !== room);
   to.rooms.push({ ...room, id: newId });
   const going = (from.openings ?? []).filter((o) => o.room === roomId);
@@ -1487,6 +1596,7 @@ export function moveRoomToLevel(model: HouseInput, fromId: string, roomId: strin
     from.walls = from.walls.filter((w) => !w.between?.includes(roomId));
     if (!from.walls.length) delete from.walls;
   }
+  repoint(m, (key) => (key === `${fromId}/${roomId}` ? `${toId}/${newId}` : key));
   return { model: m, roomId: newId };
 }
 
@@ -1529,6 +1639,7 @@ export function updateLevel(model: HouseInput, levelId: string, patch: Partial<O
       if (v.from === levelId) v.from = id;
       if (v.to === levelId) v.to = id;
     }
+    repoint(m, (key) => (key.startsWith(`${levelId}/`) ? `${id}/${key.slice(levelId.length + 1)}` : key));
   }
   return m;
 }
@@ -1995,6 +2106,7 @@ export function copyRooms(model: HouseInput, fromLevel: string, toLevel: string)
   if (!dst.walls.length) delete dst.walls;
   dst.openings = (dst.openings ?? []).filter((o) => ids.has(o.room));
   if (!dst.openings.length) delete dst.openings;
+  dropLostParts(m);
   return m;
 }
 
@@ -2302,7 +2414,7 @@ export function divideRoom(model: HouseInput, levelId: string, roomId: string, a
     l.rooms.map((r) => r.id),
     `${roomId}_2`,
   );
-  const { area_id: _area, name: _name, ...keep } = room;
+  const { area_id: _area, name: _name, part_of: _part, ...keep } = room;
   splitInto(m, l, roomId, big, [{ poly: small, room: { ...keep, id } }]);
   // open to the same neighbours as before, and to each other
   const walls = l.walls ?? [];
@@ -2358,7 +2470,7 @@ export function assignArea(
   // (a shape wholly inside the room needs no carving: the new room is a hole in it)
   const host = target.host?.keep && l.rooms.find((r) => r.id === target.host!.room);
   if (host) {
-    const { area_id: _a, name: _n, furniture: _f, lights: _l, cameras: _c, devices: _d, roof_windows: _w, railing: _r, ...finishes } = host;
+    const { area_id: _a, name: _n, part_of: _p, furniture: _f, lights: _l, cameras: _c, devices: _d, roof_windows: _w, railing: _r, ...finishes } = host;
     splitInto(m, l, host.id, normalizeOrientation(target.host!.keep!), [{ poly: normalizeOrientation(poly), room: { ...finishes, ...props } }]);
     return { model: m, room: id };
   }
@@ -2377,28 +2489,6 @@ export function roomAt<R extends RoomInput>(model: HouseInput, rooms: R[], p: Ve
     if (a < bestArea) {
       bestArea = a;
       best = r;
-    }
-  }
-  return best;
-}
-
-/** The room `roomId` lies inside (wholly, its edges on or within the other's), if any: the smallest such. */
-export function hostRoom(model: HouseInput, levelId: string, roomId: string): RoomInput | undefined {
-  const l = level(model, levelId);
-  const room = l.rooms.find((r) => r.id === roomId);
-  if (!room) return undefined;
-  const poly = roomPolygon(model, room);
-  const a = Math.abs(signedArea(poly));
-  let best: RoomInput | undefined;
-  let bestArea = Infinity;
-  for (const r of l.rooms) {
-    if (r === room || r.kind === "void") continue;
-    const outer = roomPolygon(model, r);
-    const oa = Math.abs(signedArea(outer));
-    if (oa <= a + 1e-6 || oa >= bestArea) continue;
-    if (poly.every((p) => pointInPolygon(p, outer) || outer.some((q, i) => project(p, q, outer[(i + 1) % outer.length]).distance < 1e-3))) {
-      best = r;
-      bestArea = oa;
     }
   }
   return best;
@@ -2480,7 +2570,7 @@ export function drawRoomOver(model: HouseInput, levelId: string, poly: Vec2[], p
     }
     const centre = labelPoint(R);
     const keep = rest.find((f) => pointInPolygon(centre, f)) ?? rest.reduce((a, b) => (Math.abs(signedArea(a)) >= Math.abs(signedArea(b)) ? a : b));
-    const { area_id: _a, name: _n, furniture: _f, lights: _l, cameras: _c, devices: _d, roof_windows: _w, id: _id, rect: _r, polygon: _p, ...finishes } = r;
+    const { area_id: _a, name: _n, part_of: _o, furniture: _f, lights: _l, cameras: _c, devices: _d, roof_windows: _w, id: _id, rect: _r, polygon: _p, ...finishes } = r;
     const taken = [...l.rooms.map((x) => x.id), id];
     const parts = rest
       .filter((f) => f !== keep)
@@ -2494,6 +2584,7 @@ export function drawRoomOver(model: HouseInput, levelId: string, poly: Vec2[], p
   if (l.openings && !l.openings.length) delete l.openings;
   if (l.walls && !l.walls.length) delete l.walls;
   l.rooms.push(added);
+  dropLostParts(m);
   return { model: m, id };
 }
 

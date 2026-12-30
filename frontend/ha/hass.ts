@@ -62,11 +62,15 @@ export function entityName(hass: Pick<Hass, "formatEntityName"> | undefined, s: 
 
 const cache = new WeakMap<object, Map<string, string[]>>();
 
+/** An area, or those of a room whose parts have areas of their own. */
+export type AreaIds = string | readonly string[];
+
 /**
  * Entities of a domain that HA assigns to an area (directly or through their device),
  * skipping hidden entities and config/diagnostic ones, like HA's own area views do.
  */
-export function areaEntities(hass: Hass, areaId: string, domain: string): string[] {
+export function areaEntities(hass: Hass, areaId: AreaIds, domain: string): string[] {
+  if (typeof areaId !== "string") return [...new Set(areaId.flatMap((a) => areaEntities(hass, a, domain)))];
   const registry = hass.entities;
   if (!registry) return [];
   let byKey = cache.get(registry);
@@ -270,7 +274,7 @@ export function roomValues(hass: Hass, room: Measured, kinds: string[], steps: R
 }
 
 /** What a room's thermostats do now (null: it has none); one heating is enough. */
-export function roomHeating(hass: Hass, areaId: string | undefined): "heating" | "cooling" | "idle" | "unavailable" | null {
+export function roomHeating(hass: Hass, areaId: AreaIds | undefined): "heating" | "cooling" | "idle" | "unavailable" | null {
   const all = areaId ? areaEntities(hass, areaId, "climate").flatMap((e) => hass.states[e] ?? []) : [];
   if (!all.length) return null;
   const there = all.filter((s) => s.state !== "unavailable" && s.state !== "unknown");
@@ -400,7 +404,7 @@ export function lockOpens(hass: Hass, entityId: string): boolean {
   return entityId.startsWith("lock.") && (Number(hass.states[entityId]?.attributes.supported_features ?? 0) & 1) === 1;
 }
 
-export function areaPopup(hass: Hass, areaId: string | undefined, extra: string[] = []): PopupSection[] {
+export function areaPopup(hass: Hass, areaId: AreaIds | undefined, extra: string[] = []): PopupSection[] {
   const ids = (domain: string) => {
     const own = areaId ? areaEntities(hass, areaId, domain) : [];
     const more = extra.filter((e) => e.startsWith(`${domain}.`) && !own.includes(e) && hass.states[e]);

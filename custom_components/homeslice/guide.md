@@ -126,6 +126,10 @@ vertical:
   stands in it, its doors and windows go with it (their heights count from its floor); a door
   between two heights starts at the higher one; the ceiling stays. A whole storey half a level
   up or down is a level with its own `elevation`.
+- `part_of: garden` on a room: it is a part of that room (its id, or `level/room` on another floor), e.g. a garden in
+  two pieces or a staircase over several floors. On cards they are one room: one name, one button, one popup. Each part
+  keeps its shape, finishes and pieces; it takes that room's name and, without an `area_id` of its own, its area. Name the
+  main room, never another part. A room that is only L-shaped is one `polygon`, not parts.
 - `display_name: Bathroom` on a room: a shorter name on its label on cards; panels and lists keep the area's.
   On a level (`display_name: G`): a shorter name on its floor button; the tooltip keeps the full one.
   On the house itself (`display_name: All`): the same for the button that shows every floor.

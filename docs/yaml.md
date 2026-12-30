@@ -116,6 +116,9 @@ levels:
       - id: living
         area_id: living_room            # Home Assistant area
         # display_name: Lounge          # optional: another name on its label on cards, or an icon (mdi:sofa); panels and lists keep the area's
+        # part_of: garden               # optional: a part of that room (its id, or level/room on another floor): a garden in two
+                                        # pieces, a staircase over floors. One name, button and popup on cards; each part keeps
+                                        # its shape, floor and pieces, and its own area_id if it has one, else that room's
         # temperature: sensor.lounge    # optional: the sensor that measures this room, or none (only a washing machine
                                         # measures one here). Default: the one chosen in the area's settings, else the
                                         # area's first. Also humidity, carbon_dioxide, pm25,

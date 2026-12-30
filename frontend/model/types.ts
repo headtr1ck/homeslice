@@ -110,6 +110,12 @@ export interface RoomInput extends ShapeInput, Partial<Record<RoomReading, strin
   name?: string;
   /** What its label on cards says instead of the area's name ("Bathroom"), or an icon (mdi:shower); panels and lists keep the full one. */
   display_name?: string;
+  /**
+   * The room this one is a part of: its id, or `level/room` on another floor (a garden in two
+   * pieces, a staircase over several floors). Each part keeps its shape, finishes and pieces; on
+   * cards they are one room, with the main room's name and, unless it has one, its area.
+   */
+  part_of?: string;
   kind?: RoomKind;
   /** The floor's finish: wood, oak_herringbone, tile_white, concrete…, polyhaven:<texture> or photo:<file>@<metres wide> (see model/finishes.ts). */
   floor?: string;
@@ -872,6 +878,10 @@ export interface Room {
   name?: string;
   /** The name on its label (default: its full one). */
   displayName?: string;
+  /** The room it is a part of (`level/room`); without an area of its own it has that room's. */
+  partOf?: string;
+  /** A part in its main room's area: the area's lights without a place are in the main room. */
+  sharesArea?: true;
   /** The sensors that measure it, where the house says so; null: nothing does. */
   sensors?: Partial<Record<RoomReading, string | null>>;
   kind: RoomKind;

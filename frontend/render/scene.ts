@@ -5379,8 +5379,8 @@ if (snowCover > 0.05) {
           const v = new THREE.Vector3(px + x, l.baseY + h, pz + z).project(this.camera);
           return [((v.x + 1) / 2) * width, ((1 - v.y) / 2) * height];
         })));
-      const close = this.closeRoom(i);
-      if (close) return void rooms.push(seen(close.polygon, [close.floorLevel ?? 0, level.height]));
+      const close = this.closeRooms(i);
+      if (close.length) return void rooms.push(...close.map((r) => seen(r.polygon, [r.floorLevel ?? 0, level.height])));
       // (a card of some rooms has no outline)
       const walls = level.outer.length ? [level.outer, ...level.annexesOuter] : level.rooms.filter((r) => r.kind === "room").map((r) => r.polygon);
       rooms.push(...walls.map((p) => seen(p, [0, level.height])));
@@ -5508,9 +5508,12 @@ if (snowCover > 0.05) {
     s.updateProjectionMatrix();
   }
 
-  /** The room the camera is close to, if it is on this floor. */
-  private closeRoom(index: number) {
-    return this.closeTo !== null && index === this.focus ? this.model?.levels[index]?.rooms.find((r) => r.id === this.closeTo) : undefined;
+  /** The room the camera is close to, if it is on this floor, with its other parts there. */
+  private closeRooms(index: number | null) {
+    const level = index !== null && index === this.focus ? this.model?.levels[index] : undefined;
+    const whole = (r: Room) => r.partOf ?? `${level!.id}/${r.id}`;
+    const room = level?.rooms.find((r) => r.id === this.closeTo);
+    return room ? level!.rooms.filter((r) => whole(r) === whole(room)) : [];
   }
 
   /**
@@ -5520,12 +5523,12 @@ if (snowCover > 0.05) {
    */
   private boxFor(index: number | null, lifts?: number[]): THREE.Box3 {
     const box = new THREE.Box3();
-    const close = index === null ? undefined : this.closeRoom(index);
-    if (close) {
+    const close = this.closeRooms(index);
+    if (close.length) {
       const { group, baseY } = this.levels[index!];
       const { x, z } = group.position;
       const height = this.levelHeights[index!];
-      return box.setFromPoints(close.polygon.flatMap(([px, pz]) => [close.floorLevel ?? 0, height].map((y) => new THREE.Vector3(px + x, baseY + y, pz + z))));
+      return box.setFromPoints(close.flatMap((r) => r.polygon.flatMap(([px, pz]) => [r.floorLevel ?? 0, height].map((y) => new THREE.Vector3(px + x, baseY + y, pz + z)))));
     }
     this.levels.forEach((l, i) => {
       if (index !== null && i !== index) return;

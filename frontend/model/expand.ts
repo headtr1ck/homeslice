@@ -43,7 +43,7 @@ import type {
   OpeningStyle,
   OpeningType,
   Robot,
-  Room,
+  Room, RoomInput,
   Building,
   Section,
   ShapeInput,
@@ -109,6 +109,33 @@ const energySlug = (text: string) =>
     .normalize("NFKD")
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "") || "item";
+
+/** Rooms that are parts of another (`part_of`): what they take over from it. */
+function joinParts(h: HouseInput, levels: Level[], err: (path: string, message: string) => void) {
+  const inputs = new Map<string, RoomInput>(h.levels.flatMap((l) => (l?.rooms ?? []).filter((r) => r?.id && r.kind !== "void").map((r) => [`${l.id}/${r.id}`, r] as const)));
+  const room = (key: string) => levels.flatMap((l) => l.rooms.filter((r) => `${l.id}/${r.id}` === key))[0];
+  for (const li of h.levels)
+    for (const ri of li?.rooms ?? []) {
+      if (!ri?.id || ri.part_of === undefined) continue;
+      const path = `levels.${li.id}.rooms.${ri.id}.part_of`;
+      const own = `${li.id}/${ri.id}`;
+      const key = typeof ri.part_of !== "string" ? "" : ri.part_of.includes("/") ? ri.part_of : `${li.id}/${ri.part_of}`;
+      const main = inputs.get(key);
+      if (!inputs.has(own)) err(path, "A void can't be part of a room.");
+      else if (key === own) err(path, "A room can't be part of itself.");
+      else if (!main) err(path, `part_of must be the id of a room on this level, or level/room on another, got ${JSON.stringify(ri.part_of)}.`);
+      else if (main.part_of !== undefined) err(path, `"${ri.part_of}" is itself part of a room: name that one.`);
+      else {
+        const [part, whole] = [room(own), room(key)];
+        if (!part || !whole) continue;
+        part.partOf = key;
+        if (part.areaId && part.areaId !== whole.areaId) continue;
+        if (whole.areaId) Object.assign(part, { areaId: whole.areaId, sharesArea: true });
+        if (whole.sensors) part.sensors = { ...whole.sensors, ...part.sensors };
+        part.name = whole.name ?? whole.id;
+      }
+    }
+}
 
 export function expandHouse(input: unknown): ExpandResult {
   const issues: Issue[] = [];
@@ -708,6 +735,7 @@ export function expandHouse(input: unknown): ExpandResult {
     if (typeof li.elevation !== "number") elevation += height + slab;
   });
 
+  joinParts(h, levels, err);
   for (const w of waiting) {
     if (houseOutline) w.level.outline = houseOutline;
     // (a house just started, rooms still to draw: nothing to show yet, but it can be kept)

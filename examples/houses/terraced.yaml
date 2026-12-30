@@ -55,7 +55,7 @@ levels:
           - { type: chair, model: "modern:chair_spindle", at: [2.28, 2.2], rotation: 180 }
           - { type: ceiling_lamp, model: "modern:pendant_dome", at: [1.88, 1.4], entity: light.dining }
       - id: patio
-        area_id: garden
+        part_of: garden
         kind: outdoor
         rect: [0, 10, 5.5, 3]
         floor: paving
