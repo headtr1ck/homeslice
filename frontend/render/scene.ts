@@ -26,7 +26,7 @@ import type { InfoInput, RoofPart, Room, House, Level, LightType, PieceInput, Se
 import { without } from "../model/faces";
 import { doorstep, hingeAtStart, innerPolygon, leftIsStart, outerFace, wallFoot, type Wall, type WallOpening } from "../model/walls";
 import { alongLine, lineStretches, pieceShape } from "../model/lines";
-import { bbox, clipHalfPlane, innermost, labelPoint, nestedIn, normalizeOrientation, overlap, pointInPolygon, signedArea } from "../model/geometry";
+import { bbox, clipHalfPlane, edgeDistance, innermost, labelPoint, nestedIn, normalizeOrientation, overlap, pointInPolygon, signedArea } from "../model/geometry";
 import { followsGround, gardenGround, isFlat } from "../model/terrain";
 import { drapeGeometry, earthSides, liftedGround } from "./outline";
 import { type Column, type CutSource, type Strip, LOOK, acrossAxis, columnAt, pieceInSection, sectionColumns, sectionOpenings, sectionShows, sectionStrips, stripFaces } from "../model/sections";
@@ -73,6 +73,8 @@ export interface ViewOptions {
   plan: boolean;
   /** Floors next to each other, left to right from the lowest, instead of stacked (a plan of every floor). */
   sideBySide: boolean;
+  /** The model is only some of the house's rooms: what is told to be elsewhere (a lamp, a robot, a label) isn't drawn. */
+  only: boolean;
   /**
    * Where the house is on the card: `auto` moves it out from under the card's buttons, else per cent of the
    * card's width to the right and of its height down (`[0, 0]`, or just 0: in the middle).
@@ -153,6 +155,7 @@ export const DEFAULT_VIEW: ViewOptions = {
   furniture: "detailed",
   plan: false,
   sideBySide: false,
+  only: false,
   offset: "auto",
   lowWalls: null,
 };
@@ -2819,7 +2822,7 @@ if (snowCover > 0.05) {
     for (const lamp of lamps) {
       const i = this.levelIds.indexOf(lamp.levelId);
       const level = this.levels[i];
-      if (!level) continue;
+      if (!level || !this.shows(i, lamp.at)) continue;
       const height = this.levelHeights[i] ?? 2.6;
       // each part glows in the light's colour times k while it is on
       const glow = (geometry: THREE.BufferGeometry, k: number, map = this.glowTexture!, side: THREE.Side = THREE.FrontSide) => {
@@ -3812,7 +3815,7 @@ if (snowCover > 0.05) {
         if (!panels) continue;
         this.energyObjects.push(panels.group);
         this.energyPoints.set(item.key, { levelIndex: this.levels.length - 1, local: panels.centre, onRoof: true, field: panels.field });
-      } else if (item.levelIndex !== null && item.at && this.levels[item.levelIndex]) {
+      } else if (item.levelIndex !== null && item.at && this.levels[item.levelIndex] && this.shows(item.levelIndex, item.at)) {
         const level = this.levels[item.levelIndex];
         const marker = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.5, 20), new THREE.MeshLambertMaterial({ color }));
         marker.position.set(item.at[0], 0.25, item.at[1]);
@@ -3911,7 +3914,7 @@ if (snowCover > 0.05) {
     this.robotMaps.clear();
     for (const item of items) {
       const level = this.levels[item.levelIndex];
-      if (!level) continue;
+      if (!level || !this.shows(item.levelIndex, item.dock)) continue;
       const mat = (color: string) => {
         const m = new THREE.MeshLambertMaterial({ color });
         level.materials.add(m);
@@ -4056,7 +4059,7 @@ if (snowCover > 0.05) {
     }
     for (const p of list) {
       const level = this.levels[this.levelIds.indexOf(p.levelId)];
-      if (!level) continue;
+      if (!level || !this.shows(this.levelIds.indexOf(p.levelId), p.at)) continue;
       let g = this.people.get(p.key);
       if (!g) {
         g = new THREE.Group();
@@ -4108,7 +4111,7 @@ if (snowCover > 0.05) {
     const r = this.robots.get(key);
     if (!r) return;
     const was = r.body.visible;
-    r.body.visible = !!at;
+    r.body.visible = !!at && this.shows(r.levelIndex, at);
     if (at) {
       // a new reading near the last: drive there at a robot's pace (about 0.3 m/s); far, or just seen: jump
       const from: Vec2 = [r.body.position.x, r.body.position.z];
@@ -5676,8 +5679,14 @@ if (snowCover > 0.05) {
     return { x: ((v.x + 1) / 2) * this.size.width, y: ((1 - v.y) / 2) * this.size.height };
   }
 
+  /** Whether what is at a plan point of a floor is drawn: with only some rooms, what is in them or on their walls. */
+  private shows(level: number, p: Vec2): boolean {
+    return !this.view.only || !!this.model?.levels[level]?.rooms.some((r) => pointInPolygon(p, r.polygon) || edgeDistance(p, r.polygon) < 0.3);
+  }
+
   /** Whether the section shown (if any) shows what is at a plan point of a floor. */
   private sectionKeeps(level: number, p: Vec2): boolean {
+    if (!this.shows(level, p)) return false;
     if (!this.section || !this.sectionPlan) return true;
     return sectionShows(this.sectionColumns[level] ?? [], this.sectionPlan.strips, this.section.depth, this.sectionPlan.rooms[level] ?? [], p);
   }

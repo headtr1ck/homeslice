@@ -63,6 +63,10 @@
           "name": "Panel pokoju",
           "description": "Otwórz tam też panel pokoju na ten czas."
         },
+        "isolate": {
+          "name": "Tylko to pomieszczenie",
+          "description": "Rysuj tylko to pomieszczenie, ze wszystkimi częściami, bez reszty domu, na ten czas."
+        },
         "popup": {
           "name": "Okienko",
           "description": "Otwórz to okienko karty (jego nazwa w „popups” w ustawieniach karty) na ten czas."

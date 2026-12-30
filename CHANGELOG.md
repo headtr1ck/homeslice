@@ -10,6 +10,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   and going to it shows all its parts on that floor; parts standing apart, a front and a back yard, each say the name (tiny ones
   don't). Each part keeps its shape, floor and furniture, and can become a room of its own again. In YAML: `part_of: garden`.
   This replaces *Same room as …*, which only gave a room the other's area; rooms that share an area stay as they are.
+- **Show only one room, on request.** `homeslice.show` with `isolate: true` flies to the room and lets the rest of the house fade away, so
+  nothing stands before a small room; it comes back when the time is up, with a floor's button, a double tap or the × beside the name.
+  In a tap of another card: `homeslice: { room: kitchen, isolate: true }`
+  ([#162](https://github.com/headtr1ck/homeslice/issues/162)).
 - **Walls without fine lines** where their parts meet: beside, above and below doors and windows, at the height near walls are cut,
   and in corners.
 

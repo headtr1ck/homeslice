@@ -805,6 +805,9 @@ async def test_show_action_reaches_cards_by_name_or_id(hass: HomeAssistant, setu
     # with the room's panel, and back to the start view
     await hass.services.async_call(DOMAIN, "show", {"area": "snug", "panel": True}, blocking=True)
     assert (await client.receive_json())["event"] == {"area_id": area.id, "panel": True}
+    # only the room, without the rest of the house
+    await hass.services.async_call(DOMAIN, "show", {"area": "snug", "isolate": True, "panel": False}, blocking=True)
+    assert (await client.receive_json())["event"] == {"area_id": area.id, "isolate": True}
     await hass.services.async_call(DOMAIN, "show", {"popup": "cameras", "seconds": 60}, blocking=True)
     assert (await client.receive_json())["event"] == {"popup": "cameras", "seconds": 60}
     await hass.services.async_call(DOMAIN, "home", {}, blocking=True)

@@ -344,6 +344,8 @@ interface ShowMessage {
   /** Opens the room's panel there, too; or one of the card's `popups:`, by its name. */
   panel?: boolean;
   popup?: string;
+  /** Draws only the room there, in all its parts, without the rest of the house. */
+  isolate?: boolean;
   /** The homeslice.home action: back to the start view. */
   home?: boolean;
   /** Only the cards of these names (every one, if it isn't there). */
@@ -351,7 +353,7 @@ interface ShowMessage {
 }
 
 /** What a tap in another card asks of this one: what a button of one's own does, or one of these. */
-type Asked = Preset & { do?: "search" | "home" };
+type Asked = Preset & { isolate?: boolean; do?: "search" | "home" };
 
 export interface ShortcutButton {
   entity: string;
@@ -612,6 +614,7 @@ export class HomesliceCard extends LitElement {
     _tip: { state: true },
     _ruleMarks: { state: true },
     _event: { state: true },
+    _only: { state: true },
     _energyLabels: { state: true },
     _robotLabels: { state: true },
     _dockAlerts: { state: true },
@@ -651,6 +654,10 @@ export class HomesliceCard extends LitElement {
   private _lampButtons: LampButton[] = [];
   /** What just happened, shown while the card turned to it. */
   private _event: string | null = null;
+  /** The room drawn without the rest of the house (its main part's key), on request; the card still knows all of it. */
+  private _only: string | null = null;
+  /** The floor that was shown before that. */
+  private cameFrom: string | null = null;
   private followed = new Map<string, string>();
   private pollTimer = 0;
   private polledOnce = false;
@@ -909,6 +916,14 @@ export class HomesliceCard extends LitElement {
     if (e.currentTarget === window) this.onTouch(e);
     else e.stopPropagation();
     if (!this.house) return;
+    if (wanted.room !== undefined && wanted.isolate) {
+      const room = this.rooms.find((r) => isRoom({ id: r.levelId }, r.room, wanted.room!));
+      if (!room) return;
+      this.closePopup();
+      if (this._walking) await this.stopWalk();
+      // (the same again: back)
+      return room.parts[0].key === this._only ? this.leaveOnly() : this.showOnly(room);
+    }
     if (wanted.room !== undefined) return this.roomChoices([wanted.room])[0]?.pick();
     if (wanted.popup !== undefined) return this.openCards(wanted.popup);
     if (wanted.do === "home") return this.goHome();
@@ -945,7 +960,7 @@ export class HomesliceCard extends LitElement {
       this.stateSignature = "";
       this.syncStates();
       this.scheduleDraw();
-      if (level !== undefined && (level !== this._level || room !== this.closeTo || this._section)) this.goToFloor(level, room);
+      if (level !== undefined && (level !== this._level || room !== this.closeTo || this._section || this._only)) this.goToFloor(level, room);
       return;
     }
     if (mode) {
@@ -964,6 +979,7 @@ export class HomesliceCard extends LitElement {
       this.startedOn = null;
       this._level = level;
       this.closeTo = room;
+      this._only = null;
       this.wholeHouse = level === null;
       if (level === null && this.config.mode === "plan") {
         this._planAll = true;
@@ -1450,7 +1466,11 @@ export class HomesliceCard extends LitElement {
       ),
     );
     const left = this.renderer.cameraLeft;
-    this.renderer.setModel(house, walls, this.view);
+    const only = this._only && this.rooms.find((r) => r.key === this._only);
+    this._only = only ? only.key : null;
+    // (its walls towards the viewer are low from the steep view of a floor, too: to look in is what it is for)
+    const drawn = only ? onlyRooms(house, walls, [only.key]) : { house, walls };
+    this.renderer.setModel(drawn.house, drawn.walls, only ? { ...this.view, roof: false, only: true, cutBelow: this.config.view?.cut_below ?? 90 } : this.view);
     this.sunPathKey = "";
     if (this.config.energy) {
       this.renderer.setEnergy(house.energy.map((e) => ({ key: `energy-${e.index}`, to: e.to === null ? null : `energy-${e.to}`, kind: e.kind, levelIndex: e.levelIndex, at: e.at, roof: e.roof })));
@@ -1461,7 +1481,7 @@ export class HomesliceCard extends LitElement {
     this.devices = [...new Set(house.levels.flatMap((l) => l.rooms.flatMap((r) => r.furniture.map((f) => f.entity ?? "")))).values()].filter((e) => e && !e.startsWith("light."));
     // keep the focused floor across model updates, if it still exists; a plan always shows one
     if (!this._level && !this._section && (this.plan || (this.config.level && !this.wholeHouse))) {
-      this._level = this.startLevel(house);
+      this._level = (only && only.levelId) || this.startLevel(house);
       if (this.plan && !this.config.level) this.startedOn = this._level;
     }
     const focused = this._level ? house.levels.find((l) => l.id === this._level) : undefined;
@@ -1728,6 +1748,7 @@ export class HomesliceCard extends LitElement {
     if (!level || !room) return;
     this.closePopup();
     this.walkReturn = this._level;
+    if (this._only) await this.draw(null);
     if (this._level !== level.id) await this.selectLevel(level.id);
     this._walking = true;
     this._labels = [];
@@ -3128,7 +3149,7 @@ export class HomesliceCard extends LitElement {
       this.eventTimer = window.setTimeout(() => void this.endEvent(), (m.seconds ?? this.config.follow_seconds ?? 30) * 1000);
     } else {
       this.closePopup();
-      await this.showEvent(where, text, m.seconds, shown);
+      await this.showEvent(where, text, m.seconds, shown, m.isolate);
     }
     if (popup) this.openCards(m.popup!);
     else if (m.panel && where?.roomId) this.openPopup(`${where.levelId}/${where.roomId}`);
@@ -3139,15 +3160,22 @@ export class HomesliceCard extends LitElement {
   /** The panel or popup homeslice.show opened: closed again when it is over. */
   private eventPanel: string | null = null;
 
-  private async showEvent(where: { levelId: string; roomId?: string }, text: string, seconds?: number, shown: Shown = {}) {
+  private async showEvent(where: { levelId: string; roomId?: string }, text: string, seconds?: number, shown: Shown = {}, isolate = false) {
     const room = where.roomId ? this.rooms.find((r) => r.key === `${where.levelId}/${where.roomId}`) : undefined;
-    this._event = room ? `${text} · ${this.roomName(room)}` : text;
+    this._event = room ? [...new Set([text, this.roomName(room)])].join(" · ") : text;
     // where to go back to (an event already shown keeps the first)
     if (this.eventReturn === undefined) this.eventReturn = this._level;
     if (Object.keys({ ...shown, ...this.askedAwhile }).length) {
+      const { mode } = this.config;
       this.askedAwhile = shown;
-      this.reshape(where.levelId, where.roomId);
-    } else if (this._level !== where.levelId || this.closeTo !== (where.roomId ?? null)) await this.selectLevel(where.levelId, where.roomId);
+      if (isolate && room) {
+        this.reshape();
+        // (in another mode the house is being built again: with only this room, then)
+        if (mode === this.config.mode) await this.showOnly(room);
+        else this.onlyNext(room);
+      } else this.reshape(where.levelId, where.roomId);
+    } else if (isolate && room) await this.showOnly(room);
+    else if (this._only || this._level !== where.levelId || this.closeTo !== (where.roomId ?? null)) await this.selectLevel(where.levelId, where.roomId);
     clearTimeout(this.eventTimer);
     this.eventTimer = window.setTimeout(() => void this.endEvent(), (seconds ?? this.config.follow_seconds ?? 30) * 1000);
   }
@@ -3159,7 +3187,7 @@ export class HomesliceCard extends LitElement {
     // not if someone took over in the meantime
     if (this.eventPanel && this._popup?.key === this.eventPanel && Date.now() - this.lastTouch >= 20000) this.closePopup();
     this.eventPanel = null;
-    const stay = back === undefined || Date.now() - this.lastTouch < 20000 || (this._level === back && !this.closeTo);
+    const stay = back === undefined || Date.now() - this.lastTouch < 20000 || (this._level === back && !this.closeTo && !this._only);
     if (Object.keys(this.askedAwhile).length) {
       // (the mode and the look were for a while in any case)
       this.askedAwhile = {};
@@ -3284,6 +3312,7 @@ export class HomesliceCard extends LitElement {
     }
     this._level = levelId;
     this.closeTo = room;
+    this._only = null;
     this.setConfig(this.baseConfig);
     this.hass = this.hass;
   }
@@ -3363,6 +3392,7 @@ export class HomesliceCard extends LitElement {
   /** Shows a section: all floors, cut along its line, seen across it. Again: the whole house. */
   private async selectSection(id: string) {
     if (!this.renderer || !this.house) return;
+    if (this._only) await this.draw(null);
     const section = this._section === id ? null : (this.house.sections.find((s) => s.id === id) ?? null);
     // a plan goes back to the floor it showed
     if (section && !this._section) this.sectionFrom = this._level;
@@ -3385,8 +3415,77 @@ export class HomesliceCard extends LitElement {
     this.dispatchEvent(new CustomEvent("homeslice-rendered"));
   }
 
+  // ----- one room without the rest of the house -----
+
+  /** The floor to be on for a room alone: its own, or the whole house for one with parts on several. */
+  private onlyLevel(r: PlacedRoom) {
+    return !this.plan && (this.config.floors === "all" || r.parts.some((p) => p.levelId !== r.levelId)) ? null : r.levelId;
+  }
+
+  /** Flies to a room, then the rest of the house fades away: until another floor is chosen, a double tap, or the time is up. */
+  private async showOnly(r: PlacedRoom) {
+    const [main] = r.parts;
+    if (this._side || this._only === main.key) return;
+    const from = this._only ? this.cameFrom : this._level;
+    const level = this.onlyLevel(main);
+    if (level === null && this._level === null) await this.flyBack();
+    else if (this._only || this._level !== level || this.closeTo !== main.room.id) await this.selectLevel(level, level && main.room.id);
+    this.transitioning = true;
+    await this.draw(main.key);
+    this.transitioning = false;
+    this.cameFrom = from;
+    this.placeLabels();
+  }
+
+  private get onlyName() {
+    const room = this.rooms.find((r) => r.key === this._only);
+    return room ? this.roomName(room) : "";
+  }
+
+  /** The house about to be built again is only this room. */
+  private onlyNext(r: PlacedRoom) {
+    const [main] = r.parts;
+    if (this._side) return;
+    this._level = this.onlyLevel(main);
+    this.wholeHouse = this._level === null;
+    this.closeTo = this._level && main.room.id;
+    this._only = main.key;
+    this.cameFrom = this.eventReturn ?? null;
+  }
+
+  /** Back to the whole house, where it was before; an event's time is over with it. */
+  private async leaveOnly() {
+    clearTimeout(this.eventTimer);
+    if (this.eventReturn !== undefined) {
+      this.lastTouch = 0;
+      await this.endEvent();
+    } else if (this.plan || this.cameFrom === this._level) await this.flyBack();
+    else await this.selectLevel(this.cameFrom);
+    this.lastTouch = Date.now();
+    this.placeLabels();
+  }
+
+  /** Draws only a room, or (null) all of the house again, from where the camera is; a short fade between them. */
+  private async draw(only: string | null) {
+    const canvas = this.renderRoot.querySelector("canvas");
+    if (!this.house || !canvas) return;
+    const fade = async (from: number, to: number) => {
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) await canvas.animate([{ opacity: from }, { opacity: to }], { duration: 160, fill: "forwards" }).finished.catch(() => {}); // (another began meanwhile)
+    };
+    this.clearLabels();
+    await fade(1, 0);
+    this._only = only;
+    await this.show(this.house, this.walls);
+    // (its furniture as it is, not the simple shapes before it: a moment, once it was loaded)
+    await Promise.race([this.renderer?.modelsReady(), new Promise((done) => setTimeout(done, 600))]);
+    this.renderer?.draw();
+    await fade(0, 1);
+    for (const a of canvas.getAnimations()) a.cancel();
+  }
+
   /** The camera back where it starts: all of the floor (or house) shown. */
   private async resetView() {
+    if (this._only) await this.draw(null);
     this.closeTo = null;
     await this.renderer?.resetView();
   }
@@ -3396,10 +3495,11 @@ export class HomesliceCard extends LitElement {
     if (!this.renderer || !this.house) return;
     const same = id === this._level && room === this.closeTo;
     // a plan shows one floor all the time
-    if (this.plan && (id === null || same)) return;
+    if (this.plan && (id === null || (same && !this._only))) return;
     // busy from the start: whoever waits for the floor change waits through the hover's end too
     this.transitioning = true;
     this.clearLabels();
+    if (this._only) await this.draw(null);
     // a floor (or the whole house) ends a section
     if (this._section) {
       this._section = null;
@@ -4432,6 +4532,11 @@ export class HomesliceCard extends LitElement {
   private async onDoubleClick() {
     clearTimeout(this.clickTimer);
     if (!this.interactive || !this.renderer || this.transitioning) return;
+    await this.flyBack();
+  }
+
+  /** Back to the start view of the floor (or house) shown, its labels away meanwhile. */
+  private async flyBack() {
     this.transitioning = true;
     this.clearLabels();
     await this.resetView();
@@ -5096,7 +5201,12 @@ export class HomesliceCard extends LitElement {
           ${this._readout ? html`<div class="readout">${this._readout}</div>` : nothing}
           ${this.powerOut ? html`<div class="outage" role="alert"><ha-icon icon="mdi:power-plug-off"></ha-icon>${this.t("card.power_outage")}</div>` : nothing}
           ${this.config.warnings && !this._event ? this.renderWarnings() : nothing}
-          ${this._event ? html`<div class="event" role="status"><ha-icon icon="mdi:bell-ring-outline"></ha-icon>${this._event}</div>` : nothing}
+          ${this._event || this._only
+            ? html`<div class="event" role="status">
+                <ha-icon icon=${this._event ? "mdi:bell-ring-outline" : "mdi:image-filter-center-focus"}></ha-icon>${this._event ?? this.onlyName}
+                ${this._only ? html`<button data-leave-only aria-label=${this.t("card.whole_house")} title=${this.t("card.whole_house")} @click=${() => this.leaveOnly()}><ha-icon icon="mdi:close"></ha-icon></button>` : nothing}
+              </div>`
+            : nothing}
           ${this.renderOverlays("front")}
           ${this.renderSummaries(true)}
           ${this.renderSearch()}
@@ -5777,6 +5887,23 @@ export class HomesliceCard extends LitElement {
       font-weight: 600;
       pointer-events: none;
       --mdc-icon-size: 20px;
+    }
+    .event button {
+      pointer-events: auto;
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      margin: -4px -8px -4px 0;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+    }
+    .event button:hover {
+      background: color-mix(in srgb, currentColor 14%, transparent);
     }
     /* the controls: in a corner, the camera's buttons nearest the edge */
     .controls {
