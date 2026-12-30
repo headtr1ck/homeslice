@@ -1,7 +1,7 @@
 import { isAccentLight } from "../model/tiles";
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon, roomHeating } from "../ha/hass";
-import { CORNERS, positionOf, isEntity, isFloors, isPreset, isJoined, isTiles, isRooms, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, buttonsOf, columnsOf, excluded, showOf, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type SmallButton, type Tool } from "./controls";
+import { CORNERS, positionOf, isEntity, isFloors, isPreset, isJoined, isTiles, isRooms, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, buttonsOf, columnsOf, excluded, showOf, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type SmallButton, type Tool, type RoomAction } from "./controls";
 import type { Rect } from "../render/fit";
 import { placeCards, type Placing } from "./placing";
 import { popupStyle, spanClasses, type PopupLayout, type PopupOverride } from "./popup";
@@ -98,8 +98,12 @@ export interface HomesliceCardConfig {
   feedback?: boolean;
   /** Hours after which a door or window contact that sent nothing counts as silent (default: only when unavailable). */
   sensor_timeout?: number;
-  /** A tap on a room opens its panel with everything in its area (default true; false: rooms do nothing). */
+  /** A tap on a room opens its panel with everything in its area (default true; false: no panel, a tap does nothing). */
   room_panel?: boolean;
+  /** What a tap (left click) on a room does: opens its panel (default), goes close to it, shows only that room, or nothing. */
+  room_tap?: RoomAction;
+  /** What a long press or a right click on a room does (default: shows only that room, again: the house; nothing with `room_panel: false`). */
+  room_hold?: RoomAction;
   /** Drag to turn, scroll/pinch to zoom, two fingers (or a trackpad scroll) to move, double-click to reset (default false: the view is locked). */
   interactive?: boolean;
   /** Touch screens: dragging sideways with one finger turns the house the other way round; the mouse stays as it is (default false). */
@@ -916,15 +920,10 @@ export class HomesliceCard extends LitElement {
     if (e.currentTarget === window) this.onTouch(e);
     else e.stopPropagation();
     if (!this.house) return;
-    if (wanted.room !== undefined && wanted.isolate) {
+    if (wanted.room !== undefined) {
       const room = this.rooms.find((r) => isRoom({ id: r.levelId }, r.room, wanted.room!));
-      if (!room) return;
-      this.closePopup();
-      if (this._walking) await this.stopWalk();
-      // (the same again: back)
-      return room.parts[0].key === this._only ? this.leaveOnly() : this.showOnly(room);
+      return room && (wanted.isolate ? this.toggleOnly(room) : this.openPopup(room.key));
     }
-    if (wanted.room !== undefined) return this.roomChoices([wanted.room])[0]?.pick();
     if (wanted.popup !== undefined) return this.openCards(wanted.popup);
     if (wanted.do === "home") return this.goHome();
     if (wanted.do === "search") {
@@ -2153,6 +2152,22 @@ export class HomesliceCard extends LitElement {
     }, 550);
   }
 
+  /** A right click is a long press. */
+  private rightClick(hold: (() => void) | undefined) {
+    return (
+      hold &&
+      ((e: Event) => {
+        e.preventDefault();
+        clearTimeout(this.shortcutHold);
+        // (a phone sends one for the long press itself)
+        if (this.shortcutHeld) return;
+        this.shortcutHeld = true;
+        window.setTimeout(() => (this.shortcutHeld = false), 800);
+        hold();
+      })
+    );
+  }
+
   private renderShortcuts() {
     const buttons = this.shortcuts(this.config.buttons ?? []);
     if (!buttons.length) return nothing;
@@ -3366,7 +3381,7 @@ export class HomesliceCard extends LitElement {
         const q = rect(r);
         const part = this.rooms.find((x) => x.key === r.key);
         const on = !!this.hass && !!part && lightsLook(this.hass, this.partLights(part)) !== null;
-        return svg`<rect class="room ${on ? "on" : ""}" data-room=${r.key} x=${q.x} y=${q.y} width=${q.w} height=${q.h} @click=${() => this.openPopup(r.key)}></rect>`;
+        return svg`<rect class="room ${on ? "on" : ""}" data-room=${r.key} x=${q.x} y=${q.y} width=${q.w} height=${q.h} @click=${() => this.roomAct(r.key, "tap")} @contextmenu=${this.rightClick(() => this.roomAct(r.key, "hold"))}></rect>`;
       })}
       ${dr.steps.map((s) => {
         const q = rect(s);
@@ -3426,7 +3441,7 @@ export class HomesliceCard extends LitElement {
   private async showOnly(r: PlacedRoom) {
     const [main] = r.parts;
     if (this._side || this._only === main.key) return;
-    const from = this._only ? this.cameFrom : this._level;
+    const from = this.fromHere;
     const level = this.onlyLevel(main);
     if (level === null && this._level === null) await this.flyBack();
     else if (this._only || this._level !== level || this.closeTo !== main.room.id) await this.selectLevel(level, level && main.room.id);
@@ -3435,6 +3450,51 @@ export class HomesliceCard extends LitElement {
     this.transitioning = false;
     this.cameFrom = from;
     this.placeLabels();
+  }
+
+  /** Only this room, or (when it is shown on its own already) the house again. */
+  private async toggleOnly(r: PlacedRoom) {
+    this.closePopup();
+    if (this._walking) await this.stopWalk();
+    return r.parts[0].key === this._only ? this.leaveOnly() : this.showOnly(r);
+  }
+
+  /** The floor to go back to from a room: the one shown before the first of them. */
+  private get fromHere() {
+    return this.eventReturn !== undefined ? this.eventReturn : this._only || this.closeTo ? this.cameFrom : this._level;
+  }
+
+  /** The camera close to a room, the house round it stays; there already: back. */
+  private toggleClose(r: PlacedRoom) {
+    this.closePopup();
+    if (this._only || this._level !== r.levelId || this.closeTo !== r.room.id) {
+      this.cameFrom = this.fromHere;
+      return this.goToFloor(r.levelId, r.room.id);
+    }
+    if (this.cameFrom === this._level) void this.flyBack();
+    else this.goToFloor(this.cameFrom);
+  }
+
+  private roomHeld = 0;
+
+  /** A tap on a room (its name, its floor, its button), or a long press or right click there. */
+  private roomAct(key: string, kind: "tap" | "hold") {
+    const { room_tap, room_hold, room_panel } = this.config;
+    // (`room_panel: false`: rooms do nothing, unless they are told to)
+    const usual = room_panel === false ? "none" : kind === "tap" ? "panel" : "isolate";
+    let does = (kind === "tap" ? room_tap : room_hold) ?? usual;
+    if (kind === "hold") {
+      // (a phone's long press sends a right click, too)
+      if (Date.now() - this.roomHeld < 700) return;
+      this.roomHeld = Date.now();
+    }
+    // the side view shows every room, and one room is on its own as it is
+    if ((does === "isolate" || does === "highlight") && (this._side || this.wholeRooms().length < 2)) does = kind === "tap" ? "panel" : "none";
+    if (does === "panel") return this.openPopup(key);
+    const room = this.rooms.find((r) => r.key === key);
+    if (!room || this.transitioning) return;
+    if (does === "isolate") void this.toggleOnly(room);
+    else if (does === "highlight") this.toggleClose(room);
   }
 
   private get onlyName() {
@@ -3493,9 +3553,9 @@ export class HomesliceCard extends LitElement {
   /** Turns to a floor (the one shown: back to the whole house), close to one of its rooms; from there its floor is all of it again. */
   private async selectLevel(id: string | null, room: string | null = null) {
     if (!this.renderer || !this.house) return;
-    const same = id === this._level && room === this.closeTo;
+    const same = id === this._level && room === this.closeTo && !this._only;
     // a plan shows one floor all the time
-    if (this.plan && (id === null || (same && !this._only))) return;
+    if (this.plan && (id === null || same)) return;
     // busy from the start: whoever waits for the floor change waits through the hover's end too
     this.transitioning = true;
     this.clearLabels();
@@ -4342,14 +4402,19 @@ export class HomesliceCard extends LitElement {
     clearTimeout(this.holdTimer);
     if (this.renderer && !this.transitioning) {
       const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-      const hit = this.renderer.pickPiece(e.clientX - rect.left, e.clientY - rect.top);
-      if (hit?.entity || this.seenInfo(hit?.info)) {
+      const [x, y] = [e.clientX - rect.left, e.clientY - rect.top];
+      const hit = this.renderer.pickPiece(x, y);
+      const piece = !!hit?.entity || !!this.seenInfo(hit?.info);
+      // (elsewhere the room's: a finger's, not the second of a pinch; a mouse has its right button, and may turn the house slowly)
+      const room = piece || !e.isPrimary || e.pointerType === "mouse" ? null : this.renderer.pick(x, y);
+      if (piece || room) {
         const from = { x: e.clientX, y: e.clientY };
         this.holdFrom = from;
         this.holdTimer = window.setTimeout(() => {
           if (this.holdFrom !== from) return;
           this.swallowClick = true;
-          this.holdPiece(hit!);
+          if (room) this.roomAct(room, "hold");
+          else this.holdPiece(hit!);
         }, 550);
       }
     }
@@ -4511,15 +4576,19 @@ export class HomesliceCard extends LitElement {
     this.afterCameraMove();
   }
 
-  /** A right click on a linked piece is a long press (its details), elsewhere nothing. */
+  /** A right click is a long press: a linked piece's details, else what the room does. */
   private onContextMenu(e: MouseEvent) {
     if (!this.renderer || this.transitioning) return;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const hit = this.renderer.pickPiece(e.clientX - rect.left, e.clientY - rect.top);
-    if (!hit || (!hit.entity && !this.seenInfo(hit.info))) return;
+    const [x, y] = [e.clientX - rect.left, e.clientY - rect.top];
+    const hit = this.renderer.pickPiece(x, y);
+    const piece = !!hit && (!!hit.entity || !!this.seenInfo(hit.info));
+    const room = piece ? null : this.renderer.pick(x, y);
+    if (!piece && !room) return;
     e.preventDefault();
     clearTimeout(this.holdTimer);
-    this.holdPiece(hit);
+    if (room) this.roomAct(room, "hold");
+    else this.holdPiece(hit!);
   }
 
   /** A long press on a piece: its house-book entry (with a way to HA's details), else HA's details. */
@@ -4587,8 +4656,8 @@ export class HomesliceCard extends LitElement {
     if (!key) return;
     // wait a moment: a second click makes it a double-click (reset view), not a popup
     clearTimeout(this.clickTimer);
-    if (!this.interactive) this.openPopup(key);
-    else this.clickTimer = window.setTimeout(() => this.openPopup(key), 250);
+    if (!this.interactive) this.roomAct(key, "tap");
+    else this.clickTimer = window.setTimeout(() => this.roomAct(key, "tap"), 250);
   }
 
   // ----- drawing -----
@@ -4873,7 +4942,8 @@ export class HomesliceCard extends LitElement {
         ...(blinds.length ? { blinds } : {}),
         ...(show.includes("alerts") ? { alerts: this.roomAlerts(r) } : {}),
         ...(heat && buttons?.includes("heating") ? { heat: { entities: areaEntities(hass, areas, "climate"), room: r.key } } : {}),
-        pick: () => this.openPopup(r.key),
+        pick: () => this.roomAct(r.key, "tap"),
+        hold: () => this.roomAct(r.key, "hold"),
       };
     });
   }
@@ -4967,6 +5037,10 @@ export class HomesliceCard extends LitElement {
     const aside = !!parts && !listed && !parts.includes("name");
     const section = c.id.startsWith("section:") ? c.id.slice(8) : undefined;
     const full = !listed && c.text !== c.name ? c.name : undefined;
+    const hold = c.hold && (() => {
+      if (listed && !c.stay) this.closeGroup(true);
+      c.hold!();
+    });
     return html`<button
       class="${section ? "section" : ""} ${c.small ? "small" : ""} ${c.active ? "active" : ""} ${c.hovered ? "hover" : ""}"
       data-control=${aside ? nothing : c.id}
@@ -4983,7 +5057,8 @@ export class HomesliceCard extends LitElement {
         // (a list leaves the floor shown as it is; a section ends with a second tap, as on its button)
         if (!listed || !c.active || c.toggle || section) c.pick();
       }}
-      @pointerdown=${() => this.pressDown(c.hold)}
+      @contextmenu=${this.rightClick(hold)}
+      @pointerdown=${() => this.pressDown(hold)}
       @pointerup=${() => clearTimeout(this.shortcutHold)}
       @pointerenter=${(e: PointerEvent) => e.pointerType === "mouse" && c.hover?.(true)}
       @pointerleave=${() => {
@@ -4995,11 +5070,15 @@ export class HomesliceCard extends LitElement {
     </button>`;
   }
 
+  /** What a long press on a button's blinds opens: a room's panel, whatever a tap on the room does. */
+  private opens = (c: Choice) => (c.id.startsWith("room:") ? () => this.openPopup(c.id.slice(5)) : c.pick);
+
   /** The buttons on another one: those its item lists, else what a room's `show` has to switch, or a light. `wide`: on a tile. */
   private buttonsOn(c: Choice, wide: boolean) {
+    const open = this.opens(c);
     return (c.buttons ?? c.parts ?? ["light"]).flatMap((b) => {
       if (b === "light") return c.lights ? this.lightsButton(c.name, c.lights, c.hold, wide) : [];
-      if (b === "cover") return c.blinds ? this.blindsButton(c.name, c.blinds, c.pick) : [];
+      if (b === "cover") return c.blinds ? this.blindsButton(c.name, c.blinds, open) : [];
       if (b === "heating") return c.heat ? this.heatButton(c.name, c.heat, c.state!) : [];
       if (typeof b !== "object" || !(isEntity(b) || isPreset(b))) return [];
       // (a light of its own is one here, too, unless a tap does something else)
@@ -5068,7 +5147,7 @@ export class HomesliceCard extends LitElement {
       let from = 0;
       parts.forEach((x, i) => {
         if (x !== "light" && x !== "cover") return;
-        out.push(beside(parts.slice(from, i)), x === "light" ? this.lightsButton(c.name, lights!) : this.blindsButton(c.name, blinds!, c.pick));
+        out.push(beside(parts.slice(from, i)), x === "light" ? this.lightsButton(c.name, lights!) : this.blindsButton(c.name, blinds!, this.opens(c)));
         from = i + 1;
       });
       return html`<div class="pair">${out}${beside(parts.slice(from))}</div>`;
@@ -5235,7 +5314,12 @@ export class HomesliceCard extends LitElement {
                     <ha-icon icon=${l.on ? "mdi:lightbulb-on" : "mdi:lightbulb-outline"}></ha-icon>
                   </button>`
                 : nothing}
-              ${l.title === null && !hasReadings(l) ? nothing : html`<button class="name" aria-label=${l.title === l.name ? nothing : l.name} @click=${() => this.openPopup(l.key)}>
+              ${l.title === null && !hasReadings(l) ? nothing : html`<button class="name" aria-label=${l.title === l.name ? nothing : l.name}
+                @click=${() => this.shortcutHeld || this.roomAct(l.key, "tap")}
+                @contextmenu=${this.rightClick(() => this.roomAct(l.key, "hold"))}
+                @pointerdown=${() => this.pressDown(() => this.roomAct(l.key, "hold"))}
+                @pointerup=${() => clearTimeout(this.shortcutHold)}
+                @pointerleave=${() => clearTimeout(this.shortcutHold)}>
                 ${l.title === null ? nothing : html`<span class="name">${nameOrIcon(l.title)}</span>`}
                 ${hasReadings(l)
                   ? html`<span class="temp"
@@ -5795,6 +5879,12 @@ export class HomesliceCard extends LitElement {
       background: none;
       box-shadow: none;
       border: none;
+    }
+    /* a long press is a gesture here, not a way to select a button's text */
+    button {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
     .wrap {
       position: relative;

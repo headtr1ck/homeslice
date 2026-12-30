@@ -14,6 +14,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
   nothing stands before a small room; it comes back when the time is up, with a floor's button, a double tap or the × beside the name.
   In a tap of another card: `homeslice: { room: kitchen, isolate: true }`
   ([#162](https://github.com/headtr1ck/homeslice/issues/162)).
+- **Right click or long press on a room** (its name, its floor, its button) shows only that room, again: the house. What a tap and a long
+  press do is up to you in the card's editor: open the room's panel, go close to it with the house round it, show only the room, or nothing
+  (`room_tap`, `room_hold`). On a
+  linked piece or a lamp they open its details, as before. With `room_panel: false` rooms still do nothing, unless told to.
 - **Walls without fine lines** where their parts meet: beside, above and below doors and windows, at the height near walls are cut,
   and in corners.
 
