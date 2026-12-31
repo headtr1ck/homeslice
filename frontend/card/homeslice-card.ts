@@ -3525,22 +3525,30 @@ export class HomesliceCard extends LitElement {
     this.placeLabels();
   }
 
-  /** Draws only a room, or (null) all of the house again, from where the camera is; a short fade between them. */
+  /** Draws only a room, or (null) all of the house again, from where the camera is: what is round the room fades away, or in. */
   private async draw(only: string | null) {
     const canvas = this.renderRoot.querySelector("canvas");
-    if (!this.house || !canvas) return;
-    const fade = async (from: number, to: number) => {
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) await canvas.animate([{ opacity: from }, { opacity: to }], { duration: 160, fill: "forwards" }).finished.catch(() => {}); // (another began meanwhile)
-    };
+    if (!this.house || !this.renderer || !canvas) return;
     this.clearLabels();
-    await fade(1, 0);
+    // a still of what is shown stays while the house is built again: over it and then fading away,
+    // or (all of the house) under it while that fades in; the room is there all the time
+    const still = Object.assign(document.createElement("canvas"), { className: "still", width: canvas.width, height: canvas.height });
+    still.style.zIndex = only ? "0" : "-1";
+    // (a WebGL picture can be copied only right after it was drawn)
+    this.renderer.draw();
+    still.getContext("2d")!.drawImage(canvas, 0, 0);
+    canvas.after(still);
+    if (!only) canvas.style.opacity = "0";
     this._only = only;
     await this.show(this.house, this.walls);
+    // (which placed the names again: they come back once the camera is there)
+    this.clearLabels();
     // (its furniture as it is, not the simple shapes before it: a moment, once it was loaded)
-    await Promise.race([this.renderer?.modelsReady(), new Promise((done) => setTimeout(done, 600))]);
-    this.renderer?.draw();
-    await fade(0, 1);
-    for (const a of canvas.getAnimations()) a.cancel();
+    await Promise.race([this.renderer.modelsReady(), new Promise((done) => setTimeout(done, 600))]);
+    this.renderer.draw();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) await (only ? still.animate({ opacity: [1, 0] }, 300) : canvas.animate({ opacity: [0, 1] }, 300)).finished;
+    canvas.style.opacity = "";
+    still.remove();
   }
 
   /** The camera back where it starts: all of the floor (or house) shown. */
@@ -5910,6 +5918,11 @@ export class HomesliceCard extends LitElement {
       width: 100%;
       height: 100%;
       cursor: pointer;
+    }
+    canvas.still {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
     }
     canvas.interactive {
       /* drags turn the house instead of scrolling the page */
