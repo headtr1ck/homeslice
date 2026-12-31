@@ -5,6 +5,12 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.8.5](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.5) – 2026-12-31
+
+A small one: showing only one room no longer flashes.
+
+**What's new:**
+
 - **No more flash when only one room is shown:** the room stays while the house around it fades away or comes back, also from one room
   to another ([#180](https://github.com/headtr1ck/homeslice/issues/180)).
 
