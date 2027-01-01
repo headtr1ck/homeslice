@@ -99,7 +99,8 @@ controls_corner: bottom_left   # where the controls are (turning, walk, time tra
 controls_direction: horizontal # the controls in rows (horizontal) or columns (vertical, e.g. along a phone's edge)
 interactive: false             # true: drag to turn, scroll/pinch to zoom, two fingers move, double-click to reset;
                                #   buttons turn, show from above or tilted, and keep a start view on this device
-reverse_touch: false           # true: dragging sideways with one finger turns the house the other way round (a mouse as before)
+reverse_drag: none             # dragging sideways turns the house along with your hand; mouse, touch or both: the other way round
+                               #   with the mouse, with one finger, or with either
 energy: false                  # true: energy overlay (shows the roof unless view.roof: false)
 rooms: [kitchen, dining]       # only these rooms (ids; level/id where two floors use one; or area ids) or floors (ground): a card
                                #   for one room, a few or a floor; only they are drawn, listed and switched (see below)

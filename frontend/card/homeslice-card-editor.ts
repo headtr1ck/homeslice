@@ -4,7 +4,7 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { signPhotosWith } from "../ha/photos";
 import { HEATMAPS, VALUE_KINDS, entityName, measures, type Hass } from "../ha/hass";
-import { ROOM_ACTIONS, type RoomAction, asControls, isEntity, isFloors, isJoined, isPreset, isRooms, LAYOUTS, STYLES, looksOf, modesOf, planTurn, layoutOf, positionOf, POSITIONS, ROOM_SHOWS, ROOM_SWITCHES, buttonsOf, excluded, isTiles, showOf, TOOLS, type Control, type ControlGroup, type PlanTurn, type RoomShow, type Rooms, type RoomSwitch, type SmallButton, type Tool } from "./controls";
+import { REVERSE_DRAG, ROOM_ACTIONS, type RoomAction, asControls, isEntity, isFloors, isJoined, isPreset, isRooms, LAYOUTS, STYLES, looksOf, modesOf, planTurn, layoutOf, positionOf, POSITIONS, ROOM_SHOWS, ROOM_SWITCHES, buttonsOf, excluded, isTiles, showOf, TOOLS, type Control, type ControlGroup, type PlanTurn, type RoomShow, type Rooms, type RoomSwitch, type SmallButton, type Tool } from "./controls";
 import { loadLanguage, localize, type StringKey } from "../i18n/localize";
 import { expandHouse } from "../model/expand";
 import { cardRoom, cardRooms, clearedOutdoors, names, namesFloor, onlyRooms, writeCardRooms, type CardRoom } from "../model/rooms";
@@ -1098,10 +1098,18 @@ export class HomesliceCardEditor extends LitElement {
           ><input type="checkbox" .checked=${this._config.interactive === true} @change=${(e: Event) => this.change({ interactive: (e.target as HTMLInputElement).checked || undefined })} />
           ${this.t("cardeditor.interactive")}</label
         >
-        <label class="check" ?hidden=${!this._config.interactive}
-          ><input type="checkbox" data-reverse-touch .checked=${this._config.reverse_touch === true} @change=${(e: Event) => this.change({ reverse_touch: (e.target as HTMLInputElement).checked || undefined })} />
-          ${this.t("cardeditor.reverse_touch")}</label
-        >
+        <label ?hidden=${!this._config.interactive}
+          >${this.t("cardeditor.reverse_drag")}
+          <select
+            data-reverse-drag
+            @change=${(e: Event) => {
+              const which = (e.target as HTMLSelectElement).value as (typeof REVERSE_DRAG)[number];
+              this.change({ reverse_drag: which === "none" ? undefined : which });
+            }}
+          >
+            ${REVERSE_DRAG.map((x) => html`<option value=${x} ?selected=${(this._config.reverse_drag ?? "none") === x}>${this.t(`cardeditor.reverse_drag_${x}`)}</option>`)}
+          </select>
+        </label>
         ${(["room_tap", "room_hold"] as const).map((kind) => {
           const usual = kind === "room_tap" ? "panel" : "isolate";
           const off = this._config.room_panel === false ? "none" : usual;

@@ -26,9 +26,9 @@ test.describe.serial("demo house, camera controls", () => {
     await page.mouse.up();
     await page.waitForTimeout(100);
     const c = await camera();
-    assert(Math.abs(c.azimuth - 180) < 1 && Math.abs(c.elevation - 28) < 1, `camera after drag ${JSON.stringify(c)}`);
+    assert(Math.abs(c.azimuth - 320) < 1 && Math.abs(c.elevation - 28) < 1, `camera after drag ${JSON.stringify(c)}`);
     const readout = await page.locator("homeslice-card .readout").textContent();
-    assert(readout === "180° · 28°", `readout: ${readout}`);
+    assert(readout === "320° · 28°", `readout: ${readout}`);
     assert((await page.locator("homeslice-card .popup").count()) === 0, "a popup opened after dragging");
     await shot(page, "demo-orbit");
   });
