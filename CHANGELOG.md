@@ -5,6 +5,10 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+## [0.8.6](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.6) – 2027-01-01
+
+The house turns the way you drag it.
+
 **What needs your attention:**
 
 - **Dragging sideways now turns the house along with your hand**, with the mouse and with a finger, on cards and in the editor's 3D
