@@ -5,6 +5,13 @@ each version's notes are also its [GitHub release](https://github.com/headtr1ck/
 
 ## Unreleased
 
+**What needs your attention:**
+
+- **Dragging sideways now turns the house along with your hand**, with the mouse and with a finger, on cards and in the editor's 3D
+  preview; it went the other way. If you'd rather have it as before, set *Turn against the drag* under *Controls and buttons* in the
+  card's editor: for the mouse, by touch, or both (`reverse_drag: mouse`, `touch` or `both`). It replaces `reverse_touch`, which you
+  can remove: a finger turns the house that way anyway ([#182](https://github.com/headtr1ck/homeslice/issues/182)).
+
 ## [0.8.5](https://github.com/headtr1ck/homeslice/releases/tag/v0.8.5) – 2026-12-31
 
 A small one: showing only one room no longer flashes.

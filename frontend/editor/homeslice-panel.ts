@@ -3937,7 +3937,7 @@ export class HomeslicePanel extends LitElement {
 
   private onPreviewMove(e: PointerEvent) {
     if (!this.previewDrag || !this.renderer) return;
-    this.renderer.orbit(-(e.clientX - this.previewDrag[0]) * 0.35, (e.clientY - this.previewDrag[1]) * 0.25);
+    this.renderer.orbit((e.clientX - this.previewDrag[0]) * 0.35, (e.clientY - this.previewDrag[1]) * 0.25);
     this.previewDrag = [e.clientX, e.clientY];
     this.previewTouched = true;
   }

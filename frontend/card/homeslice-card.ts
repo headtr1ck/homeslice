@@ -1,7 +1,7 @@
 import { isAccentLight } from "../model/tiles";
 import { LitElement, css, html, nothing, svg, unsafeCSS, type PropertyValues } from "lit";
 import { HEATMAPS, HEATMAP_STEPS, areaEntities, roomValues, type AreaValue, areaPopup, roomReading, daylight, stepColor, stepBlend, contactOpen, coverFeatures, lockFeatures, lockOpens, coverOpen, windowState, lightsLook, type Hass, type PopupSection, alertIcon, areaSensors, type AreaSensors, alarmTriggered, climateHint, hardAlerts, entityName, isIcon, roomHeating } from "../ha/hass";
-import { CORNERS, positionOf, isEntity, isFloors, isPreset, isJoined, isTiles, isRooms, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, buttonsOf, columnsOf, excluded, showOf, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type SmallButton, type Tool, type RoomAction } from "./controls";
+import { CORNERS, type REVERSE_DRAG, positionOf, isEntity, isFloors, isPreset, isJoined, isTiles, isRooms, layoutOf, linesOf, looksOf, modesOf, offeredChoices, planTurn, roomParts, roomsNamed, buttonsOf, columnsOf, excluded, showOf, SETTABLE, shownOf, unknownControls, usualFloors, withControls, type Control, type ControlGroup, type Look as LookName, type Mode, type PlanTurn, type Position, type Preset, type Shown, type RoomShow, type SmallButton, type Tool, type RoomAction } from "./controls";
 import type { Rect } from "../render/fit";
 import { placeCards, type Placing } from "./placing";
 import { popupStyle, spanClasses, type PopupLayout, type PopupOverride } from "./popup";
@@ -106,8 +106,8 @@ export interface HomesliceCardConfig {
   room_hold?: RoomAction;
   /** Drag to turn, scroll/pinch to zoom, two fingers (or a trackpad scroll) to move, double-click to reset (default false: the view is locked). */
   interactive?: boolean;
-  /** Touch screens: dragging sideways with one finger turns the house the other way round; the mouse stays as it is (default false). */
-  reverse_touch?: boolean;
+  /** Dragging sideways turns the house the other way round, not along with the hand: with the mouse, by touch, or both (default none). */
+  reverse_drag?: (typeof REVERSE_DRAG)[number];
   /**
    * The roof: `show` always, `hide` never, or a roof button for the viewer starting shown
    * (`toggle`) or hidden (`toggle_hidden`); the choice stays on that device. Default: as `view.roof` says.
@@ -4472,7 +4472,8 @@ export class HomesliceCard extends LitElement {
         if (this.dragDistance < 6) return;
         this.dragged = true;
         this.hoverLevel(null);
-        const way = this.config.reverse_touch && e.pointerType === "touch" ? 1 : -1;
+        // the near side goes along with the hand, unless the card says otherwise
+        const way = ["both", e.pointerType === "touch" ? "touch" : "mouse"].includes(this.config.reverse_drag ?? "none") ? -1 : 1;
         this.renderer.orbit(way * dx * 0.35, dy * 0.25);
       }
       this.afterCameraMove();
